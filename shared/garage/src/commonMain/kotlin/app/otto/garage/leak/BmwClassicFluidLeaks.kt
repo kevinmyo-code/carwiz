@@ -48,8 +48,8 @@ internal val BMW_CLASSIC_FLUID_LEAKS = listOf(
         part = "Expansion tank",
         fluid = LeakingFluid.Coolant,
         cars = E46_SIXES,
-        look = "Look at the plastic coolant tank beside the radiator for hairline cracks, white residue, or wet spots, mostly on the seams and near the cap.",
+        look = "Look at the plastic coolant tank beside the radiator for cracks, wet spots, or dried coolant. An old tank can crack, lose its coolant, and overheat the engine.",
         guide = "e46-cooling-overhaul",
-        source = "https://catatwo.github.io/e46vault/problems/expansion-tank",
+        source = "https://bimmerworld.com/Cooling/Expansion-Tanks/Coolant-Expansion-Tank-17-13-7-787-039.html",
     ),
 )

@@ -71,6 +71,7 @@ extension CodesStep {
         "NoAdapter": Words.clearRefusedNoAdapter,
         "NoCar": Words.clearRefusedNoCar,
         "AnotherCar": Words.clearRefusedAnotherCar,
+        "CarUnknown": Words.clearRefusedCarUnknown,
         "NotAnswering": Words.clearRefusedNotAnswering,
         "NothingStored": Words.clearRefusedNothingStored,
         "Moving": Words.clearRefusedMoving,

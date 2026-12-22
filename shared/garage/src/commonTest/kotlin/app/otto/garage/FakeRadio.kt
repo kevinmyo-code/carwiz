@@ -17,6 +17,7 @@ class FakeRadio(
     var replies: Map<String, String> = healthyCar
     var slowReplies: SlowReplies? = null
     var afterSent: Map<String, Map<String, String>> = emptyMap()
+    var carriedBy: suspend (FakeElmLink) -> ByteLink = { it }
     val connected = mutableListOf<NearbyAdapter>()
     val attemptsAt = mutableListOf<Long>()
     val links = mutableListOf<FakeElmLink>()
@@ -33,7 +34,7 @@ class FakeRadio(
         refuse?.let { return Connection.Failed(it) }
         val link = FakeElmLink(replies, slowReplies = slowReplies, afterSent = afterSent).also(links::add)
         val used = try {
-            use(link)
+            use(carriedBy(link))
         } finally {
             closed += link
         }

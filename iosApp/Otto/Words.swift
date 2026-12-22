@@ -64,6 +64,16 @@ enum Words {
     static func takeOpenIssue(_ a1: some CustomStringConvertible) -> String { "Still open: \(a1)" }
     static let takeCallAbout = "Call Otto about this"
     static let takeTapToCall = "Tap to call Otto about it"
+    static func repairTapPart(_ a1: some CustomStringConvertible) -> String { "Did the \(a1) fix it?" }
+    static func repairTapFault(_ a1: some CustomStringConvertible) -> String { "Did fixing the \(a1) take care of it?" }
+    static let repairTapUnnamed = "Did the repair fix it?"
+    static let repairTapYes = "Yes"
+    static let repairTapNo = "No"
+    static let repairTapNotSure = "Not sure yet"
+    static let repairTappedCodeGone = "Thanks. Otto will check that no code comes back."
+    static let repairTappedGone = "Thanks. Otto noted that it worked."
+    static let repairTappedStillThere = "Sorry it didn't. Otto can look again on your next call."
+    static let repairTappedNotSure = "Okay. Otto noted that you're not sure yet."
     static let codes = "Codes"
     static let codeKindStored = "Stored"
     static let codeKindPending = "Pending"
@@ -113,6 +123,7 @@ enum Words {
     static let clearRefusedNoAdapter = "No adapter is connected, so nothing was cleared. Connect it with the ignition on and try again."
     static let clearRefusedNoCar = "Otto clears codes only on the selected car, so nothing was cleared. Select this car in your garage first."
     static let clearRefusedAnotherCar = "The adapter is reading a different car than this one, so nothing was cleared."
+    static let clearRefusedCarUnknown = "Otto can't tell if the adapter is in this car, so nothing was cleared. Disconnect the adapter in the garage, then scan from this car's page."
     static let clearRefusedNotAnswering = "The car isn't answering, so nothing was sent to it."
     static let clearRefusedNothingStored = "The car has no stored codes, so there's nothing to clear."
     static let clearRefusedMoving = "The car is moving, so nothing was cleared. Try again once you're parked."
@@ -276,6 +287,8 @@ enum Words {
     static let liveData = "Live data"
     static let liveDataAbout = "Watch the car's readings as they come in"
     static func liveReading(_ count: some BinaryInteger) -> String { count == 1 ? "Reading \(count) value from the car, once a second" : "Reading \(count) values from the car, once a second" }
+    static func liveReadingAnotherCar(_ count: some BinaryInteger) -> String { count == 1 ? "Reading \(count) value from another car, once a second" : "Reading \(count) values from another car, once a second" }
+    static func liveReadingNamedCar(_ count: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { count == 1 ? "Reading \(count) value from another car, \(a2), once a second" : "Reading \(count) values from another car, \(a2), once a second" }
     static let liveStarting = "Asking the car what it can read"
     static let liveNoAdapter = "No adapter connected. Connect one to see live data."
     static let liveCarSilent = "The car is not answering. Turn the ignition on."
@@ -513,7 +526,7 @@ enum Words {
     static let recallChannel = "Recall alerts"
     static let recallChannelAbout = "New safety recalls for the cars in your garage."
     static let helpImprove = "Help improve Otto"
-    static let helpImproveAbout = "Your call transcripts, with your car and what Otto read from it, whether the fixes you log worked, and Otto's adapter and connection logs help test and improve Otto. Otto keeps no audio."
+    static let helpImproveAbout = "Your call transcripts, with your car and what Otto read from it, what Otto thinks is wrong and whether the repair worked, and Otto's adapter and connection logs help test and improve Otto. Otto keeps no audio."
     static let account = "Account"
     static let accountAbout = "Sign in so Otto knows you on your next phone. Your cars and calls stay on this phone for now."
     static let accountGoogle = "Continue with Google"
@@ -560,7 +573,7 @@ enum Words {
     static let deleteMyData = "Delete my data"
     static let deleteMyDataAbout = "Deletes your cars, scans, past calls and notes from this phone, and what Otto's server keeps about this phone."
     static let deleteMyDataTitle = "Delete my data?"
-    static let deleteMyDataBody = "Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone's install, voice turn records, uploaded call transcripts, diagnostic logs and fix results from Otto's server. Your appearance, Help improve Otto and Remember between calls settings stay."
+    static let deleteMyDataBody = "Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone's install, voice turn records, uploaded call transcripts, diagnostic logs, diagnoses and fix results from Otto's server. Your appearance, Help improve Otto and Remember between calls settings stay."
     static let deletingMyData = "Deleting"
     static let deleteUploads = "Delete my uploaded transcripts"
     static let deleteUploadsAbout = "Deletes the call transcripts and diagnostic logs this phone sent to Otto's server to help improve Otto. Past calls on this phone stay."
@@ -718,7 +731,7 @@ enum Words {
     static let aiConsentCartesia = "Cartesia: the sound of your voice during a call, to turn it into text, and Otto's replies, to speak them."
     static let aiConsentClaude = "Anthropic's Claude, on Amazon Bedrock: what you say or type, photos you send, and your car's details, codes, and readings, to write Otto's answers."
     static let aiConsentDeeperLook = "If you say yes to a deeper look, your car's facts and your question go through Otto's server to Claude, or to Google's Gemini when Claude is busy."
-    static let aiConsentFooter = "Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Cartesia may use what it receives to improve its models."
+    static let aiConsentFooter = "Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Otto has turned off Cartesia training its models on your calls."
     static let privacyPolicy = "Privacy policy"
     static let aiConsentAgree = "Agree and continue"
     static func driveHistoryUnreadable(_ count: some BinaryInteger) -> String { count == 1 ? "\(count) drive could not be read." : "\(count) drives could not be read." }

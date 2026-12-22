@@ -46,7 +46,7 @@ class CallReads(private val time: TimeSource, private val log: DebugLog = DebugL
     }
 
     fun forget() {
-        log("call reads forgotten: the call changed cars")
+        log("call reads forgotten: they are from another car")
         frame.value = CallRead.InProgress
         tests.value = CallRead.InProgress
         forgotten.update { it + 1 }

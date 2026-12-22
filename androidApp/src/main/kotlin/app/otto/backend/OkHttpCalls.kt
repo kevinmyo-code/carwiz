@@ -52,6 +52,7 @@ class OkHttpCalls(private val client: OkHttpClient) : Http {
             when (request.method) {
                 HttpMethod.Get -> get()
                 HttpMethod.Post -> post(body(request.json))
+                HttpMethod.Put -> put(body(request.json))
                 HttpMethod.Patch -> patch(body(request.json))
                 HttpMethod.Put -> put(body(request.json))
                 HttpMethod.Delete -> request.json?.let { delete(body(it)) } ?: delete()

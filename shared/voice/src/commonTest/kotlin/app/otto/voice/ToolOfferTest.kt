@@ -52,7 +52,9 @@ class ToolOfferTest {
 
     @Test
     fun anAdapterPluggedIntoAnotherCarIsOfferedTheConnectToolThatAsksWhichCarItIs() {
-        assertTrue(OttoTool.ConnectAdapter in offered(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX", AdapterReads.AnotherCar)))
+        listOf(AdapterReads.UnknownCar, AdapterReads.GarageCar("Accord")).forEach { reads ->
+            assertTrue(OttoTool.ConnectAdapter in offered(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX", reads)), "$reads")
+        }
     }
 
     @Test

@@ -72,8 +72,8 @@ class GarageCodePlaybooksTest {
 
     private val freshAsks = mutableListOf<Boolean>()
 
-    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter, car: CarDetails = CarDetails.None, history: ScanHistory<DtcCode>? = null) =
-        GarageCodePlaybooks({ car }, { history }, { live }, { _, fresh -> tests.also { freshAsks += fresh } }, { units }).lookUp(code)
+    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter, car: CarDetails = CarDetails.None, history: ScanHistory<DtcCode>? = null, whyNotThisCar: String? = null) =
+        GarageCodePlaybooks({ car }, { history }, { live }, { _, fresh -> tests.also { freshAsks += fresh } }, { units }, { whyNotThisCar }).lookUp(code)
 
     private fun test(lookup: PlaybookLookup): GuidedTest = checkNotNull((lookup as PlaybookLookup.Found).playbook.test)
 
@@ -201,6 +201,16 @@ class GarageCodePlaybooksTest {
         assertEquals(null to MisfireFinding.OneCylinder.said, verdict.bank to verdict.said)
         assertTrue(verdict.measured.any { it.name == "misfires this drive, cylinder 3" && it.amount.value == 41.0 }, verdict.toString())
         assertEquals(listOf(false, true), freshAsks)
+    }
+
+    @Test
+    fun anAdapterInAnotherCarLeavesTheCausesAndTheFixButGivesNoVerdictAndNoCounts() = runTest {
+        val counts = misfireCounts(mapOf(1 to 0, 2 to 0, 3 to 41, 4 to 2))
+        val elsewhere = "the adapter is plugged into another car from the garage, the Accord, so it does not read this car"
+        val found = (lookUp("P0302", live(parked(40, 700.0, 2.0)), tests = counts, whyNotThisCar = elsewhere) as PlaybookLookup.Found).playbook
+        assertEquals(TestRun.CannotRun(elsewhere), found.test?.outcome)
+        assertEquals(MisfireSpot.One(2) to null, found.misfire?.let { it.spot to it.counts })
+        assertTrue(found.causes.isNotEmpty() && found.fix.isNotBlank(), found.toString())
     }
 
     @Test

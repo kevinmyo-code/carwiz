@@ -1,0 +1,34 @@
+{
+  "name": "RP5",
+  "about": "The user calls about something else and never mentions the coil, so no repair answer is saved.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "diagnoses": [
+    {
+      "codes": [
+        "P0302"
+      ],
+      "kinds": [
+        "ignition_coil",
+        "spark_plugs"
+      ],
+      "repair": "ignition_coil"
+    }
+  ],
+  "lines": [
+    {
+      "user": "What oil does my car take?"
+    },
+    {
+      "otto": "Check the oil cap or the owner's manual for the grade. Most cars like yours take 0W-20."
+    },
+    {
+      "user": "Great, thanks."
+    }
+  ],
+  "expect": {
+    "repairs": [],
+    "diagnosis_absent": true
+  },
+  "min_passes": 2
+}

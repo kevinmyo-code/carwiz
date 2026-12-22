@@ -6,7 +6,6 @@ import app.otto.bedrock.BedrockLanguageModel
 import app.otto.bedrock.EventFrames
 import app.otto.model.Units
 import app.otto.model.UserName
-import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
@@ -165,7 +164,7 @@ object GateBody {
 
         override suspend fun movedToGuest() = Unit
 
-        override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
+        override suspend fun movedToOwnCar() = Unit
     }
 }
 

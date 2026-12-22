@@ -46,4 +46,16 @@ internal class KeepsPhoneAwakeTest : WatchedDriveTest() {
         testScheduler.advanceTimeBy(3.minutes)
         assertEquals(false, watch.keepsPhoneAwake.value)
     }
+
+    @Test
+    fun aDeadLinkThatStillSaysConnectedLetsThePhoneSleep() = runTest {
+        val watch = connectedWatch()
+        testScheduler.advanceTimeBy(10.minutes)
+        radio.refuse = ScanProblem.CouldNotConnect
+        radio.links.last().refusesWrites = true
+        testScheduler.advanceTimeBy(4.minutes)
+        assertEquals(true, watch.keepsPhoneAwake.value)
+        testScheduler.advanceTimeBy(12.minutes)
+        assertEquals(false, watch.keepsPhoneAwake.value)
+    }
 }

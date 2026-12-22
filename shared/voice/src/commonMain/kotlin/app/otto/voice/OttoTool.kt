@@ -245,7 +245,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                         ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}.",
                 )
                 CarTask.SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().knownDetails, units, now, zone)
-                CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, car().ownSetup?.openDiagnoses.orEmpty(), units, now, zone)
+                CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, car().ownSetup?.openCodedDiagnoses.orEmpty(), units, now, zone)
                 CarTask.EditService -> EditServiceTool.edit(call.arguments, car().ownSetup?.log, maintenance, units, now, zone)
                 CarTask.ReadFreezeFrame -> FreezeFrameReport.answer(readings.freezeFrame())
                 CarTask.ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))

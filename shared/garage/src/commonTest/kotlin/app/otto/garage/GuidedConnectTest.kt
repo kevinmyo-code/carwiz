@@ -25,6 +25,9 @@ class GuidedConnectTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val speaker = NearbyAdapter("00:22", "Kitchen speaker")
     private val gti = CarId("gti")
+    private val accord = CarId("accord")
+    private val wagon = CarId("wagon")
+    private val p0301 = listOf(ActiveCode(DtcCode.parse("P0301")!!, setOf(CodeKind.Stored)))
     private val radio = FakeRadio()
     private val saved = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
 
@@ -148,6 +151,43 @@ class GuidedConnectTest {
         runCurrent()
         assertEquals(emptyList(), saved.load().car(gti)!!.scans)
         assertTrue(watch.guided.connect(within = 8.seconds) !is GuidedStep.Looked)
+    }
+
+    private suspend fun TestScope.adapterInTheAccordWithTheGtiPicked(): GuidedConnect {
+        saved.update { it.add(accord, "Accord", civicVin).add(gti, "GTI", corollaVin) }
+        radio.replies = healthyCar + vinReply(civicVin) + ("03" to "43010301")
+        return watch(withCar = false).guided
+    }
+
+    @Test
+    fun aReadThatMovesTheCallToAnotherGarageCarSaysSoOnce() = runTest {
+        radio.sightings = seen(1L to obdLink)
+        val guided = adapterInTheAccordWithTheGtiPicked()
+        assertEquals(GuidedStep.FirstRead(obdLink, p0301, accord, switchedCar = true), guided.connect(within = 8.seconds))
+        assertEquals(accord, saved.load().ownCar)
+        assertEquals(GuidedStep.FirstRead(obdLink, p0301, accord), guided.connect(within = 8.seconds))
+    }
+
+    @Test
+    fun aSlowReadThatMovedTheCallToAnotherGarageCarSaysSoOnTheNextAskWithoutReadingAgain() = runTest {
+        radio.sightings = seen(20L to obdLink)
+        val guided = adapterInTheAccordWithTheGtiPicked()
+        assertEquals(GuidedStep.StillTrying(GuidedStage.Searching), guided.connect(within = 8.seconds))
+        testScheduler.advanceTimeBy(30.seconds)
+        assertEquals(accord, saved.load().ownCar)
+        assertEquals(GuidedStep.FirstRead(obdLink, p0301, accord, switchedCar = true), guided.connect(within = 8.seconds))
+        assertEquals(1, scans())
+    }
+
+    @Test
+    fun aSlowReadIsNotGivenAfterTheUserPicksAnotherCar() = runTest {
+        radio.sightings = seen(20L to obdLink)
+        val guided = adapterInTheAccordWithTheGtiPicked()
+        assertEquals(GuidedStep.StillTrying(GuidedStage.Searching), guided.connect(within = 8.seconds))
+        testScheduler.advanceTimeBy(30.seconds)
+        saved.update { it.add(wagon, "Wagon") }
+        assertEquals(GuidedStep.FirstRead(obdLink, p0301, accord, switchedCar = true), guided.connect(within = 8.seconds))
+        assertEquals(2, scans())
     }
 
     private fun everySecond(adapter: NearbyAdapter) = flow {

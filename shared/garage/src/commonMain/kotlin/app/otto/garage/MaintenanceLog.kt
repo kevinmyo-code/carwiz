@@ -62,4 +62,4 @@ private fun Garage.changeLog(id: CarId, edit: (MaintenanceLog) -> MaintenanceLog
 private fun Garage.changeEntry(id: CarId, at: Int, was: ServiceEntry, edit: (SavedCar) -> SavedCar): Garage =
     changeCar(id) { if (it.maintenance.entries.getOrNull(at) == was) edit(it) else it }
 
-private fun Garage.changeCar(id: CarId, edit: (SavedCar) -> SavedCar): Garage = copy(cars = cars.map { if (it.id == id) edit(it) else it })
+private fun Garage.changeCar(id: CarId, edit: (SavedCar) -> SavedCar): Garage = copy(cars = cars.map { if (it.id == id) it.requeueing(edit) else it })

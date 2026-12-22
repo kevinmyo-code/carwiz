@@ -1,15 +1,19 @@
 package app.otto.backend
 
 import app.otto.garage.DiagnosisOutcome
+import app.otto.garage.FixProof
 import app.otto.garage.FixResult
 import app.otto.garage.OutcomeSent
+import app.otto.garage.OutcomeStage
 import app.otto.garage.OutcomeUploads
 import app.otto.model.CarDetails
 import app.otto.model.Engine
+import app.otto.model.RepairKind
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -28,7 +32,7 @@ class BackendOutcomeUploads(
     private val outcomes = "${backend.trimEnd('/')}/diagnosis_outcomes"
 
     override suspend fun upload(outcome: DiagnosisOutcome): OutcomeSent {
-        val request = HttpRequest(HttpMethod.Post, outcomes, json = body(outcome).toString(), answer = AnswerUse.StatusOnly)
+        val request = HttpRequest(HttpMethod.Put, "$outcomes/${outcome.id}", json = body(outcome).toString(), answer = AnswerUse.StatusOnly)
         val answer = try {
             withTimeoutOrNull(uploadTimeout) { withInstall.send(request) } ?: return OutcomeSent.Failed("no answer in $uploadTimeout")
         } catch (e: TransportException) {
@@ -42,15 +46,27 @@ class BackendOutcomeUploads(
     }
 
     private fun body(outcome: DiagnosisOutcome): JsonObject = buildJsonObject {
-        put("outcome_id", outcome.id)
         put("car", car(outcome.car))
         put("codes", buildJsonArray { outcome.codes.forEach { add(it.value) } })
+        put("symptom", outcome.symptom?.wire)
         put("ranked", buildJsonArray { outcome.ranked.forEach { add(it.wire) } })
-        put("fixed", outcome.fixed.wire)
-        put("result", RESULTS.getValue(outcome.result))
-        put("days_to_result", outcome.daysToResult)
+        stage(outcome.stage)
+        outcome.grade?.let { put("grade", it.wire) }
         put("app_version", appVersion)
         put("platform", platform.wire)
+    }
+
+    private fun JsonObjectBuilder.stage(stage: OutcomeStage) = when (stage) {
+        OutcomeStage.Open -> result("open", fixed = null, proof = null, days = null)
+        is OutcomeStage.Fixed -> result("fixed", stage.kind, FixProof.Driver.takeIf { stage.driverSaysItWorked }, days = null)
+        is OutcomeStage.Judged -> result(RESULTS.getValue(stage.result), stage.kind, stage.proof, stage.daysToResult)
+    }
+
+    private fun JsonObjectBuilder.result(result: String, fixed: RepairKind?, proof: FixProof?, days: Long?) {
+        put("result", result)
+        put("fixed", fixed?.wire)
+        put("proof", proof?.let(PROOFS::getValue))
+        put("days_to_result", days)
     }
 
     private fun car(car: CarDetails): JsonObject = buildJsonObject {
@@ -65,6 +81,7 @@ class BackendOutcomeUploads(
         val STORED = setOf(200, 201)
         val REFUSED = setOf(400, 413)
         val RESULTS = mapOf(FixResult.Confirmed to "confirmed", FixResult.Failed to "failed")
+        val PROOFS = mapOf(FixProof.Scan to "scan", FixProof.Driver to "driver")
         val UPLOAD_TIMEOUT = 20.seconds
     }
 }

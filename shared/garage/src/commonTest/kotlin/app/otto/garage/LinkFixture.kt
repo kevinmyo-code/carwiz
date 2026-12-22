@@ -15,7 +15,7 @@ internal fun TestScope.openLink(
 ): Pair<FakeRadio, AdapterLink> {
     val start = testScheduler.timeSource.markNow()
     val radio = FakeRadio(now = { start.elapsedNow().inWholeMilliseconds })
-    val link = AdapterLink(radio, testScheduler.timeSource, log, allowed, inUse)
+    val link = AdapterLink(radio, testScheduler.timeSource, log, allowed, listOf(inUse))
     backgroundScope.launch { link.run() }
     return radio to link
 }

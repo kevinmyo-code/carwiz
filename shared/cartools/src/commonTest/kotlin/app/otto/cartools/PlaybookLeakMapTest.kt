@@ -27,7 +27,7 @@ class PlaybookLeakMapTest {
     private val ecoBoost = CarDetails("Ford", "F-150", 2019, Engine.Combustion(3.5, 6, induction = Induction.Turbocharged), Fuel.Gasoline)
 
     private suspend fun leaksFor(code: String, car: CarDetails): LeakMap? =
-        (GarageCodePlaybooks({ car }, { null }, { CallLive.Off }, { _, _ -> CallRead.NoAdapter }, { Units.UsCustomary }).lookUp(code) as PlaybookLookup.Found).playbook.leaks
+        (GarageCodePlaybooks({ car }, { null }, { CallLive.Off }, { _, _ -> CallRead.NoAdapter }, { Units.UsCustomary }, { null }).lookUp(code) as PlaybookLookup.Found).playbook.leaks
 
     @Test
     fun aLeanCodeCarriesTheLeakSpotsOfTheCarsOwnEngine() = runTest {

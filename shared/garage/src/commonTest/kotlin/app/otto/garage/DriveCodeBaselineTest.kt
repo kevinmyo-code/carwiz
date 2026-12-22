@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -11,6 +12,10 @@ import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DriveCodeBaselineTest : WatchedDriveTest() {
+    private val jeep = CarId("jeep")
+    private val truck = CarId("truck")
+    private val noVin = "0902" to "NO DATA"
+
     @Test
     fun aCodeTheCarAlreadyHadRaisesNothing() = runTest {
         carSays(misfireStored)
@@ -146,6 +151,102 @@ internal class DriveCodeBaselineTest : WatchedDriveTest() {
         testScheduler.advanceTimeBy(3.minutes)
         assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
     }
+
+    @Test
+    fun aCarWithNoVinRaisesNothingForItsCodesAfterACarThatGivesItsVin() = runTest {
+        carSays(vinReply(corollaVin))
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(noVin, misfireStored)
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aCarThatGivesItsVinRaisesNothingForItsCodesAfterACarWithNoVin() = runTest {
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(vinReply(corollaVin), misfireStored)
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aCodeSetInACarWithNoVinWhileTheAdapterWasInAnotherCarAlertsOnceItIsBack() = runTest {
+        garage.update { it.add(truck, "Truck", corollaVin).add(jeep, "Jeep") }
+        watch().scanning.read(obdLink, target = jeep)
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(vinReply(corollaVin))
+        testScheduler.advanceTimeBy(3.minutes)
+        movedTo(noVin, misfireStored)
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun aVinReadLateAfterAReconnectRaisesNothingForOldCodesAndStillAlertsForANewOne() = runTest {
+        carSays(vinReply(corollaVin), misfireStored)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(noVin)
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(vinReply(corollaVin))
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+        carSays("03" to "430203010420")
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0420")), alerts)
+    }
+
+    @Test
+    fun aCarFoundWhileItIsOffIsStillAskedForItsVinOnceItIsOn() = runTest {
+        carSays(vinReply(corollaVin))
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(*carAsleep, bothBanksSupported)
+        testScheduler.advanceTimeBy(4.minutes)
+        carSays(*carAwake, vinReply(civicVin), misfireStored)
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aCodeSetBeforeTheCarIsSwitchedOnAlertsAfterAReconnectToTheSleepingCar() = runTest {
+        carSays(vinReply(corollaVin))
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(*carAsleep)
+        testScheduler.advanceTimeBy(4.minutes)
+        carSays(*carAwake, vinReply(corollaVin), misfireStored)
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun aCarThatGivesNoVinIsAskedForItThreeTimesInEachConnection() = runTest {
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(3, vinAsksOfTheDrive())
+        radio.links.last().drop()
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(6, vinAsksOfTheDrive())
+    }
+
+    @Test
+    fun aCarThatGaveItsVinIsNotAskedForItAgainInThatConnection() = runTest {
+        carSays(vinReply(corollaVin), parked)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(*carAsleep)
+        testScheduler.advanceTimeBy(30.minutes)
+        carSays(*carAwake, vinReply(corollaVin), parked)
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(1, vinAsksOfTheDrive())
+    }
+
+    private fun vinAsksOfTheDrive() = sent("0902") - vinAsksOfTheScans()
+
+    private fun vinAsksOfTheScans() = sent("0A")
 
     private suspend fun TestScope.backAfterALongAway(whileAway: () -> Unit): CarWatch {
         val watch = connectedWatch()

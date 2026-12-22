@@ -1,11 +1,9 @@
 package app.otto.voice
 
+import app.otto.model.LiveFreshness
 import app.otto.model.rounded
-import kotlin.time.Duration.Companion.seconds
 
 internal object GaugeLook {
-    private val STALE = 5.seconds
-    private const val SWEEPS_BETWEEN_READS = 2
     private const val NO_RANGE = 0.5
     private const val SHORTEST_WORD = 3
     private val WORD = Regex("[a-z]+")
@@ -17,15 +15,13 @@ internal object GaugeLook {
     fun of(live: LiveWindow, name: String): GaugeReading {
         val series = series(live, name) ?: return GaugeReading.NotRead
         val newest = series.points.lastOrNull()
-        if (live.state !is LiveState.Sampling || newest !is LivePoint.Value || live.at - newest.at > staleAfter(live)) return GaugeReading.NotRead
+        if (live.state !is LiveState.Sampling || newest !is LivePoint.Value || !LiveFreshness.isFresh(live.at - newest.at, live.sweepTook)) return GaugeReading.NotRead
         val values = series.points.filterIsInstance<LivePoint.Value>().map { it.value }
         val low = values.min()
         val high = values.max()
         val fill = if (high > low) (newest.value - low) / (high - low) else NO_RANGE
         return GaugeReading.Read(series.figure(newest.value), series.unit, series.figure(low), series.figure(high), fill)
     }
-
-    private fun staleAfter(live: LiveWindow) = STALE + live.sweepTook * SWEEPS_BETWEEN_READS
 
     fun named(live: LiveWindow, words: String): LiveSeries? {
         val read = live.series.filter { series -> series.points.any { it is LivePoint.Value } }

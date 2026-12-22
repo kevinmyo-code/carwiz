@@ -1,6 +1,5 @@
 package app.otto.cartools
 
-import app.otto.garage.CallLive
 import app.otto.garage.playbook.BankFinding
 import app.otto.garage.playbook.Bulletin
 import app.otto.garage.playbook.CannotRunWhy
@@ -37,7 +36,7 @@ import app.otto.voice.PlaybookFacts
 import app.otto.voice.TestRun
 import app.otto.voice.TestStep
 
-internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetails, result: LiveTestResult?, live: CallLive, units: Units) = PlaybookFacts(
+internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetails, outcome: TestRun?, layout: OxygenSensorLayout, units: Units) = PlaybookFacts(
     code = code.value,
     meaning = when (val meaning = CodeMeanings.of(code, car.make)) {
         is CodeMeaning.Known -> meaning.text
@@ -49,7 +48,7 @@ internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetail
     fix = playbook.fix,
     costLowUsd = playbook.cost.lowUsd,
     costHighUsd = playbook.cost.highUsd,
-    test = playbook.test?.let { test -> result?.let { guidedTest(test, it, live.oxygenSensors, units) } },
+    test = playbook.test?.let { test -> outcome?.let { guidedTest(test, it, layout, units) } },
     bulletins = bulletins(code, car),
     ownerReports = ownerReports(code, car),
     leaks = GarageLeakMaps.of(car).takeIf { playbook.namesVacuumLeak },
@@ -62,8 +61,8 @@ internal fun ownerReports(code: DtcCode, car: CarDetails): List<CarBulletin> = v
 private fun variants(code: DtcCode, car: CarDetails, kind: (VariantSource) -> Boolean): List<CarBulletin> =
     Playbooks.variantsFor(code, car).filter { kind(it.source) }.map { CarBulletin(it.finding, it.source.said) }
 
-private fun guidedTest(test: LiveTest, result: LiveTestResult, layout: OxygenSensorLayout, units: Units): GuidedTest =
-    GuidedTest(test.named(layout), listOfNotNull(prepare(test.preparation, units)) + test.steps.map { step(it, units) }, run(result, layout, units))
+private fun guidedTest(test: LiveTest, outcome: TestRun, layout: OxygenSensorLayout, units: Units): GuidedTest =
+    GuidedTest(test.named(layout), listOfNotNull(prepare(test.preparation, units)) + test.steps.map { step(it, units) }, outcome)
 
 private fun prepare(preparation: Preparation, units: Units): TestStep? = when (preparation) {
     is Preparation.WarmEngine -> TestStep.WarmUp(coolant(preparation.coolantCelsius, units))
@@ -93,7 +92,7 @@ private fun step(segment: Segment, units: Units): TestStep {
     }
 }
 
-private fun run(result: LiveTestResult, layout: OxygenSensorLayout, units: Units): TestRun = when (result) {
+internal fun testRun(result: LiveTestResult, layout: OxygenSensorLayout, units: Units): TestRun = when (result) {
     is LiveTestResult.CannotRun -> TestRun.CannotRun(why(result.why, layout))
     is LiveTestResult.NotWarm -> TestRun.NotWarm(coolant(result.coolantCelsius, units), coolant(LiveTest.WARM_AT_LEAST_CELSIUS, units))
     is LiveTestResult.StepsMissing -> TestRun.StepsLeft(result.missing.map { step(it, units) })

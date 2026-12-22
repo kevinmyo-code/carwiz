@@ -15,8 +15,12 @@ enum LiveWords {
     static let pause = Words.livePause
     static let resume = Words.liveResume
 
-    static func reading(_ count: Int) -> String {
-        Words.liveReading(count)
+    static func reading(_ count: Int, from car: LiveShown.ReadCar) -> String {
+        switch car {
+        case .pickedCar: Words.liveReading(count)
+        case let .anotherCar(name?): Words.liveReadingNamedCar(count, name)
+        case .anotherCar(nil): Words.liveReadingAnotherCar(count)
+        }
     }
 
     static func windowStart(_ minutes: Int) -> String {
@@ -25,7 +29,7 @@ enum LiveWords {
 
     static func line(_ status: LiveShown.Status) -> String {
         switch status {
-        case let .reading(count): reading(count)
+        case let .reading(count, car): reading(count, from: car)
         case .starting: starting
         case .noAdapter: noAdapter
         case .carSilent: carSilent

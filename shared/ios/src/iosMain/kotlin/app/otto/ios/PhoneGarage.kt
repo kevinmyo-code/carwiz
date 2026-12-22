@@ -23,6 +23,7 @@ import app.otto.garage.logService
 import app.otto.garage.newCarId
 import app.otto.garage.read
 import app.otto.garage.readOdometerForm
+import app.otto.garage.repairTapped
 import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.wrong
@@ -32,6 +33,7 @@ import app.otto.model.Fuel
 import app.otto.model.OdometerCheck
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.RepairWorked
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
@@ -161,6 +163,8 @@ class PhoneGarage internal constructor(
         check(read is OdometerFormRead.Ready) { "the odometer does not read: $read" }
         edit { it.readOdometer(car.id, OdometerReading(read.miles, Clock.System.now(), OdometerSource.Told)) }
     }
+
+    fun answerRepair(car: GarageCarView, tap: RepairTapView, worked: RepairWorked) = edit { it.repairTapped(car.id, tap.tap, worked, Clock.System.now()) }
 
     private fun readOdometer(car: GarageCarView, typed: String): OdometerFormRead =
         readOdometerForm(typed, saved.garage.value?.car(car.id)?.odometers?.current, units, Clock.System.now())

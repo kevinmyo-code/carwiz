@@ -5,9 +5,17 @@ import app.otto.garage.SavedGarage
 import app.otto.garage.TextFile
 import app.otto.model.CarId
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
+import app.otto.model.Symptom
+import app.otto.model.Units
 import app.otto.voice.CallDiagnosis
+import app.otto.voice.CarSnapshot
+import app.otto.voice.RepairAnswer
+import app.otto.voice.RepairCase
+import app.otto.voice.RepairDone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
@@ -42,5 +50,42 @@ class GarageDiagnosisBookTest {
         garage().update { it.add(CarId("gti"), "GTI") }
         GarageDiagnosisBook(garage()).save(civic, call, lean)
         assertEquals(listOf(emptyList()), garage().load().cars.map { it.diagnoses })
+    }
+
+    private val leak = CallDiagnosis(emptyList(), listOf(RepairKind.OilPanGasket), Symptom.Leak)
+
+    private suspend fun booked(): Pair<SavedGarage, GarageDiagnosisBook> {
+        val garage = garage().apply { update { it.add(civic, "Civic") } }
+        val book = GarageDiagnosisBook(garage)
+        book.save(civic, call, lean)
+        book.save(civic, call + 1.days, leak)
+        return garage to book
+    }
+
+    private fun SavedGarage.askedNow(now: Instant) = (carSnapshot(garage.value, now, Units.UsCustomary) as CarSnapshot.NotScanned).setup.repairToAsk
+
+    @Test
+    fun aCallSeesTheUnsettledCasesFromBeforeIt() = runTest {
+        val (_, book) = booked()
+        assertEquals(listOf(RepairCase(call, lean)), book.casesBefore(civic, call + 1.days))
+        assertEquals(listOf(RepairCase(call, lean), RepairCase(call + 1.days, leak)), book.casesBefore(civic, call + 2.days))
+        assertEquals(emptyList(), book.casesBefore(CarId("gti"), call + 2.days))
+    }
+
+    @Test
+    fun anAnsweredRepairIsAskedAboutOnALaterCallUntilTheDriverSettlesIt() = runTest {
+        val (garage, book) = booked()
+        val repairCall = call + 2.days
+        book.answered(civic, repairCall, RepairAnswer(RepairCase(call + 1.days, leak), RepairKind.OilPanGasket, RepairWorked.NotSure))
+        val later = repairCall + 8.days
+        assertEquals(RepairDone(RepairKind.OilPanGasket, Symptom.Leak), garage.askedNow(later))
+        val asked = book.casesBefore(civic, later).single { it.toAsk }
+        assertEquals(RepairCase(call + 1.days, leak, RepairKind.OilPanGasket, toAsk = true), asked)
+
+        book.asked(civic, later, asked)
+        assertEquals(null, garage.askedNow(later + 1.days))
+        book.answered(civic, later, RepairAnswer(asked, RepairKind.OilPanGasket, RepairWorked.Yes))
+        assertEquals(listOf(RepairCase(call, lean)), book.casesBefore(civic, later + 1.days))
+        assertEquals(null, garage.askedNow(later + 30.days))
     }
 }

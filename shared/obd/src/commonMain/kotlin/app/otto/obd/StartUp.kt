@@ -16,7 +16,11 @@ data class AdapterProfile(
     val stnIdentity: String?,
     val replies: Map<AdapterSetting, SettingReply>,
 ) {
-    val accepted: Set<AdapterSetting> get() = replies.filterValues { it == SettingReply.Accepted }.keys
+    val accepted: Set<AdapterSetting> get() = settingsWith(SettingReply.Accepted)
+
+    val rejected: Set<AdapterSetting> get() = settingsWith(SettingReply.Rejected)
+
+    private fun settingsWith(reply: SettingReply) = replies.filterValues { it == reply }.keys
 }
 
 enum class ObdProtocol(internal val number: Char, val isCan: Boolean) {
@@ -41,18 +45,7 @@ enum class ObdProtocol(internal val number: Char, val isCan: Boolean) {
 }
 
 internal suspend fun Elm327.setUp(known: AdapterProfile?): AdapterProfile? {
-    if (send("ATZ", Elm327.RESET_REPLY) == null) {
-        log("adapter silent")
-        return null
-    }
-    val replies = AdapterSetting.entries.associateWith { setting ->
-        if (known?.replies?.get(setting) == SettingReply.Rejected) {
-            log("skip ${setting.command}, rejected before")
-            SettingReply.Rejected
-        } else {
-            send(setting.command, Elm327.AT_REPLY).settingReply()
-        }
-    }
+    val replies = alone { send -> reset(send, known?.rejected.orEmpty()) } ?: return null
     val profile = AdapterProfile(
         identity = askIdentity().text(),
         stnIdentity = send("STI", Elm327.AT_REPLY).text()?.takeIf { it.startsWith("STN", ignoreCase = true) },
@@ -92,7 +85,7 @@ internal suspend fun Elm327.answersOnUds(): Boolean {
 
 private val UDS_PROTOCOLS = listOf(ObdProtocol.Can11Bit500k, ObdProtocol.Can29Bit500k)
 
-private fun List<String>?.settingReply(): SettingReply = when {
+internal fun List<String>?.settingReply(): SettingReply = when {
     isOk() -> SettingReply.Accepted
     this != null && "?" in this -> SettingReply.Rejected
     else -> SettingReply.Unclear

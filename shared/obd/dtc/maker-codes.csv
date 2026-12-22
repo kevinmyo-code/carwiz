@@ -2549,5 +2549,3 @@ Volkswagen,P1863,Data Bus Powertrain Missing Message From Steering Angle Sensor
 Volkswagen,P1864,Data Bus Powertrain Missing Message From ADR Control Module
 Volkswagen,P1865,Data Bus Powertrain Missing Message From Central Electronics
 Volkswagen,P1866,Data Bus Powertrain Missing Messages
-Volkswagen,P3000,"Fuel level is too low, High voltage battery assembly failure, High voltage battery is not sufficiently charged"
-Volkswagen,P3100,High voltage powertrain control module failure

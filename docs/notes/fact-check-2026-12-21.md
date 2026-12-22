@@ -14,7 +14,7 @@ For each claim that Otto speaks, the check looked for a page that contradicts it
 
 NHTSA has no full copy of 8 of the 28 bulletins. Five of them were read in full later, in copies of the makers' manuals at charm.li. For the other three, the check read NHTSA's summary.
 
-The check also read every playbook, live test, and service interval, and changed the text of 13. It compared the 2,674 maker code titles between makers by script, compared Ford's with Ford's own list, and looked up about 250 by hand. [Maker code meanings](#maker-code-meanings) has the result.
+The check also read every playbook, live test, and service interval, and changed the text of 13. It compared the 2,674 maker code titles between makers by script, compared Ford's with Ford's own list, and looked up about 250 by hand. On 2026-12-22 it read the 913 titles of Volkswagen and Audi, Subaru, Kia, Jaguar, Mercedes, and Geo against manuals on charm.li. [Maker code meanings](#maker-code-meanings) has the result.
 
 ## Safety advice
 
@@ -72,19 +72,25 @@ Six of the eleven owner reports changed. Three of them also reached F-150s witho
 
 ## Maker code meanings
 
-The public list had copied one maker's codes into another maker's file. The list now drops 121 copied rows, and 29 titles come from the makers' own documents.
+The public list had copied one maker's codes into another maker's file. The list now drops 123 such rows, and 98 titles come from the makers' own documents.
 
 - **Nissan and Infiniti.** 100 codes were Honda's or Mazda's, so an Infiniti owner heard about Honda's VTEC. Six more titles lost their Honda half.
 - **Jeep, Dodge, Chrysler, and Ram.** 21 codes were GM's. Chrysler's own bulletins contradict two of them.
 - **Ford.** 20 titles were wrong against [Ford's list](https://cdn.shopify.com/s/files/1/0067/5813/7919/files/Ford_Master_DTC_List.pdf). P1442 is a fuel vapor leak, P1383 is retarded and not advanced, and P1461 and P1462 were swapped. The other 386 codes that both lists hold show no contradiction.
 - **GM.** Five titles changed. P1682, a common no-start code, now has GM's title.
-- **Toyota.** Four titles changed. Three of them named bank 1 for a bank 2 code.
+- **Toyota.** Four titles changed. Three of them named bank 1 for a bank 2 code. The hybrid codes P3000 and P3100 were filed under Volkswagen.
+- **Volkswagen and Audi.** Nine titles changed. P1165 said lean and means rich. P1177 is about bank 2, not bank 1.
+- **Subaru.** Nine titles changed. P1301 said fire, and is a misfire.
+- **Kia.** 15 titles changed, and 13 of them have a second meaning. On an Optima V6 or a Sedona, P1624 is the cooling fan relay.
+- **Jaguar.** 29 titles changed, and 19 of them have a second meaning. On an S-Type, P1235 and P1237 are the fuel pump, not the cruise control.
+- **Mercedes.** Five titles gained a second meaning.
+- **Geo.** Its 19 titles hold up.
 
 For a dropped code, Otto still says which system the code belongs to, and gives a meaning only as its best knowledge. See [the maker code notes](maker-codes.md).
 
 ## Entries that landed the same day
 
-Three pull requests added car entries while the first pass ran. A second pass, finished on 2026-12-22, checked them the same way, against factory manuals, bulletins, and recalls.
+Three pull requests added car entries while the first pass ran, and a fourth added the fluid leak spots. A second pass, finished on 2026-12-22, checked them the same way, against factory manuals, bulletins, and recalls.
 
 | Entries | Checked | Problems fixed | Facts and sources |
 | --- | --- | --- | --- |
@@ -96,6 +102,7 @@ Three pull requests added car entries while the first pass ran. A second pass, f
 | BMW E36 and E46 repair guides, PR 589 | 136 | 31 | [E36 and E46 guides](bmw-e36-e46.md#repair-guides) |
 | BMW E36 and E46 bulletins, owner reports, playbooks, and codes, PR 589 | 177 | 37 | [E36 and E46 bulletins](bmw-e36-e46.md#bulletins), [playbook sources](playbook-sources.md#bf-bmw-codes-shared-sources), [BMW's own codes](bmw-fault-memory.md#what-otto-hears) |
 | BMW B46, B48, and B58, PR 589 | 300 | 17 | [B46, B48, and B58](bmw-b48-b58.md#findings-from-bmw-bulletins) |
+| Fluid leak spots, PR 600 | 27 rows | 7 | [Fluid leaks](fluid-leaks.md#the-spots) |
 
 The counts of checked claims were made by hand, and those for Nissan and for the last two BMW rows are rounded.
 
@@ -150,7 +157,8 @@ The app has not changed for these two.
 
 ## Not checked
 
-- GM's bulletins behind a sign-in, and the maker code families other than Ford, GM, Toyota, Honda, Nissan, Chrysler, Mazda, Mitsubishi, Suzuki, and BMW.
+- GM's bulletins behind a sign-in.
+- About 1,000 titles on the public code list, mostly GM's, BMW's, and Mazda's. A script compared them between makers, but nobody looked each one up.
 - Most repair costs.
 - The match between BMW's own cam timing faults and the standard P codes, which is inferred.
 - Whether dealers still honor BMW's and Chrysler's older emissions recalls. Otto tells the owner to ask.

@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.LiveFreshness
 import app.otto.model.Units
 import app.otto.model.rounded
 import app.otto.obd.LivePid
@@ -12,7 +13,7 @@ sealed interface BoardStatus {
     data object NoAdapter : BoardStatus
     data object CarSilent : BoardStatus
     data object NothingSupported : BoardStatus
-    data class Reading(val values: Int) : BoardStatus
+    data class Reading(val values: Int, val place: AdapterPlace = AdapterPlace.PickedCar) : BoardStatus
 }
 
 data class TracePoint(val x: Double, val y: Double?)
@@ -30,11 +31,12 @@ data class LiveBoard(val status: BoardStatus, val values: List<LiveValue>) {
     companion object {
         val Starting = LiveBoard(BoardStatus.Starting, emptyList())
 
-        fun of(live: CallLive, now: ComparableTimeMark, units: Units): LiveBoard = LiveBoard(
-            status(live.status),
+        fun of(live: CallLive, now: ComparableTimeMark, units: Units, place: AdapterPlace = AdapterPlace.PickedCar): LiveBoard = LiveBoard(
+            status(live.status, place),
             live.samples.entries.sortedBy { it.key.ordinal }.map { (pid, samples) ->
                 val value = value(pid, pid.shortLabelIn(live.oxygenSensors), pid.unit.shownIn(units), samples.filter { now - it.at <= LiveRecorder.KEEP_FOR }, now)
-                if (live.status is LiveStatus.Sampling) value else value.copy(newest = null)
+                val current = live.status is LiveStatus.Sampling && samples.lastOrNull()?.let { LiveFreshness.isFresh(now - it.at, live.sweepTook) } == true
+                if (current) value else value.copy(newest = null)
             },
         )
     }
@@ -42,12 +44,12 @@ data class LiveBoard(val status: BoardStatus, val values: List<LiveValue>) {
 
 private const val FLAT = 0.5
 
-private fun status(status: LiveStatus): BoardStatus = when (status) {
+private fun status(status: LiveStatus, place: AdapterPlace): BoardStatus = when (status) {
     LiveStatus.Off, LiveStatus.Asking -> BoardStatus.Starting
     LiveStatus.NoAdapter -> BoardStatus.NoAdapter
     is LiveStatus.CarSilent -> BoardStatus.CarSilent
     LiveStatus.NothingSupported -> BoardStatus.NothingSupported
-    is LiveStatus.Sampling -> BoardStatus.Reading(status.supported.size)
+    is LiveStatus.Sampling -> BoardStatus.Reading(status.supported.size, place)
 }
 
 private fun value(pid: LivePid, label: String, shown: ShownUnit, samples: List<LiveSample>, now: ComparableTimeMark): LiveValue {

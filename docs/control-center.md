@@ -6,13 +6,26 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 
 | Section | Source | Fresh |
 | --- | --- | --- |
+| How often Otto is right: his first guess and his top three, by car and by problem, how many results are left out by grade, and the open cases with their grade | `GET /admin/metrics`, from the diagnosis cases that phones send under **Help improve Otto** | Every minute |
 | Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
 | Gemini | A link to the AI Studio spend page. Google has no spend API for AI Studio. | Not read |
-| Users, calls, talk minutes, consults, estimated cost per day and per user, caps hit, feedback, diagnosis outcomes, diagnostic log batches today | `GET /admin/metrics`, from the backend's own tables | Every minute |
+| Users, calls, talk minutes, consults, estimated cost per day and per user, caps hit, feedback, diagnostic log batches today | `GET /admin/metrics`, from the backend's own tables | Every minute |
 | [App check](app-check.md): which platforms are set up, the switch, how many active phones passed, and the commonest reasons why the others did not | `GET /admin/metrics` | Every minute |
 | Revenue, estimated cost, and estimated profit this month. Revenue reads "not charging yet" until Otto charges. | `GET /admin/metrics` | Every minute |
 
-Google Play's test devices are left out of the user counts and charts and shown as one Test devices count. See [test devices](../backend/README.md#test-devices). A vendor without its key shows as not set up. A vendor that refuses or does not answer shows as unavailable with the reason, never as $0. The backend tables and the endpoints are described in [the backend readme](../backend/README.md#the-business-dashboard).
+"7 of 9" means that 9 repairs settled whether Otto's first guess was right, and that it was right 7 times. Only gold and silver results count. [The grades](../backend/README.md#the-grades) say how well a result is proven. The page says "Too few to quote yet" until 30 are settled. [The scoring rule](../backend/README.md#the-scoring-rule) says which cases count.
+
+An open case waits for something. Its state says what.
+
+| State | What it waits for |
+| --- | --- |
+| No repair logged yet | The driver has not logged a repair for the diagnosis. |
+| Repaired, waiting for proof | A repair is logged, and neither a scan nor the driver has said whether it worked. |
+| Driver says fixed, waiting for a scan | The driver says that it worked, and no scan has proved it yet. |
+
+A case leaves the list 90 days after the phone last sent it. The page shows the car's year, make, and model, and never whose car it is.
+
+Google Play's test devices are left out of the diagnoses, the user counts, and the charts and shown as one Test devices count. See [test devices](../backend/README.md#test-devices). A vendor without its key shows as not set up. A vendor that refuses or does not answer shows as unavailable with the reason, never as $0. The backend tables and the endpoints are described in [the backend readme](../backend/README.md#the-business-dashboard).
 
 AWS usage is the cost before credits and refunds, because the request to Cost Explorer leaves both out. On the Free plan the credits cover it, so the bill stays at $0 until the credits run out.
 

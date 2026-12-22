@@ -25,6 +25,7 @@ TITLE_JOIN = "; or "
 MAKER_RANGES = ("P1", "P30", "P31", "P32", "P33", "B1", "B2", "C1", "C2", "U1", "U2")
 NOT_A_MAKE = {"other", "p", "b", "c", "u"}
 COPIED_FROM = {"chrysler": "Gm", "plymouth": "Gm", "pontiac": "Chrysler", "infiniti": "Honda", "nissan": "Mazda"}
+MISFILED = {("Volkswagen", "P3000"): "Toyota", ("Volkswagen", "P3100"): "Toyota"}
 FAMILIES = {
 	"Ford": ["ford", "lincoln", "mercury"],
 	"Chrysler": ["chrysler", "dodge", "jeep", "plymouth"],
@@ -115,6 +116,9 @@ def main():
 	skipped, rows, counts, dropped, joined = [], [], Counter(), Counter(), 0
 	for family, stems in FAMILIES.items():
 		for code, titles in family_titles(source, stems, skipped, dropped).items():
+			if (family, code) in MISFILED:
+				print(f"dropped {code} from {family}, because it is a {MISFILED[family, code]} code")
+				continue
 			rows.append((family, code, TITLE_JOIN.join(titles)))
 			counts[family] += 1
 			joined += len(titles) > 1

@@ -46,7 +46,7 @@ class FixPickerTest {
     fun aPickedProblemSavesTheLinkWithTheEntry() {
         val ready = form(FixPick(p0171, RepairKind.FrontOxygenSensor)).read(today, Units.UsCustomary) as LogbookFormRead.Ready
         val state = diagnosed().logService(civic, ready.entry, ready.fix).car(civic)!!.diagnoses.single().state
-        assertEquals(DiagnosisState.Fixed(Fix(ready.entry, RepairKind.FrontOxygenSensor)), state)
+        assertEquals(DiagnosisState.Fixed(Fix(FixSource.Logged(ready.entry), RepairKind.FrontOxygenSensor)), state)
     }
 
     @Test

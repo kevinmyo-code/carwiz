@@ -10,7 +10,10 @@ internal object OpeningQuestion {
 
     fun opening(car: CarSnapshot, name: UserName?, recall: Recall = Recall.Off): Opening =
         of(car, name == UserName.NotAsked)?.let(Opening::OttoAsks)
-            ?: Opening.UserLeads(car.called, (name as? UserName.Known)?.text, car.id?.let { (recall as? Recall.Known)?.cars?.get(it)?.followUp })
+            ?: Opening.UserLeads(car.called, (name as? UserName.Known)?.text, (recall as? Recall.Known)?.let { followUp(car, it) })
+
+    private fun followUp(car: CarSnapshot, recall: Recall.Known): String? =
+        car.ownSetup?.repairToAsk?.let(RepairQuestion::about) ?: car.id?.let { recall.cars[it]?.followUp }
 
     private fun of(car: CarSnapshot, nameFirst: Boolean): String? = when {
         car == CarSnapshot.NoCar -> if (nameFirst) FIRST_CAR_NAME_FIRST else FIRST_CAR

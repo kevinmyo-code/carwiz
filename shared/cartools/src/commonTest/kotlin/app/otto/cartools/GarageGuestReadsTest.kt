@@ -1,7 +1,6 @@
 package app.otto.cartools
 
 import app.otto.garage.ActiveCode
-import app.otto.garage.AdapterPlace
 import app.otto.garage.Garage
 import app.otto.garage.GuidedStep
 import app.otto.garage.NearbyAdapter
@@ -82,7 +81,7 @@ class GarageGuestReadsTest {
             { Units.UsCustomary },
             { _, ask -> step.also { asked += ask } },
             {},
-            { AdapterPlace.NotInAGuestCar },
+            {},
         ).read(checklist)
 
     private suspend fun looked(reads: CarScan, checklist: GuestChecklist): GuestScan =

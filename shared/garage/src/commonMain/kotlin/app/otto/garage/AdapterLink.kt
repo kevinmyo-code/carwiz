@@ -10,8 +10,6 @@ import app.otto.obd.ScanAsks
 import app.otto.obd.ScanOutcome
 import app.otto.obd.openAdapter
 import kotlin.concurrent.Volatile
-import kotlin.time.Duration
-import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
@@ -31,15 +29,16 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
 
 class AdapterLink(
     private val radio: AdapterRadio,
     private val time: TimeSource,
     private val log: DebugLog = DebugLog.Off,
     private val allowed: Flow<Boolean> = flowOf(true),
-    private val inUse: StateFlow<Boolean> = MutableStateFlow(false),
+    private val uses: List<StateFlow<Boolean>> = emptyList(),
     private val outlivesBluetoothOff: Boolean = false,
+    private val onOpen: () -> Unit = {},
+    private val onDrop: () -> Unit = {},
 ) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
     private val open = MutableStateFlow<ReadyAdapter?>(null)
@@ -47,6 +46,7 @@ class AdapterLink(
     private val sleeping = MutableStateFlow<Hold?>(null)
     private val linkChange = Mutex()
     private var restorable = true
+    private val inUse: Boolean get() = uses.any { it.value }
 
     val state: StateFlow<LinkState> = current.asStateFlow()
 
@@ -65,7 +65,7 @@ class AdapterLink(
         .distinctUntilChanged()
 
     suspend fun run() = coroutineScope {
-        launch { inUse.filter { it }.collect { comeIntoUse() } }
+        uses.forEach { use -> launch { use.filter { it }.collect { comeIntoUse() } } }
         combine(wanted, allowed.distinctUntilChanged(), sleeping) { hold, open, asleep ->
             Triple(hold, open, hold != null && hold === asleep)
         }.distinctUntilChanged().onEach { (hold, open, asleep) ->
@@ -84,7 +84,7 @@ class AdapterLink(
     fun restore(adapter: NearbyAdapter, known: AdapterProfile?) {
         if (!restorable) return
         log(adapter, "held again after a restart")
-        replace(Hold(adapter, known, restored = true))
+        replace(Hold(adapter, known, time, restored = true))
     }
 
     private fun comeIntoUse() {
@@ -93,14 +93,18 @@ class AdapterLink(
         tryNow(held)
     }
 
-    fun nearby(address: String) {
+    fun nearby(address: String) = tryNowIfHeld(address, "seen nearby by the phone")
+
+    fun sighted(address: String) = tryNowIfHeld(address, "seen in a search")
+
+    private fun tryNowIfHeld(address: String, why: String) {
         val held = wanted.value?.takeIf { it.adapter.address.equals(address, ignoreCase = true) } ?: return
-        log(held.adapter, "seen nearby by the phone")
+        log(held.adapter, why)
         tryNow(held)
     }
 
     private fun tryNow(held: Hold) {
-        held.tryNow()
+        held.tries.tryNow()
         wake()
     }
 
@@ -111,9 +115,9 @@ class AdapterLink(
 
     fun use(adapter: NearbyAdapter, known: AdapterProfile?) {
         val held = wanted.value
-        if (held != null && !held.ended && held.adapter.address == adapter.address) return wake()
+        if (held != null && !held.ended && held.adapter.address == adapter.address) return tryNow(held)
         log(adapter, "used")
-        replace(Hold(adapter, known, restored = false))
+        replace(Hold(adapter, known, time, restored = false))
     }
 
     fun release() {
@@ -124,7 +128,7 @@ class AdapterLink(
 
     suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?, asks: ScanAsks = ScanAsks()): Connection<ScanOutcome> {
         val asked = ScanAsk(asks)
-        if (askHeld(adapter, asked)) wake() else replace(Hold(adapter, known, restored = false).also { it.ask(asked) })
+        if (askHeld(adapter, asked)) wake() else replace(Hold(adapter, known, time, restored = false).also { it.ask(asked) })
         return asked.reply.await()
     }
 
@@ -157,18 +161,16 @@ class AdapterLink(
 
     private suspend fun keepOpen(hold: Hold) {
         val adapter = hold.adapter
+        val tries = hold.tries
         var profile = hold.known
-        var attempt = 0
-        var failingSince: TimeMark? = null
-        current.value = LinkState.Connecting(adapter)
+        tries.begin()
+        current.value = LinkState.Connecting(adapter, hold.restored)
         while (true) {
             val problem = connectOnce(hold, profile) { ready ->
                 profile = ready.profile
                 hold.hasWorked = true
-                attempt = 0
-                failingSince = null
             }
-            if (problem == ScanProblem.BluetoothOff && outlivesBluetoothOff && hold.hasWorked && !inUse.value) return sleep(hold, problem, "Bluetooth went off")
+            if (problem == ScanProblem.BluetoothOff && outlivesBluetoothOff && hold.hasWorked && !inUse) return sleep(hold, problem, "Bluetooth went off")
             val after = afterFailure(problem, hold)
             if (after != AfterFailure.Retry) {
                 log(adapter, "lost: $problem")
@@ -177,13 +179,11 @@ class AdapterLink(
                 hold.end()
                 return
             }
-            val failing = (failingSince ?: time.markNow().also { failingSince = it }).elapsedNow()
-            if (failing >= SLEEP_AFTER_FAILING_FOR && !inUse.value) return sleep(hold, problem, "$failing of failed tries")
-            attempt++
-            val wait = reconnectDelay(attempt)
-            log(adapter, "attempt $attempt in $wait after $problem")
-            settle(hold, problem, LinkState.Reconnecting(adapter, attempt))
-            hold.awaitTryOr(wait)
+            tries.failed()
+            if (tries.failingFor >= SLEEP_AFTER_FAILING_FOR && !inUse) return sleep(hold, problem, "${tries.failingFor} of failed tries")
+            log(adapter, "attempt ${tries.attempt} in ${tries.wait} after $problem")
+            settle(hold, problem, LinkState.Reconnecting(adapter, tries.attempt))
+            tries.awaitNext()
         }
     }
 
@@ -213,12 +213,15 @@ class AdapterLink(
                     is AdapterStart.Open -> {
                         opened(start.adapter)
                         log(hold.adapter, "connected")
+                        onOpen()
                         current.value = LinkState.Connected(hold.adapter)
                         open.value = start.adapter
                         try {
                             hold.serve(start.adapter)
                         } finally {
                             open.value = null
+                            hold.tries.linkEnded(start.adapter.hung)
+                            onDrop()
                         }
                         log(hold.adapter, "dropped")
                         ScanProblem.LinkLost
@@ -238,11 +241,12 @@ class AdapterLink(
         val reply = CompletableDeferred<Connection<ScanOutcome>>()
     }
 
-    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, restored: Boolean) {
+    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, time: TimeSource, val restored: Boolean) {
         private val requests = Channel<ScanAsk>(Channel.UNLIMITED) {
             it.reply.complete(Connection.Failed(ScanProblem.LinkLost))
         }
-        private val tryAsked = Channel<Unit>(Channel.CONFLATED)
+
+        val tries = ReconnectTries(time)
 
         val ended: Boolean get() = requests.isClosedForSend
 
@@ -254,14 +258,13 @@ class AdapterLink(
 
         fun ask(asked: ScanAsk): Boolean {
             val taken = requests.trySend(asked).isSuccess
-            if (taken) tryNow()
+            if (taken) tries.tryNow()
             return taken
         }
 
         suspend fun serve(ready: ReadyAdapter) = coroutineScope {
             val answering = launch {
                 for (asked in requests) {
-                    tryAsked.tryReceive()
                     try {
                         asked.reply.complete(Connection.Open(ready.scan(asked.asks)))
                     } finally {
@@ -273,17 +276,8 @@ class AdapterLink(
             answering.cancel()
         }
 
-        fun tryNow() {
-            tryAsked.trySend(Unit)
-        }
-
-        suspend fun awaitTryOr(wait: Duration) {
-            withTimeoutOrNull(wait) { tryAsked.receive() }
-        }
-
         fun failWaiting(problem: ScanProblem) {
             while (true) requests.tryReceive().getOrNull()?.reply?.complete(Connection.Failed(problem)) ?: break
-            tryAsked.tryReceive()
         }
 
         fun end() {

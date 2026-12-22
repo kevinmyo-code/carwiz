@@ -21,7 +21,7 @@ internal val MAZDA_FLUID_LEAKS = listOf(
         look = "Look at the back of the cylinder head by the firewall, under the cam angle sensor. This leak runs down the back of the engine " +
             "and looks like a rear main seal leak.",
         guide = "miata-cam-angle-sensor-o-ring",
-        source = "https://www.miata.net/garage/cas_oring.html",
+        source = OIL_LEAK_GUIDE,
     ),
     FluidLeak(
         part = "Front cam and crankshaft seals",
