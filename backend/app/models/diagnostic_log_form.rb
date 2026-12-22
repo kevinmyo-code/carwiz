@@ -45,7 +45,7 @@ module DiagnosticLogForm
   end
 
   def at?(value)
-    value.is_a?(String) && value.match?(CallTranscriptForm::ZONED) && YEARS.cover?(Time.iso8601(value).year)
+    value.is_a?(String) && value.match?(CallTranscriptForm::ZONED_TIME) && YEARS.cover?(Time.iso8601(value).year)
   rescue ArgumentError
     false
   end
