@@ -38,7 +38,7 @@ extension BmwCodes {
         self = .notRead(problem)
     }
 
-    private static func meaning(_ view: BmwMeaningView) -> Meaning {
+    static func meaning(_ view: BmwMeaningView) -> Meaning {
         if let listed = view as? BmwListedMeaningView {
             return .listed(text: listed.text, bulletin: listed.bulletin)
         }
