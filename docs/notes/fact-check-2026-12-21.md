@@ -2,7 +2,7 @@
 
 Kevin asked for a check that tries to prove Otto's playbooks, test thresholds, and repair guides wrong. This note lists what the check covered, what it changed, the source for each change, and what is still open.
 
-For each claim that Otto speaks, the check looked for a page that contradicts it. A maker's own manual, bulletin, or recall beat every other page. A clear contradiction was fixed. Mixed evidence, and any change that would alter a test's verdict or a reminder, went to Kevin. [He picked five changes](#kevins-picks), and [two items](#left-for-kevin) stay open.
+For each claim that Otto speaks, the check looked for a page that contradicts it. A maker's own manual, bulletin, or recall beat every other page. A clear contradiction was fixed. Mixed evidence, and any change that would alter a test's verdict or a reminder, went to Kevin. [He picked five changes](#kevins-picks), and [one item](#left-for-kevin) stays open.
 
 ## What was checked
 
@@ -15,6 +15,8 @@ For each claim that Otto speaks, the check looked for a page that contradicts it
 NHTSA has no full copy of 8 of the 28 bulletins. Five of them were read in full later, in copies of the makers' manuals at charm.li. For the other three, the check read NHTSA's summary.
 
 The check also read every playbook, live test, and service interval, and changed the text of 13. It compared the 2,674 maker code titles between makers by script, compared Ford's with Ford's own list, and looked up about 250 by hand. On 2026-12-22 it read the 913 titles of Volkswagen and Audi, Subaru, Kia, Jaguar, Mercedes, and Geo against manuals on charm.li. It then compared the 1,227 titles of nine other makes with the makers' own code lists there. Last, it read a few repair pages for each code, out of about 3,400 models from 1996 to 2013, to find codes that mean something else on newer cars. [Maker code meanings](#maker-code-meanings) has the result.
+
+Three more parts were checked last: [the standard code titles](#standard-code-titles), [the freeze frame's normal ranges](#freeze-frame-ranges), and [the port locations](#obd-port-locations).
 
 ## Safety advice
 
@@ -91,6 +93,45 @@ The public list had copied one maker's codes into another maker's file. The list
 
 For a dropped code, Otto still says which system the code belongs to, and gives a meaning only as its best knowledge. See [the maker code notes](maker-codes.md).
 
+## Standard code titles
+
+305 of Otto's titles for the standard P0 codes were compared with 67 tables in Honda, GM, and Volkswagen manuals. None is wrong.
+
+## Freeze frame ranges
+
+The Freeze frame screen shades a normal range for some readings and marks a value outside it High or Low. The design doc named no source for them. They were compared with the normal values that eight makers print for a warm idle, in the scan tool lists of 16 cars. Five of seven ranges marked healthy cars High or Low.
+
+| Reading | Range before | Range now | Basis |
+| --- | --- | --- | --- |
+| Engine speed | 600 to 1,000 rpm | 500 to 1,100 rpm | 500 to 700 rpm on [the 2005 Corvette](https://charm.li/Chevrolet/2005/Corvette%20V8-6.0L%20VIN%20U/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Scan%20Tool%20Data%2C%20Normal%20Values%20and%20Definitions/Scan%20Tool%20Data%20List%20-%20Powertrain%20System/) and [the 2006 Silverado 1500 6.0](https://charm.li/Chevrolet/2006/Silverado%201500%202WD%20V8-6.0L%20VIN%20N/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Scan%20Tool%20Data%20List/). The top is the idle test's. |
+| Engine load | 15 to 40 % | 1 to 40.5 % | 1 to 4 % on the Silverado, and up to 40.5 % on [the 2007 Impreza](https://charm.li/Subaru/2007/Impreza%20F4-2.5L%20SOHC/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Engine%20Condition%20Data/) |
+| Air flow | 2 to 7 g/s | 1 to 9 g/s | 1 to 3 g/s on [the 2007 Yaris](https://charm.li/Toyota/2007/Yaris%20L4-1.5L%20%281NZ-FE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Data%20List/), and 3 to 9 g/s on [the 2007 Titan](https://charm.li/Nissan-Datsun/2007/Titan%202WD%20V8-5.6L%20%28VK56DE%29%20Flex%20Fuel/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/CONSULT-III%20Reference%20Value%20in%20Data%20Monitor/) |
+| Oxygen sensor voltage | 0.1 to 0.9 V | 0 to 1.0 V | 0.01 to 1.0 V on the Corvette, and 0 to 1.0 V on [the 2006 MX-5](https://charm.li/Mazda/2006/MX-5%20Miata%20L4-2.0L/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/PID%2FData%20Monitor%20Table/) |
+| Air-fuel ratio (lambda) | 0.97 to 1.03 | 0.8 to 1.2 | 0.8 to 1.2 on the Yaris and [the 2008 Tundra](https://charm.li/Toyota/2008/Tundra%202WD%20V8-5.7L%20%283UR-FE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Data%20List%20%2F%20Active%20Test/) |
+| Timing advance | 0 to 20° | 0 to 20° | 0 to 14° on the Yaris, and 15 to 20° on the Corvette |
+| Fuel trims | -10 to 10 % | -10 to 10 % | The lists disagree, as the next paragraph says. |
+
+For the trims, GM prints values near 0, and [Ford's 2010 F-150](https://charm.li/Ford/2010/F%20150%202WD%20V8-5.4L%20Flex%20Fuel/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Typical%20Diagnostic%20Reference%20Values/) allows 10 % for the short trim and 20 % for the long one. Mazda allows 25 and 15 %, and [Suzuki's 2004 Aerio](https://charm.li/Suzuki/2004/Aerio%20L4-2.3L/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Normal%20Scan%20Data%20Values/) 20 and 14.8 %. The range stays at 10 %, where Otto's own lean test starts.
+
+The other lists fit the new ranges: the [2005](https://charm.li/Toyota/2005/Corolla%20L4-1.8L%20%281ZZ-FE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Data%20List/) and [2009 Corolla](https://charm.li/Toyota/2009/Corolla%20L4-1.8L%20%282ZR-FE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Data%20List%20%2F%20Active%20List/), [the 2007 Lexus LS 460](https://charm.li/Lexus/2007/LS%20460%20V8-4.6L%20%281UR-FSE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Data%20List%20%2F%20Active%20Test/Data%20List/), [the 2004 Altima](https://charm.li/Nissan-Datsun/2004/Altima%20L4-2.5L%20%28QR25DE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/With%20Manufacturer%27s%20Scan%20Tool%20%28Consult-II%29/Reference%20Value%20In%20Data%20Monitor%20Mode/), and [the 2008 Focus](https://charm.li/Ford/2008/Focus%20L4-2.0L/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Typical%20Diagnostic%20Reference%20Values/).
+
+The ranges for an idling engine hold only for a warm gasoline engine. [The 6.6 diesel Silverado](https://charm.li/Chevrolet/2006/Silverado%202500%202WD%20V8-6.6L%20DSL%20Turbo/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Scan%20Tool%20Data%20List%20%28Engine%20Control%20Module%29/) takes in 32 to 38 g/s at idle, and [the 2007 Prius](https://charm.li/Toyota/2007/Prius%20L4-1.5L%20%281NZ-FXE%29%20Hybrid/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Data%20List/) idles at 950 to 1,050 rpm, only in its inspection mode. So the screen no longer uses the idle ranges for a diesel, a hybrid, or an engine below 70 °C. It also no longer says that a car with its engine off was idling.
+
+Suzuki warns on its own list that a healthy car can show a value outside it. A mark on this screen is a hint, not a fault.
+
+## OBD port locations
+
+The 21 places where Otto says the port is were compared with the makers' own pages. Four were off:
+
+| Car | Before | Now |
+| --- | --- | --- |
+| [Mazda MX-5, 2006 to 2015](https://charm.li/Mazda/2008/MX-5%20Miata%20L4-2.0L/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Data%20Link%20Connector/Locations/) | Under the steering column. The source described a car with its wheel on the right. | Left of the steering column, near the driver's door |
+| [Jeep Cherokee, 1996 to 2001](https://charm.li/Jeep/1998/Cherokee%202WD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Data%20Link%20Connector/Locations/) | Below the steering column | Left of the steering column, near the hood release |
+| [Mitsubishi Lancer, 2002 to 2007](https://charm.li/Mitsubishi/2003/Lancer%20L4-2.0L%20SOHC/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Data%20Link%20Connector/Locations/) | Above the pedals | Between the steering column and the center console |
+| [Nissan 240SX, 1989 to 1994](https://charm.li/Nissan-Datsun/1992/240SX%20L4-2.4L%20%28KA24DE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Data%20Link%20Connector/Locations/) | Under the dashboard | In the fuse panel inside the car |
+
+No maker's page turned up for the two BMW 3 and 4 Series entries from 2012 on and for the 2011 to 2017 Suzuki Swift. The other 14 hold up.
+
 ## Entries that landed the same day
 
 Three pull requests added car entries while the first pass ran, and a fourth added the fluid leak spots. A second pass, finished on 2026-12-22, checked them the same way, against factory manuals, bulletins, and recalls.
@@ -151,12 +192,13 @@ Kevin picked these five changes on 2026-12-21. Each one changes what a test conc
 4. **Leak spots with weak sources.** Some spots rested only on pages that AI or a content farm wrote, which fails Kevin's bar for owner reports. [Those are gone](vacuum-leak-spots.md#not-covered), and the rest now cite the makers' own diagnosis pages.
 5. **F-150 engine choice.** NHTSA's VIN decoder does not say whether a 2015 or 2016 F-150 with the 3.5 has turbos, so Otto asked. He now reads it from the eighth character of the VIN.
 
+A sixth change also alters what a test concludes, and Kevin did not pick this one. The idle test called a warm idle below 600 rpm low, and now does so below 500 rpm. GM prints 500 to 700 rpm for [the 2005 Corvette](https://charm.li/Chevrolet/2005/Corvette%20V8-6.0L%20VIN%20U/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Scan%20Tool%20Data%2C%20Normal%20Values%20and%20Definitions/Scan%20Tool%20Data%20List%20-%20Powertrain%20System/) and [the 2006 Silverado 1500 6.0](https://charm.li/Chevrolet/2006/Silverado%201500%202WD%20V8-6.0L%20VIN%20N/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Scan%20Tool%20Data%20List/), and Toyota prints 550 to 650 rpm for [the 2007 Yaris](https://charm.li/Toyota/2007/Yaris%20L4-1.5L%20%281NZ-FE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Data%20List/) with a manual transmission. Kevin can turn it back.
+
 ## Left for Kevin
 
-The app has not changed for these two.
+The app has not changed for this one.
 
-1. **Idle test floor.** Less than 600 rpm counts as low. Newer GM V8s may idle near 500 rpm, but only a weak page says so, and the text already says that some large engines idle lower. Recommended: leave it until a better source turns up.
-2. **Thresholds with no source.** These numbers are Otto's own: the converter test's voltage limits, the oxygen sensor test's percentiles, the airflow limits of 0.5 and 100 g/s, the throttle limits of 4 and 96 %, and the 20 % share that names one misfiring cylinder. No page contradicts them. Recommended: keep them, and check them on real cars.
+**Thresholds with no source.** These numbers are Otto's own: the converter test's voltage limits, the oxygen sensor test's percentiles, the airflow limits of 0.5 and 100 g/s, the throttle limits of 4 and 96 %, and the 20 % share that names one misfiring cylinder. No page contradicts them. Recommended: keep them, and check them on real cars.
 
 ## Not checked
 
@@ -164,5 +206,6 @@ The app has not changed for these two.
 - 144 titles of nine makes that no maker's list or repair page showed: 69 of GM's, 60 of Mazda's, 8 of BMW's, and 7 of Toyota's, Chrysler's, and Mitsubishi's. Most of Mazda's repair pages are pictures, so a script could not read their titles.
 - Codes that the public list lacks. BMW's 2007 to 2012 manuals, for example, list about 290 P1 codes that have no title yet.
 - Most repair costs.
+- How the live tests read a hybrid. Its engine starts, stops, and changes speed by itself, so a test at idle may call a healthy one high.
 - The match between BMW's own cam timing faults and the standard P codes, which is inferred.
 - Whether dealers still honor BMW's and Chrysler's older emissions recalls. Otto tells the owner to ask.
