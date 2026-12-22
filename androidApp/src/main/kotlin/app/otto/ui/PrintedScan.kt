@@ -91,7 +91,7 @@ private fun engineLight(readiness: Readiness?) = PrintedFact.Reading(
 @Composable
 private fun codeRow(active: ActiveCode, make: String?) = PrintedFact.Code(
     code = active.code.value,
-    meaning = listedMeaning(active.code, make) ?: stringResource(R.string.share_scan_maker_code),
+    meaning = printedMeaning(active.code, make),
     tag = active.kinds.sortedBy { it.ordinal }.map { stringResource(kindTag(it)) }.joinToString(),
 )
 

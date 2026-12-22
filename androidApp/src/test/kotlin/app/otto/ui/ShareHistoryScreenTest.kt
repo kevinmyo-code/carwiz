@@ -79,6 +79,13 @@ class ShareHistoryScreenTest {
     }
 
     @Test
+    fun aMakerCodeOttoCannotNameDoesNotTellTheBuyerToAskOtto() {
+        show(car("GTI", reads(stored = codes("P1999"))))
+        seen("Maker-specific code with no public meaning in Otto's list. Stored")
+        unseen("Ask Otto")
+    }
+
+    @Test
     fun theBuyerSeesTheVinTheHealthAndTheWorkAndThatDetailsAreHidden() {
         show(gti)
         seen("VIN 2T1BURHE0JC000001")

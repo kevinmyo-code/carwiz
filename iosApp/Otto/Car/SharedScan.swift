@@ -80,7 +80,7 @@ extension SharedScan {
     }
 
     private static func meaning(_ view: CodeMeaningView) -> String {
-        view is MakerSpecificMeaningView || view is UnknownMeaningView ? Words.shareScanMakerCode : CarCodes.meaning(view)
+        CarCodes.listed(view) ? CarCodes.meaning(view) : Words.shareScanMakerCode
     }
 
     private static func frame(_ view: SharedFrameView) -> Frame {

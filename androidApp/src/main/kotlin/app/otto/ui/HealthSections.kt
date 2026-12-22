@@ -51,12 +51,12 @@ private fun lightRows(timeline: HealthTimeline): List<PrintedFact> {
 @Composable
 private fun laneRow(lane: CodeLane, make: String?, window: HealthWindow): PrintedFact {
     val spans = lane.spans.map { spokenSpan(kindName(it), it.span, window) }
-    return PrintedFact.Code(lane.code.value, (listOf(codeMeaning(lane.code, make)) + spans).joinToString(". "), endText(lane.end, window))
+    return PrintedFact.Code(lane.code.value, (listOf(printedMeaning(lane.code, make).removeSuffix(".")) + spans).joinToString(". "), endText(lane.end, window))
 }
 
 @Composable
 private fun earlierRow(earlier: EarlierCode, make: String?): PrintedFact =
-    PrintedFact.Code(earlier.code.value, codeMeaning(earlier.code, make), stringResource(R.string.health_last_seen, dayText(earlier.lastSeen)))
+    PrintedFact.Code(earlier.code.value, printedMeaning(earlier.code, make), stringResource(R.string.health_last_seen, dayText(earlier.lastSeen)))
 
 @Composable
 private fun repairRow(repair: HealthRepair, window: HealthWindow): PrintedFact =

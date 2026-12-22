@@ -13,7 +13,7 @@ enum PrintedHealth {
         }
         rows += shown.lanes.map { lane in
             let spans = lane.spans.map { HealthHistoryWords.spoken(HealthHistoryWords.mark($0.mark), $0.span, in: shown.window) }
-            return .code(lane.code, meaning: ([lane.meaning] + spans).joined(separator: ". "), tag: HealthHistoryWords.end(lane.end, in: shown.window))
+            return .code(lane.code, meaning: ([unended(printed(lane.meaning, listed: lane.listed))] + spans).joined(separator: ". "), tag: HealthHistoryWords.end(lane.end, in: shown.window))
         }
         return PrintedScan.Section(head: HealthHistoryWords.windowLine(Words.shareHealthHead, shown.window), rows: rows)
     }
@@ -28,8 +28,16 @@ enum PrintedHealth {
     private static func earlier(_ shown: HealthHistoryShown) -> PrintedScan.Section? {
         guard !shown.earlier.isEmpty else { return nil }
         return PrintedScan.Section(head: Words.healthEarlier, rows: shown.earlier.map { code in
-            .code(code.code, meaning: code.meaning, tag: Words.healthLastSeen(CarLogWords.day(code.lastSeen)))
+            .code(code.code, meaning: printed(code.meaning, listed: code.listed), tag: Words.healthLastSeen(CarLogWords.day(code.lastSeen)))
         })
+    }
+
+    private static func printed(_ meaning: String, listed: Bool) -> String {
+        listed ? meaning : Words.shareScanMakerCode
+    }
+
+    private static func unended(_ sentence: String) -> String {
+        sentence.hasSuffix(".") ? String(sentence.dropLast()) : sentence
     }
 
     private static func note(_ shown: HealthHistoryShown) -> String {
