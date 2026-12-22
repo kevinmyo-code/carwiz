@@ -16,7 +16,7 @@ internal object LiveReport {
     fun block(live: LiveWindow, asked: Set<String>): LiveBlock {
         val newest = live.series.mapNotNull { series -> series.listed(live.state).lastOrNull()?.let { series to it } }
         val read = newest.filter { (_, point) -> point is LivePoint.Value }.map { (series, _) -> series }
-        val unjudged = read.filter { it.meaning == null && it.name !in asked }
+        val unjudged = read.filter { it.judged == null && it.name !in asked }
         val age = newestValueAge(live)
         val text = buildList {
             add(BLOCK_HEADING)
@@ -32,7 +32,7 @@ internal object LiveReport {
     private fun lastReadings(age: Duration?): String = age?.let { " These are the last readings, ${it.inWholeSeconds} s old." }.orEmpty()
 
     private fun LiveSeries.said(point: LivePoint, withNumber: Boolean): String = when (point) {
-        is LivePoint.Value -> listOfNotNull(meaning?.words, amount(point.value).takeIf { withNumber }).joinToString()
+        is LivePoint.Value -> listOfNotNull(judged?.meaning?.words, amount(judged?.value ?: point.value).takeIf { withNumber }).joinToString()
         is LivePoint.Failed -> "not read (${point.reason})"
     }
 

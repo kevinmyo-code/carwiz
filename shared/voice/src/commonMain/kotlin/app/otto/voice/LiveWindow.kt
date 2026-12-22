@@ -17,8 +17,10 @@ data class LiveSeries(
     val decimals: Int,
     val points: List<LivePoint>,
     val signed: Boolean = false,
-    val meaning: GaugeMeaning? = null,
+    val judged: JudgedReading? = null,
 )
+
+data class JudgedReading(val meaning: GaugeMeaning, val value: Double)
 
 sealed interface LiveState {
     data object Starting : LiveState

@@ -16,8 +16,8 @@ class LiveInTurnTest {
     private val marks = RecordedMarks()
     private val lines = mutableListOf<String>()
     private val clearCodes = ModelEvent.ToolCall("reset_light", emptyMap())
-    private val idle = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(9 to 790.0).copy(meaning = GaugeMeaning.IdlesNormally), coolant(7 to 91.6)))
-    private val revving = LiveWindow(secondsIn(20), LiveState.Sampling(emptyList()), listOf(engineSpeed(19 to 3100.0).copy(meaning = GaugeMeaning.EngineRunning), coolant(18 to 92.0)))
+    private val idle = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(9 to 790.0).copy(judged = JudgedReading(GaugeMeaning.IdlesNormally, 790.0)), coolant(7 to 91.6)))
+    private val revving = LiveWindow(secondsIn(20), LiveState.Sampling(emptyList()), listOf(engineSpeed(19 to 3100.0).copy(judged = JudgedReading(GaugeMeaning.EngineRunning, 3100.0)), coolant(18 to 92.0)))
     private val noAdapter = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
 
     private fun TestScope.answerer(model: LanguageModel, tools: CarTools) =

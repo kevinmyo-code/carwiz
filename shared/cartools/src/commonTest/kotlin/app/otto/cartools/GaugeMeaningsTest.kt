@@ -10,6 +10,7 @@ import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import app.otto.voice.GaugeMeaning
+import app.otto.voice.JudgedReading
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -28,10 +29,13 @@ class GaugeMeaningsTest {
     private fun window(samples: Map<LivePid, List<LiveSample>>, car: CarDetails = jeep, status: LiveStatus = LiveStatus.Sampling(samples.keys)) =
         liveWindow(CallLive(status, samples), now, Units.UsCustomary, car)
 
-    private fun LivePid.meaning(vararg samples: Pair<LivePid, List<LiveSample>>, car: CarDetails = jeep, status: LiveStatus? = null): GaugeMeaning? {
+    private fun LivePid.meaning(vararg samples: Pair<LivePid, List<LiveSample>>, car: CarDetails = jeep, status: LiveStatus? = null): GaugeMeaning? =
+        judged(*samples, car = car, status = status)?.meaning
+
+    private fun LivePid.judged(vararg samples: Pair<LivePid, List<LiveSample>>, car: CarDetails = jeep, status: LiveStatus? = null): JudgedReading? {
         val live = samples.toMap()
         val window = window(live, car, status ?: LiveStatus.Sampling(live.keys))
-        return window.series.single { it.name == labelIn(OxygenSensorLayout.Unknown) }.meaning
+        return window.series.single { it.name == labelIn(OxygenSensorLayout.Unknown) }.judged
     }
 
     private fun coolant(samples: List<LiveSample>, car: CarDetails = jeep, engineSpeed: Double = 800.0) =
@@ -92,6 +96,23 @@ class GaugeMeaningsTest {
     fun aTrimIsJudgedByItsLastThirtySecondsOnly() {
         val calmThenLean = ((100..268).map { it to 0.0 } + (270..299).map { it to 14.0 }).toTypedArray()
         assertEquals(GaugeMeaning.AddingFuel, LivePid.LongTermFuelTrimBank1.meaning(LivePid.LongTermFuelTrimBank1 to read(*calmThenLean)))
+    }
+
+    @Test
+    fun aTrimCarriesTheMeanItWasJudgedByAndNotItsNewestSpike() {
+        val samples = ((100..268).map { it to -20.0 } + (270..298).map { it to 2.0 } + (299 to 25.0)).toTypedArray()
+        trims.forEach { trim ->
+            val judged = trim.judged(trim to read(*samples))!!
+            assertEquals(GaugeMeaning.Normal, judged.meaning, "$trim")
+            assertEquals(2.77, judged.value, 0.01, "$trim")
+        }
+    }
+
+    @Test
+    fun everyOtherJudgedGaugeCarriesItsNewestValueInTheUnitThePhoneShows() {
+        assertEquals(JudgedReading(GaugeMeaning.Normal, 194.0), LivePid.CoolantTemperature.judged(LivePid.CoolantTemperature to read(290 to 70.0, 299 to 90.0)))
+        assertEquals(JudgedReading(GaugeMeaning.EngineRunning, 2100.0), LivePid.EngineSpeed.judged(LivePid.EngineSpeed to read(290 to 700.0, 299 to 2100.0)))
+        assertEquals(62.1, LivePid.VehicleSpeed.judged(LivePid.VehicleSpeed to read(290 to 0.0, 299 to 100.0))!!.value, 0.1)
     }
 
     private fun engineSpeed(rpm: Double, coolant: Double = 90.0, speed: Double = 0.0, car: CarDetails = jeep) = LivePid.EngineSpeed.meaning(
