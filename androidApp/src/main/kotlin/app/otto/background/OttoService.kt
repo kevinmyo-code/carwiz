@@ -60,7 +60,7 @@ class OttoService : Service() {
         if (!started) return stop(work, "background service gave up after a refusal")
         shown = work
         controls.gate.serviceShows(work)
-        controls.log.write(work, "background service shows $work")
+        controls.log.write(work, "background service shows call=${work.call} adapter=${work.watching?.adapter} connected=${work.watching?.connected}")
     }
 
     private fun stop(work: BackgroundWork, why: String) {

@@ -76,7 +76,7 @@ internal class AdapterSearch(
                 .runningFold(emptyMap<String, NearbyAdapter>()) { known, sighting ->
                     val before = known[sighting.address]
                     if (before == null) sighted(sighting.address)
-                    if (before == null || (before.name == null && sighting.name != null)) log("seen ${sighting.address} ${sighting.name}")
+                    if (before == null || (before.name == null && sighting.name != null)) log.write(LogTopic.Nearby, "seen ${sighting.address} ${sighting.name}")
                     known + (sighting.address to (sighting.takeIf { it.name != null } ?: before ?: sighting))
                 }
                 .transformWhile { known ->
@@ -92,7 +92,7 @@ internal class AdapterSearch(
             log("search picked ${it.address}")
             return SearchEnd.Picked(it)
         }
-        log("search ended, found ${seen.size}")
+        log("search ended, found ${seen.size}, ${seen.count { it.looksLikeAdapter() }} named like an adapter")
         if (seen.isNotEmpty()) {
             writeIfRunning(me, ScanState.Seen(seen, target))
             return SearchEnd.Seen(seen)

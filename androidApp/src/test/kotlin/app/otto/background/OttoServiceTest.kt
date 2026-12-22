@@ -109,6 +109,13 @@ class OttoServiceTest {
     }
 
     @Test
+    fun theLogOfAWatchNamesTheAdapterAndNotTheCar() {
+        start(aWatch)
+        assertTrue("Otto/Ble background service shows call=null adapter=OBDLink CX connected=true" in app.lines, app.lines.joinToString("\n"))
+        assertTrue(app.lines.none { "GTI" in it }, app.lines.joinToString("\n"))
+    }
+
+    @Test
     fun aWaitingWatchSaysOttoConnectsWhenTheAdapterIsInRange() {
         val service = start(BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = false)))
         assertEquals("Waiting for OBDLink CX. Otto connects when it is in range.", service.shown().text())
