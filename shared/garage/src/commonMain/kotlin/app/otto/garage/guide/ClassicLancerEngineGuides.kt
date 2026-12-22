@@ -100,7 +100,8 @@ internal val CLASSIC_LANCER_ENGINE_GUIDES = listOf(
         id = "ck-lancer-timing-belt",
         title = "Timing belt",
         cars = CK_LANCERS + US_MIRAGES,
-        signs = "Due by age or miles, or unknown on a car you just bought. Mitsubishi's US interval is 100,000 miles. An old belt can crack, slip, or snap.",
+        signs = "For the single-cam 1.3, 1.5, 1.6, and 1.8 only. Due by age or miles, or unknown on a car you just bought. Mitsubishi's US interval is " +
+            "100,000 miles. An old belt can crack, slip, or snap.",
         difficulty = Difficulty.Hard,
         time = "4 to 6 hours",
         tools = listOf(
@@ -111,25 +112,35 @@ internal val CLASSIC_LANCER_ENGINE_GUIDES = listOf(
             "Large screwdriver for the tensioner",
             "Chalk or paint pen",
         ),
-        parts = listOf("Timing belt", "Tensioner and spring", "Water pump, since the belt is already off"),
+        parts = listOf("Timing belt", "Tensioner and spring"),
         steps = listOf(
+            "Check that the engine has one camshaft. If it has two, or if it is a V6, a diesel, or a 2.0, stop. Those belts go on in a different way.",
             "Let the engine cool, disconnect the battery negative cable, and chock the wheels. Raise the car onto stands and take off the wheel at the belt end.",
-            "Remove the drive belts. Hold the crankshaft still, and remove its bolt and pulley.",
+            "Remove the drive belts. Hold the crankshaft still, and remove its bolt and pulley. On a 1.6 or 1.8, photograph which way the flange behind the pulley faces.",
             "Hold the engine up with the jack and a wood block under the oil pan. Then remove the engine mount bracket at the belt end.",
-            "Remove what is in the way, such as the water pump pulley and the dipstick tube. Tie the power steering pump aside with its hose still on.",
-            "Remove the upper and lower belt covers.",
-            "Turn the crankshaft clockwise only, until the marks on the cam sprocket and the crank sprocket line up. Take photos of both marks.",
-            "Loosen the tensioner bolt, push the tensioner back, and tighten the bolt to hold it there. Take the belt off, and do not turn the cam or the crank.",
-            "Check both marks again. Fit the new belt over the crank first, then the water pump if the belt drives it, the cam, and the tensioner. Keep the long side tight.",
-            "Loosen the tensioner bolt a quarter to a half turn, so its spring pulls the belt tight.",
-            "Turn the crankshaft exactly two turns clockwise by hand. Both marks must line up again, and every tooth must sit in its groove.",
-            "Tighten the tensioner bolt. The Lancer manual shows 18 foot-pounds. If a mark is off by even one tooth, take the belt off and start again.",
-            "Refit everything in reverse, and torque the crankshaft bolt to the factory value for your engine. Turn the engine by hand once more before you start it.",
+            "Tie the power steering pump aside with its hose still on. Remove what else is in the way, then the upper and lower belt covers.",
+            "Thread the crankshaft bolt back in and snug it, so that you can turn the engine. Facing the belt end, turn it clockwise only, until the cam " +
+                "sprocket mark meets the mark on the cylinder head and the crank sprocket mark meets the mark on the front case. Take photos of both.",
+            "Loosen the tensioner bolt, push the tensioner fully back, and tighten the bolt to hold it there. Take the belt off, and do not turn the cam or the crank.",
+            "If the cam did move, do not force it back yet, because a valve can hit a piston. Turn the crank sprocket three teeth counterclockwise from its mark, " +
+                "set the cam to its mark, then turn the crank back clockwise to its mark.",
+            "Fit the new tensioner and spring the way the old ones sat, push the tensioner fully back, and tighten its bolt. Keep oil and water off the belt and sprockets.",
+            "With both marks lined up, fit the belt over the crank, then the water pump if the belt drives it, the cam, and the tensioner. " +
+                "Keep the side opposite the tensioner tight.",
+            "Push the cam sprocket counterclockwise by hand to take up any slack on that side. Both marks must still line up.",
+            "Loosen the tensioner bolt a quarter to a half turn, so its spring pulls the belt tight. Then turn the crankshaft exactly two turns clockwise by hand.",
+            "Both marks must line up again, and every tooth must sit in its groove. If a mark is off by even one tooth, take the belt off and start again.",
+            "Tighten the tensioner bolt. The Lancer manual shows 18 foot-pounds.",
+            "Refit everything in reverse, with the flange the same way round. Torque the crankshaft bolt to the current factory value for your exact engine. " +
+                "Turn the engine two turns clockwise by hand before you start it.",
         ),
         cautions = listOf(
             "Never work under a car that is held up by a jack alone. The jack here only holds the engine.",
-            "Never turn the engine counterclockwise, and never start it with the marks off.",
+            "With the belt on, never turn the engine counterclockwise. Never start it with the marks off, because the pistons can bend the valves. " +
+                "If you feel a hard stop while you turn it, do not force it.",
             "On a US Mirage 1.5 from 1997 to 2001, ask a dealer about the crankshaft pulley bolt recall, 00V-311 or 01V-340, first. The bolt can come loose.",
+            "Do not use the 76 foot-pounds that the 1998 manual gives for the Mirage 1.5 crankshaft bolt. Mitsubishi raised it. A later bulletin gives 97 for a " +
+                "12 millimeter bolt with a cast iron pulley, 97 and then 35 to 55 degrees more with a steel plate pulley, and 134 for a 14 millimeter bolt.",
         ),
         source = "$CK_LANCER_MANUAL/11/964g1p34.pdf",
     ),

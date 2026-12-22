@@ -14,6 +14,8 @@ class MitsubishiRepairGuidesTest {
         .forCar(CarDetails("Mitsubishi", model, year, liters?.let { Engine.Combustion(it, 4, induction = if (turbo) Induction.Turbocharged else null) }, Fuel.Gasoline))
         .map { it.id }
 
+    private fun guide(id: String): RepairGuide = checkNotNull(checkedRepairGuides.named(id))
+
     @Test
     fun flashCodesAreForTheOldLancerAndNotForOnesThatSpeakObd2() {
         assertTrue("ck-lancer-flash-codes" in guides("Lancer", 1998))
@@ -55,6 +57,14 @@ class MitsubishiRepairGuidesTest {
         assertEquals(emptyList(), guides("Mirage", 2015, 1.2))
         assertTrue("ck-lancer-valve-clearance" in guides("Lancer", 1998))
         assertFalse("ck-lancer-valve-clearance" in guides("Lancer", 2004, 2.0))
+    }
+
+    @Test
+    fun theTimingBeltGuideStopsATwinCamEngineBeforeAnythingComesApart() {
+        val belt = guide("ck-lancer-timing-belt")
+        assertTrue("one camshaft" in belt.steps.first() && "stop" in belt.steps.first())
+        assertTrue(belt.steps.any { "cam did move" in it && "three teeth counterclockwise" in it })
+        assertTrue(belt.cautions.any { "Do not use the 76 foot-pounds" in it })
     }
 
     @Test
