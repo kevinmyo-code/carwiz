@@ -46,17 +46,17 @@ private val NISSAN_BULLETINS = listOf(
     PlaybookVariant(
         s14(1996..1997),
         codes("P0443", "P0446", "P0450"),
-        "On the 1996-1997 240SX, Nissan also traced these codes to the vapor pressure sensor, and has an updated one. Test the vent and " +
-            "purge valves and the hoses first, then the sensor.",
+        "On the 1996-1997 240SX, Nissan also traced these codes to the vapor pressure sensor. Test: have a shop test that sensor and " +
+            "its wiring first. Fix: Nissan's updated sensor, only if the old one fails.",
         Bulletin("Nissan", "NTB97-027", null),
     ),
     PlaybookVariant(
         s14(1995..1996),
         codes("P0120", "P0510", "P0731", "P0732", "P0733"),
         "On the 1995-1996 240SX automatic that still drives normally, Nissan traced these codes to the throttle position sensor, not the " +
-            "transmission. Test: with the key on and the engine off, press the pedal, let it up slowly, and wait 5 seconds. If the " +
-            "sensor's closed voltage comes back higher than before, it is bad. Fix: replace and adjust the sensor, then have its " +
-            "idle position learned again.",
+            "transmission. Test: warm the engine up, switch it off, and turn the key back on. Press the pedal, let it up slowly, and " +
+            "wait 5 seconds, a few times over. If the sensor's closed voltage comes back higher than before, it is bad. Fix: " +
+            "replace and adjust the sensor, then have its idle position learned again.",
         Bulletin("Nissan", "NTB98-024a", 602818),
     ),
     PlaybookVariant(
@@ -64,7 +64,7 @@ private val NISSAN_BULLETINS = listOf(
         codes("P0731", "P0732", "P0733"),
         "On the 1996-1998 240SX automatic with gear codes and no shifting trouble, Nissan says to check the throttle position sensor before " +
             "the transmission. Test: coast down from 40 mph with your foot off the pedal. If the sensor climbs above 1.0 volt, it " +
-            "is bad. Fix: replace and adjust the sensor.",
+            "is bad. Fix: replace and adjust the sensor, then have its idle position learned again.",
         Bulletin("Nissan", "NTB97-028", 52171),
     ),
     PlaybookVariant(
@@ -91,7 +91,8 @@ private val NISSAN_OWNER_REPORTS = listOf(
         codes("P0300", "P0301", "P0302", "P0303", "P0304"),
         "On the 240SX's KA24DE, owners trace a rough idle and misfires that move from cylinder to cylinder to the distributor cap: worn " +
             "contacts, or damp and dirt that got past its seal. Test: take the cap off and look for moisture, a dirty seal, " +
-            "cracks and burnt contacts. Fix: a new cap, seal and rotor, with fresh plugs and wires if they are old.",
+            "cracks and burnt contacts. Fix: clean or replace the seal first, since that alone cured one car. Then try a new cap and " +
+            "rotor, with fresh plugs and wires if they are old.",
         OwnerReports(
             listOf(
                 "https://forums.nicoclub.com/idle-issue-helpful-hint-t202128.html",

@@ -14,6 +14,7 @@ class FakeCarTools(
     private val carAfter: Map<String, CarSnapshot> = emptyMap(),
     private val adapterAfter: Map<String, AdapterSeen> = emptyMap(),
     private val windowAfter: Map<String, LiveWindow> = emptyMap(),
+    override val fluidLeaks: FluidLeakBook = NoFluidLeaks,
 ) : CarTools {
     private val results = mapOf(OttoTool.CodePlaybook.toolName to "No checked playbook.") + results
     val ran = mutableListOf<ModelEvent.ToolCall>()

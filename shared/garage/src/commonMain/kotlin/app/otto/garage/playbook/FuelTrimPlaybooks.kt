@@ -31,4 +31,19 @@ internal val FUEL_TRIM_PLAYBOOKS = listOf(
             "Do not let it run rich for long: the extra fuel can overheat and ruin the catalytic converter.",
         cost = CostRange(lowUsd = 50, highUsd = 900),
     ),
+    CodePlaybook(
+        codes = codes("P0170", "P0173"),
+        causes = listOf(
+            Cause("a vacuum leak: a cracked intake boot, crankcase vent hose, or intake gasket", RepairKind.VacuumLeak),
+            Cause("a dirty or failing mass airflow (MAF) sensor", RepairKind.MafSensor),
+            Cause("fuel pressure that is too low or too high", RepairKind.FuelPressure),
+            Cause("a worn front oxygen sensor", RepairKind.FrontOxygenSensor),
+            Cause("a clogged or leaking fuel injector", RepairKind.FuelInjector),
+        ),
+        test = FuelTrims,
+        fix = "The fuel correction on one bank of cylinders went out of range. The code does not say if the engine runs lean or rich, " +
+            "so run the fuel trim test first. If it runs lean, look for a vacuum leak: flex the rubber intake boot, since cracks " +
+            "hide in its folds, and check the crankcase vent hoses. If it runs rich, check the fuel pressure and the injectors.",
+        cost = CostRange(lowUsd = 20, highUsd = 900),
+    ),
 )

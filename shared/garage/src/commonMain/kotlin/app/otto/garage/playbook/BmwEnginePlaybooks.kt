@@ -8,24 +8,26 @@ private const val FUEL_IS_CUT =
 
 private fun CodePlaybook.withFuelCutNote(): CodePlaybook = copy(fix = "$fix $FUEL_IS_CUT")
 
+private val CAMSHAFT_OUT_OF_POSITION = CodePlaybook(
+    codes = codes("P1313", "P1317"),
+    causes = listOf(
+        Cause("low or dirty engine oil", RepairKind.EngineOil),
+        Cause("worn seals inside the VANOS unit, which moves the camshafts with oil pressure", RepairKind.ValveTiming),
+        Cause("a VANOS solenoid that sticks", RepairKind.ValveTiming),
+        Cause("a camshaft sensor that gives a wrong reading", RepairKind.CamSensor),
+        Cause("camshaft timing that is off, for example after recent engine work", RepairKind.TimingChain),
+    ),
+    test = null,
+    fix = "The camshaft did not reach the position that the engine computer asked for. VANOS works on oil pressure, so check the " +
+        "oil level and the last oil change first. Then a shop tests the VANOS solenoids and the camshaft sensors with a BMW " +
+        "scanner before it opens the VANOS unit. If the code came right after engine work, have the camshaft timing checked.",
+    cost = CostRange(lowUsd = 30, highUsd = 1_950),
+)
+
 internal val BMW_ENGINE_PLAYBOOKS = listOf(
     FUEL_TRIM_PLAYBOOKS.playbookFor("P0171").copy(codes = codes("P1083", "P1085")),
     FUEL_TRIM_PLAYBOOKS.playbookFor("P0172").copy(codes = codes("P1084", "P1086")),
-    CodePlaybook(
-        codes = codes("P1174", "P1175", "P1188", "P1189"),
-        causes = listOf(
-            Cause("a vacuum leak: a cracked intake boot, crankcase vent hose, or intake gasket", RepairKind.VacuumLeak),
-            Cause("a dirty or failing mass airflow (MAF) sensor", RepairKind.MafSensor),
-            Cause("fuel pressure that is too low or too high", RepairKind.FuelPressure),
-            Cause("a worn front oxygen sensor", RepairKind.FrontOxygenSensor),
-            Cause("a clogged or leaking fuel injector", RepairKind.FuelInjector),
-        ),
-        test = FuelTrims,
-        fix = "The fuel correction on one bank of cylinders went out of range. The code does not say if the engine runs lean or rich, " +
-            "so run the fuel trim test first. If it runs lean, look for a vacuum leak: flex the rubber intake boot, since cracks " +
-            "hide in its folds, and check the crankcase vent hoses. If it runs rich, check the fuel pressure and the injectors.",
-        cost = CostRange(lowUsd = 20, highUsd = 900),
-    ),
+    FUEL_TRIM_PLAYBOOKS.playbookFor("P0170").copy(codes = codes("P1174", "P1175", "P1188", "P1189")),
     MISFIRE_PLAYBOOKS.playbookFor("P0300").copy(codes = codes("P1340")),
     MISFIRE_PLAYBOOKS.playbookFor("P0300").copy(codes = codes("P1341")).withFuelCutNote(),
     MISFIRE_PLAYBOOKS.playbookFor("P0301").copy(codes = codes("P1342", "P1344", "P1346", "P1348", "P1350", "P1352", "P1354", "P1356", "P1358")),
@@ -33,7 +35,6 @@ internal val BMW_ENGINE_PLAYBOOKS = listOf(
         .copy(codes = codes("P1343", "P1345", "P1347", "P1349", "P1351", "P1353", "P1355", "P1357", "P1359"))
         .withFuelCutNote(),
     POSITION_SENSOR_PLAYBOOKS.playbookFor("P0336").copy(codes = codes("P1396")),
-    POSITION_SENSOR_PLAYBOOKS.playbookFor("P0341").copy(codes = codes("P1313", "P1317")),
     CodePlaybook(
         codes = codes("P1397"),
         causes = listOf(
@@ -83,28 +84,22 @@ internal val BMW_ENGINE_PLAYBOOKS = listOf(
         ),
         test = null,
         fix = "The engine computer found an open or a short in the circuit of the DISA unit, a flap that changes the length of the " +
-            "intake path. With the engine off, check its connector, then take the unit out. The flap should move and spring back, and " +
-            "its pin should not be loose. If the flap rattles or the pin is loose, do not drive the car until it is replaced, because " +
-            "the engine can swallow the parts. Check its rubber seal too, since a flat one leaks air and sets lean codes.",
+            "intake path. With the engine off, check its connector, then take the unit out. On older cars the flap should move and " +
+            "spring back. On newer ones, such as the 2006 330i, an electric motor holds it, so check the motor's power and wiring " +
+            "instead. The flap's pin should not be loose. If the flap rattles or the pin is loose, do not drive the car until it is " +
+            "replaced, because the engine can swallow the parts. Check the rubber seal too, since a flat one leaks air and sets lean codes.",
         cost = CostRange(lowUsd = 20, highUsd = 500),
     ),
-    CodePlaybook(
-        codes = codes("P1519", "P1520", "P1522", "P1523"),
-        causes = listOf(
-            Cause("low or dirty engine oil", RepairKind.EngineOil),
-            Cause("worn seals inside the VANOS unit, which moves the camshafts with oil pressure", RepairKind.ValveTiming),
-            Cause("a VANOS solenoid that sticks", RepairKind.ValveTiming),
-            Cause("a camshaft sensor that gives a wrong reading", RepairKind.CamSensor),
-            Cause("camshaft timing that is off, for example after recent engine work", RepairKind.TimingChain),
-        ),
-        test = null,
-        fix = "The camshaft did not reach the position that the engine computer asked for. VANOS works on oil pressure, so check the " +
-            "oil level and the last oil change first. Then a shop tests the VANOS solenoids and the camshaft sensors with a BMW " +
-            "scanner before it opens the VANOS unit. If the code came right after engine work, have the camshaft timing checked.",
-        cost = CostRange(lowUsd = 30, highUsd = 1_950),
+    CAMSHAFT_OUT_OF_POSITION,
+    CAMSHAFT_OUT_OF_POSITION.copy(
+        codes = codes("P1519", "P1520", "P1522"),
+        causes = CAMSHAFT_OUT_OF_POSITION.causes + Cause("on newer engines, the sensor in the oil pan that reads the oil's level and condition", RepairKind.Other),
+        fix = "The meaning depends on the engine. On BMW's 1996 to 2000 sixes and its V8s up to 2003 (the M52, S52, and M62 engines), it is " +
+            "about VANOS. ${CAMSHAFT_OUT_OF_POSITION.fix} On newer engines, such as the V8 of the 2006 750i, the same code is about the " +
+            "sensor in the oil pan that reads the oil's level and condition. There, check the oil level, then that sensor.",
     ),
     CodePlaybook(
-        codes = codes("P1525", "P1526", "P1527", "P1528", "P1529", "P1530", "P1531", "P1532", "P1533", "P1534"),
+        codes = codes("P1523", "P1524", "P1525", "P1526", "P1527", "P1528", "P1529", "P1530", "P1531", "P1532", "P1533", "P1534"),
         causes = listOf(
             Cause("a loose, oily, or corroded connector at the VANOS solenoid", RepairKind.Wiring),
             Cause("a failed VANOS solenoid", RepairKind.ValveTiming),
@@ -114,7 +109,8 @@ internal val BMW_ENGINE_PLAYBOOKS = listOf(
         test = null,
         fix = "The engine computer found an open or a short in the circuit of a VANOS solenoid, which moves a camshaft. With the engine " +
             "off and cold, unplug the solenoid, clean both halves of the connector with electronic contact cleaner, let them " +
-            "dry, plug it back in, and clear the code. If the code returns, a shop checks the wire and replaces the solenoid.",
+            "dry, plug it back in, and clear the code. If the code returns, a shop checks the wire and replaces the solenoid. P1523 is " +
+            "different on 1999 and 2000 sixes: there, the exhaust VANOS unit is stiff or jammed, so check the oil level first.",
         cost = CostRange(lowUsd = 20, highUsd = 500),
     ),
     CodePlaybook(

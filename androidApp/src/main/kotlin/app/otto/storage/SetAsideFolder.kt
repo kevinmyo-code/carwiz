@@ -14,7 +14,7 @@ class SetAsideFolder(private val folder: File, private val prefix: String, priva
             val copy = generateSequence(0) { it + 1 }
                 .map { File(folder, if (it == 0) "$prefix-$stamp.json" else "$prefix-$stamp-$it.json") }
                 .first { it.createNewFile() }
-            copy.writeText(text)
+            copy.writeToDisk(text.toByteArray())
         }
     }
 

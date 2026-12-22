@@ -60,6 +60,8 @@ class CallCarTools(
 
     override fun leakMap(car: CarDetails): LeakMap? = garage.leakMap(car)
 
+    override val fluidLeaks: FluidLeakBook get() = garage.fluidLeaks
+
     override fun adapter(): AdapterSeen = garage.adapter()
 
     override fun units(): Units = garage.units()
@@ -136,6 +138,7 @@ class CallCarTools(
         CarTask.FindObdPort -> ToolAnswer.Told(NO_PORT_TABLE)
         CarTask.RepairGuide -> ToolAnswer.Told(NO_GUIDES_FOR_GUEST)
         CarTask.ReadDriveHistory -> ToolAnswer.Told(NO_HISTORY_FOR_GUEST)
+        CarTask.CheckFluidLeak -> ToolAnswer.Told(FluidLeakReport.of(CarSnapshot.Guest(guest), fluidLeaks, call.arguments[OttoTool.FLUID_ARGUMENT]))
     }
 
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {

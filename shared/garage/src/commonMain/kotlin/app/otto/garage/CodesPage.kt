@@ -33,7 +33,8 @@ val CodesStep.busy: Boolean
 
 class CodesPage internal constructor(
     val car: CarId,
-    private val scope: CoroutineScope,
+    private val screen: CoroutineScope,
+    private val app: CoroutineScope,
     private val scanNow: suspend (CarId) -> ScanNow,
     private val clearing: CodeClearer,
 ) {
@@ -41,16 +42,16 @@ class CodesPage internal constructor(
 
     val step: StateFlow<CodesStep> = current.asStateFlow()
 
-    fun scan() = from(CodesStep.Scanning, CodesStep::resting) { scanned(scanNow(car)) }
+    fun scan() = from(CodesStep.Scanning, CodesStep::resting, screen) { scanned(scanNow(car)) }
 
-    fun askToClear() = from(CodesStep.Checking, CodesStep::resting) {
+    fun askToClear() = from(CodesStep.Checking, CodesStep::resting, screen) {
         when (val gate = clearing.check(car)) {
             is ClearGate.Open -> CodesStep.Asking(gate.stored)
             is ClearGate.Shut -> CodesStep.Refused(gate.why)
         }
     }
 
-    fun confirm() = from(CodesStep.Clearing, { it is CodesStep.Asking }) {
+    fun confirm() = from(CodesStep.Clearing, { it is CodesStep.Asking }, app) {
         when (val run = clearing.clear(car)) {
             is ClearRun.Sent -> CodesStep.Ended(run.clear)
             is ClearRun.Refused -> CodesStep.Refused(run.why)
@@ -62,7 +63,7 @@ class CodesPage internal constructor(
         current.compareAndSet(asking, CodesStep.Idle)
     }
 
-    private fun from(working: CodesStep, allowed: (CodesStep) -> Boolean, work: suspend () -> CodesStep) {
+    private fun from(working: CodesStep, allowed: (CodesStep) -> Boolean, scope: CoroutineScope, work: suspend () -> CodesStep) {
         val before = current.value
         if (!allowed(before) || !current.compareAndSet(before, working)) return
         scope.launch { current.value = work() }

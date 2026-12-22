@@ -67,11 +67,17 @@ internal val CHRYSLER_PLAYBOOKS = listOf(
             Cause("carbon in the throttle body or a sticking idle air control valve", RepairKind.ThrottleBody, RepairKind.IdleAirControl),
             Cause("a throttle plate or cable that does not close all the way", RepairKind.ThrottleBody),
             Cause("damaged wiring to the idle air control valve", RepairKind.Wiring),
+            Cause(
+                "for P1299 on a front-wheel-drive car, a throttle position or MAP sensor that reads wrong",
+                RepairKind.ThrottlePositionSensor,
+                RepairKind.MapSensor,
+            ),
         ),
         test = IdleSpeed,
-        fix = "P1294 means the idle stayed too far above or below its target. P1299 means the idle air valve was fully shut and " +
-            "the engine still got too much air, so go straight to a vacuum leak. Check the hoses and the brake booster line, " +
-            "see that the throttle returns to its stop, then clean the throttle body and the idle air valve.",
+        fix = "P1294 means the idle stayed too far above or below its target. P1299 points to a vacuum leak, since the engine got " +
+            "too much air with the idle air valve shut. Check the hoses and the brake booster line, see that the throttle " +
+            "returns to its stop, then clean the throttle body and the idle air valve. If P1299 stays on a front-wheel-drive car " +
+            "with no leak, test the throttle position sensor and the MAP sensor, since it also sets there when the two disagree.",
         cost = CostRange(lowUsd = 20, highUsd = 710),
     ),
     CodePlaybook(
@@ -105,12 +111,13 @@ internal val CHRYSLER_PLAYBOOKS = listOf(
         causes = listOf(
             Cause("a failed auto shutdown (ASD) relay", RepairKind.Other),
             Cause("an open or a short in the relay's control wire", RepairKind.Wiring),
-            Cause("a blown fuse or an open in the ignition feed to the relay coil", RepairKind.Wiring),
+            Cause("a blown fuse or an open in the relay's power feed", RepairKind.Wiring),
             Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
         fix = "The auto shutdown relay feeds the coils and the injectors, so the engine may stall or not start. Swap in a known " +
-            "good relay of the same type, check the ignition fuses, then trace the control wire to the engine computer.",
+            "good relay of the same type, then check the fuse that feeds it, which is an ignition feed on Jeeps and trucks and a " +
+            "battery feed on front-wheel-drive cars. Then trace the control wire to the engine computer.",
         cost = RELAY_CIRCUIT_COST,
     ),
     CodePlaybook(
@@ -134,12 +141,14 @@ internal val CHRYSLER_PLAYBOOKS = listOf(
             Cause("a failing camshaft position sensor", RepairKind.CamSensor),
             Cause("a loose, corroded or heat damaged connector or wire at either sensor", RepairKind.Wiring),
             Cause("on an engine with a distributor, a loose rotor or a worn drive", RepairKind.EngineMechanical),
+            Cause("a loose or damaged target on the camshaft, which the cam sensor reads", RepairKind.EngineMechanical),
             Cause("a damaged flywheel or flexplate", RepairKind.EngineMechanical),
         ),
         test = null,
         fix = "The signal from the crank or the cam sensor dropped out and came back, which can stall the engine without warning. " +
-            "Wiggle both connectors and their wires with the engine idling. A stumble finds the fault. If the engine stalls hot " +
-            "and restarts once cool, suspect the crank sensor first.",
+            "With the engine off, look for chafed wires and loose plugs at both sensors. Then let it idle and wiggle only the " +
+            "wires you can reach without going near the fan, the pulleys or the belts, with no loose clothes. A stumble finds " +
+            "the fault. If the engine stalls hot and restarts once cool, suspect the crank sensor first.",
         cost = CRANK_OR_CAM_COST,
     ),
     CodePlaybook(
@@ -159,14 +168,16 @@ internal val CHRYSLER_PLAYBOOKS = listOf(
         codes = codes("P1489", "P1490", "P1491"),
         causes = listOf(
             Cause("a failed radiator fan relay", RepairKind.CoolingSystem),
-            Cause("a blown fuse or an open in the relay's ignition feed", RepairKind.Wiring),
+            Cause("a blown fuse or an open in the relay's power feed", RepairKind.Wiring),
             Cause("an open or a short in the relay's control wire", RepairKind.Wiring),
             Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
         fix = "The electric radiator fan may not run, so watch the temperature gauge, and stop if it climbs. Turn the air " +
-            "conditioning on and see if the fan starts. Swap in a known good relay of the same type and check the fuse, then " +
-            "trace the control wire.",
+            "conditioning on and see if the fan starts. Keep hands and loose clothes away from it, since it can start on its " +
+            "own. Swap in a known good relay of the same type and check the fuse, then trace the control wire. Some minivans, " +
+            "such as the 2002 Town & Country, have the relay riveted to the front bumper beam. It must sit tight against the " +
+            "metal to stay cool, or it shuts down and the engine can overheat.",
         cost = RELAY_CIRCUIT_COST,
     ),
     CodePlaybook(
@@ -217,7 +228,8 @@ internal val CHRYSLER_PLAYBOOKS = listOf(
         ),
         test = null,
         fix = "The engine computer uses this reading to set the charging voltage, so check that the battery charges normally. Look at " +
-            "the sensor's connector and wiring, then replace the sensor.",
+            "the sensor's connector and wiring, then replace the sensor. On a 2000 Chrysler or Dodge minivan the sensor is built " +
+            "into the engine computer, so there is no separate sensor to buy. Have a shop test the computer there.",
         cost = CostRange(lowUsd = 20, highUsd = 200),
     ),
     CodePlaybook(
@@ -230,9 +242,10 @@ internal val CHRYSLER_PLAYBOOKS = listOf(
             Cause("less often, the engine computer, which regulates the voltage", RepairKind.Computer),
         ),
         test = null,
-        fix = "The battery is not being charged, so the car will stop once it is flat. Look at the belt, clean and tighten the " +
-            "battery, alternator and ground cables, and have a parts store test the alternator. The regulator is inside the " +
-            "engine computer, so check the field wires before you blame a new alternator.",
+        fix = "The battery is not being charged, so the car will stop once it is flat. Look at the belt with the engine off, and " +
+            "clean and tighten the battery, alternator and ground cables. Take the negative cable off the battery before you " +
+            "touch the cable at the alternator, since that one is always live. Have a parts store test the alternator. The " +
+            "regulator is inside the engine computer, so check the field wires before you blame a new alternator.",
         cost = CHARGING_COST,
     ),
     CodePlaybook(
@@ -258,34 +271,9 @@ internal val CHRYSLER_PLAYBOOKS = listOf(
         ),
         test = null,
         fix = "Set the parking brake, hold the foot brake, and see if the engine cranks only in Park and Neutral, and if the reverse " +
-            "lights work. If not, check the switch's connector and wiring, then clean or replace the switch.",
+            "lights work. If not, check the switch's connector and wiring, then clean or replace the switch. On a front-wheel-drive " +
+            "Chrysler or Dodge with the four-speed automatic, it is a sensor inside the transmission, on the valve body, so you " +
+            "can't clean it. Check the plug and the wires at the case there, and get a shop's price for the rest.",
         cost = CostRange(lowUsd = 20, highUsd = 350),
     ),
-    CodePlaybook(
-        codes = codes("P1744", "P1745", "P1746", "P1747", "P1748", "P1749"),
-        causes = listOf(
-            Cause("damaged wiring or a loose connector between the transmission and its computer", RepairKind.Wiring),
-            Cause("a failed solenoid inside the transmission", RepairKind.TransmissionSolenoid),
-            Cause("a poor ground at the transmission case", RepairKind.Wiring),
-            Cause("less often, the transmission computer", RepairKind.Computer),
-        ),
-        test = null,
-        fix = "On a Jeep with the Aisin AW4 automatic, this is an electrical fault in one solenoid, not a worn transmission. P1744 and " +
-            "P1745 are solenoid A, P1746 and P1747 are solenoid B, and P1748 and P1749 are the lockup solenoid. Clean the " +
-            "transmission's connector and check its wires, then have a shop measure that solenoid. The solenoids come out " +
-            "through the oil pan. If the vehicle has another automatic, have a shop confirm what the code means there.",
-        cost = CostRange(lowUsd = 50, highUsd = 1_000),
-    ),
-    CodePlaybook(
-        codes = codes("P1718", "P1742", "P1743"),
-        causes = listOf(
-            Cause("a failed transmission computer", RepairKind.Computer),
-            Cause("a poor power feed or ground at the transmission computer", RepairKind.Wiring),
-        ),
-        test = null,
-        fix = "On a Jeep with the Aisin AW4 automatic, the transmission computer found a fault inside itself, and the factory answer " +
-            "is to replace it. First clean its connector, power feed and ground, clear the code, and see if it comes back. If " +
-            "the vehicle has another automatic, have a shop confirm what the code means there.",
-        cost = CostRange(lowUsd = 50, highUsd = 600),
-    ),
-)
+) + CHRYSLER_TRANSMISSION_PLAYBOOKS

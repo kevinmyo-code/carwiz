@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -30,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 class CarWatch(
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     radio: AdapterRadio,
     private val garage: SavedGarage,
     hold: SavedHold,
@@ -58,7 +59,7 @@ class CarWatch(
         onDrop = onAdapter::linkDropped,
     )
     private val holdRead = CompletableDeferred<Unit>()
-    private val keepAwake = KeepAwake(time, appShown.map { shown -> suspendsOffScreen && !shown }, log)
+    private val keepAwake = KeepAwake(time, needed = appShown.map { !it }, pulses = suspendsOffScreen, log)
     private val recorder = LiveRecorder(time, log)
     private val liveShown = MutableStateFlow(false)
 
@@ -72,10 +73,9 @@ class CarWatch(
 
     val held: Flow<NearbyAdapter?> = link.held
 
-    val adapterToReach: Flow<NearbyAdapter?> = flow {
-        holdRead.await()
-        emitAll(link.held)
-    }
+    val adapterToReach: Flow<NearbyAdapter?> = onceTheHoldIsRead(link.held)
+
+    val stateOnceRestored: Flow<LinkState> = onceTheHoldIsRead(link.stateWithoutFalseIdle)
 
     val live: StateFlow<CallLive> = recorder.state
 
@@ -89,6 +89,8 @@ class CarWatch(
     val reads = CallReads(time, log)
 
     val alerts: SharedFlow<DriveAlert> = drive.alerts
+
+    val keepsPhoneAwake: StateFlow<Boolean> = combine(drive.driving, keepAwake.awake) { driving, waiting -> driving || waiting }.stateIn(scope, SharingStarted.Eagerly, false)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val maybeDriving: StateFlow<Boolean> = combine(drive.driving, link.state, appShown) { driving, state, shown -> Triple(driving, state.carReach, shown) }
@@ -125,7 +127,14 @@ class CarWatch(
             link.restore(adapter, garage.load().adapters[adapter.address])
         }
         holdRead.complete(Unit)
-        combine(link.held, onAdapter.lastRead, ::Pair).collect { (adapter, lastRead) -> hold.write(adapter, lastRead) }
+        combine(link.held, onAdapter.lastRead, ::Pair).collectLatest { (adapter, lastRead) ->
+            while (!hold.tryWrite(adapter, lastRead)) delay(WatchIntervals.REFRESH_EVERY)
+        }
+    }
+
+    private fun <T> onceTheHoldIsRead(values: Flow<T>): Flow<T> = flow {
+        holdRead.await()
+        emitAll(values)
     }
 
     private fun hearsUnreadCar(): Flow<Boolean> =
@@ -157,7 +166,7 @@ class CarWatch(
         return scanning.scanNow(adapter, car).also { if (it.carAnswered) carFound() }
     }
 
-    fun codesPage(car: CarId, scope: CoroutineScope): CodesPage = CodesPage(car, scope, ::scanNow, clearing)
+    fun codesPage(car: CarId, screen: CoroutineScope): CodesPage = CodesPage(car, screen, app = scope, ::scanNow, clearing)
 
     fun showLive(shown: Boolean) {
         liveShown.value = shown

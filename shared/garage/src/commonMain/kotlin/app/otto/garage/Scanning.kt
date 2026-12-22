@@ -58,8 +58,13 @@ class Scanning(
         try {
             return oneRead.withLock { readUnlessNamePending(adapter, use, mark, since) }
         } finally {
-            withContext(NonCancellable) { turn.withLock { readsInFlight.value-- } }
+            withContext(NonCancellable) { turn.withLock { readEnded() } }
         }
+    }
+
+    private fun readEnded() {
+        readsInFlight.value--
+        if (readsInFlight.value == 0 && current.value is ScanState.ReadingCar) current.value = ScanState.Idle
     }
 
     private suspend fun readUnlessNamePending(adapter: NearbyAdapter, use: ScanUse, mark: EraseMark, since: CallCarMark): ReadEnd {
