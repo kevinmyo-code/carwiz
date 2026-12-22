@@ -6,10 +6,16 @@ class WordsSoFar {
     @Volatile private var text = ""
     @Volatile private var guesses = 0
     @Volatile private var guessesAtSpeech = 0
+    @Volatile internal var timesUserSpoke = 0
+        private set
 
     fun heard(text: String) {
         this.text = text
         guesses++
+    }
+
+    fun userSpoke() {
+        timesUserSpoke++
     }
 
     internal fun speechHeard() {

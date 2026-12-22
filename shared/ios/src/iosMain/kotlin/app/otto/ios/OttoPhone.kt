@@ -110,13 +110,13 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         DirectVoice(BearerCalls(backendCalls, it), backendUrl, links, AppBuild(appVersion(), Platform.Iphone), calls, AppAttestProver(DeviceCheckKeys()), log)
     }
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
+    private val consent = DefaultsAiConsent()
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
     private val clips = ClipsAhead(background, log) { BundleClipFiles().let { CallClips.of(FixedClips.load(it, AvAudioClipDecoder(it), log), Random.Default) } }
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val recallAlerting = DefaultsRecallAlerts()
-    private val consent = DefaultsAiConsent()
     private val shown = MutableStateFlow(false)
     private val radio = CoreBluetoothRadio(garageLog)
     private val garageFolder = PhoneFolder.backedUp(GARAGE)
@@ -378,7 +378,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         return direct.vendors(turnModels, callLog)
     }
 
-    private fun homePreconnect(): SpeechPreconnect = direct?.preconnect(log) ?: SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
+    private fun homePreconnect(): SpeechPreconnect = direct?.preconnect { consent.agreed } ?: SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 
