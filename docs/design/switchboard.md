@@ -449,7 +449,7 @@ Every screen has a back button at the left of the top bar unless noted. Back goe
 
 Past calls, Transcript, the toast "Call saved to Past calls", and the Home row with the last call read the call history store. The store is `CallHistory` in `shared/voice`. Kevin ruled on transcript consent and retention on 2026-12-12. See [the open decisions](../open-decisions.md) and [call history in the architecture](../architecture.md#call-history-on-the-phone).
 
-The iPhone builds Past calls, Transcript, the Home row, the delete sheets, and the call history toasts with the same words, in SwiftUI. A call about a garage car carries its name, and a Transcript of any other call is titled "Call with Otto". It also builds the "Help improve Otto" switch row and the "Delete my uploaded transcripts" button and sheets with the same words as Android. It has no Delete my data yet.
+The iPhone builds Past calls, Transcript, the Home row, the delete sheets, and the call history toasts with the same words, in SwiftUI. A call about a garage car carries its name, and a Transcript of any other call is titled "Call with Otto". It also builds the "Help improve Otto" switch row and the "Delete my uploaded transcripts" and "Delete my data" buttons and sheets with the same words as Android.
 
 The spec gives no copy for these, so the build adds its own. Each one is a proposal.
 
@@ -702,6 +702,7 @@ When a voice vendor's account cannot serve calls, the call ends at once, the sta
 | `call_account_bedrock_credits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
 | `call_account_bedrock_quota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
 | `call_account_bedrock_access` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+| `call_account_app_unconfirmed` | "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again." It shows only when [the app check](../app-check.md) refuses the phone. |
 
 #### Cards in the Focus layout (#318)
 

@@ -1,5 +1,7 @@
 package app.otto.graph
 
+import app.otto.backend.AppCheck
+import app.otto.backend.AppProver
 import app.otto.backend.BackendAlertLedger
 import app.otto.backend.BackendConsultant
 import app.otto.backend.BackendFeedbackBox
@@ -44,8 +46,10 @@ class DirectVoice(
     private val links: VendorLinks,
     private val app: AppBuild,
     private val work: CoroutineScope,
+    prover: AppProver,
+    appLog: VoiceLog,
 ) {
-    private val keys = BackendVoiceKeys(backend, backendUrl)
+    private val keys = BackendVoiceKeys(backend, backendUrl, AppCheck(backend, backendUrl, app.platform, prover, work, appLog), work)
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
     private val bedrock = object : BedrockKeys {
         override suspend fun current(): BedrockKey = keys.bedrock().let { BedrockKey(it.key, it.region) }

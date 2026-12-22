@@ -68,7 +68,7 @@ class BmwCodesTest {
         show(read(BmwFaultService.Kwp2000, "2A82" to 0x24))
         find("BMW engine codes")
         find("2A82")
-        find("Intake VANOS failed the engine computer's cam timing test. From BMW bulletin SI B12 14 12.")
+        find("Intake VANOS stiff or jammed. From BMW bulletin SI B12 14 12, SI B11 02 08.")
     }
 
     @Test

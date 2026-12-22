@@ -214,7 +214,7 @@ class ModelAndToolsTest {
     fun theSelectedCarIsInTheFirstRequestWithNoToolRunToFetchIt() = runTest {
         val model = model(listOf(ModelEvent.Text("One code, P0420.")))
         val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
-        answerer(model, tools).answer(ModelMessage.UserSaid("Any codes on my car?")).words()
+        answerer(model, tools).answer(ModelMessage.UserSaid("How is my car doing?")).words()
         assertEquals(gtiWithACatalystCode, model.asked.single().car)
         assertEquals(emptyList(), tools.ran)
     }
@@ -320,7 +320,7 @@ class ModelAndToolsTest {
         val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
         val answerer = answerer(model, tools)
         answerer.warmUp()
-        answerer.answer(ModelMessage.UserSaid("Any codes?")).words()
+        answerer.answer(ModelMessage.UserSaid("How is my car doing?")).words()
         tools.snapshot = gtiClearAfterARepair
         answerer.answer(ModelMessage.UserSaid("And now?")).words()
         assertEquals(listOf<CarSnapshot>(gtiWithACatalystCode, gtiClearAfterARepair), model.asked.map { it.car })

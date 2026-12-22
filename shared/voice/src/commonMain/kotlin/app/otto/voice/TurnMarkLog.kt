@@ -53,6 +53,8 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.AckPlayed -> "ack_played kind=${mark.kind.name} after_last_word_ms=${mark.afterLastWord?.inWholeMilliseconds ?: "none"}"
             is TurnMark.ApologyPlayed -> "apology_played reason=${mark.reason.wire}"
             TurnMark.AskedStillThere -> "still_there"
+            is TurnMark.ModelPrimed -> "model_prime ms=${mark.took.inWholeMilliseconds}"
+            is TurnMark.ModelPrimeFailed -> "model_prime failed cause=${mark.cause}"
             is TurnMark.ModelRewarmed -> "model_rewarm quiet_ms=${mark.quiet.inWholeMilliseconds} ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.ModelRewarmFailed -> "model_rewarm failed quiet_ms=${mark.quiet.inWholeMilliseconds} cause=${mark.cause}"
             is TurnMark.SaidGoodbye -> "goodbye why=${mark.goodbye.wire}${resetHour(mark.goodbye)}"

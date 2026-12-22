@@ -1,5 +1,7 @@
 import OttoShared
 import SwiftUI
+import UIKit
+import UserNotifications
 
 @main
 struct OttoApp: App {
@@ -13,15 +15,31 @@ struct OttoApp: App {
     @StateObject private var driveHistory: DriveHistoryModel
     @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
+    @StateObject private var notifications: NotificationAccess
+    private let notificationPresenter: NotificationPresenter
+    @StateObject private var debugLog: DebugLogModel
+    @StateObject private var deleteData: DeleteDataModel
     @StateObject private var update: UpdateModel
     @StateObject private var reportIssue: ReportIssueModel
     @StateObject private var account: AccountModel
     private let phone: OttoPhone
 
     init() {
-        let phone = OttoPhone(backendUrl: OttoApp.backendUrl, tokens: KeychainTokenStore(), onnx: OrtModels(), signIn: PhoneSignIn())
+        let presenter = NotificationPresenter()
+        UNUserNotificationCenter.current().delegate = presenter
+        notificationPresenter = presenter
+        let notifications = NotificationAccess()
+        let phone = OttoPhone(
+            backendUrl: OttoApp.backendUrl,
+            tokens: KeychainTokenStore(),
+            onnx: OrtModels(),
+            notifications: notifications,
+            alerts: DriveAlertNotifications(),
+            signIn: PhoneSignIn()
+        )
         self.phone = phone
         CrashReports.start(collecting: phone.helpsImprove)
+        _notifications = StateObject(wrappedValue: notifications)
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
@@ -31,6 +49,8 @@ struct OttoApp: App {
         _driveHistory = StateObject(wrappedValue: DriveHistoryModel(phone: phone))
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
+        _debugLog = StateObject(wrappedValue: DebugLogModel(phone: phone))
+        _deleteData = StateObject(wrappedValue: DeleteDataModel(phone: phone))
         _update = StateObject(wrappedValue: UpdateModel(phone: phone))
         _reportIssue = StateObject(wrappedValue: ReportIssueModel(phone: phone))
         _account = StateObject(wrappedValue: AccountModel(phone: phone))
@@ -48,13 +68,19 @@ struct OttoApp: App {
                 .environmentObject(driveHistory)
                 .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
+                .environmentObject(notifications)
+                .environmentObject(debugLog)
+                .environmentObject(deleteData)
                 .environmentObject(update)
                 .environmentObject(reportIssue)
                 .environmentObject(account)
                 .onOpenURL(perform: GoogleAccountSignIn.handle)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            phone.garage.shown(on: phase != .background)
+            phone.garage.shown(on: phase != .background && UIApplication.shared.applicationState != .background)
+            if phase == .active {
+                notifications.refresh()
+            }
         }
     }
 

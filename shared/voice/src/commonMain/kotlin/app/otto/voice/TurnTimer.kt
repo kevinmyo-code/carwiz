@@ -93,7 +93,9 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun toolRefused(round: Int, tool: String) = marks.mark(TurnMark.ToolRefused(round, tool))
 
-    fun toolRan(tool: String, since: TimeMark) = marks.mark(TurnMark.ToolTime(tool, since.elapsedNow()))
+    fun toolRan(tool: String, since: TimeMark) = toolRan(tool, since.elapsedNow())
+
+    fun toolRan(tool: String, took: Duration) = marks.mark(TurnMark.ToolTime(tool, took))
 
     fun quickCheckOffered() = marks.mark(TurnMark.QuickCheckOffered)
 
@@ -155,6 +157,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     fun apologyPlayed(reason: ApologyReason) = marks.mark(TurnMark.ApologyPlayed(reason))
 
     fun askedStillThere() = marks.mark(TurnMark.AskedStillThere)
+
+    fun modelPrimed(since: TimeMark) = marks.mark(TurnMark.ModelPrimed(since.elapsedNow()))
+
+    fun modelPrimeFailed(failed: Exception) = marks.mark(TurnMark.ModelPrimeFailed(failed::class.simpleName ?: "Exception"))
 
     fun modelRewarmed(quiet: Duration, since: TimeMark) = marks.mark(TurnMark.ModelRewarmed(quiet, since.elapsedNow()))
 

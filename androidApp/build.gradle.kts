@@ -123,6 +123,8 @@ dependencies {
     implementation(libs.onnxruntime.android)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
+    implementation(libs.play.integrity)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.app.update)
     constraints {
         implementation(libs.androidx.fragment) { because("Play's app-update library brings a Fragment too old for registerForActivityResult") }

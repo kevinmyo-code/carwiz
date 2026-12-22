@@ -39,7 +39,7 @@
     "link": "rails",
     "what": "A Rails API. It registers installs, hands out short-lived voice keys, counts talk minutes, and stores transcripts and feedback.",
     "why": "No vendor key ships in the app. The backend holds the keys.",
-    "talks": "The phone, Cartesia and AWS to make the voice keys, Gemini, NHTSA and its Postgres database.",
+    "talks": "The phone, Cartesia and AWS to make the voice keys, Google to read an Android app check, Gemini, NHTSA and its Postgres database.",
     "sub": "Rails API, holds the keys"
    },
    {
@@ -239,9 +239,9 @@
    "talks": "Imports voice and model. Reaches the network only through `CartesiaSockets`, and gets its token through `CartesiaTokens`."
   },
   "backend": {
-   "what": "The clients for Otto's own backend: install registration and its token, voice keys, talk minutes, recalls, consults, feedback, transcripts and install removal.",
+   "what": "The clients for Otto's own backend: install registration and its token, voice keys, the app check, talk minutes, recalls, consults, feedback, transcripts and install removal.",
    "why": "Both phones share one copy of each request and each answer.",
-   "talks": "Imports voice and model. Reaches the network only through `Http`, and keeps the token through `TokenStore`."
+   "talks": "Imports voice and model. Reaches the network only through `Http`, keeps the token through `TokenStore`, and proves the app through `AppProver`."
   },
   "voice": {
    "what": "The call: the coordinator, turn detection and its two models, the tools, the prompt, speech out, memory, timing marks and call history.",
@@ -276,6 +276,13 @@
   "DriveRule": "One rule that hears a live reading while driving and may raise an alert. An inside seam with four rules.",
   "GattPeer": "One Bluetooth LE device: connect, find its characteristics, listen, and write in chunks.",
   "SetAside": "Keeps a copy of a garage file that could not be read.",
+  "DriveAlertPost": "Shows one drive alert to the user, with sound or without. A notification on both apps.",
+  "DriveAlertPoster": "Posts one drive alert as an iPhone notification. Swift implements it.",
+  "NotificationPrompt": "Asks the iPhone user to allow notifications. Swift implements it.",
+  "LogParts": "Reads, appends, renames and deletes the parts of the debug log on the phone.",
+  "PhoneData": "Deletes what Otto keeps on the phone, and says whether everything went.",
+  "StandingRadio": "Asks iOS to connect an adapter whenever it comes in range, and cancels that.",
+  "UnsentUploads": "Holds uploads while the user's data is deleted, and withholds what is not sent yet.",
   "OutcomeUploads": "Sends a judged diagnosis outcome to Otto's backend for the diagnosis score.",
   "LogUploads": "Sends a batch of the diagnostic log, or a crash with the lines before it, to Otto's backend, and deletes the batches it sent.",
   "TextFile": "Reads and writes one text file. The garage is saved through it.",
@@ -288,6 +295,8 @@
   "CartesiaTokens": "Gives the current Cartesia access token.",
   "SocketListener": "Hears what a Cartesia socket says: open, a message, a close, or a failure.",
   "Http": "Sends one HTTP request and returns its status and body.",
+  "AppProver": "Gets a proof from Google or Apple that this is the real Otto app on a real phone.",
+  "AppAttestKeys": "Makes a key on the iPhone and has Apple attest it.",
   "WantedBuildsSource": "Says which builds the backend asks this phone's platform to run.",
   "AppStore": "Says whether the phone's store can give this phone a newer build.",
   "DeclinedBuild": "Keeps the recommended build that the user said Not now to.",
@@ -534,6 +543,11 @@
   "Feedback": "One piece of user feedback.",
   "Consult": "One deeper look and its saved answer.",
   "TurnCap": "The daily limits on counted turns, by kind: alerts and voice keys.",
+  "AppCheck": "The last app check of one install.",
+  "AppCheckPolicy": "Says whether an install gets keys, and whether it is asked to prove the app.",
+  "AppCheckChallenge": "The one-time code that a proof must answer. It is signed for one install and lasts 10 minutes.",
+  "PlayIntegrity": "Has Google read an Android phone's Play Integrity token, and judges what it says.",
+  "AppAttest": "Judges an iPhone's attestation against Apple's root certificate, without asking Apple.",
   "NhtsaApi": "Calls NHTSA for recalls, complaints and model lists.",
   "VehicleKnowledgeLookup": "Finds or fetches the recall and complaint pack for a car.",
   "VehicleKnowledgePack": "One car's cached NHTSA data.",
@@ -542,6 +556,7 @@
   "AppVersionsController": "Tells a phone the minimum and recommended builds, with no install token.",
   "UsageTurnsController": "Counts one turn against the daily limit.",
   "VoiceTokensController": "Hands the phone its voice keys, or says which secrets the backend lacks.",
+  "AppChecksController": "Judges a phone's proof that it runs the real app, and keeps the verdict.",
   "VoiceTalksController": "Records a call's running talk time and answers how much talk is left today.",
   "VehicleKnowledgeController": "Answers recalls and complaint counts for a car.",
   "ConsultsController": "Runs a deeper look.",
@@ -557,6 +572,7 @@
   "installs": "One row per app install. Holds a digest of its token, never the token.",
   "usage_turns": "One row per counted turn. The daily limit sums these.",
   "voice_talks": "Talk time per install, call and day. The daily talk limit sums these.",
+  "app_checks": "The last app check of each install: passed, failed or undecided, and why. A pass is final.",
   "call_transcripts": "Uploaded calls, one per install and call id.",
   "feedbacks": "Feedback the user asked Otto to send.",
   "consults": "Deeper looks, keyed by a hash of the findings so a repeat can reuse the saved answer.",

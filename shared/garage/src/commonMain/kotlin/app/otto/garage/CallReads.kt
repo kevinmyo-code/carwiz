@@ -7,7 +7,11 @@ import app.otto.obd.LogTopic
 import app.otto.obd.MonitorTests
 import app.otto.obd.ReadyAdapter
 import app.otto.obd.Reading
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,10 +29,13 @@ sealed interface CallRead<out T> {
     data class Done<out T>(val reading: Reading<T>) : CallRead<T>
 }
 
-class CallReads(private val log: DebugLog = DebugLog.Off) {
+class CallReads(private val time: TimeSource, private val log: DebugLog = DebugLog.Off) {
     private val frame = MutableStateFlow<CallRead<FreezeFrame>>(CallRead.NoAdapter)
     private val tests = MutableStateFlow<CallRead<MonitorTests>>(CallRead.NoAdapter)
     private val forgotten = MutableStateFlow(0)
+
+    @Volatile
+    private var testsReadAt: TimeMark? = null
 
     suspend fun run(callUp: Flow<Boolean>, adapter: Flow<ReadyAdapter?>) {
         callUp.distinctUntilChanged().collectLatest { up ->
@@ -53,11 +60,13 @@ class CallReads(private val log: DebugLog = DebugLog.Off) {
     }
 
     private fun readTestsAgain() {
-        if (tests.value !is CallRead.Done) return
+        if (tests.value !is CallRead.Done || testsJustRead()) return
         log("monitor tests read again for fresh misfire counts")
         tests.value = CallRead.InProgress
         forgotten.update { it + 1 }
     }
+
+    private fun testsJustRead(): Boolean = tests.value.isRead() && testsReadAt?.let { it.elapsedNow() < FRESH_FOR } == true
 
     private suspend fun <T> settled(state: MutableStateFlow<CallRead<T>>, within: Duration): CallRead<T> =
         state.value.takeIf { it != CallRead.InProgress }
@@ -69,7 +78,7 @@ class CallReads(private val log: DebugLog = DebugLog.Off) {
             while (true) {
                 markUnread(CallRead.InProgress)
                 val frameRead = read(frame, "freeze frame") { ready.freezeFrame() }
-                val testsRead = read(tests, "monitor tests") { ready.monitorTests() }
+                val testsRead = read(tests, "monitor tests") { ready.monitorTests().also { testsReadAt = time.markNow() } }
                 if (frameRead && testsRead) return
                 delay(LiveRecorder.ASK_AGAIN_AFTER)
             }
@@ -97,4 +106,8 @@ class CallReads(private val log: DebugLog = DebugLog.Off) {
     private fun CallRead<*>.isRead(): Boolean = this is CallRead.Done && reading is Reading.Read
 
     private fun log(message: String) = log.write(LogTopic.Live, message)
+
+    private companion object {
+        val FRESH_FOR = 5.seconds
+    }
 }
