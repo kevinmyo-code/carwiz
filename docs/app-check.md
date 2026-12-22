@@ -4,7 +4,7 @@ The app check asks Google or Apple whether a request comes from the real Otto ap
 
 ## How it works
 
-1. The phone asks `POST /voice_tokens` for its voice keys, during a call and when the home screen opens. When the install has not passed yet, the answer also holds `app_check`, a challenge with its nonce.
+1. The phone asks `GET /voice_tokens` when the home screen opens, and `POST /voice_tokens` for the voice keys of a call. When the install has not passed yet, either answer also holds `app_check`, a challenge with its nonce. So the check can finish before the first call.
 2. In the background, the phone gives the nonce to Play Integrity on Android or to App Attest on the iPhone. It sends the proof to `POST /app_checks`. No call waits for this.
 3. The backend asks Google to read an Android proof. It checks an iPhone's proof itself, against Apple's root certificate in `backend/config/apple_app_attestation_root_ca.crt`.
 4. The backend keeps the outcome and its reasons.
@@ -14,10 +14,10 @@ With neither platform set up, the backend asks no phone for a proof.
 | Outcome | Meaning | When the phone is asked again |
 | --- | --- | --- |
 | `passed` | Google or Apple vouched for the app and the phone. | Never |
-| `failed` | A proof came, and it did not check out. | With its next voice keys, an hour later at the earliest |
-| `undecided` | The phone had no proof to send, or the backend could not have it read. | With its next voice keys, an hour later at the earliest |
+| `failed` | A proof came, and it did not check out. | With its next call or home screen, an hour later at the earliest |
+| `undecided` | The phone had no proof to send, or the backend could not have it read. | With its next call or home screen, an hour later at the earliest |
 
-Once [refusing](#refuse-phones-that-have-not-passed) is on, a phone that must pass and has not is asked each time it wants voice keys.
+Once [refusing](#refuse-phones-that-have-not-passed) is on, a phone that must pass and has not is asked each time it wants voice keys or opens the home screen.
 
 Only voice keys and consults spend vendor credit, so only `POST /voice_tokens` and `POST /consults` can refuse a phone. The rest of Otto works for every phone.
 

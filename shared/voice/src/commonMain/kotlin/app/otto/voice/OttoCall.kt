@@ -76,7 +76,7 @@ class OttoCall(
         timer,
         textOnly = { !modes.mode.value.spoken },
         intro = intro,
-        guard = vendors.talkLedger?.let { CallGuard(it, zone) },
+        guard = vendors.talkLedger?.let { CallGuard(it, zone, modes::lineMic) },
         words = words,
         alertAsked = { alertCap?.said(log) },
     )

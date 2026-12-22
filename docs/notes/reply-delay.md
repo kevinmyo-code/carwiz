@@ -20,8 +20,12 @@ The medians of the stages do not add up to the median of the whole.
 - Code questions are half of the slow turns. In all 59 recorded calls, up to app version 0.1.93, 20 of 153 spoken turns waited for a look-up, and 10 of the 20 waited for a code's playbook. In 9 of those 10 the user asked about the codes or the light, which the app can tell from the words. Saving a car detail came next, with 5. The others came up once each.
 - An acknowledgement clip played on 13 of the 24 turns. On 12 of them it came 473 to 756 ms after the last word. The other one had to wait for a late end of turn. With the clips, the first sound came under 800 ms on 11 of the 24 turns.
 - Two plain turns were ready before the end of the turn was decided, and waited 456 and 871 ms for it. One reached the 1,200 ms cap on a hold, and one was a short start, which waits 1,800 ms.
-- A call's first model request that found no cached prompt took 739, 860, and 1,861 ms to its first chunk. Every later request read the cached brief and tools, about 6,900 tokens, and took 521 to 1,098 ms.
-- Each 1,000 uncached tokens seem to add about 130 ms to Haiku's first chunk, give or take 60 to 95 ms, over 21 requests. The size of the cached part made no difference. With an adapter connected, the live values are most of the 600 or so uncached tokens in a turn.
+- Three later calls, on app version 0.1.113 and still without the fixes below, gave plain turns of 1,383, 1,536, and 1,554 ms.
+- The prompt cache hardly changes Haiku's first chunk. In 39 recorded calls, the 21 requests that found nothing cached took a median 566 ms, and the 169 that read the cache took the same. Set against the later cached requests of its own call, a first request with nothing cached was a median 23 ms slower, over 10 calls. A first request that read the cache was 24 ms faster, over 12 calls. So the cache saves money, and about 0.05 s.
+- The length of the prompt hardly matters either. Inside a call, 1,000 more uncached tokens added about 10 ms, with a 95% interval of 4 to 15 ms, once the 3 slowest of the 190 requests are left out. With an adapter connected, the live values are most of the 600 or so uncached tokens in a turn.
+- Haiku's speed varies by itself, about as much from one call to the next as inside a call. In the 22 calls with at least 3 requests, the median first chunk ranged from 426 to 828 ms. The pause before a request, its round, and its place in the call made no clear difference.
+
+An earlier version of this note said that the cache saves 0.2 to 1.3 s and that 1,000 uncached tokens cost 130 ms. Those figures came from 3 and 21 requests. The 190 requests replace them.
 
 ## What the fixes save
 
@@ -30,10 +34,12 @@ None of these is timed on a phone yet. The savings are estimates from the record
 | Fix | Turns it helps | Saves |
 | --- | --- | --- |
 | The app looks up a code's playbook before it asks the model. See [code playbooks](../architecture.md#code-playbooks). | Questions about the car's codes, "what causes that?" right after Otto names one, and "done" after a live test | One model request, about 1.3 s |
-| The call start fills the prompt cache while the greeting plays. See [warm connections](../direct-voice.md#warm-connections). | The first turn of a call with no call in the 5 minutes before it | 0.2 to 1.3 s |
+| The call start fills the prompt cache while the greeting plays. See [warm connections](../direct-voice.md#warm-connections). | The first turn of a call with no call in the 5 minutes before it | About 0.05 s |
 | A turn ends on the words that its last pause already flushed. See [how a call runs](../direct-voice.md#how-a-call-runs). | About 80% of turns | About 0.16 s on the acknowledgement. The answer itself gains only when its guess had to wait for the last words. |
 | Voice keys renew behind the turn that needs them | One turn in each 5 minutes of a call | About 0.2 s |
 | The voice starts on the first 4 words that no claim can hold, not at the end of the first clause. See [live data in a call](../architecture.md#live-data-in-a-call). | Replies with a long first clause, about one in three | About 0.1 s there, and 0.04 s on average |
+
+The prompt cache fix may not be worth its code. If the first 10 calls on app version 0.1.116 or later show no faster first turn, take `ModelPrimer` out.
 
 No recorded look-up was a "what causes that?" follow-up. That rule is there for the first question after the car is read, which the longer test calls of [PR 582](https://github.com/kevinmyo-code/carwiz/pull/582) ask.
 
@@ -53,8 +59,9 @@ Together the fixes bring a plain turn to about 1.3 s. The free changes that are 
 
 ## What is left, and needs a paid test first
 
-- **Try Claude Haiku 5.5.** The model's first chunk is the largest stage. Haiku 5.5 has been [on Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html) since 2026-10-07, at a tenth of Haiku 4.5's price for a token, though it counts about 30% more tokens. [One public test](https://computingforgeeks.com/claude-haiku-5-5-released-features-benchmarks/) with thinking off found about the same time to the first text, 0.59 s against 0.56 s, and twice the writing speed, 183 tokens a second against 85. So it may not shorten `model`, but it should shorten `words`, and a turn with a look-up more, because the model writes a whole tool call there first. Thinking is on by default and has to be off, because with it the first text took 2.66 s. Nobody has timed it with Otto's prompt. On 2026-12-21 Kevin's Bedrock account had a limit of 0 tokens a minute for it, and only an AWS support case can raise a limit of 0.
-- **Shorten what each turn sends or says.** A shorter note of live values would save up to about 60 ms, and no tone tag on plain replies about 50 ms. Both change the prompt, so they need a paid run of the model gates.
+- **Try Claude Haiku 5.5.** The model's first chunk is the largest stage. Haiku 5.5 has been [on Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html) since 2026-10-07, at a tenth of Haiku 4.5's price for a token, though it counts about 30% more tokens. [One public test](https://computingforgeeks.com/claude-haiku-5-5-released-features-benchmarks/) with thinking off found about the same time to the first text, 0.59 s against 0.56 s, and twice the writing speed, 183 tokens a second against 85. In the recorded calls Haiku 4.5 wrote a median 121 tokens a second, over 132 answers, so the gain may be smaller here. So it may not shorten `model`, but it should shorten `words`, and a turn with a look-up more, because the model writes a whole tool call there first. Thinking is on by default and has to be off, because with it the first text took 2.66 s. Nobody has timed it with Otto's prompt. On 2026-12-21 Kevin's Bedrock account had a limit of 0 tokens a minute for it, and only an AWS support case can raise a limit of 0.
+- **Drop the tone tag on plain replies.** It would save about 50 ms a turn. It changes the prompt, so it needs a paid run of the model gates. A shorter note of live values is not worth such a run, because it would save under 10 ms.
+- **Ask Haiku twice and speak the first answer.** In the 20 recorded calls with at least 4 requests, 12% of the 162 requests took over 800 ms to the first chunk. Drawing two requests from the same call and keeping the faster one brings that to 5%. The median falls by about 30 ms, and the slowest tenth starts at 695 ms instead of 830 ms. That assumes that two requests sent together differ as much as two sent at different moments, which nobody has measured. It adds about $0.002 to each turn, which nearly doubles the model's price. Sending the second request only after 500 to 800 ms would save nothing on the median or on the slowest tenth.
 
 ## What was tried and dropped
 
@@ -62,6 +69,7 @@ Together the fixes bring a plain turn to about 1.3 s. The free changes that are 
 - **Word rules for the end of turn.** Ink's partials lag the voice by 0.5 to 1 s, so the words cannot say in time that a sentence is open. See the bench in [direct voice](../direct-voice.md#time-it-before-the-first-call).
 - **Cartesia's own turn detection.** It ends a turn about 0.7 to 0.8 s later than Otto does.
 - **Guess on the partial at the pause.** The partial there was always stale. All 10 such guesses lost. The guess that wins is the one on Ink's answer to the flush.
+- **Keep the cached prompt whole inside a call.** The first logbook entry, a switch to another car, or an adapter that connects changes the tools or the brief, so the next request finds nothing cached. That happened to 8 of 151 later requests. Each took a median 70 ms longer than the request before it, and in only 2 of the 8 was the user waiting for that answer.
 - **More connection work.** Requests already share one warm HTTP/2 connection.
 
 ### A shorter pause before the flush

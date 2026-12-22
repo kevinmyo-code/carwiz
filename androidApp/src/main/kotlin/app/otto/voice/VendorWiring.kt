@@ -7,6 +7,7 @@ import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
+import app.otto.backend.BackendPushRegistrations
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
@@ -21,12 +22,14 @@ import app.otto.backend.KeystoreCipher
 import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
+import app.otto.backend.NoPushServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.NoWantedBuilds
 import app.otto.backend.OkHttpCalls
 import app.otto.backend.Platform
 import app.otto.backend.PlayIntegrityProver
 import app.otto.backend.PrefsTokenStore
+import app.otto.backend.PushRegistrations
 import app.otto.backend.Registration
 import app.otto.backend.TestLabCheck
 import app.otto.backend.WantedBuildsSource
@@ -120,6 +123,13 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
             NoLogServer
         }
 
+    fun pushRegistrations(context: Context): PushRegistrations =
+        if (backend != null) {
+            BackendPushRegistrations(OkHttpCalls(http), installToken(context), backend, BuildConfig.VERSION_NAME, Platform.Android)
+        } else {
+            NoPushServer
+        }
+
     fun vehicleKnowledge(context: Context): VehicleKnowledge =
         if (backend != null) {
             BackendVehicleKnowledge(OkHttpCalls(backendClient(context)), backend)
@@ -129,8 +139,8 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
 
     fun feedback(context: Context): FeedbackBox = if (backend != null) directVoice(context, backend).feedback else NoFeedbackBox
 
-    fun speechPreconnect(context: Context, log: VoiceLog): SpeechPreconnect =
-        if (backend == null) SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) } else directVoice(context, backend).preconnect(log)
+    fun speechPreconnect(context: Context, agreedToAi: () -> Boolean): SpeechPreconnect =
+        if (backend == null) SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) } else directVoice(context, backend).preconnect(agreedToAi)
 
     private fun directVoice(context: Context, backend: String): DirectVoice = direct ?: synchronized(this) {
         direct ?: DirectVoice(

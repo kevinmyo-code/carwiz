@@ -140,6 +140,24 @@ class BackendVoiceKeysTest {
     }
 
     @Test
+    fun theRegionCanBeAskedForWithoutTakingAKey() = runTest {
+        http.answer(200, """{"bedrock":{"region":"us-east-2"}}""")
+
+        assertEquals("us-east-2", voiceKeys().regionWithoutAKey())
+        assertEquals(HttpRequest(HttpMethod.Get, "https://otto.test/voice_tokens"), http.sent.single())
+    }
+
+    @Test
+    fun aBackendThatNamesNoRegionIsARefusal() = runTest {
+        val nameless = listOf("", "<html>", "[]", "{}", """{"bedrock":{}}""", """{"bedrock":{"region":" "}}""").map { HttpAnswer(200, it) }
+        val refusals = listOf(403, 404, 503).map { HttpAnswer(it, """{"bedrock":{"region":"us-east-2"}}""") }
+        for (answer in nameless + refusals) {
+            http.answer(answer.status, answer.body)
+            assertFailsWith<BackendRefused>("${answer.status} ${answer.body}") { voiceKeys().regionWithoutAKey() }
+        }
+    }
+
+    @Test
     fun keysHeldWhileThePhoneSleptAreFetchedAgain() = runTest {
         val keys = voiceKeys()
         http.answer(201, minted(1))

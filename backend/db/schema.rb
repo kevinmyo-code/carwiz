@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000031) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000050) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -191,6 +191,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000031) do
     t.index ["vehicle_knowledge_pack_id", "campaign_number"], name: "index_pack_recalls_on_pack_and_campaign", unique: true
   end
 
+  create_table "push_registrations", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "token", limit: 4096, null: false
+    t.string "platform", limit: 20, null: false
+    t.string "time_zone", limit: 64, null: false
+    t.string "app_version", limit: 32, null: false
+    t.boolean "recall_alerts", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "md5((token)::text)", name: "index_push_registrations_on_token", unique: true
+    t.index ["install_id"], name: "index_push_registrations_on_install_id", unique: true
+    t.check_constraint "platform::text = ANY (ARRAY['android'::character varying, 'ios'::character varying]::text[])", name: "push_platform_is_known"
+  end
+
+  create_table "push_sends", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "kind", limit: 20, null: false
+    t.datetime "sent_at", null: false
+    t.index ["install_id", "sent_at"], name: "index_push_sends_on_install_id_and_sent_at"
+    t.index ["sent_at"], name: "index_push_sends_on_sent_at"
+  end
+
   create_table "usage_turns", force: :cascade do |t|
     t.uuid "install_id", null: false
     t.string "turn_id", limit: 100, null: false
@@ -245,6 +267,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000031) do
     t.check_constraint "seconds >= 0", name: "talk_is_not_negative"
   end
 
+  create_table "watched_cars", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "make", limit: 64, null: false
+    t.string "model", limit: 64, null: false
+    t.integer "model_year", null: false
+    t.string "known_campaigns", default: [], null: false, array: true
+    t.datetime "baselined_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["install_id", "make", "model", "model_year"], name: "index_watched_cars_on_install_and_car", unique: true
+  end
+
   add_foreign_key "app_checks", "installs", on_delete: :cascade
   add_foreign_key "call_transcripts", "installs", on_delete: :cascade
   add_foreign_key "consults", "installs", on_delete: :cascade
@@ -255,6 +289,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000031) do
   add_foreign_key "knowledge_lookup_hours", "installs", on_delete: :cascade
   add_foreign_key "pack_complaint_counts", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade
+  add_foreign_key "push_registrations", "installs", on_delete: :cascade
+  add_foreign_key "push_sends", "installs", on_delete: :cascade
   add_foreign_key "usage_turns", "installs", on_delete: :cascade
   add_foreign_key "voice_talks", "installs", on_delete: :cascade
+  add_foreign_key "watched_cars", "installs", on_delete: :cascade
 end
