@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OwnTestsScreen: View {
     let shown: OwnTests
+    let canReadAgain: Bool
     let onReadAgain: () -> Void
     let onBack: () -> Void
 
@@ -22,17 +23,10 @@ struct OwnTestsScreen: View {
                 }
             }
             Foot {
-                TonalButton(text: Words.ownTestsReadAgain, enabled: !reading, action: onReadAgain)
+                TonalButton(text: Words.ownTestsReadAgain, enabled: canReadAgain, action: onReadAgain)
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
-    }
-
-    private var reading: Bool {
-        if case .reading = shown {
-            return true
-        }
-        return false
     }
 }
 

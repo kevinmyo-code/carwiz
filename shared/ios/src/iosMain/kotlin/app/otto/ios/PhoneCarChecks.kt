@@ -16,7 +16,7 @@ class PhoneCarChecks internal constructor(
     fun openCodeFacts(car: GarageCarView, code: String, onChange: (CodeFactsView) -> Unit): OpenCodeFacts =
         pageScope().let { OpenCodeFacts(checks.codeFacts(car.id, code, it), it, onChange) }
 
-    fun openTestResults(car: GarageCarView, onChange: (TestResultsView) -> Unit): OpenTestResults =
+    fun openTestResults(car: GarageCarView, onChange: (view: TestResultsView, canReadAgain: Boolean) -> Unit): OpenTestResults =
         pageScope().let { OpenTestResults(checks.testResults(car.id, it), it, onChange) }
 
     fun openRecalls(car: GarageCarView, onChange: (RecallsView) -> Unit): OpenRecalls =

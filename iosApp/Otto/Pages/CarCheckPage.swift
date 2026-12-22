@@ -22,7 +22,7 @@ struct CarCheckPage: View {
                 onBack: onBack
             )
         case .ownTests:
-            OwnTestsScreen(shown: checks.ownTests, onReadAgain: checks.readTestsAgain, onBack: onBack)
+            OwnTestsScreen(shown: checks.ownTests, canReadAgain: checks.canReadTestsAgain, onReadAgain: checks.readTestsAgain, onBack: onBack)
         case .leaks:
             LeakCheckScreen(fluids: checks.leakFluids(car), onPick: { onGo(.check(car.id, .leakPlaces(fluid: $0.id))) }, onBack: onBack)
         case let .leakPlaces(fluid):

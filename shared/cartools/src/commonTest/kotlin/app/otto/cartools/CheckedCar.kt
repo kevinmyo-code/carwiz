@@ -30,6 +30,7 @@ internal class CheckedCar(details: CarDetails = CarDetails.None) {
     val live = MutableStateFlow(CallLive.Off)
     val tests = MutableStateFlow<CallRead<MonitorTests>>(CallRead.NoAdapter)
     val held = mutableListOf<Set<ScreenRead>>()
+    val calling = MutableStateFlow(false)
     var timesAskedAgain = 0
 
     val reads = CarCheckReads(
@@ -51,6 +52,7 @@ internal class CheckedCar(details: CarDetails = CarDetails.None) {
                 held -= it
             }
         },
+        onACall = calling,
         units = { Units.UsCustomary },
     )
 

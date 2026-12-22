@@ -28,6 +28,7 @@ class CarCheckReads(
     internal val settledTests: suspend (within: Duration, fresh: Boolean) -> CallRead<MonitorTests>,
     internal val readTestsAgain: () -> Unit,
     internal val readFor: suspend (Set<ScreenRead>) -> Nothing,
+    internal val onACall: Flow<Boolean>,
     internal val units: () -> Units,
 ) {
     internal fun saved(car: CarId): Flow<SavedCar> = garage.mapNotNull { it?.car(car) }.distinctUntilChanged()

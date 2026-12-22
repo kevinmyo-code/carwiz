@@ -31,7 +31,7 @@ fun TestResultsScreen(shown: TestResultsShown, onReadAgain: () -> Unit, onBack: 
         stringResource(R.string.own_tests_line),
         onBack,
         modifier,
-        foot = { ReadAgainFoot(enabled = shown != TestResultsShown.Reading, onReadAgain) },
+        foot = { ReadAgainFoot(enabled = (shown as? TestResultsShown.Shown)?.canReadAgain == true, onReadAgain) },
     ) {
         when (shown) {
             TestResultsShown.Reading -> item { WaitingBlock(stringResource(R.string.own_tests_reading)) }

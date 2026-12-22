@@ -66,7 +66,7 @@ class CarChecksShotsTest(private val look: String, private val dark: Boolean, pr
     @Test fun recallsUnavailable() = recalls("recalls-unavailable", RecallsShown.Unavailable(vehicle))
 
     @Test @Config(qualifiers = "en-rGB-w360dp-h1300dp-xhdpi")
-    fun ownTests() = shot("own-tests") { TestResultsScreen(TestResultsShown.Shown(truckTests), onReadAgain = {}, onBack = {}, it) }
+    fun ownTests() = shot("own-tests") { TestResultsScreen(TestResultsShown.Shown(truckTests, canReadAgain = true), onReadAgain = {}, onBack = {}, it) }
 
     @Test fun ownTestsReading() = shot("own-tests-reading") { TestResultsScreen(TestResultsShown.Reading, onReadAgain = {}, onBack = {}, it) }
 

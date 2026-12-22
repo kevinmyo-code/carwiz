@@ -4,6 +4,7 @@ import OttoShared
 final class CarChecksModel: ObservableObject {
     @Published private(set) var codeFacts = CodeFacts.loading
     @Published private(set) var ownTests = OwnTests.reading
+    @Published private(set) var canReadTestsAgain = false
     @Published private(set) var recalls = CarRecalls.loading
 
     private let checks: PhoneCarChecks
@@ -24,7 +25,11 @@ final class CarChecksModel: ObservableObject {
     func showOwnTests(_ car: GarageShown.Car) {
         guard openTests == nil, let source = car.source else { return }
         ownTests = .reading
-        openTests = checks.openTestResults(car: source) { [weak self] in self?.ownTests = OwnTests(view: $0) }
+        canReadTestsAgain = false
+        openTests = checks.openTestResults(car: source) { [weak self] view, canReadAgain in
+            self?.ownTests = OwnTests(view: view)
+            self?.canReadTestsAgain = canReadAgain.boolValue
+        }
     }
 
     func showRecalls(_ car: GarageShown.Car) {

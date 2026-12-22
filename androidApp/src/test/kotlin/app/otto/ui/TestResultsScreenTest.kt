@@ -26,7 +26,7 @@ class TestResultsScreenTest {
 
     private fun show(shown: TestResultsShown) = compose.setContent { OttoTheme { TestResultsScreen(shown, onReadAgain = { readAgain++ }, onBack = {}) } }
 
-    private fun show(results: TestResults) = show(TestResultsShown.Shown(results))
+    private fun show(results: TestResults) = show(TestResultsShown.Shown(results, canReadAgain = true))
 
     private fun assertRow(vararg texts: String) {
         val row = texts.map { hasText(it, substring = true) }.reduce { all, next -> all and next }

@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 sealed interface TestResultsShown {
     data object Reading : TestResultsShown
 
-    data class Shown(val results: TestResults) : TestResultsShown
+    data class Shown(val results: TestResults, val canReadAgain: Boolean) : TestResultsShown
 }
 
 class TestResultsPage(val car: CarId, screen: CoroutineScope, private val reads: CarCheckReads) {
@@ -27,10 +27,10 @@ class TestResultsPage(val car: CarId, screen: CoroutineScope, private val reads:
 
     val shown: StateFlow<TestResultsShown> = channelFlow {
         launch { reads.readFor(setOf(ScreenRead.MonitorTests)) }
-        combine(reads.sightOf(car), timesAsked) { sight, _ -> sight }.collectLatest { sight ->
+        combine(reads.sightOf(car), reads.onACall, timesAsked) { sight, calling, _ -> sight to calling }.collectLatest { (sight, calling) ->
             var answered = false
             reads.testsNow.collect {
-                val next = resultsSeen(sight)
+                val next = resultsSeen(sight, calling)
                 if (next == TestResultsShown.Reading && answered) return@collect
                 answered = next is TestResultsShown.Shown
                 send(next)
@@ -39,16 +39,17 @@ class TestResultsPage(val car: CarId, screen: CoroutineScope, private val reads:
     }.stateIn(screen, SharingStarted.WhileSubscribed(), TestResultsShown.Reading)
 
     fun readAgain() {
+        if ((shown.value as? TestResultsShown.Shown)?.canReadAgain != true) return
         reads.readTestsAgain()
         timesAsked.update { it + 1 }
     }
 
-    private fun resultsSeen(sight: AdapterSight): TestResultsShown {
+    private fun resultsSeen(sight: AdapterSight, calling: Boolean): TestResultsShown {
         val tests = reads.testsSeen(sight)
         return when {
-            sight is AdapterSight.Elsewhere -> TestResultsShown.Shown(TestResults.Unavailable(sight.why))
+            sight is AdapterSight.Elsewhere -> TestResultsShown.Shown(TestResults.Unavailable(sight.why), canReadAgain = false)
             sight == AdapterSight.OnThisCar && tests !is CallRead.Done -> TestResultsShown.Reading
-            else -> TestResultsShown.Shown(testResults(tests, reads.units()).worstFirst())
+            else -> TestResultsShown.Shown(testResults(tests, reads.units()).worstFirst(), canReadAgain = sight == AdapterSight.OnThisCar && !calling)
         }
     }
 }

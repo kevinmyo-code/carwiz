@@ -37,7 +37,7 @@ class TestResultsPageTest {
         return page.shown.value
     }
 
-    private fun unavailable(why: String) = TestResultsShown.Shown(TestResults.Unavailable(why))
+    private fun unavailable(why: String) = TestResultsShown.Shown(TestResults.Unavailable(why), canReadAgain = false)
 
     private fun results(vararg verdicts: Pair<Double, TestVerdict>): CallRead<MonitorTests> {
         val monitor = MonitorId(1)
@@ -85,9 +85,9 @@ class TestResultsPageTest {
     fun resultsAlreadyReadFromThisCarStayWhenTheAdapterIsUnplugged() = runTest {
         car.tests.value = results(4.0 to TestVerdict.Failed)
         val page = open()
-        val read = page.shown.value
+        val read = assertIs<TestResultsShown.Shown>(page.shown.value).results
         car.link.value = LinkState.Idle
-        assertEquals(read, shown(page))
+        assertEquals(read, assertIs<TestResultsShown.Shown>(shown(page)).results)
     }
 
     @Test
@@ -110,6 +110,29 @@ class TestResultsPageTest {
     }
 
     @Test
+    fun duringACallReadAgainLeavesTheCallsResultsAlone() = runTest {
+        car.tests.value = results(4.0 to TestVerdict.Failed)
+        car.calling.value = true
+        assertReadAgainKeepsTheResults(open())
+    }
+
+    @Test
+    fun withTheAdapterAwayReadAgainKeepsTheLastResults() = runTest {
+        car.tests.value = results(4.0 to TestVerdict.Failed)
+        car.link.value = LinkState.Idle
+        assertReadAgainKeepsTheResults(open())
+    }
+
+    private fun TestScope.assertReadAgainKeepsTheResults(page: TestResultsPage) {
+        val before = assertIs<TestResultsShown.Shown>(page.shown.value)
+        assertIs<TestResults.Reported>(before.results)
+        assertEquals(false, before.canReadAgain)
+        page.readAgain()
+        assertEquals(before, shown(page))
+        assertEquals(0, car.timesAskedAgain)
+    }
+
+    @Test
     fun aRetryInTheBackgroundKeepsWhatThePageSays() = runTest {
         car.tests.value = CallRead.Done(Reading.NotRead.NoData)
         val page = open()
@@ -123,9 +146,9 @@ class TestResultsPageTest {
     fun anOlderCarAndACarThatReportsNothingSaySo() = runTest {
         car.tests.value = CallRead.Done(Reading.Read(MonitorTests.OlderProtocol))
         val page = open()
-        assertEquals(TestResultsShown.Shown(TestResults.OlderProtocol), page.shown.value)
+        assertEquals(TestResultsShown.Shown(TestResults.OlderProtocol, canReadAgain = true), page.shown.value)
         car.tests.value = CallRead.Done(Reading.Read(MonitorTests.NoneSupported))
-        assertEquals(TestResultsShown.Shown(TestResults.NoneReported), shown(page))
+        assertEquals(TestResultsShown.Shown(TestResults.NoneReported, canReadAgain = true), shown(page))
     }
 
     @Test

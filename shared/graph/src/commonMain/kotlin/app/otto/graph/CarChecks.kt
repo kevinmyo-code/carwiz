@@ -10,17 +10,19 @@ import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.voice.VehicleKnowledge
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 
-class CarChecks internal constructor(private val garage: SavedGarage, watch: CarWatch, units: () -> Units, onACall: () -> Boolean) {
+class CarChecks internal constructor(private val garage: SavedGarage, watch: CarWatch, units: () -> Units, calling: StateFlow<Boolean>) {
     private val reads = CarCheckReads(
         garage.garage,
         watch.state,
         watch::placesFor,
         watch.live,
         watch.reads.testsNow,
-        settledTests = { within, fresh -> watch.reads.monitorTests(within, fresh && !onACall()) },
+        settledTests = { within, fresh -> watch.reads.monitorTests(within, fresh && !calling.value) },
         watch.reads::readTestsAgain,
         watch::readFor,
+        calling,
         units,
     )
 
