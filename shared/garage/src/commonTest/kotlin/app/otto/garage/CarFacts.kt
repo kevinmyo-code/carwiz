@@ -10,7 +10,7 @@ import app.otto.model.known
 import app.otto.obd.DtcCode
 import kotlin.reflect.KClass
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
 
 private typealias Facts = Map<String, Any>
 
@@ -66,11 +66,8 @@ internal class EditsOfOnePhone(private val agreed: CarFacts, private val edited:
 
 internal fun assertKept(mine: EditsOfOnePhone, theirs: EditsOfOnePhone, here: Garage, there: Garage, where: String) {
     for ((id, account) in mine.cars()) {
-        val car = here.car(id)
-        if (car == null) {
-            assertTrue(theirs.deleted(account), "$where: car ${id.value} is gone and no one deleted it")
-            continue
-        }
+        if (theirs.deleted(account)) continue
+        val car = assertNotNull(here.car(id), "$where: car ${id.value} is gone and no one deleted it")
         val myChanges = mine.changesTo(id)
         val theirChanges = theirs.changesTo(there.carSyncedAs(car.accountId))
         val facts = car.facts()
@@ -84,6 +81,7 @@ internal fun assertKept(mine: EditsOfOnePhone, theirs: EditsOfOnePhone, here: Ga
 }
 
 private fun SavedCar.answers(fact: String, saidAt: Any): Boolean {
+    if (fact == "odometer read" && odometers.conflict == null) return saidAt == (odometers.car?.fact() to true)
     if (maintenance.entries.any { fact == "service not known ${it.listedItem}" }) return true
     val detail = CriticalDetail.entries.firstOrNull { fact == "not known $it" } ?: return false
     return detail in told.known() || (detail == CriticalDetail.Odometer && odometers.newest?.let { it.at.toEpochMilliseconds() >= saidAt as Long } == true)

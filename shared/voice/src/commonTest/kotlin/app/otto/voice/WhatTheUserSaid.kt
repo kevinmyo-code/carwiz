@@ -34,7 +34,7 @@ class WhatTheUserSaid {
         val (facts, notes, answers) = Triple(phone.factsLeft(), phone.notesLeft(), phone.answersLeft())
         facts.forEach { (id, calls) -> spokeOf.getOrPut(id, ::mutableSetOf) += calls }
         noted += notes
-        answers.forEach { (slot, call) -> answered[slot] = maxOf(answersLeft()[slot] ?: call, call) }
+        answers.forEach { (slot, call) -> answered[slot] = maxOf(answered[slot] ?: call, call) }
         (facts.values.flatten() + notes + answers.values).associateWithTo(joinedWith) { at }
     }
 

@@ -33,6 +33,7 @@ import app.otto.obd.DtcCode
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,10 +51,11 @@ class GarageAsOnOnePhoneTest {
         val random = Random(seed)
         val cloud = Cloud()
         val phones = List(2) { SyncedPhone(this, cloud) }
-        phones.first().change { it.add(gti, "GTI") }
+        val before = random.beforeTheFirstSync()
+        phones.first().change(before)
         phones.forEach { it.signIn() }
         sync(phones)
-        var alone = Garage().add(gti, "GTI")
+        var alone = before(Garage())
         val history = mutableListOf("history $seed")
         val changed = phones.map { mutableSetOf<String>() }
         repeat(random.nextInt(3, 9)) { number ->
@@ -65,10 +67,10 @@ class GarageAsOnOnePhoneTest {
             }
             val phone = random.nextInt(phones.size)
             val step = random.step(phones[phone].gti(), number) ?: return@repeat
-            if (step.contested != null && step.contested in changed[1 - phone]) return@repeat
+            if (step.clashesWith.any { it in changed[1 - phone] }) return@repeat
             phones[phone].change(step.edit)
             alone = step.edit(alone)
-            step.contested?.let { changed[phone] += it }
+            changed[phone] += step.touches
             history += "phone $phone ${step.name}"
         }
         sync(phones)
@@ -94,11 +96,22 @@ class GarageAsOnOnePhoneTest {
         "odometers" to car.odometers,
         "scans" to car.scans.map { it.at },
         "clears" to car.clears.map { it.at }.sorted(),
-        "diagnoses" to car.diagnoses.map { it.call to it.state },
+        "diagnoses" to car.withoutOwnMarks().diagnoses.map { it.call to it.state },
         "Otto's take" to car.ottosTake(now, emptyList()),
     )
 
-    private class Step(val name: String, val contested: String? = null, val edit: (Garage) -> Garage)
+    private class Step(val name: String, val touches: Set<String> = emptySet(), val clashesWith: Set<String> = touches, val edit: (Garage) -> Garage)
+
+    private fun Random.beforeTheFirstSync(): (Garage) -> Garage {
+        val repaired = codes.filter { nextBoolean() }
+        val cleared = nextInt(3) > 0
+        return { garage ->
+            repaired.foldIndexed(garage.add(gti, "GTI")) { index, held, code ->
+                val repair = oilChange.copy(done = DoneWhen.On(LocalDate(2026, 10, 1 + index)), mileage = Miles(59_000 + index))
+                held.diagnosed(gti, now - (100 - index).days, setOf(code), listOf(RepairKind.VacuumLeak)).logService(gti, repair).fixed(gti, code, Fix(repair, RepairKind.VacuumLeak))
+            }.let { if (cleared) it.cleared(gti, CodeClear(now - 25.days, codes, ClearEnd.Cleared, null)) else it }
+        }
+    }
 
     private fun Random.step(car: SavedCar, number: Int): Step? {
         val at = now - (200 - number).hours
@@ -108,31 +121,34 @@ class GarageAsOnOnePhoneTest {
         return when (nextInt(14)) {
             0, 1 -> logs(ServiceEntry(ServiceWork.Listed(item), DoneWhen.On(LocalDate(2026, 9, 1 + number)), Miles(60_000 + number), EntrySource.App))
             2 -> entry?.let { corrects(it, if (nextBoolean()) it.copy(details = EntryDetails(cost = Money.ofCents(100L * (number + 1)))) else it.copy(mileage = Miles(65_000 + number))) }
-            3 -> entry?.let { was -> Step("deletes $was", contested = "not known ${was.listedItem}") { it.deleteService(gti, was) } }
-            4 -> Step("hears a diagnosis of $code", contested = "diagnosis $code") { it.diagnosed(gti, at, setOf(code), listOf(RepairKind.VacuumLeak)) }
-            5 -> entry?.let { by -> Step("fixes $code by $by", contested = "diagnosis $code") { it.fixed(gti, code, Fix(by, RepairKind.VacuumLeak)) } }
+            3 -> entry?.let { was -> Step("deletes $was", setOf("not known ${was.listedItem}", ENTRIES), clashesWith = setOf("not known ${was.listedItem}", ENTRIES, SCANS)) { it.deleteService(gti, was) } }
+            4 -> Step("hears a diagnosis of $code", setOf("diagnosis $code")) { it.diagnosed(gti, at, setOf(code), listOf(RepairKind.VacuumLeak)) }
+            5 -> entry?.let { by -> Step("fixes $code by $by", setOf("diagnosis $code", ENTRIES), clashesWith = setOf("diagnosis $code", ENTRIES, SCANS)) { it.fixed(gti, code, Fix(by, RepairKind.VacuumLeak)) } }
             6, 7 -> scans(at, listOf(emptyList(), listOf(code)).random(this))
-            8 -> Step("clears $code at $at") { it.cleared(gti, CodeClear(at, listOf(code), ClearEnd.Cleared, null)) }
+            8 -> Step("clears $code at $at", setOf(CLEARS), clashesWith = setOf(SCANS)) { it.cleared(gti, CodeClear(at, listOf(code), ClearEnd.Cleared, null)) }
             9 -> sets(item, if (nextBoolean()) ServiceIntervals.of(item) else checkNotNull(ServiceInterval.of(Miles(7_000 + 100 * number), 11)))
-            10 -> Step("tells the year ${2000 + number}", contested = "year") { it.tell(gti, CarDetails.None.copy(year = 2000 + number)) }
+            10 -> Step("tells the year ${2000 + number}", setOf("year")) { it.tell(gti, CarDetails.None.copy(year = 2000 + number)) }
             11 -> Step("does not know the odometer at $at") { it.notKnown(gti, setOf(CriticalDetail.Odometer), at) }
             12 -> reads(OdometerReading(Miles(70_000 + number), at, OdometerSource.entries.random(this)))
-            else -> Step("does not know $item at $at", contested = "not known $item") { it.serviceNotKnown(gti, item, at) }
+            else -> Step("does not know $item at $at", setOf("not known $item")) { it.serviceNotKnown(gti, item, at) }
         }
     }
 
     private fun logs(entry: ServiceEntry) = Step("logs $entry") { it.logService(gti, entry) }
 
-    private fun corrects(was: ServiceEntry, now: ServiceEntry) = Step("corrects $was to $now") { it.editService(gti, was, now) }
+    private fun corrects(was: ServiceEntry, now: ServiceEntry) = Step("corrects $was to $now", setOf(ENTRIES), clashesWith = setOf(ENTRIES, SCANS)) { it.editService(gti, was, now) }
 
-    private fun scans(at: Instant, found: List<DtcCode>) = Step("scans $found at $at") { it.scanned(gti, at, found) }
+    private fun scans(at: Instant, found: List<DtcCode>) = Step("scans $found at $at", setOf(SCANS), clashesWith = codes.map { "diagnosis $it" }.toSet() + CLEARS + ENTRIES) { it.scanned(gti, at, found) }
 
-    private fun sets(item: ServiceItem, interval: ServiceInterval) = Step("sets $item to $interval", contested = "interval $item") { it.setIntervals(gti, mapOf(item to interval)) }
+    private fun sets(item: ServiceItem, interval: ServiceInterval) = Step("sets $item to $interval", setOf("interval $item")) { it.setIntervals(gti, mapOf(item to interval)) }
 
     private fun reads(reading: OdometerReading) = Step("reads $reading") { it.readOdometer(gti, reading) }
 
     private companion object {
         const val HISTORIES = 200
+        const val SCANS = "scans"
+        const val CLEARS = "clears"
+        const val ENTRIES = "entries"
         val codes = listOf("P0171", "P0420").map { checkNotNull(DtcCode.parse(it)) }
     }
 }

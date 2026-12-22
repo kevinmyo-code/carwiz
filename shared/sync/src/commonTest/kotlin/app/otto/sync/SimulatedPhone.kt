@@ -54,7 +54,7 @@ internal const val MOST_DRAFTS = 3
 internal val PartKey.isDraft: Boolean get() = names.first() == "draft"
 
 private fun withNewestDraftsOnly(parts: Parts): Parts =
-    parts - parts.filterKeys { it.isDraft }.entries.sortedByDescending { it.value.newestEdit() }.drop(MOST_DRAFTS).map { it.key }.toSet()
+    parts - parts.filterKeys { it.isDraft }.entries.sortedByDescending { it.value.edits().max() }.drop(MOST_DRAFTS).map { it.key }.toSet()
 
 internal fun JsonElement.edits(): Set<Int> = jsonObject.getValue("seen").jsonArray.map { it.jsonPrimitive.content.toInt() }.toSet()
 
