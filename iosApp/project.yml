@@ -16,6 +16,9 @@ settings:
 packages:
   OnnxRuntime:
     path: OnnxRuntime
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 13.3.0
   GoogleSignIn:
     url: https://github.com/google/GoogleSignIn-iOS
     exactVersion: 10.1.0
@@ -51,6 +54,10 @@ targets:
     dependencies:
       - package: OnnxRuntime
         product: onnxruntime
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseCrashlytics
       - package: GoogleSignIn
         product: GoogleSignIn
     entitlements:
@@ -71,6 +78,7 @@ targets:
         NSCameraUsageDescription: Otto uses the camera to take a photo of your car, or one to show him during a call.
         ITSAppUsesNonExemptEncryption: false
         OttoBackendURL: $(OTTO_BACKEND_URL)
+        FirebaseCrashlyticsCollectionEnabled: false
         OttoGoogleClientID: $(OTTO_GOOGLE_IOS_CLIENT_ID)
         CFBundleURLTypes:
           - CFBundleURLName: Google sign-in
