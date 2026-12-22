@@ -1,4 +1,4 @@
 Rails.application.config.filter_parameters += [
-  :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc, :_json, :vin, :car, :facts, :question, :codes, :symptom, :answer, :summary, :user_said, :turn_marks, :turns, :nonce, :challenge, :attestation, /\Akey_id\z/, /\Alog\z/, /\Alines\z/, /\Aname\z/, /\Asubject\z/, /\Arecords\z/, /\Asealed\z/,
+  :passw, :email, :secret, :token, :authorization_code, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc, :_json, :vin, :car, :facts, :question, :codes, :symptom, :answer, :summary, :user_said, :turn_marks, :turns, :nonce, :challenge, :attestation, /\Akey_id\z/, /\Alog\z/, /\Alines\z/, /\Aname\z/, /\Asubject\z/, /\Arecords\z/, /\Asealed\z/,
   ->(_key, value) { value.replace("[FILTERED]") if value.is_a?(String) && VinHash.in_text?(value) }
 ]

@@ -29,6 +29,7 @@ module DailyExpiry
     run("consult_answer_expiry") { Rails.logger.info("consult_answer_expiry cleared=#{Consult.clear_expired_answers}") }
     run("feedback_issues") { FeedbackFiling.file_unfiled }
     run("feedback_issue_deletes") { FeedbackIssueRemoval.remove_queued }
+    run("apple_revocations") { AppleRevoker.revoke_queued }
   end
 
   def run(name)
