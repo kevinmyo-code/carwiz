@@ -89,7 +89,7 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             "Bolt the assembly back on, tighten the bolts evenly, and plug in both connectors.",
             "If oil was near the distributor, plan to change its O-ring too. First paint a line across its base and the engine, because its position sets the ignition timing.",
             "Unplug the distributor, take out its bolts, and slide it out. Oil the new O-ring, fit it, and slide the distributor back in. Its lugs fit only one way.",
-            "Line up your paint marks and tighten the distributor bolts to 24 newton meters.",
+            "Line up your paint marks and tighten the distributor bolts to 24 newton meters, or to 18 on a 1996 to 2000 single cam Civic.",
             "Start the engine, look for leaks, and check the oil level again. If the distributor came out, check the ignition timing with a timing light, or have a shop do it.",
         ),
         cautions = listOf(
@@ -204,10 +204,10 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
         cars = listOf(
             civicCar(1992..2000, 1.6),
             delSol(1994..1997, 1.6),
-            CarMatch("Acura", setOf("Integra"), 1996..2001, liters = 1.8),
+            integraFour(1994..2001),
         ),
         signs = "The top of the engine ticks, or the engine misfires with P1399 and good spark plugs. This guide is only for the twin cam VTEC " +
-            "engines, the B16 and the B18C. A single cam Civic or an Integra LS uses different gaps.",
+            "engines, the B16 and the B18C. A single cam Civic and an Integra LS use other gaps and have their own guides.",
         difficulty = Difficulty.Hard,
         time = "2 to 3 hours",
         tools = listOf("Feeler gauges from 0.15 to 0.21 millimeters", "Wrench and screwdriver for the locknuts", "Socket set", "Torque wrench that reads to 177 newton meters", "Floor jack and jack stands"),
