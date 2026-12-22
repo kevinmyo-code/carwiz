@@ -24,7 +24,7 @@ internal val BULLETIN_VARIANTS = listOf(
         codes("P0171", "P0174", "P0172", "P0175"),
         "On 2018-2020 flex fuel F-150s with the 5.0L, Ford says these codes may come from the engine mislearning the ethanol " +
             "blend, often after refueling with only small amounts of fuel, or from a failed part. An earlier Ford message named an " +
-            "EVAP purge valve stuck open. Ask how the user refuels, and check the purge valve before buying fuel parts.",
+            "EVAP purge valve stuck open. Think back to how the tank was last filled, and check the purge valve before buying fuel parts.",
         Bulletin("Ford", "SSM 49050", 10179316),
     ),
     PlaybookVariant(
@@ -91,7 +91,7 @@ internal val BULLETIN_VARIANTS = listOf(
         listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2016..2018)),
         codes("P0172"),
         "On 2016-2018 MX-5s driven mostly on short trips that never warm the engine, fuel collects in the oil, which Mazda calls " +
-            "normal for a direct injection engine. The first longer drive after that can set P0172. Ask about the user's trips, " +
+            "normal for a direct injection engine. The first longer drive after that can set P0172. Think about how short the usual trips are, " +
             "and check whether the oil level has risen. Mazda says to check the oil and change it and the filter right away when " +
             "the light comes on, and to change oil more often if the trips stay that short. Test: with the engine warm and " +
             "idling, pull the dipstick out and watch short term fuel trim; a big change points to fuel in the oil.",
