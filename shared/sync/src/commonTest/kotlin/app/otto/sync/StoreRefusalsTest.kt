@@ -116,6 +116,28 @@ class StoreRefusalsTest : TwoPhones() {
     }
 
     @Test
+    fun whatDidNotFitIsNotSentAgainUntilThisPhoneOrTheAccountChanges() = runTest {
+        server.mostLive = 1
+        there.add(listOf(car))
+        there.syncs()
+        here.add(listOf(fact))
+        assertEquals(RoundEnd.Full, here.sync())
+        val pushes = server.pushes.size
+
+        repeat(3) { assertEquals(RoundEnd.Full, here.sync()) }
+        assertEquals(pushes, server.pushes.size)
+
+        here.store.edit(fact, text("edited"))
+        assertEquals(RoundEnd.Full, here.sync())
+        assertEquals(pushes + 1, server.pushes.size)
+
+        there.store.delete(car)
+        there.syncs()
+        here.syncs()
+        assertEquals(emptyMap(), here.waiting())
+    }
+
+    @Test
     fun aSaveThatFailsIsAFailureAndTheNextRoundHeals() = runTest {
         here.add(listOf(car, fact))
         here.store.canSave = false

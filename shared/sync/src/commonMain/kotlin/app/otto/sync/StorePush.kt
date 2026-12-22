@@ -5,6 +5,7 @@ internal class StorePush(
     private val server: SyncServer,
     private val seal: RecordSeal,
     private val keyId: String,
+    private val lastRefusal: LastRefusal,
     private val counts: RoundCounts,
 ) {
     private sealed interface Sending {
@@ -42,13 +43,14 @@ internal class StorePush(
         val batches = batches(records)
         val pushes = batches.map { batch -> SentPush(randomId(), batch.associate { it.id to it.digest }) }
         if (pushes.isEmpty()) return Sending.Done
+        if (lastRefusal.covers(from.head, batches.first())) return Sending.Full(from)
         var marks = save(from, from.sending(pushes.first())) { return it }
         for ((at, batch) in batches.withIndex()) {
             val push = pushes[at]
             val sealed = batch.map { record -> SealedRecord(record.id, record.plain?.let { seal.seal(record.id, it) }) }
             val head = when (val answer = server.push(store.name, keyId, marks.head, sealed + seal.receipt(marks.phone, push.id))) {
                 SyncAnswer.Behind -> return Sending.GoAgain
-                SyncAnswer.Full -> return Sending.Full(marks)
+                SyncAnswer.Full -> return Sending.Full(marks).also { lastRefusal.remember(marks.head, batch) }
                 else -> answer.orEnd(marks) { return Sending.Stopped(it) }
             }
             counts.deleted += batch.count { it.digest == null }

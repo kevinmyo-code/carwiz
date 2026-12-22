@@ -7,7 +7,9 @@ internal class AccountRound(
     private val build: String,
     private val log: (String) -> Unit,
 ) {
-    private class Account(val key: AccountKey, val seals: Map<StoreName, RecordSeal>)
+    private class Account(val key: AccountKey, val seals: Map<StoreName, RecordSeal>) {
+        val lastRefusals = StoreName.entries.associateWith { LastRefusal() }
+    }
 
     private var known: Account? = null
 
@@ -77,7 +79,7 @@ internal class AccountRound(
     }
 
     private suspend fun round(store: SyncedStore, account: Account, refused: SyncMarks?): RoundEnd =
-        StoreRound(store, server, account.seals.getValue(store.name), account.key, build, refused, log).run()
+        StoreRound(store, server, account.seals.getValue(store.name), account.key, build, refused, account.lastRefusals.getValue(store.name), log).run()
 
     private suspend inline fun account(end: (RoundEnd) -> Nothing): Account = known ?: run {
         val key = server.key().orEnd(marks = null) { refusal ->

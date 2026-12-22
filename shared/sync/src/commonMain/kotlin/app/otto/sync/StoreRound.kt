@@ -7,6 +7,7 @@ internal class StoreRound(
     private val account: AccountKey,
     private val build: String,
     private val refused: SyncMarks?,
+    lastRefusal: LastRefusal,
     private val log: (String) -> Unit,
 ) {
     private sealed interface Settling {
@@ -18,7 +19,7 @@ internal class StoreRound(
     }
 
     private val counts = RoundCounts()
-    private val push = StorePush(store, server, seal, account.id, counts)
+    private val push = StorePush(store, server, seal, account.id, lastRefusal, counts)
 
     suspend fun run(): RoundEnd {
         val end = passes()

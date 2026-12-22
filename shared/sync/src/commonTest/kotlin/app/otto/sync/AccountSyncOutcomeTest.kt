@@ -59,7 +59,7 @@ class AccountSyncOutcomeTest : SyncBench() {
     }
 
     @Test
-    fun notSetUpAndFullShowAndAreTriedAgainAtTheNextDueTime() = runTest {
+    fun notSetUpAndFullShowAndEndWhenTheyAreOver() = runTest {
         garage.edit(car, text("Civic"))
         server.refusal = SyncAnswer.NotSetUp
         starts()
@@ -71,7 +71,8 @@ class AccountSyncOutcomeTest : SyncBench() {
         assertEquals(SyncState.Full, sync.state.value)
 
         server.refusesPushes = null
-        assertEquals(5.minutes, waitsForTheNextRound())
+        garage.edit(car, text("Accord"))
+        assertEquals(10.seconds, waitsForTheNextRound())
         assertEquals(SyncState.InStep, sync.state.value)
     }
 
