@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.garage.SavedCar
 import app.otto.garage.reportsNoOdometer
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.model.isOld
 import app.otto.theme.OttoSpace
@@ -32,12 +33,15 @@ fun OdometerBlock(car: SavedCar, units: Units, onUpdate: () -> Unit) {
                 line = odometerSourceLine(reading),
                 actions = { MainButton(stringResource(R.string.odometer_update), onUpdate) },
             )
-            else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OttoSpace.row), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(distanceText(reading.miles, units), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-                    Muted(odometerSourceLine(reading))
+            else -> {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OttoSpace.row), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(readingText(reading, units), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
+                        Muted(odometerSourceLine(reading))
+                    }
+                    SecondButton(stringResource(R.string.odometer_update), onUpdate)
                 }
-                SecondButton(stringResource(R.string.odometer_update), onUpdate)
+                if (reading.source == OdometerSource.Estimated) Muted(stringResource(R.string.odometer_estimated_why))
             }
         }
     }

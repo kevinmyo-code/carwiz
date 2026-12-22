@@ -40,7 +40,7 @@ internal class RandomEdits(private val random: Random) {
         { garage, car -> garage.hears(car, notKnown = CriticalDetail.Odometer) },
         { garage, car -> garage.decodesTheVinOf(car) },
         { garage, car -> garage.readsTheVinOf(car) },
-        { garage, car -> garage.readOdometer(car.id, OdometerReading(Miles(random.nextInt(200_000)), later(), OdometerSource.entries.random(random))) },
+        { garage, car -> garage.readOdometer(car.id, OdometerReading(Miles(random.nextInt(200_000)), later(), listOf(OdometerSource.Car, OdometerSource.Told).random(random))) },
         { garage, car -> garage.logService(car.id, entry()) },
         { garage, car -> garage.logService(car.id, car.maintenance.entries.randomOrNull(random) ?: entry()) },
         { garage, car -> car.maintenance.entries.randomOrNull(random)?.let { garage.deleteService(car.id, it) } ?: garage },

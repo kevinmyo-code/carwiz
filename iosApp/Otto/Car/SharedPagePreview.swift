@@ -7,7 +7,7 @@ struct SharedPagePreview: View {
     let shared: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: OttoSpace.near) {
+        PreviewPaper {
             OttoText(ShareLogbookWords.pageLabel, .label, color: OttoColors.paperMuted)
             OttoText(model, .title, color: OttoColors.onPaper)
                 .fixedSize(horizontal: false, vertical: true)
@@ -17,11 +17,6 @@ struct SharedPagePreview: View {
             Rectangle().fill(OttoColors.paperRule).frame(height: OttoStroke.rule)
             rows
         }
-        .padding(OttoSpace.gutter)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(OttoColors.paper, in: RoundedRectangle(cornerRadius: OttoRadius.paper))
-        .padding(OttoSpace.edge)
-        .background(OttoColors.sunk, in: RoundedRectangle(cornerRadius: OttoRadius.paperPanel))
         .accessibilityElement(children: .combine)
     }
 

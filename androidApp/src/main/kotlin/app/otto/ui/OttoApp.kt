@@ -213,6 +213,7 @@ fun OttoApp(
                             picked = garage.ownCar == codesCar.id,
                             open = viewModel::codesPage,
                             onOpenCode = { route = Route.FreezeFrame(codesCar.id, it) },
+                            onShare = { route = Route.ShareScan(Route.Codes(codesCar.id)) },
                             onBack = { route = Route.Car(codesCar.id) },
                             modifier = screen,
                         )
@@ -302,6 +303,7 @@ fun OttoApp(
                             onGuides = { route = Route.RepairGuides(car.id) },
                             onOpenCode = { route = Route.FreezeFrame(car.id, it) },
                             onCodes = { route = Route.Codes(car.id) },
+                            onShareScan = { route = Route.ShareScan(Route.Car(car.id)) },
                             modifier = screen,
                         )
                         garage.cars.isEmpty() && home != HomeCar.Another -> FirstRunScreen(

@@ -125,9 +125,15 @@ fun monitorName(monitor: Monitor): Int = when (monitor) {
 @Composable
 fun codeMeaning(code: DtcCode, make: String?): String = LocalResources.current.codeMeaning(code, make)
 
-fun Resources.codeMeaning(code: DtcCode, make: String?): String = when (val meaning = CodeMeanings.of(code, make)) {
+fun Resources.codeMeaning(code: DtcCode, make: String?): String = CodeMeanings.of(code, make).let { meaning ->
+    listed(meaning) ?: getString(if (meaning is CodeMeaning.MakerSpecific) R.string.code_meaning_maker_specific else R.string.code_meaning_unknown)
+}
+
+@Composable
+fun listedMeaning(code: DtcCode, make: String?): String? = LocalResources.current.listed(CodeMeanings.of(code, make))
+
+private fun Resources.listed(meaning: CodeMeaning): String? = when (meaning) {
     is CodeMeaning.Known -> meaning.text
     is CodeMeaning.MakerKnown -> getString(R.string.code_meaning_maker_listed, meaning.text, meaning.family.said)
-    is CodeMeaning.MakerSpecific -> getString(R.string.code_meaning_maker_specific)
-    CodeMeaning.Unknown -> getString(R.string.code_meaning_unknown)
+    is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> null
 }

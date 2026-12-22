@@ -12,7 +12,7 @@ data class SharedLogbook(val vin: Vin?, val miles: Miles?, val rows: List<Logboo
 
 fun SavedCar.sharedLogbook(share: LogbookShare): SharedLogbook = SharedLogbook(
     vin = vin.takeIf { share.vin },
-    miles = odometers.current?.miles,
+    miles = odometers.lastRead?.miles,
     rows = logbook().mapNotNull { it.sharedAs(share) },
 )
 

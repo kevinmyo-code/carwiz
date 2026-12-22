@@ -16,8 +16,6 @@ enum ShareLogbookWords {
     static let pageLabel = Words.sharePageLabel
     static let vinNotShown = Words.shareVinHidden
     static let noEntries = Words.sharePageEmpty
-    static let makePdf = Words.shareMakePdf
-    static let pdfFailed = Words.sharePdfFailed
 
     static func model(_ car: GarageShown.Car) -> String {
         let known = car.about.details
@@ -97,13 +95,13 @@ enum ShareLogbookWords {
         }
     }
 
-    static func footer(page: Int, of pages: Int) -> String {
-        Words.sharePdfFoot(page, pages)
+    static func fileName(_ car: String) -> String {
+        Words.sharePdfName(safeName(car))
     }
 
-    static func fileName(_ car: String) -> String {
+    static func safeName(_ car: String) -> String {
         let unsafe = CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters).union(.newlines)
         let safe = car.components(separatedBy: unsafe).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        return Words.sharePdfName(safe.isEmpty ? Words.appName : safe)
+        return safe.isEmpty ? Words.appName : safe
     }
 }

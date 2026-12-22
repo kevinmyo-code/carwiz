@@ -4,9 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.ClearEnd
 import app.otto.garage.ClearRefusal
 import app.otto.garage.CodeClear
@@ -39,6 +42,7 @@ class CodesScreenTest {
                 step = step,
                 actions = CodesActions({ taps += "scan" }, { taps += "clear" }, { taps += "confirm" }, { taps += "cancel" }),
                 onOpenCode = { taps += "open ${it.value}" },
+                onShare = { taps += "share" },
                 onBack = {},
             )
         }
@@ -53,10 +57,23 @@ class CodesScreenTest {
     }
 
     @Test
+    fun aScannedCarOffersToShareTheScan() {
+        show()
+        compose.onNodeWithText("Share scan").performClick()
+        assertEquals(listOf("share"), taps)
+    }
+
+    @Test
+    fun aCarThatWasNeverScannedHasNoScanToShare() {
+        show(car("GTI"))
+        compose.onNodeWithText("Share scan").assertDoesNotExist()
+    }
+
+    @Test
     fun aCarThatIsNotSelectedHasNoClearButtonAndSaysWhy() {
         show(picked = false)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Otto clears codes only on the selected car. Select GTI in your garage to clear its codes."))
         compose.onNodeWithText("Clear codes").assertDoesNotExist()
-        compose.onNodeWithText("Otto clears codes only on the selected car. Select GTI in your garage to clear its codes.").assertExists()
     }
 
     @Test
