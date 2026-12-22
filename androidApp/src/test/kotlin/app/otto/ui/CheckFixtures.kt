@@ -11,6 +11,7 @@ import app.otto.model.Transmission
 import app.otto.model.Vin
 import app.otto.voice.CarCode
 import app.otto.voice.GuestCar
+import app.otto.voice.GuestOdometer
 import app.otto.voice.GuestReason
 import app.otto.voice.GuestScan
 import app.otto.voice.GuestVin
@@ -52,7 +53,7 @@ val clearedRecently = GuestScan(
     storedCodesRead = true,
     notRead = emptyList(),
     frame = StoredFrame.NoneStored,
-    odometerKilometres = Measured.Value(135_522.0),
+    odometer = GuestOdometer.Kilometres(135_522.0),
     prePurchase = PrePurchaseRead(emptyList(), emptyList(), Measured.Value(19.3), Measured.Value(2.0), MonitorTally(incomplete = 3, supported = 8)),
 )
 

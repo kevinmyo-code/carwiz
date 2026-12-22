@@ -7,12 +7,12 @@ import app.otto.obd.DtcCode
 import app.otto.voice.BmwEngineCodes
 import app.otto.voice.CarCode
 import app.otto.voice.GuestCar
-import app.otto.voice.Measured
-import app.otto.voice.VinCheck
+import app.otto.voice.GuestOdometer
 import app.otto.voice.check.SinceClear
 import app.otto.voice.check.foundCodes
 import app.otto.voice.check.missesStoredCodes
 import app.otto.voice.check.sinceClear
+import app.otto.voice.check.vinNote
 import kotlin.math.roundToInt
 
 class CarSaysView internal constructor(
@@ -21,7 +21,7 @@ class CarSaysView internal constructor(
     val bmwNotRead: Boolean,
     val selfChecks: SelfChecksView?,
     val sinceClear: SinceClearView?,
-    val mileage: DistanceView?,
+    val mileage: MileageView,
     val vinNote: String?,
 )
 
@@ -36,6 +36,14 @@ class BmwFoundMeaningView internal constructor(val meaning: BmwMeaningView) : Fo
 class SelfChecksView internal constructor(val unfinished: Int, val supported: Int)
 
 class DistanceView internal constructor(val distance: Int, val symbol: String)
+
+sealed class MileageView
+
+class MileageReadView internal constructor(val driven: DistanceView) : MileageView()
+
+object MileageNotReportedView : MileageView()
+
+object MileageNotReadView : MileageView()
 
 sealed class SinceClearView
 
@@ -53,8 +61,8 @@ internal fun carSaysView(guest: GuestCar, units: Units): CarSaysView? {
         bmwNotRead = read.bmwCodes is BmwEngineCodes.NotRead,
         selfChecks = read.prePurchase?.monitors?.let { SelfChecksView(it.incomplete, it.supported) },
         sinceClear = read.sinceClear?.let { sinceClearView(it, units) },
-        mileage = (read.odometerKilometres as? Measured.Value)?.let { distanceView(it.value, units) },
-        vinNote = vinNote(guest)?.name,
+        mileage = mileageView(read.odometer, units),
+        vinNote = guest.vinNote?.name,
     )
 }
 
@@ -70,15 +78,11 @@ private fun sinceClearView(since: SinceClear, units: Units): SinceClearView = wh
     is SinceClear.WarmedUp -> DrivesSinceClearView(since.times, since.atLeast)
 }
 
+private fun mileageView(odometer: GuestOdometer, units: Units): MileageView = when (odometer) {
+    is GuestOdometer.Kilometres -> MileageReadView(distanceView(odometer.value, units))
+    GuestOdometer.NotReported -> MileageNotReportedView
+    is GuestOdometer.NotRead -> MileageNotReadView
+}
+
 private fun distanceView(kilometres: Double, units: Units): DistanceView =
     DistanceView(units.distance.fromKilometres(kilometres).roundToInt(), units.distance.symbol)
-
-private enum class VinNote { Matches, Differs, Missing }
-
-private fun vinNote(guest: GuestCar): VinNote? = when (guest.vinCheck) {
-    VinCheck.Matches -> VinNote.Matches
-    VinCheck.Differs -> VinNote.Differs
-    VinCheck.CarGaveNone -> VinNote.Missing
-    VinCheck.NoneGiven -> VinNote.Missing.takeIf { guest.scan?.vin == null }
-    VinCheck.NotReadYet -> null
-}

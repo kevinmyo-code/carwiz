@@ -108,6 +108,19 @@ extension CheckShown {
         return .notRead
     }
 
+    fileprivate static func mileage(_ view: MileageView) -> Mileage {
+        if let read = view as? MileageReadView {
+            return .read(Distance(view: read.driven))
+        }
+        if view is MileageNotReportedView {
+            return .notReported
+        }
+        guard view is MileageNotReadView else {
+            preconditionFailure("no case for \(type(of: view))")
+        }
+        return .notRead
+    }
+
     fileprivate static func meaning(_ view: FoundMeaningView) -> String {
         if let generic = view as? GenericFoundMeaningView {
             return CarCodes.meaning(generic.meaning)
@@ -182,7 +195,7 @@ private extension CheckShown.CarSays {
         bmwNotRead = view.bmwNotRead
         selfChecks = view.selfChecks.map { CheckShown.SelfChecks(unfinished: Int($0.unfinished), supported: Int($0.supported)) }
         sinceClear = view.sinceClear.map(CheckShown.sinceClear)
-        mileage = view.mileage.map(CheckShown.Distance.init(view:))
+        mileage = CheckShown.mileage(view.mileage)
         vinNote = view.vinNote.map { CheckShown.named($0) }
     }
 }

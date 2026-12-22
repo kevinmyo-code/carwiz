@@ -73,7 +73,6 @@ extension Words {
     static let checkMileageMissing = "The car doesn't share it"
     static let checkVinMatches = "Matches what you typed"
     static let checkVinDiffers = "Not what you typed"
-    static let checkVinMissing = "The car gave none"
     static func checkReports(_ a1: some CustomStringConvertible) -> String { "Reports on \(a1)" }
     static let checkRecallsRow = "Recalls"
     static let checkRecallsSome = "Recalls cover some of these, maybe not this one."

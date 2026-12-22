@@ -21,6 +21,7 @@ import app.otto.garage.ScanState
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
+import app.otto.voice.GuestOdometer
 import app.otto.voice.GuestReason
 import app.otto.voice.GuestVin
 import app.otto.voice.SetupStop
@@ -212,6 +213,20 @@ class CarCheckBlocksTest {
         assertShown("Read Otto the VIN, or ask him to read the car.")
         assertNotShown("Check a different car", "Read it with the adapter")
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aFailedMileageOrVinReadSaysNotReadAndNotThatTheCarHasNone() {
+        show(checked(scan = clearedRecently.copy(vin = null, odometer = GuestOdometer.NotRead("timed out"))))
+        assertRow("Mileage", "Not read")
+        assertRow("VIN", "Not read")
+        assertNotShown("The car doesn't share it", "The car gave none")
+    }
+
+    @Test
+    fun aCarThatReportsNoOdometerIsSaidNotToShareIt() {
+        show(checked(scan = clearedRecently.copy(odometer = GuestOdometer.NotReported)))
+        assertRow("Mileage", "The car doesn't share it")
     }
 
     @Test

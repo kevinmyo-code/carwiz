@@ -84,7 +84,7 @@ struct CheckShown {
         let bmwNotRead: Bool
         let selfChecks: SelfChecks?
         let sinceClear: SinceClear?
-        let mileage: Distance?
+        let mileage: Mileage
         let vinNote: VinNote?
     }
 
@@ -105,10 +105,16 @@ struct CheckShown {
         case drives(Int, atLeast: Bool)
     }
 
+    enum Mileage {
+        case read(Distance)
+        case notReported
+        case notRead
+    }
+
     enum VinNote: String {
         case matches = "Matches"
         case differs = "Differs"
-        case missing = "Missing"
+        case notRead = "NotRead"
     }
 
     struct Reports {

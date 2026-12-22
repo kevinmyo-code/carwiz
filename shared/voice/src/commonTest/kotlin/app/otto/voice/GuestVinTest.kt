@@ -36,7 +36,7 @@ class GuestVinTest {
         storedCodesRead = true,
         notRead = emptyList(),
         frame = StoredFrame.NoneStored,
-        odometerKilometres = Measured.Value(98_548.0),
+        odometer = GuestOdometer.Kilometres(98_548.0),
     )
     private val reads = FakeGuestReads(GuestRead.Read(scan)).apply { answers = { GuestVin.LookedUp(it, VinLookup.Decoded(accord)) } }
     private val tools = CallCarTools(garage, reads, { TimeZone.UTC })
@@ -182,11 +182,11 @@ class GuestVinTest {
     }
 
     @Test
-    fun aCarThatGivesNoVinConfirmsNothing() = runTest {
+    fun aCarWhoseVinWasNotReadConfirmsNothingAndIsNotSaidToHaveNone() = runTest {
         reads.next = GuestRead.Read(scan.copy(vin = null))
         another("vin" to adVin.value, "reason" to "buying")
-        assertContains(connect(), "The car gave the adapter no VIN, so say you cannot confirm")
-        assertEquals(VinCheck.CarGaveNone, guest().vinCheck)
+        assertContains(connect(), "The adapter could not read this car's VIN, so say you cannot confirm")
+        assertEquals(VinCheck.CarVinNotRead, guest().vinCheck)
         assertEquals(accord, tools.car().details)
     }
 

@@ -7,7 +7,7 @@ data class GuestCar(val said: CarDetails, val reason: GuestReason, val scan: Gue
         get() = when {
             given == null -> VinCheck.NoneGiven
             scan == null -> VinCheck.NotReadYet
-            scan.vin == null -> VinCheck.CarGaveNone
+            scan.vin == null -> VinCheck.CarVinNotRead
             scan.vin.vin == given.vin -> VinCheck.Matches
             else -> VinCheck.Differs
         }
@@ -15,7 +15,7 @@ data class GuestCar(val said: CarDetails, val reason: GuestReason, val scan: Gue
     val vin: GuestVin.LookedUp?
         get() = when (vinCheck) {
             VinCheck.NoneGiven, VinCheck.Differs -> scan?.vin
-            VinCheck.NotReadYet, VinCheck.CarGaveNone -> given
+            VinCheck.NotReadYet, VinCheck.CarVinNotRead -> given
             VinCheck.Matches -> scan?.vin?.takeIf { it.decoded != null } ?: given
         }
 
@@ -46,6 +46,6 @@ data class GuestCar(val said: CarDetails, val reason: GuestReason, val scan: Gue
     }
 }
 
-enum class VinCheck { NoneGiven, NotReadYet, CarGaveNone, Matches, Differs }
+enum class VinCheck { NoneGiven, NotReadYet, CarVinNotRead, Matches, Differs }
 
 internal val CarDetails.spoken: String? get() = listOfNotNull(year?.toString(), make, model).joinToString(" ").ifEmpty { null }

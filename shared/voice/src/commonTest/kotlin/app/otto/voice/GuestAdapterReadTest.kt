@@ -38,7 +38,7 @@ class GuestAdapterReadTest {
         storedCodesRead = true,
         notRead = emptyList(),
         frame = frame,
-        odometerKilometres = Measured.Failed("the car does not report its odometer"),
+        odometer = GuestOdometer.NotReported,
     )
     private val reads = FakeGuestReads(GuestRead.Read(scan))
 
@@ -69,7 +69,7 @@ class GuestAdapterReadTest {
 
     @Test
     fun everyGuestReadPutsTheCarsOdometerInTheFacts() = runTest {
-        reads.next = GuestRead.Read(scan.copy(odometerKilometres = Measured.Value(98_548.0)))
+        reads.next = GuestRead.Read(scan.copy(odometer = GuestOdometer.Kilometres(98_548.0)))
         val facts = facts(readGuest())
         assertTrue("- Odometer, read from the car just now: 61235 miles.\n" in facts, facts)
         assertFalse("dashboard" in facts, facts)

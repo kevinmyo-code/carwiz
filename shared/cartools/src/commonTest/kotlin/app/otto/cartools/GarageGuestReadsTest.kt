@@ -33,6 +33,7 @@ import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
 import app.otto.voice.GuestCar
 import app.otto.voice.GuestChecklist
+import app.otto.voice.GuestOdometer
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReason
 import app.otto.voice.GuestScan
@@ -156,9 +157,9 @@ class GarageGuestReadsTest {
 
     @Test
     fun theOdometerComesFromTheScanAndACarWithoutOneIsNotReadNeverZero() = runTest {
-        assertEquals(Measured.Value(98_548.0), looked(reads.copy(odometer = Reading.Read(CarOdometer.Kilometres(98_548.0))), GuestChecklist.None).odometerKilometres)
-        assertEquals(Measured.Failed("the car does not report its odometer"), looked(reads.copy(odometer = Reading.Read(CarOdometer.NotSupported)), GuestChecklist.None).odometerKilometres)
-        assertEquals(Measured.Failed("the scan did not read the odometer"), looked(reads, GuestChecklist.None).odometerKilometres)
+        assertEquals(GuestOdometer.Kilometres(98_548.0), looked(reads.copy(odometer = Reading.Read(CarOdometer.Kilometres(98_548.0))), GuestChecklist.None).odometer)
+        assertEquals(GuestOdometer.NotReported, looked(reads.copy(odometer = Reading.Read(CarOdometer.NotSupported)), GuestChecklist.None).odometer)
+        assertEquals(GuestOdometer.NotRead("the scan did not read the odometer"), looked(reads, GuestChecklist.None).odometer)
     }
 
     @Test

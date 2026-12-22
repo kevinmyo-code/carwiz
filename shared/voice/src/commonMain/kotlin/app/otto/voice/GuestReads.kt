@@ -11,7 +11,7 @@ data class GuestScan(
     val storedCodesRead: Boolean,
     val notRead: List<String>,
     val frame: StoredFrame,
-    val odometerKilometres: Measured,
+    val odometer: GuestOdometer,
     val prePurchase: PrePurchaseRead? = null,
     val bmwCodes: BmwEngineCodes? = null,
 ) {

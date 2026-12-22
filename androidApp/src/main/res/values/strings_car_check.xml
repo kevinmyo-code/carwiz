@@ -89,7 +89,6 @@
     <string name="check_mileage_missing">The car doesn\'t share it</string>
     <string name="check_vin_matches">Matches what you typed</string>
     <string name="check_vin_differs">Not what you typed</string>
-    <string name="check_vin_missing">The car gave none</string>
     <string name="check_reports">Reports on %1$s</string>
     <string name="check_recalls_row">Recalls</string>
     <string name="check_recalls_some">Recalls cover some of these, maybe not this one.</string>

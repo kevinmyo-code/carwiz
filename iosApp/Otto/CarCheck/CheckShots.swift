@@ -42,7 +42,7 @@ enum CheckShots {
             bmwNotRead: false,
             selfChecks: CheckShown.SelfChecks(unfinished: 3, supported: 8),
             sinceClear: .driven(driven, atLeast: false),
-            mileage: CheckShown.Distance(distance: 84_209, symbol: "mi"),
+            mileage: .read(CheckShown.Distance(distance: 84_209, symbol: "mi")),
             vinNote: vinNote
         )
     }

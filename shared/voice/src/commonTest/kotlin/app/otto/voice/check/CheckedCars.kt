@@ -3,6 +3,7 @@ package app.otto.voice.check
 import app.otto.model.CarDetails
 import app.otto.model.Vin
 import app.otto.voice.CarCode
+import app.otto.voice.GuestOdometer
 import app.otto.voice.GuestScan
 import app.otto.voice.Measured
 import app.otto.voice.MonitorTally
@@ -34,6 +35,6 @@ internal val cleanScan = GuestScan(
     storedCodesRead = true,
     notRead = emptyList(),
     frame = StoredFrame.NoneStored,
-    odometerKilometres = Measured.Value(98_548.0),
+    odometer = GuestOdometer.Kilometres(98_548.0),
     prePurchase = clearedLongAgo,
 )

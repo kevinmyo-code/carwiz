@@ -7,6 +7,7 @@ import app.otto.model.Fuel
 import app.otto.model.Vin
 import app.otto.voice.CarCode
 import app.otto.voice.FrameValue
+import app.otto.voice.GuestOdometer
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestScan
 import app.otto.voice.GuestVin
@@ -56,7 +57,7 @@ private val pacificaScan: GuestScan
             ),
             notInFrame = listOf("timing advance"),
         ),
-        odometerKilometres = Measured.Failed("the car does not report its odometer"),
+        odometer = GuestOdometer.NotReported,
     )
 
 private val catalyst = CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1")
@@ -84,6 +85,6 @@ private fun camryScan(codes: List<CarCode>, read: PrePurchaseRead) = GuestScan(
     storedCodesRead = true,
     notRead = emptyList(),
     frame = StoredFrame.NoneStored,
-    odometerKilometres = Measured.Value(112_654.0),
+    odometer = GuestOdometer.Kilometres(112_654.0),
     prePurchase = read,
 )

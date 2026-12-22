@@ -27,11 +27,14 @@ internal object PrePurchaseFacts {
 
     fun odometerLine(guest: GuestCar, units: Units): String? {
         val scan = guest.scan ?: return null
-        return when (val odometer = scan.odometerKilometres) {
-            is Measured.Value -> "- Odometer, read from the car just now: ${distance(odometer.value, units)}." + (if (checking(guest)) " $COMPARE_DASHBOARD" else "")
-            is Measured.Failed -> "- Odometer: not read (${odometer.reason}). Ask the user what the dashboard shows.".takeIf { checking(guest) }
+        return when (val odometer = scan.odometer) {
+            is GuestOdometer.Kilometres -> "- Odometer, read from the car just now: ${distance(odometer.value, units)}." + (if (checking(guest)) " $COMPARE_DASHBOARD" else "")
+            GuestOdometer.NotReported -> noOdometer("the car does not report its odometer").takeIf { checking(guest) }
+            is GuestOdometer.NotRead -> noOdometer(odometer.reason).takeIf { checking(guest) }
         }
     }
+
+    private fun noOdometer(reason: String): String = "- Odometer: not read ($reason). Ask the user what the dashboard shows."
 
     private fun checking(guest: GuestCar): Boolean = guest.reason.checklist == GuestChecklist.PrePurchase
 

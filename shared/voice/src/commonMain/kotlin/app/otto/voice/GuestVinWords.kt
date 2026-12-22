@@ -30,7 +30,7 @@ internal object GuestVinWords {
 
     fun check(guest: GuestCar): String? = when (guest.vinCheck) {
         VinCheck.NoneGiven, VinCheck.NotReadYet -> null
-        VinCheck.CarGaveNone -> "The car gave the adapter no VIN, so say you cannot confirm that it is the car with the VIN the user gave."
+        VinCheck.CarVinNotRead -> "The adapter could not read this car's VIN, so say you cannot confirm that it is the car with the VIN the user gave."
         VinCheck.Matches -> "The VIN the adapter read from this car is the VIN the user gave."
         VinCheck.Differs ->
             "The VIN the adapter read from this car is not the VIN the user gave" + guest.given?.decoded?.spoken?.let { ", which belongs to a $it" }.orEmpty() +

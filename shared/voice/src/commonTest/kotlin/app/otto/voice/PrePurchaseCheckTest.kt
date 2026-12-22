@@ -36,7 +36,7 @@ class PrePurchaseCheckTest {
         storedCodesRead = true,
         notRead = emptyList(),
         frame = StoredFrame.NoneStored,
-        odometerKilometres = Measured.Value(98_548.0),
+        odometer = GuestOdometer.Kilometres(98_548.0),
         prePurchase = recentlyCleared,
     )
 

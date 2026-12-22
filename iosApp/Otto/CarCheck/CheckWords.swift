@@ -86,15 +86,19 @@ enum CheckWords {
         }
     }
 
-    static func mileage(_ mileage: CheckShown.Distance?) -> String {
-        mileage.map(distance) ?? Words.checkMileageMissing
+    static func mileage(_ mileage: CheckShown.Mileage) -> String {
+        switch mileage {
+        case let .read(driven): distance(driven)
+        case .notReported: Words.checkMileageMissing
+        case .notRead: Words.shareScanNotRead
+        }
     }
 
     static func vinNote(_ note: CheckShown.VinNote) -> String {
         switch note {
         case .matches: Words.checkVinMatches
         case .differs: Words.checkVinDiffers
-        case .missing: Words.checkVinMissing
+        case .notRead: Words.shareScanNotRead
         }
     }
 

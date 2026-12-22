@@ -19,7 +19,7 @@ class GuestCardsTest {
         storedCodesRead = true,
         notRead = emptyList(),
         frame = StoredFrame.Unavailable("not read"),
-        odometerKilometres = Measured.Failed("the car does not report its odometer"),
+        odometer = GuestOdometer.NotReported,
     )
     private val pacifica = GuestCar(CarDetails("Chrysler", "Pacifica", 2019, null, null), GuestReason.Friend, scan)
     private val issues = KnownIssues(FakeVehicleKnowledge())

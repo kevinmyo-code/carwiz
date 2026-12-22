@@ -19,16 +19,16 @@ import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.BmwEngineCodes
 import app.otto.voice.CarCode
-import app.otto.voice.GuestCar
+import app.otto.voice.GuestOdometer
 import app.otto.voice.GuestScan
-import app.otto.voice.Measured
-import app.otto.voice.VinCheck
 import app.otto.voice.check.CarCheck
 import app.otto.voice.check.CheckStep
 import app.otto.voice.check.SinceClear
+import app.otto.voice.check.VinNote
 import app.otto.voice.check.foundCodes
 import app.otto.voice.check.missesStoredCodes
 import app.otto.voice.check.sinceClear
+import app.otto.voice.check.vinNote
 import kotlin.math.roundToInt
 
 @Composable
@@ -48,8 +48,8 @@ fun CarSaysBlock(check: CarCheck.Known, scan: ScanState, units: Units, callLive:
             FactRow(stringResource(R.string.check_self_checks), if (finished) stringResource(R.string.check_self_checks_done) else stringResource(R.string.check_self_checks_left, left.incomplete, left.supported))
         }
         read.sinceClear?.let { FactRow(stringResource(R.string.check_last_cleared), sinceClearText(it, units)) }
-        FactRow(stringResource(R.string.check_mileage), mileageText(read.odometerKilometres, units))
-        vinRow(check.guest)?.let { FactRow(stringResource(R.string.detail_vin), stringResource(it)) }
+        FactRow(stringResource(R.string.check_mileage), mileageText(read.odometer, units))
+        check.guest.vinNote?.let { FactRow(stringResource(R.string.detail_vin), stringResource(vinNoteText(it))) }
         Column(Modifier.padding(vertical = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
             ReadAsk(check.step, scan, callLive, stringResource(R.string.check_read_again), actions)
         }
@@ -106,9 +106,10 @@ private fun agoText(span: String, atLeast: Boolean): String = stringResource(if 
 fun drivenText(since: SinceClear.Driven, units: Units): String = kilometresText(since.kilometres, units)
 
 @Composable
-private fun mileageText(odometer: Measured, units: Units): String = when (odometer) {
-    is Measured.Value -> kilometresText(odometer.value, units)
-    is Measured.Failed -> stringResource(R.string.check_mileage_missing)
+private fun mileageText(odometer: GuestOdometer, units: Units): String = when (odometer) {
+    is GuestOdometer.Kilometres -> kilometresText(odometer.value, units)
+    GuestOdometer.NotReported -> stringResource(R.string.check_mileage_missing)
+    is GuestOdometer.NotRead -> stringResource(R.string.share_scan_not_read)
 }
 
 @Composable
@@ -116,10 +117,8 @@ private fun kilometresText(kilometres: Double, units: Units): String =
     stringResource(R.string.odometer_reading, units.distance.fromKilometres(kilometres).roundToInt(), units.distance.symbol)
 
 @StringRes
-private fun vinRow(guest: GuestCar): Int? = when (guest.vinCheck) {
-    VinCheck.Matches -> R.string.check_vin_matches
-    VinCheck.Differs -> R.string.check_vin_differs
-    VinCheck.CarGaveNone -> R.string.check_vin_missing
-    VinCheck.NoneGiven -> R.string.check_vin_missing.takeIf { guest.scan?.vin == null }
-    VinCheck.NotReadYet -> null
+private fun vinNoteText(note: VinNote): Int = when (note) {
+    VinNote.Matches -> R.string.check_vin_matches
+    VinNote.Differs -> R.string.check_vin_differs
+    VinNote.NotRead -> R.string.share_scan_not_read
 }
