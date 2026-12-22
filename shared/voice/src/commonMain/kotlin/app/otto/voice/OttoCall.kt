@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.voice.demo.NoAppControl
 import app.otto.voice.demo.NoBuildFactsBook
+import app.otto.voice.demo.NoForgetDesk
 import app.otto.voice.demo.NoIntro
 import app.otto.voice.demo.NoNameBook
 import kotlin.concurrent.Volatile
@@ -36,6 +37,7 @@ class OttoCall(
     names: NameBook = NoNameBook,
     builds: BuildFactsBook = NoBuildFactsBook,
     app: AppControl = NoAppControl,
+    forget: ForgetDesk = NoForgetDesk,
 ) {
     private val alertCap = vendors.alertCap
     private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice)
@@ -77,6 +79,7 @@ class OttoCall(
             cards,
             names,
             AppControlTool(app, modes, hangUp, carTools, log),
+            forget,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         timer,

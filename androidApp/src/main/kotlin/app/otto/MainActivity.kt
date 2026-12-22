@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                PastCallsViewModel(app.graph.callHistory, app.graph.transcriptUploader, app.graph.callMemory)
+                PastCallsViewModel(app.graph.callHistory, app.graph.pastCallDeletion)
             }
         }
     }

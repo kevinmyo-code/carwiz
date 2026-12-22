@@ -81,6 +81,8 @@ Our server keeps, for each call, how many seconds you talked, so that it can lim
 
 When **Remember between calls** is on, the facts of a call also hold some of Otto's notes from earlier calls: up to 8 facts about you; for the car of the call, up to 5 facts, up to 3 open issues, and the notes of the last 2 calls from the past 14 days; and a line when Otto has not yet taken, or could not take, notes from a call in the past year. Notes about your other cars are not sent. When the switch is off, no notes are sent.
 
+When you ask Otto on a call to forget a note or delete a past call, the app sends Amazon Bedrock a list to pick from: up to 40 of your notes, or the date and car of up to 40 past calls. Otto takes no notes from that call.
+
 ### After a call, to remember it, from your phone to Amazon Bedrock
 
 This happens only while **Remember between calls** is on. It is separate from **Help improve Otto**: one switch does not change the other.
@@ -333,7 +335,7 @@ Issue reports are separate from this switch. See [issue reports](#issue-reports-
 
 Unless you [sign in](#your-account-if-you-sign-in), Otto's memory is on your phone only. On Android it is not backed up and does not move to a new phone. On an iPhone, Otto asks iOS to leave it out of iCloud and computer backups. See [backup and a new phone](#backup-and-a-new-phone), and for an iPhone, [the iPhone app](#the-iphone-app).
 
-- **What Otto remembers**, in **Settings**, lists your profile and every fact, open issue, and call note that Otto keeps, and each call whose notes could not be taken. Tap the delete icon beside one to forget it. **Forget everything** forgets them all. Otto then never takes notes again from the calls you already made.
+- **What Otto remembers**, in **Settings**, lists your profile and every fact, open issue, and call note that Otto keeps, and each call whose notes could not be taken. Tap the delete icon beside one to forget it. **Forget everything** forgets them all. Otto then never takes notes again from the calls you already made. You can also ask Otto on a call to forget a note or all of them, or to delete past calls.
 - **Remember between calls**, in **Settings**, is on for a new install. When it is off, Otto takes no notes from new calls, sends no call to be remembered, and uses no notes in a call. Turning it off deletes nothing: what Otto already keeps stays listed in **What Otto remembers** until you forget it there. A call made while the switch was on whose notes are not taken yet is dropped: Otto never takes notes from it, even if you turn the switch back on.
 - Otto remembers only calls made after the update that added memory. It never takes notes from older calls.
 

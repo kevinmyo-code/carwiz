@@ -2,6 +2,8 @@ package app.otto.graph
 
 import app.otto.backend.AccountLink
 import app.otto.backend.AccountState
+import app.otto.backend.InstallRemoval
+import app.otto.backend.InstallToken
 import app.otto.backend.PushRegistrations
 import app.otto.cartools.BluetoothRequest
 import app.otto.cartools.GarageAdapterSetup
@@ -19,8 +21,6 @@ import app.otto.cartools.GarageOwnCars
 import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
-import app.otto.backend.InstallRemoval
-import app.otto.backend.InstallToken
 import app.otto.garage.AdapterPlace
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarDeletion
@@ -40,8 +40,8 @@ import app.otto.garage.SyncedGarage
 import app.otto.garage.VinDecoder
 import app.otto.garage.VinDecoding
 import app.otto.garage.checkedPorts
-import app.otto.garage.newestReadings
 import app.otto.garage.newCarId
+import app.otto.garage.newestReadings
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
@@ -60,10 +60,12 @@ import app.otto.voice.GuestReads
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
+import app.otto.voice.PastCallDeletion
 import app.otto.voice.RatingUploader
 import app.otto.voice.SettingChange
 import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
+import app.otto.voice.StoredForgetDesk
 import app.otto.voice.SyncedMemory
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.TranscriptUploads
@@ -147,6 +149,8 @@ class OttoGraph(
 
     val carDeletion = CarDeletion(garage, drives, callMemory::forgetCar, carFiles, garageLog)
 
+    val pastCallDeletion = PastCallDeletion(transcriptUploader, callMemory)
+
     val currentCall: CurrentCall = CurrentCall(
         scopes.calls,
         { mode, car ->
@@ -205,7 +209,7 @@ class OttoGraph(
         ownCars = GarageOwnCars(garage, carDeletion, carWatch.scanning, ::newCarId, units),
     )
 
-    private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage), GarageBuildFactsBook(garage, Clock.System::now), GraphAppControl(scopes.screen, screenDesk, switches, garage.garage::value, carWatch))
+    private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage), GarageBuildFactsBook(garage, Clock.System::now), GraphAppControl(scopes.screen, screenDesk, switches, garage.garage::value, carWatch), StoredForgetDesk(callMemory, callHistory, pastCallDeletion, { garage.garage.value?.car(it)?.name }, scopes.work))
 
     fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, ::makeOnAdapter, units, post, garageLog)
 

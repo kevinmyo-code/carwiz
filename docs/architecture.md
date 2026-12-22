@@ -522,12 +522,12 @@ Checks on a phone, which unit tests cannot cover:
 
 ## A yes or no question in a call
 
-Code, not the model, acts on a plain yes to nine questions: the offer of [a deeper look](#a-deeper-look-on-claude-opus), the read-back of [feedback](#user-feedback), [clearing codes](#clearing-trouble-codes), deleting a service entry, changing a service interval, deleting a car, saving a VIN, and two from [working the app by voice](#working-the-app-by-voice): forgetting the adapter and turning off what Otto remembers. The yes counts only on the user's next turn, and only for the last thing that Otto said.
+Code, not the model, acts on a plain yes to twelve questions: the offer of [a deeper look](#a-deeper-look-on-claude-opus), the read-back of [feedback](#user-feedback), [clearing codes](#clearing-trouble-codes), deleting a service entry, changing a service interval, deleting a car, saving a VIN, two from [working the app by voice](#working-the-app-by-voice), which are forgetting the adapter and turning off what Otto remembers, and three from [forgetting by voice](#forgetting-by-voice), which are forgetting every note, deleting one past call, and deleting them all. The yes counts only on the user's next turn, and only for the last thing that Otto said.
 
 - A sound that only makes Otto pause, such as a cough, keeps the question open. Otto then says the rest of it, and a yes after that counts.
 - An interruption voids the question, because the user has not heard all of it. The user's own words over Otto are one, and so is a message typed over him, a hold that outlasts the resay window, `CallCoordinator.RESAY_WITHIN`, or vendor trouble that ends the reply.
 - Anything else that Otto says also voids the question, because the yes may answer that instead. Examples are "Still there?", a [driving alert](#alerts-in-a-call), and news from a tool that finished in the background.
-- `CallCoordinator` reports an interruption through `Answerer.interrupted()`, and `ModelAndTools` voids all seven questions together. `WhenAYesCountsTest` runs both with the question about clearing codes.
+- `CallCoordinator` reports an interruption through `Answerer.interrupted()`, and `ModelAndTools` voids them all together. `WhenAYesCountsTest` runs both with the question about clearing codes.
 
 ## A deeper look on Claude Opus
 
@@ -605,7 +605,7 @@ Kevin asked on 2026-12-21 for a screen that scans the car and clears its codes w
 
 ## Working the app by voice
 
-On a call the user can ask Otto to work the app. The model has one tool for it, `control_app`, with an `action` and, where the action needs them, a `screen`, a `setting`, and a `value`. It is the last tool in `OttoTool`, and its rule is the last section of the brief.
+On a call the user can ask Otto to work the app. The model has one tool for it, `control_app`, with an `action` and, where the action needs them, a `screen`, a `setting`, and a `value`.
 
 - `AppControlTool` in `shared/voice` answers each call. It reaches the app through the `AppControl` port, and the call's sound through `LineControl`, which `AudioModeSwitch` implements. `GraphAppControl` in `shared/graph` implements `AppControl` for both apps.
 - `AskedScreen` and `AskedCarScreen` list every screen that Otto can open. Android maps them to routes in `AskedRoute.kt`. The iPhone maps them in `PhoneScreens.kt` to the methods of the `PhoneScreens` protocol, which `VoiceScreens.swift` implements. A new screen does not compile until each app maps it. `AppSwitch` and `AppLook` do the same for settings.
@@ -622,6 +622,16 @@ On a call the user can ask Otto to work the app. The model has one tool for it, 
 `hang_up` makes Otto say one fixed line, "Okay, bye for now." `CallHangUp` then waits until the line has been quiet for 600 ms and ends the call. The call ends as `CallState.Ended`, so the past call is the same as after a tap on Hang up. `OttoCall.hungUp` tells each app to close the call screen.
 
 Words from the user over the goodbye, or before the 600 ms pass, call the hang-up off, and Otto answers them. Ending the call would lose what the user said, and the idle limit still ends a call that nobody talks on. A noise with no words does not call it off. A call on hold ends after it resumes.
+
+## Forgetting by voice
+
+The `forget` tool removes what Otto kept from earlier calls. `what` is `note`, `all_notes`, `past_call`, `all_past_calls`, or `put_back`. `ForgetTool` in `shared/voice` answers it through the `ForgetDesk` port, and `StoredForgetDesk` implements the port over `CallMemory`, `CallHistory`, and `PastCallDeletion`, which the Past calls screens also use.
+
+- For one note or one call, the first answer is a numbered list of at most 40, newest first. A number always means the entry in the list that Otto last read, so forgetting one entry never moves another.
+- One note is forgotten at once, and `put_back` restores it, as Undo does on the Memory screen. The other three ask first.
+- Otto takes no notes from a call in which the user asked him to forget something, because that call's words would bring it back.
+- The saved call keeps a fixed line instead of the tool's answer, because the answer lists the notes. The words that Otto and the user said stay in the transcript.
+- A delete runs outside the call, so hanging up does not stop it halfway. After 8 seconds with no answer from the server, Otto says that it is still being deleted.
 
 ## Units
 

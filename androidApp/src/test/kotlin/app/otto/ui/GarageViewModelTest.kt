@@ -1,13 +1,10 @@
 package app.otto.ui
 
-import app.otto.model.ServiceItem
-import java.io.File
-import java.io.IOException
 import app.otto.car3d.carZip
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarDeletion
-import app.otto.garage.CarLeftover
 import app.otto.garage.CarForm
+import app.otto.garage.CarLeftover
 import app.otto.garage.CarWatch
 import app.otto.garage.Connection
 import app.otto.garage.DriveBook
@@ -27,6 +24,7 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.ByteLink
@@ -40,10 +38,12 @@ import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.walk.takeAPhoto
 import app.otto.walk.walkShot
+import java.io.File
+import java.io.IOException
+import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.io.path.createTempDirectory
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

@@ -30,6 +30,7 @@ object ToolOffer {
         OttoTool.CheckFluidLeak,
         OttoTool.ManageCar,
         OttoTool.ControlApp,
+        OttoTool.Forget,
         -> true
     }
 }

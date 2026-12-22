@@ -1,6 +1,10 @@
 package app.otto
 
 import android.app.Application
+import app.otto.backend.AccountLink
+import app.otto.backend.GoogleIdentityTokens
+import app.otto.backend.PrefsAccountStore
+import app.otto.backend.ShownActivity
 import app.otto.backend.WantedBuildsSource
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
@@ -11,10 +15,6 @@ import app.otto.background.createRecallChannel
 import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
-import app.otto.backend.AccountLink
-import app.otto.backend.GoogleIdentityTokens
-import app.otto.backend.PrefsAccountStore
-import app.otto.backend.ShownActivity
 import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
@@ -23,8 +23,8 @@ import app.otto.car.VpicVinDecoder
 import app.otto.cartools.GarageNameBook
 import app.otto.crash.CrashCollection
 import app.otto.crash.FirebaseCrashCollection
-import app.otto.garage.CarLeftover
 import app.otto.garage.CarHandovers
+import app.otto.garage.CarLeftover
 import app.otto.garage.PendingLog
 import app.otto.garage.SealedReports
 import app.otto.graph.AppUpdates
@@ -47,6 +47,7 @@ import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.privacy.androidFiles
+import app.otto.push.fetchPushToken
 import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedDeclinedBuild
@@ -73,14 +74,13 @@ import app.otto.voice.CallClips
 import app.otto.voice.ClipDecoder
 import app.otto.voice.ClipsAhead
 import app.otto.voice.FixedClips
-import app.otto.voice.MediaCodecClipDecoder
 import app.otto.voice.HomeWarmUp
+import app.otto.voice.MediaCodecClipDecoder
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
-import app.otto.push.fetchPushToken
 import app.otto.walk.CameraXWalkCamera
 import app.otto.walk.SensorWalkMotion
 import app.otto.walk.WalkGear

@@ -1,6 +1,5 @@
 package app.otto.ios
 
-import app.otto.garage.CarLeftover
 import app.otto.backend.AccountLink
 import app.otto.backend.AppAttestProver
 import app.otto.backend.BackendAccountServer
@@ -32,6 +31,7 @@ import app.otto.backend.Platform
 import app.otto.backend.TokenStore
 import app.otto.cartools.GarageNameBook
 import app.otto.garage.CarHandovers
+import app.otto.garage.CarLeftover
 import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.PendingLog
 import app.otto.garage.RollingLog
@@ -167,7 +167,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         ),
     )
     private val current = graph.currentCall
-    private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
+    private val pastCalls = PastCallEdits(graph.callHistory, graph.pastCallDeletion, screen)
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
 
     val voiceScreens = PhoneScreensDesk(graph.screenDesk)

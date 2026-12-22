@@ -1,7 +1,7 @@
 package app.otto.graph
 
-import app.otto.garage.CarLeftover
 import app.otto.backend.NoPushServer
+import app.otto.garage.CarLeftover
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.OutcomeUploads
 import app.otto.garage.PendingLog

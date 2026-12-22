@@ -233,6 +233,14 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "For signing in or out, the account, or deleting data or uploads, open settings: the user does those by hand.",
         { AppControlArguments.parameters },
     ),
+    Forget(
+        "forget",
+        ToolRoute.Forget,
+        ToolWait.Inline,
+        "Forget a note you kept from earlier calls, or delete past calls, when the user asks you to. For one note or one call, call it first " +
+            "without a number to get the list. Everything but a single note is asked first: the first call changes nothing and gives you what to ask.",
+        { ForgetArguments.parameters },
+    ),
     ;
 
     companion object {
