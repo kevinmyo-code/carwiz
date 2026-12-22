@@ -110,9 +110,10 @@ class Install < ApplicationRecord
   def report_talk(call_id, seconds:, day:)
     held do
       unbooked = seconds - voice_talks.where(call_id:).sum(:seconds)
-      if unbooked.positive?
+      booked = [ unbooked, TalkAllowance.of(self, day:).bookable_s ].min
+      if booked.positive?
         talk = voice_talks.find_or_initialize_by(call_id:, day:)
-        talk.update!(seconds: talk.seconds.to_i + unbooked)
+        talk.update!(seconds: talk.seconds.to_i + booked)
       end
       TalkAllowance.of(self, day:)
     end
