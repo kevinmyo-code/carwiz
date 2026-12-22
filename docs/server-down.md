@@ -2,7 +2,7 @@
 
 Follow these steps when you get an email whose title starts with `ALARM: "Otto's server"`, or an issue titled "Otto's server is down". Otto cannot start a call without the server, because each call gets its voice keys there.
 
-The steps come from the AWS pages at the end, read on 2026-12-22. Nobody has run the rollback or the restore on the live account yet.
+The steps come from the AWS pages at the end, read on 2026-12-22. [A practice](#practice-the-restore) ran most of the restore on the live account that day. Nobody has run the rollback there yet.
 
 ## Find what is down
 
@@ -82,7 +82,18 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 	aws rds describe-db-instances --query "DBInstances[].[DBInstanceIdentifier,DBInstanceStatus]" --output text
 	```
 
-4. Rename the old instance. The server has no database from here until the end of item 5. AWS says that a new name works after about 10 minutes.
+	Then check that it holds the data. Only the server can look inside, so compare the transaction counters that AWS keeps. Read the counter of the new instance since it started:
+
+	```
+	aws cloudwatch get-metric-statistics --namespace AWS/RDS --metric-name MaximumUsedTransactionIDs \
+		--dimensions Name=DBInstanceIdentifier,Value=carwiz-db-restored --period 60 --statistics Maximum \
+		--start-time 2026-12-22T15:30:00Z --end-time 2026-12-22T15:40:00Z \
+		--query "sort_by(Datapoints,&Timestamp)[].[Timestamp,Maximum]" --output text
+	```
+
+	Run it again for `carwiz-db`, with the minutes around the time that you went back to. The new instance must start a little above that number.
+
+4. Rename the old instance. The server has no database from here until the end of item 5. In the practice, two renames one after the other took 3 minutes. AWS says that a new name can take 10.
 
 	```
 	aws rds modify-db-instance --db-instance-identifier carwiz-db \
@@ -140,7 +151,14 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 
 	If the damage itself deleted rows from one of these tables, take out the lines of that table. Otherwise the migration deletes those rows again. A local test on 2026-12-22 ran this migration on two databases with the schema of `dev` at `5a96cf59`.
 
-8. Keep `carwiz-db-old` until you are sure that nothing is missing, but [for at most 7 days](#how-far-back-the-backups-go). Only the old instance holds what was written after the time that you picked. It costs about $14 a month. To remove it, turn off its deletion protection and delete it without a final snapshot.
+8. Keep `carwiz-db-old` until you are sure that nothing is missing, but [for at most 7 days](#how-far-back-the-backups-go). Only the old instance holds what was written after the time that you picked. It costs about $14 a month. To remove it, turn off its deletion protection and delete it without a final snapshot:
+
+	```
+	aws rds modify-db-instance --db-instance-identifier carwiz-db-old \
+		--no-deletion-protection --apply-immediately
+	aws rds delete-db-instance --db-instance-identifier carwiz-db-old \
+		--skip-final-snapshot --delete-automated-backups
+	```
 
 ### Start from a nightly copy
 
@@ -164,7 +182,7 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 		--deletion-protection
 	```
 
-3. Wait until `carwiz-db-restored` is `available`, as in item 3 above. Then set the limit that its disk may grow to, because the restore command has no option for it:
+3. Wait until `carwiz-db-restored` is `available`, and check that it holds the data, as in item 3 above. The counter of `carwiz-db` at the time of the copy is the one to compare with. Then set the limit that its disk may grow to, because the restore command has no option for it:
 
 	```
 	aws rds modify-db-instance --db-instance-identifier carwiz-db-restored \
@@ -172,6 +190,25 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 	```
 
 4. Go on with item 4 above.
+
+### Practice the restore
+
+Items 1 to 3 of [Start from a nightly copy](#start-from-a-nightly-copy) also work with the name `carwiz-db-practice`, and they change nothing on the live database. Afterwards, delete the practice instance under its own name, with the commands of item 8 above. It costs less than a cent for each quarter of an hour. RDS removes the instance's backup some time after the instance, so check an hour later that this lists only copies of `carwiz-db`:
+
+```
+aws rds describe-db-snapshots \
+	--query "DBSnapshots[].[DBInstanceIdentifier,SnapshotType,SnapshotCreateTime,Status]" --output text
+```
+
+The practice on 2026-12-22 started from the copy of 11:29 UTC:
+
+- The new instance was up in 3 minutes and `available` in 7. RDS made a first backup of it in between.
+- It started without an error. Its counter began at 9,259, and `carwiz-db` had stood at 9,251 in the minute of the copy.
+- After item 3, its settings were the same as those of `carwiz-db`.
+- The practice instance took a new name and its old one back in 3 minutes. That is about how long the server has no database in items 4 and 5.
+- The practice instance was gone 2 minutes after the delete command. Its backup was still listed after 4 minutes, and no longer after 39.
+
+The practice did not look inside the tables, and it did not connect the server to the new instance.
 
 ## How far back the backups go
 

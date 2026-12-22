@@ -39,6 +39,7 @@ import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
 import app.otto.log.catchCrashes
 import app.otto.log.sharedDebugLog
+import app.otto.log.writePastExits
 import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.privacy.androidFiles
@@ -222,6 +223,7 @@ open class OttoApplication : Application(), BackgroundHost {
         crashCollection()?.let { crashes -> scope.launch { savedHelpImprove.on.collect(crashes::collect) } }
         keepCrashes()
         graph.start()
+        scope.launch(memoryWork) { debugLog.writePastExits(this@OttoApplication) }
         createDriveAlertChannel()
         createRecallChannel()
         fetchPushToken(graph.pushToken)
