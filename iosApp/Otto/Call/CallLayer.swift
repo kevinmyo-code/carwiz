@@ -4,9 +4,9 @@ struct CallLayer: View {
     let spots: [CallSpot: Anchor<CGRect>]
     let cover: CallCover
     let openedByBar: Bool
+    let onOpened: () -> Void
     @EnvironmentObject private var call: CallModel
     @EnvironmentObject private var garage: GarageModel
-    @Environment(\.moves) private var moves
 
     var body: some View {
         GeometryReader { screen in
@@ -14,7 +14,7 @@ struct CallLayer: View {
             ZStack {
                 if call.onCallScreen {
                     LiveCallScreen(shown: call.shown ?? CallShown.ringing, car: callCar, startedAt: call.startedAt, photoTrouble: call.photoTrouble, mic: call.mic)
-                        .transition(.callPage(grows: stage.place != nil, moves: moves))
+                        .modifier(CallPageMotion(grows: stage.place != nil, onOpened: onOpened))
                 }
             }
             .frame(width: screen.size.width, height: screen.size.height)

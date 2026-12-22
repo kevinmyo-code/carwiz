@@ -15,25 +15,27 @@ struct StatusFace<Face: View>: View {
     let word: String
     @ViewBuilder let face: Face
     @Environment(\.moves) private var moves
+    @State private var onScreen = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             face
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(Arrives(with: moves && onScreen ? drawing : nil, from: CheckDrawing(drawn: 0), to: CheckDrawing(drawn: 1)))
                 .transition(change)
                 .id(word)
         }
+        .onAppear { onScreen = true }
+    }
+
+    private var drawing: Animation {
+        OttoMotion.inAndOut(OttoMotion.checkDraws).delay(OttoMotion.leave)
     }
 
     private var change: AnyTransition {
         guard moves else { return .identity }
         return .asymmetric(
-            insertion: .opacity
-                .animation(OttoMotion.out(OttoMotion.arrive).delay(OttoMotion.leave))
-                .combined(
-                    with: .modifier(active: CheckDrawing(drawn: 0), identity: CheckDrawing(drawn: 1))
-                        .animation(OttoMotion.inAndOut(OttoMotion.checkDraws).delay(OttoMotion.leave))
-                ),
+            insertion: .opacity.animation(OttoMotion.out(OttoMotion.arrive).delay(OttoMotion.leave)),
             removal: .leaving(freesItsSpace: true).animation(OttoMotion.out(OttoMotion.leave))
         )
     }

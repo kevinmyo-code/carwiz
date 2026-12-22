@@ -28,6 +28,6 @@ struct UndoToast: View {
                 onGone()
             }
         }
-        .transition(.toast(moves: moves))
+        .modifier(ToastMotion())
     }
 }

@@ -32,12 +32,8 @@ private struct OpeningRow: Layout {
     }
 }
 
-extension AnyTransition {
-    static func callLine(moves: Bool) -> AnyTransition {
-        guard moves else { return .identity }
-        return .asymmetric(
-            insertion: .modifier(active: LineRise(up: false), identity: LineRise(up: true)).animation(OttoMotion.out(OttoMotion.arrive)),
-            removal: .identity
-        )
+extension View {
+    func risesAsNewLine(when moves: Bool) -> some View {
+        modifier(Arrives(with: moves ? OttoMotion.out(OttoMotion.arrive) : nil, from: LineRise(up: false), to: LineRise(up: true)))
     }
 }

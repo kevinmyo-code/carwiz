@@ -23,21 +23,23 @@ struct Toast: View {
                     onGone()
                 }
             }
-            .transition(.toast(moves: moves))
+            .modifier(ToastMotion())
     }
 }
 
-extension AnyTransition {
-    static func toast(moves: Bool) -> AnyTransition {
-        guard moves else { return .identity }
-        return .asymmetric(
-            insertion: .offset(y: toastRises)
-                .combined(with: .opacity)
-                .animation(OttoMotion.out(OttoMotion.arrive)),
-            removal: .leaving(sinks: toastSinks).animation(OttoMotion.out(OttoMotion.leave))
-        )
+struct ToastMotion: ViewModifier {
+    @Environment(\.moves) private var moves
+
+    func body(content: Content) -> some View {
+        content
+            .slidesIn(y: ToastMotion.rises, with: moves ? OttoMotion.out(OttoMotion.arrive) : nil)
+            .transition(moves ? ToastMotion.departure : .identity)
     }
 
-    private static let toastRises: CGFloat = 24
-    private static let toastSinks: CGFloat = 8
+    private static let departure = AnyTransition.asymmetric(
+        insertion: .identity,
+        removal: .leaving(sinks: sinks).animation(OttoMotion.out(OttoMotion.leave))
+    )
+    private static let rises: CGFloat = 24
+    private static let sinks: CGFloat = 8
 }

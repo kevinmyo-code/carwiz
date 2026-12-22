@@ -74,18 +74,26 @@ struct FadesWithCall: ViewModifier {
     }
 }
 
-extension AnyTransition {
-    static func callPage(grows: Bool, moves: Bool) -> AnyTransition {
-        guard moves else { return .identity }
-        return .asymmetric(
-            insertion: change(leaving: false)
-                .animation(grows ? .linear(duration: OttoMotion.callOpen) : OttoMotion.out(OttoMotion.arrive)),
-            removal: change(leaving: true)
-                .animation(grows ? .linear(duration: OttoMotion.callClose) : OttoMotion.out(OttoMotion.leave))
-        )
+struct CallPageMotion: ViewModifier {
+    let grows: Bool
+    let onOpened: () -> Void
+    @Environment(\.moves) private var moves
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(Arrives(with: moves ? opening : nil, from: CallPageGrowth(progress: 0, leaving: false), to: CallPageGrowth(progress: 1, leaving: false), onArrived: onOpened))
+            .transition(moves ? closing : .identity)
     }
 
-    private static func change(leaving: Bool) -> AnyTransition {
-        .modifier(active: CallPageGrowth(progress: 0, leaving: leaving), identity: CallPageGrowth(progress: 1, leaving: false))
+    private var opening: Animation {
+        grows ? .linear(duration: OttoMotion.callOpen) : OttoMotion.out(OttoMotion.arrive)
+    }
+
+    private var closing: AnyTransition {
+        .asymmetric(
+            insertion: .identity,
+            removal: .modifier(active: CallPageGrowth(progress: 0, leaving: true), identity: CallPageGrowth(progress: 1, leaving: false))
+                .animation(grows ? .linear(duration: OttoMotion.callClose) : OttoMotion.out(OttoMotion.leave))
+        )
     }
 }

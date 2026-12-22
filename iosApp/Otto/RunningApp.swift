@@ -21,14 +21,18 @@ struct RunningApp: View {
             underCall
         }
         .overlayPreferenceValue(CallSpots.self) { spots in
-            CallLayer(spots: spots, cover: cover, openedByBar: openedByBar)
+            CallLayer(spots: spots, cover: cover, openedByBar: openedByBar, onOpened: opened)
         }
         .onChange(of: garage.shown.foundCar, initial: true) { _, found in
             guard let found else { return }
             go(to: .car(found), from: page.screen)
             garage.dismissScan()
         }
-        .task(id: call.onCallScreen) { await settle(open: call.onCallScreen) }
+        .task(id: call.onCallScreen) {
+            if !call.onCallScreen {
+                await fold()
+            }
+        }
         .task { await drive() }
     }
 
@@ -66,22 +70,28 @@ struct RunningApp: View {
         call.call()
         await wait(0.5)
         call.agreeToAi()
-        await wait(9)
+        await wait(3)
         call.leave()
         await wait(1.5)
         returnByBar()
         await wait(1.5)
-        call.type("Why is my engine light on?")
-        await wait(6)
-        call.switchTo(AudioMode.chatonly)
-        await wait(1)
-        call.type("Is it safe to drive?")
-        await wait(5)
         call.hangUp()
-        await wait(2.5)
+        await wait(4)
+        call.chat()
+        await wait(3)
+        call.type("Why is my engine light on?")
+        await wait(9)
+        call.type("Is it safe to drive?")
+        await wait(7)
+        call.hangUp()
+        await wait(4)
         if let car = garage.shown.cars.first {
             go(to: .car(car.id), from: page.screen)
             await wait(1.5)
+            call.call()
+            await wait(3)
+            call.hangUp()
+            await wait(4)
             call.call()
             await wait(0.15)
             call.hangUp()
@@ -89,16 +99,20 @@ struct RunningApp: View {
         }
     }
 
-    private func settle(open: Bool) async {
+    private func opened() {
+        guard call.onCallScreen else { return }
+        settledOpen = true
+        openedByBar = false
+        go(to: .home, from: page.screen)
+    }
+
+    private func fold() async {
         if moves {
-            try? await Task.sleep(for: .seconds(open ? OttoMotion.callOpen : OttoMotion.callClose))
+            try? await Task.sleep(for: .seconds(OttoMotion.callClose))
         }
         guard !Task.isCancelled else { return }
-        settledOpen = open
+        settledOpen = false
         openedByBar = false
-        if open {
-            go(to: .home, from: page.screen)
-        }
     }
 
     @ViewBuilder

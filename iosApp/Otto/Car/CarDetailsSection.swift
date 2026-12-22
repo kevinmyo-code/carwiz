@@ -8,6 +8,7 @@ struct CarDetailsSection: View {
     let onTypeVin: () -> Void
     @Environment(\.moves) private var moves
     @State private var settled: Set<String>
+    @State private var onScreen = false
 
     init(car: GarageShown.Car, onPhoto: @escaping (PhotoPick) -> Void, onRemovePhoto: @escaping () -> Void, onRename: @escaping () -> Void, onTypeVin: @escaping () -> Void) {
         self.car = car
@@ -27,11 +28,11 @@ struct CarDetailsSection: View {
             }
             ForEach(Array(known.enumerated()), id: \.element.id) { index, row in
                 FoundRow(label: row.label, value: row.value, source: row.source, ruled: car.vin != nil || index > 0)
-                    .transition(.found(place: placeAmongNew(row), moves: moves))
+                    .arrivesAsFound(place: placeAmongNew(row), when: moves && onScreen)
             }
             if let reading = about.odometer {
                 FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: car.vin != nil || !known.isEmpty)
-                    .transition(.found(place: known.filter { !settled.contains($0.id) }.count, moves: moves))
+                    .arrivesAsFound(place: known.filter { !settled.contains($0.id) }.count, when: moves && onScreen)
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 0) { buttons }
@@ -39,6 +40,7 @@ struct CarDetailsSection: View {
             }
             .padding(.leading, -OttoSpace.row)
         }
+        .onAppear { onScreen = true }
         .onChange(of: known.map(\.id)) { _, labels in settled = Set(labels) }
     }
 

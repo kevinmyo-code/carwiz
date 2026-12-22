@@ -28,14 +28,8 @@ struct FoundRow: View {
     }
 }
 
-extension AnyTransition {
-    static func found(place: Int, moves: Bool) -> AnyTransition {
-        guard moves else { return .identity }
-        return .asymmetric(
-            insertion: .offset(y: OttoSpace.near)
-                .combined(with: .opacity)
-                .animation(OttoMotion.out(OttoMotion.arrive).delay(Double(place) * OttoMotion.stagger)),
-            removal: .identity
-        )
+extension View {
+    func arrivesAsFound(place: Int, when moves: Bool) -> some View {
+        slidesIn(y: OttoSpace.near, with: moves ? OttoMotion.out(OttoMotion.arrive).delay(Double(place) * OttoMotion.stagger) : nil)
     }
 }

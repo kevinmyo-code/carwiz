@@ -3,6 +3,7 @@ import SwiftUI
 struct CallTranscript: View {
     let lines: [CallShown.Line]
     @Environment(\.moves) private var moves
+    @State private var onScreen = false
 
     var body: some View {
         ScrollView {
@@ -10,7 +11,7 @@ struct CallTranscript: View {
                 ForEach(lines) { line in
                     CallLine(line: line)
                         .padding(.top, line.id == 0 ? 0 : OttoSpace.gutter)
-                        .transition(.callLine(moves: moves))
+                        .risesAsNewLine(when: moves && onScreen)
                 }
             }
             .padding(.horizontal, OttoSpace.section)
@@ -24,6 +25,7 @@ struct CallTranscript: View {
             }
         }
         .frame(maxHeight: .infinity)
+        .onAppear { onScreen = true }
     }
 
     private static let fade: CGFloat = 24
