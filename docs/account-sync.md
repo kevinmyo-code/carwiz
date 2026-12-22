@@ -36,6 +36,9 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | `memory` | `["fact", id]` | One fact about the user or a car, or one open issue. |
 | `memory` | `["note", time]` | The note of one call. |
 | `memory` | `["trait", slot]` | One field of the profile, such as the repair budget. |
+| `memory` | `["deletedCall", time]` | That the user deleted this call. |
+| `memory` | `["forgotten", kind, id]` | When the user told Otto to forget one fact, one note, or one field of the profile. |
+| `memory` | `["forgotEverything"]` | When the user last emptied the memory. |
 
 Each thing that a user can change by itself has its own part. So a new oil interval on one phone and a new name on another phone both stay.
 
@@ -92,7 +95,7 @@ The marks answer one question: what changed on this phone since the last sync? N
 
 | Field | What it holds |
 | --- | --- |
-| `account`, `signedOut` | The user id of the account that the data belongs to, and whether the phone signed out since the last round. |
+| `account`, `signedOut` | The user id of the account that the data belongs to, and whether the phone signed out since the last round. The id is empty after **Delete my account**, and when a damaged file no longer says whose data it holds. |
 | `keyId`, `keyCheck` | The id of the user's key, and a check value made from the key itself. |
 | `build` | The build of the app that wrote the marks. |
 | `head` | The newest change that the phone has seen. |
@@ -143,15 +146,16 @@ When the key that the backend hands out does not fit the check value, the phone 
 | --- | --- | --- |
 | Changed | Unchanged since the last sync | Take theirs. |
 | Changed | Not here, and no mark | Take theirs. |
-| Changed | Deleted here since the last sync | Stay deleted, and push the delete. |
+| Changed | Deleted here since the last sync | Stay deleted, and push the delete. Where [an edit outlives a delete](#when-an-edit-outlives-a-delete), take theirs. |
 | Changed | Edited here | Merge, with mine as the newer one. |
 | Changed | Here, and never agreed on | Merge, with theirs as the newer one. |
 | Unchanged since the last sync | Edited here | Push mine. |
-| Deleted | Here, and agreed on before | Delete it, even when it was edited here. |
+| Deleted | Unchanged since the last sync | Delete it. |
+| Deleted | Edited here | Delete it. Where an edit outlives a delete, keep mine, and push it. |
 | Deleted | Here, and never agreed on | Keep mine, and push it. |
 | Changed, and this app cannot read it | Here | Keep mine, and hold it. |
 
-A delete wins over an edit, because a user who deletes a fact does not expect it back. Something new wins over an old delete.
+A delete wins over an edit, because a user who deletes a logbook entry does not expect it back. Something new wins over an old delete.
 
 A car owns its parts. When the car is deleted, its parts go with it, and a part that arrives for a car deleted here is deleted on the account too. A part for a car that this phone has never seen, or a part that this version of the app cannot read, is left alone on the account. After an update, the phone pulls everything again and merges what it could not read before.
 
@@ -162,15 +166,27 @@ A car owns its parts. When the car is deleted, its parts go with it, and a part 
 | Told | The newer answer. An engine or a build keeps the older one's fields where the newer has none. |
 | Not known, and the quick check | The latest time. |
 | Odometer | The latest reading from each source. |
-| Interval | The newer one. |
+| Interval | The newer one. Setting it back to the default is an edit too, not a delete. |
 | Entry | The larger count of equal entries. An edited entry is a new entry and a delete of the old one, so two different edits keep both. |
 | Scan and clear | They do not change after they are saved. |
 | Diagnosis | The one that got further: open, then fixed, then judged. |
 | Fact | The wordings of every call, joined. The text and the state then come from the wordings, as on one phone. An open issue's question for the next call comes from the call that last reworded the issue. |
 | Note | The newer one. |
 | Trait | The one learned later. |
+| Deleted call | It does not change after it is saved. |
+| Forgotten, and forgot everything | The latest time. |
 
-Each phone's own rules hold for what arrives too. For example, a told model ends an earlier "I don't know" about the model, and a car keeps only its newest 200 scans. What the rules remove goes up as a delete in the next round, like any other edit.
+Each phone's own rules hold for what arrives too. The phone runs them after every pull, and what they change goes up in the same round. For example:
+
+- An answer about the model ends an earlier "I don't know" about it. A logged service ends one about that service.
+- A new diagnosis replaces an open one that an earlier call made for the same codes.
+- A car keeps its newest 200 scans.
+
+### When an edit outlives a delete
+
+A diagnosis, an "I don't know", and everything in the memory go only by a rule of the app. For example, a fact goes a year after the user last mentioned it. A phone that lay in a drawer for a year would drop facts that the user talked about on another phone yesterday. So an edit of these parts wins over a delete.
+
+What the user tells Otto to forget still goes, because it is a part of its own. See [what the user told Otto to forget](#what-the-user-told-otto-to-forget).
 
 ### The same car on two phones
 
@@ -182,12 +198,28 @@ Two cars with no VIN stay two cars. So do two cars that were each synced before 
 
 ### Otto's memory
 
-The memory has such rules too: a note goes with its deleted call, old facts age out, and each car keeps a set number of facts.
+The memory's own rules drop old facts and notes, and keep a set number of facts about the user and about each car.
 
+- A signed-in phone runs these rules on its saved memory only in a round, after it has pulled. So it hears what the user said on the other phones before it drops anything. The memory screen and the calls always show the memory as the rules would leave it now.
+- The same fact can be learned on two phones before they sync. It then becomes one fact. Two facts are the same when they have the same kind, the same car, and the same words.
 - A fact or a note names its car by the account's id. The phone files it under its own id for that car.
 - A fact can arrive before its car. The phone keeps it under the account's id and files it when the car is here.
-- **Forget everything** and **Delete all calls** empty the memory and keep the marks, so the account and the other phones lose the same facts and notes.
 - A damaged memory file is set aside, and the account fills the new one.
+
+### What the user told Otto to forget
+
+Otto reads a call after it ends, and a phone with no network reads it hours later. By then the user may have told Otto on another phone to forget what that call says. So the memory keeps for a year what the user told Otto to forget.
+
+| The user | The part | What goes on every phone |
+| --- | --- | --- |
+| Forgets a fact, a note, or a field of the profile | `forgotten` | What the calls up to that time said about it. |
+| Taps **Forget everything** or **Delete all calls** | `forgotEverything` | What every call up to that time said. |
+| Deletes one call | `deletedCall` | What that call said. |
+
+- A fact stays when a later call spoke of it, with the words of that later call.
+- **Undo** removes the `forgotten` part again.
+- A time more than a day ahead counts for nothing, because it comes from a phone with a wrong clock.
+- A deleted car needs no such part. Each phone forgets the facts and notes of the car when the car goes.
 
 ## Signing out
 
@@ -196,7 +228,7 @@ When the user signs out, the phone first sends what still waits, for at most 10 
 When the same user signs in again, the phone pulls everything once more.
 
 - Something edited while signed out goes up, and merges like any other edit.
-- Something deleted while signed out comes back, because a user who clears a phone before giving it away does not mean to empty the account.
+- Something deleted while signed out comes back, because a user who clears a phone before giving it away does not mean to empty the account. What the user told Otto to forget comes back too. Only a deleted call stays deleted, and what it said goes on every phone.
 - Something that another phone deleted meanwhile is deleted here too.
 
 A push from before the sign-out can still be on its way. So the phone first adds one change of its own to the line, and the backend then refuses the old push.
@@ -205,7 +237,7 @@ A push from before the sign-out can still be on its way. So the phone first adds
 
 When a different user signs in, the marks still name the first user. Sync stops, and the app asks whether to add the phone's cars and memory to the new account. Nothing uploads until the user agrees.
 
-The app asks the same after **Delete my account**, because the marks name an account that no longer exists.
+The app asks the same at the next sign-in after **Delete my account**, because the phone's data then belongs to no account.
 
 ## When the phone syncs
 
@@ -220,6 +252,8 @@ The phone syncs the garage first and the memory second, because a fact can name 
 
 When a round fails, the phone tries again after 15 seconds, and doubles the wait up to 30 minutes. While the app is on the screen, it tries at least every 5 minutes. While the app is away and nothing waits to go up, it does not try again.
 
+A phone in a full account sends only deletes. It sends what the account refused once more when a part of it changes, when the account changes, or when the app starts again.
+
 `SyncState` says how the last round went, and Settings shows it in one line. [The Switchboard spec](design/switchboard.md#account) has the words.
 
 | State | When | Does an edit reach the account? |
@@ -229,13 +263,13 @@ When a round fails, the phone tries again after 15 seconds, and doubles the wait
 | `InStep` | The last round worked. | Yes. |
 | `Waiting` | The last round failed. | Yes, later. |
 | `Full` | The account holds as much as it can. | Deletes only, until they make room. |
-| `AnotherAccount` | The phone's data came from another account. | No. |
+| `AnotherAccount` | The phone's data came from another account, or from a deleted one. | No. |
 | `NotSetUp` | The backend has no `SYNC_KEY_SECRET`. | No. |
 
 ## Deleting
 
-- **Delete my account** deletes the user, the key, and every record in one transaction. The phone that asked keeps its cars and its marks. Another phone finds out at its next sync, keeps its cars, and shows as signed out.
-- **Delete my data** erases one phone. It stops a round that is running and starts no other until the phone is erased, so that no round writes the data back. The account keeps its synced copy, and signing in again brings it back. The confirmation says so.
+- **Delete my account** deletes the user, the key, and every record in one transaction. The phone that asked keeps its cars, and its marks then name no account. Another phone finds out at its next sync, keeps its cars, and shows as signed out.
+- **Delete my data** erases one phone. It stops a round that is running and starts no other until the phone is erased, so that no round writes the data back. The account keeps its synced copy, and signing in again brings it back. The confirmation says so whenever the marks name an account, so a user who signed out reads it too.
 - Deleting a car, a logbook entry, or a memory deletes it on every phone of the account.
 - A phone that loses a car through sync also deletes its own drives and photo of that car, and Otto's notes about it. `CarLeftovers` does that.
 
@@ -257,6 +291,7 @@ The tests in `shared/garage` and `shared/voice` hold the exact JSON of each part
 | --- | --- |
 | When to sync, and what one round does | `AccountSync`, `AccountRound`, and `StoreRound` in `shared/sync` |
 | What to do when two phones differ | `PullSettling` in `shared/sync`, `PartMerging.kt` in `shared/garage`, and `MemoryPartMerging.kt` in `shared/voice` |
+| Each store's own rules | `GarageOwnRules.kt` in `shared/garage` and `MemoryOwnRules.kt` in `shared/voice` |
 | The seal | `RecordSeal` in `shared/sync`, over each app's `SyncCipher` |
 | The garage and the memory as parts | `SyncedGarage` in `shared/garage` and `SyncedMemory` in `shared/voice` |
 | The requests | `BackendSyncServer` in `shared/backend` |
@@ -289,10 +324,15 @@ What a user may notice:
 
 - A user cannot sign another phone out. A user who loses a phone can delete the account, which signs every phone out.
 - Something deleted right after a sign-in, before that phone's first round, comes back. So does something deleted seconds before **Delete my data**, when the delete had not gone up yet.
+- A logbook entry that the user corrects while signed out stands there twice after the next sign-in, once as it was and once corrected. A correction is a new entry and a delete of the old one, and a delete from that time does not count.
+- A diagnosis keeps the logbook entry that closed it, even when the user corrected or deleted that entry on another phone before the two synced.
+- A name that the user gave in a call that Otto reads late replaces a newer name from another phone.
+- When two phones learned the same fact and the user then forgets or rewords it on one of them, the old words can come back. It happens only when the other phone meanwhile read an earlier call about its own copy, and had not synced yet.
 - When both phones made the same part before they ever synced, such as a name for the same car, the phones cannot tell which one is newer. The one that is already on the account wins.
 - The page for service intervals saves every interval that it shows. An interval that another phone changes while the page is open is overwritten.
 - **Undo** does nothing for a fact whose car has not arrived yet.
 - A phone whose clock is far ahead ages out facts too early, and the other phones then lose them too.
+- Another phone of a deleted account learns only that it is signed out. Its **Delete my data** sheet goes on to say that the account keeps a copy.
 - When the app is killed while it clears up after a car that sync removed, that car's photo and drives can stay on the phone.
 
 What the account keeps:
