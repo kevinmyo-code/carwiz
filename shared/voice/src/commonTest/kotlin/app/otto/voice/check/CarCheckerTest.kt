@@ -277,4 +277,19 @@ class CarCheckerTest {
         runCurrent()
         assertEquals(cleanScan, checker.known().guest.scan)
     }
+
+    @Test
+    fun aVinGivenOnTheCallDuringAReadKeepsTheRead() = runTest {
+        val late = CompletableDeferred<GuestRead>()
+        reads.onRead = { late.await() }
+        val checker = checker()
+        checker.read()
+        runCurrent()
+        checker.change { NextGuest(it.copy(given = lookedUp(accord, vin = adVin)), sameCar = true) }
+        assertEquals(CheckStep.Reading, checker.known().step)
+        late.complete(GuestRead.Read(cleanScan))
+        runCurrent()
+        assertEquals(VinCheck.Matches, checker.known().guest.vinCheck)
+        assertEquals(CheckStep.Waiting, checker.known().step)
+    }
 }

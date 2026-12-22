@@ -21,8 +21,10 @@ internal val CarCheck.guestChecked: GuestCar
 internal fun CarCheck.newTurn(guest: GuestCar): CarCheck = CarCheck.Asking(turn + 1).holding(guest)
 
 internal fun CarCheck.learned(guest: GuestCar): CarCheck {
-    val sameReads = guest.given == guestTold.given && guest.scan == guestTold.scan
-    return holding(guest, entry.takeIf { sameReads }, if (sameReads) step else CheckStep.Waiting)
+    val sameVin = guest.given == guestTold.given
+    val sameScan = guest.scan == guestTold.scan
+    val goesOn = sameScan && (sameVin || step == CheckStep.Reading)
+    return holding(guest, entry.takeIf { sameVin && sameScan }, if (goesOn) step else CheckStep.Waiting)
 }
 
 internal fun CarCheck.lookedUp(found: GuestVin.LookedUp): CarCheck {
