@@ -183,6 +183,7 @@
     <string name="maintenance_and_logbook">Maintenance and logbook</string>
     <string name="maintenance_odometer_from_car">%1$s, from the car</string>
     <string name="maintenance_odometer_told">%1$s, you told Otto</string>
+    <string name="maintenance_odometer_estimated">About %1$s, Otto\'s estimate</string>
     <string name="maintenance_odometer_unknown">Odometer not known yet</string>
     <string name="maintenance_no_records">No records yet</string>
     <string name="maintenance_nothing_due">Nothing due</string>
@@ -192,6 +193,8 @@
     <string name="maintenance_next">Next: %1$s. %2$s</string>
     <string name="odometer_from_car_on">From the car, %1$s</string>
     <string name="odometer_told_on">You told Otto, %1$s</string>
+    <string name="odometer_estimated_on">Otto\'s estimate, %1$s</string>
+    <string name="odometer_estimated_why">Otto adds the distance your car reports to the mileage you gave. Update it any time.</string>
     <string name="odometer_not_known">Not known yet. Otto reads it at the next scan, or you can add it here.</string>
     <string name="odometer_not_reported">This car does not report its odometer.</string>
     <string name="odometer_add">Add the odometer</string>
@@ -549,6 +552,7 @@
     <string name="gap_year">year</string>
     <string name="gap_engine">engine</string>
     <string name="gap_fuel">fuel type</string>
+    <string name="odometer_about">About %1$s</string>
     <string name="gap_odometer">odometer</string>
     <string name="gap_stale_odometer">a new odometer reading</string>
     <string name="fuel_gasoline">Gasoline</string>
@@ -682,6 +686,7 @@
     <string name="home_stat_monitors">Monitors</string>
     <string name="home_stat_monitors_value">%1$d of %2$d</string>
     <string name="home_stat_odometer">Odometer, %1$s</string>
+    <string name="home_stat_odometer_estimated">Odometer estimate, %1$s</string>
     <string name="home_call_about">About %1$s</string>
     <string name="home_call_about_another">About another car</string>
     <string name="rate_call">How did Otto do?</string>

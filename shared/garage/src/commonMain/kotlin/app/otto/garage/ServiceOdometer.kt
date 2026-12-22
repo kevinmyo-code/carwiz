@@ -14,9 +14,9 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 
 internal fun SavedCar.odometerMovedBy(entry: ServiceEntry, now: Instant, zone: TimeZone): SavedCar {
-    val miles = entry.mileage ?: return this
+    val miles = entry.mileage?.takeIf { it != odometers.estimate?.miles } ?: return this
     val reading = OdometerReading(miles, minOf(entry.done.span(zone).endInclusive, now), OdometerSource.Told)
-    return if (!reading.isOld(now) && reading.movesOn(odometers.current)) readOdometer(reading) else this
+    return if (!reading.isOld(now) && reading.movesOn(odometers.lastRead)) readOdometer(reading) else this
 }
 
 internal fun SavedCar.odometerCorrectedBy(was: ServiceEntry, entry: ServiceEntry, now: Instant, zone: TimeZone): SavedCar {

@@ -38,7 +38,7 @@ struct MaintenanceScreen: View {
             }
             if reading {
                 OdometerSheet(
-                    last: car.about.odometer,
+                    last: car.about.lastRead,
                     distanceSymbol: distanceSymbol,
                     check: odometerCheck,
                     onSave: { typed in

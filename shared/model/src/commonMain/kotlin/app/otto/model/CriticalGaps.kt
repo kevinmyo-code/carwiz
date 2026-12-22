@@ -36,7 +36,7 @@ fun notKnownDetails(details: CarDetails?, odometers: OdometerReadings, notKnown:
 
 private fun unknown(details: CarDetails?, odometers: OdometerReadings, now: Instant): List<CriticalGap> =
     carDetails.filter { (_, read) -> details?.let(read) == null }.map { (detail, _) -> CriticalGap.Missing(detail) } +
-        listOfNotNull(odometerGap(odometers.newest, now))
+        listOfNotNull(odometerGap(odometers.estimate ?: odometers.newest, now))
 
 private fun askAgainAfter(detail: CriticalDetail): Duration = when (detail) {
     CriticalDetail.Odometer -> ODOMETER_MAX_AGE

@@ -83,11 +83,38 @@ class SinceCodesClearedReadTest {
     }
 
     @Test
-    fun aUsualScanNeverAsksForThem() = runTest {
+    fun aUsualScanReadsOnlyTheDistance() = runTest {
         val adapter = FakeAdapter(backgroundScope, car)
         val scanned = assertIs<ScanOutcome.Scanned>(adapter.oneScan())
         assertNull(scanned.scan.sinceCleared)
-        assertTrue("0130" !in adapter.sent && "0131" !in adapter.sent, adapter.sent.toString())
+        assertEquals(12, scanned.scan.kilometresCounted)
+        assertTrue("0130" !in adapter.sent, adapter.sent.toString())
+    }
+
+    private suspend fun TestScope.counted(replies: Map<String, String>): Int? =
+        assertIs<ScanOutcome.Scanned>(FakeAdapter(backgroundScope, car + replies).oneScan()).scan.kilometresCounted
+
+    @Test
+    fun whenSeveralControlUnitsCountTheHighestDistanceCounts() = runTest {
+        assertEquals(300, counted(mapOf("0131" to "4131000C\r4131012C")))
+        assertEquals(300, counted(mapOf("0131" to "4131012C\r4131000C")))
+        assertEquals(300, counted(mapOf("0131" to "4131FFFF\r4131012C")))
+    }
+
+    @Test
+    fun aCountAtItsCapOrNotReadIsNoCount() = runTest {
+        assertNull(counted(mapOf("0131" to "4131FFFF")))
+        assertNull(counted(mapOf("0131" to "NO DATA")))
+        assertNull(counted(mapOf("0120" to "412000000001")))
+    }
+
+    @Test
+    fun aCarThatSharesItsOdometerIsNotAskedForTheDistance() = runTest {
+        val ranges = mapOf("0120" to "412000018001", "0140" to "414000000001", "0160" to "416000000001", "0180" to "418000000001", "01A0" to "41A004000000")
+        val adapter = FakeAdapter(backgroundScope, car + ranges + ("01A6" to "41A60012D687"))
+        assertNull(assertIs<ScanOutcome.Scanned>(adapter.oneScan()).scan.kilometresCounted)
+        assertTrue("0131" !in adapter.sent, adapter.sent.toString())
+        assertEquals(12, counted(ranges + ("01A6" to "41A600000000")))
     }
 
     @Test
@@ -95,6 +122,8 @@ class SinceCodesClearedReadTest {
         val lines = mutableListOf<String>()
         FakeAdapter(backgroundScope, car).elm327(log = { _, message -> lines += message }) { (startUp() as StartUp.Ready).car.sinceCodesCleared() }
         assertTrue("read since codes cleared: warm-ups Read, kilometres Read" in lines, lines.joinToString("\n"))
+        FakeAdapter(backgroundScope, car).openAdapter(log = { _, message -> lines += message }) { start -> (start as AdapterStart.Open).adapter.scan() }
+        assertTrue("read distance count: Read" in lines, lines.joinToString("\n"))
         assertTrue(lines.none { "413003" in it || "4131000C" in it || "ClearedCount" in it }, lines.joinToString("\n"))
     }
 }

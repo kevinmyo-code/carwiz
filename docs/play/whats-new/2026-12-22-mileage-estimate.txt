@@ -1,0 +1,1 @@
+Tell Otto your mileage once. If your car reports its distance, Otto keeps the mileage up to date and marks it as an estimate.
