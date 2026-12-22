@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoBuildFactsBook
 import app.otto.voice.demo.NoIntro
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -30,6 +31,7 @@ class CallCoordinator(
     private val guard: CallGuard? = null,
     private val words: WordsSoFar = WordsSoFar(),
     private val alertAsked: () -> Unit = {},
+    builds: BuildFactsBook = NoBuildFactsBook,
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
@@ -51,7 +53,7 @@ class CallCoordinator(
     private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.send(TurnEvent.NoticeDue) }
     private val replies = OttoReplies(answerer, speechOut, lines, timer, recovery, notices, textOnly, { hold == LineHold.Live }) { callState.value = it }
     private val drives = DriveTurnCheck(textOnly) { holds.send(it) }
-    private val said = CallLines(speechOut, answerer, lines, timer, recovery, IntroCall(intro, answerer, timer), textOnly) { callState.value = it }
+    private val said = CallLines(speechOut, answerer, lines, timer, recovery, IntroCall(intro, answerer, timer), BuildFactsCall(builds, timer), textOnly) { callState.value = it }
     private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN) { answer, count, asker, speaking -> replies.replyUntilPaused(answer, count, asker, heard = null, speaking) }
 
     suspend fun call(ask: CallAsk? = null) {
@@ -109,14 +111,15 @@ class CallCoordinator(
 
     private suspend fun route(ask: CallAsk?) = coroutineScope {
         timer.callStarted()
-        if (ask == null) reply = opening() else type(ask.words)
+        val background = CoroutineScope(coroutineContext + Job(coroutineContext[Job]))
+        if (ask == null) reply = opening(background) else type(ask.words)
         val warmed = recovery.warmUp(this)
         val feed = SpeechToTextFeed(speechToText, timer)
         val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
         val guarding = launch { guard?.watch(timer::callTime, ::activity, said::askStillThere) }
         val saying = launch { speechToText.heardSoFar.collect { this@coroutineScope.heardSoFar(it) } }
         val following = Job(coroutineContext[Job]).also { replies.playedSoFar = it }
-        val background = CoroutineScope(coroutineContext + Job(coroutineContext[Job])).also { answerer.runToolsIn(it) { holds.send(TurnEvent.ToolsBack) } }
+        answerer.runToolsIn(background) { holds.send(TurnEvent.ToolsBack) }
         if (ask == null) background.launch { primer.primeOnceWarm(warmed) }
         var last: TurnEvent? = null
         heardOrSent(heard).collect { event ->
@@ -167,7 +170,7 @@ class CallCoordinator(
                 TurnEvent.Resumed -> {
                     val owed = openingOwed()
                     hold = LineHold.Live
-                    if (owed) reply = opening() else reply?.takeIf { it.paused }?.let { reply = resays.start(this, it) }
+                    if (owed) reply = opening(background) else reply?.takeIf { it.paused }?.let { reply = resays.start(this, it) }
                     notices.quiet()
                 }
                 is TurnEvent.Sent -> {
@@ -320,9 +323,9 @@ class CallCoordinator(
         reply?.takeIf { it.resumable && it.asker != TurnAsker.Drive }?.pause(timer.stopwatch())
     }
 
-    private fun CoroutineScope.opening(): OttoTalk {
+    private fun CoroutineScope.opening(background: CoroutineScope): OttoTalk {
         val count = TalkCount()
-        return OttoTalk(launch { said.open(count) }, count, TurnAsker.User, replies.trimOnCut(timer::greetingCut)).also { greeting = it }
+        return OttoTalk(launch { said.open(count, background) }, count, TurnAsker.User, replies.trimOnCut(timer::greetingCut)).also { greeting = it }
     }
 
     private fun pauseOrCut() {

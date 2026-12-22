@@ -27,6 +27,8 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.ToolArgs -> "tool_args name=${mark.tool} args=${args.shown(mark.tool, mark.arguments)}"
             is TurnMark.ToolAnswered -> "tool_answer name=${mark.tool} chars=${mark.answer.length}"
             TurnMark.QuickCheckOffered -> "quick_check offered"
+            TurnMark.BuildFactsTold -> "build_facts told"
+            is TurnMark.BuildFactsNotSaved -> "build_facts not_saved cause=${mark.cause}"
             TurnMark.Introduced -> "introduction played"
             is TurnMark.IntroductionFailed -> "introduction ${mark.step.wire}_failed cause=${mark.cause}"
             TurnMark.TypedTurn -> "typed_turn"

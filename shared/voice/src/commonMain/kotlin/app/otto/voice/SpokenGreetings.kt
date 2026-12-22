@@ -22,8 +22,11 @@ object SpokenGreetings {
 
     fun followUps(opening: Opening): List<String> = when (opening) {
         is Opening.OttoAsks -> listOf(opening.question)
-        is Opening.UserLeads -> questions(opening).map { question -> opening.name?.let { "$it, ${midSentence(question)}" } ?: question }
+        is Opening.UserLeads -> questions(opening).map { toUser(opening.name, it) }
+        is Opening.TellsBuild -> listOf(toUser(opening.name, listOfNotNull(opening.build, opening.codes, opening.question).joinToString(" ")))
     }
+
+    private fun toUser(name: String?, line: String): String = name?.let { "$it, ${midSentence(line)}" } ?: line
 
     private fun midSentence(question: String): String = if (question.substringBefore(' ') == "I") question else question.replaceFirstChar(Char::lowercase)
 
