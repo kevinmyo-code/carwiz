@@ -449,6 +449,24 @@ Kevin asked on 2026-12-12, in #137, that Otto guide a user with no adapter insid
 - `find_obd_port` reaches the port table through the `PortLocations` port. The table is `checkedPorts` in `shared/garage`, and it ships empty until the test cars are named.
 - `AdapterPicks` in `shared/voice` is the one table of adapters that Otto names. `OttoBrief` reads it.
 
+## App and adapter trouble in a call
+
+`troubleshoot_app` lets Otto help with the app itself and with an adapter that keeps dropping. It reads and never changes anything, it is always offered, and it works the same on a guest car. An adapter that is not connected still goes to `connect_adapter` first.
+
+- The tool takes one `trouble`, an entry of `AppTrouble`. Each entry lists the `CheckupFact`s that matter for it, so the answer holds only those state lines and then the help for that phone. A trouble it does not know counts as `something_else`.
+- `PhoneSetup` in `shared/voice` is the port for the phone's own state. `AndroidPhoneSetup` and, in `shared/ios`, `IphoneSetup` implement it. It gives the app version and build, the system version, the waiting update, the Bluetooth, notification, and microphone permissions, Bluetooth power, and Android's battery limit. A value that the app cannot read is `NotKnown`, and the tool says "not known", never that it is fine.
+- `AppUpdates.waiting` gives the update as none, ready, required, or not known. An update that the user put off with **Not now** is still ready. A failed check is not known.
+- `LinkDrops` in `shared/garage` is the one owner of the link's drops. `AdapterLink` writes to it, and `CarWatch.drops` shows it. It keeps the newest 10 for the adapter in use, in memory, so an app restart or another adapter clears them. A drop holds its time, a `LinkEnd`, what the next try hit, and when the link came back. The user's own disconnect and an app pause are not drops.
+- `LinkEnd` says only what the app sees. `AdapterStoppedAnswering` means that four commands in a row got no answer before the phone saw the Bluetooth link end. `BluetoothBroke` means that the Bluetooth link closed or refused a write. The app cannot see why, so the tool tells Otto never to give a cause as certain.
+- `adapterLinkSeen` in `shared/cartools` turns the link and its drops into the types of `shared/voice`. No address, VIN, or device name goes with them.
+- `HelpSheet` in `shared/voice` is the table of help lines, by trouble and phone. It puts each on-screen label in double quotes. `HelpSheetLabelsTest` in `androidApp` fails when a quoted label is no longer in `strings.xml` or `Words.swift`, or when no screen uses it. When a screen changes how it works, check the lines about it by hand.
+- Otto does not offer to send feedback here either. He sends it only when the user asks, as in [user feedback](#user-feedback).
+
+Checks on a phone, which unit tests cannot cover:
+
+- Turn the microphone, notifications, and Bluetooth permission off one at a time on each phone. In a call in chat, ask Otto what is wrong, and compare his answer with the phone's settings.
+- During a call, pull the adapter out, wait a minute, and plug it back in. Ask Otto about the drops. The time, and that the link came back, match.
+
 ## Code playbooks
 
 `code_playbook` gives Otto a checked playbook for a trouble code: the likely causes in order, the fix, a rough US cost range, and a guided live test when the code has one. The app computes the test's verdict from live data, so the model never guesses it.
