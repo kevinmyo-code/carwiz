@@ -1,0 +1,1 @@
+Otto now shows which cylinder is misfiring on a drawing of the engine, and how to swap the coils to check it.

@@ -214,13 +214,8 @@ jobs:
                 exit 0
                 ;;
               FAILED | INACTIVE)
-                echo "::error::Deployment $version ended $state. The backend container log follows."
-                aws lightsail get-container-log \
-                  --service-name "$LIGHTSAIL_SERVICE_NAME" \
-                  --container-name backend \
-                  --start-time "$started" \
-                  --query "logEvents[].message" \
-                  --output text | tr '\t' '\n'
+                echo "::error::Deployment $version ended $state, and the deployment before it keeps serving. Anyone can read this run, so it does not show the container log. Read the log on the laptop with the command below. See docs/aws-setup.md, Deploy the backend."
+                echo "aws lightsail get-container-log --service-name $LIGHTSAIL_SERVICE_NAME --container-name backend --start-time $started --query \"logEvents[].message\" --output json"
                 exit 1
                 ;;
             esac

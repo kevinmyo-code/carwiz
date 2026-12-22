@@ -72,6 +72,8 @@ extension CallShown {
     static let screenshots: [String: CallShown] = [
         "call": fixed(ShownDeck(cards: [ShownDeck.coolant, ShownDeck.catalyst], front: 1, shows: 2)),
         "gauge": fixed(ShownDeck(cards: [ShownDeck.catalyst, ShownDeck.coolant], front: 1, shows: 2)),
+        "misfire": fixed(ShownDeck(view: SampleDecks.shared.misfire)),
+        "leaks": fixed(ShownDeck(view: SampleDecks.shared.leaks)),
         "chat": chatOnly,
         "voice-chat": voiceChat,
         "on-hold": onHold,
