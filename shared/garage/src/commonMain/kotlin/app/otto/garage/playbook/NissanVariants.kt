@@ -83,6 +83,15 @@ private val NISSAN_BULLETINS = listOf(
             "injector wires near the engine computer by about 1 centimeter.",
         Bulletin("Nissan", "NTB95-050", null),
     ),
+    PlaybookVariant(
+        s14(1995..1998),
+        codes("P0120", "P0510", "P0731", "P0732", "P0733", "P0734", "P1447", "P1705"),
+        "Nissan says that a closed throttle switch set wrong can cause this code on the 1995-1998 240SX. The switch is inside the throttle " +
+            "position sensor. Test: with the engine warm and off, measure across the switch. It should be closed with a 0.010 inch " +
+            "feeler gauge under the throttle stop, and open with a 0.016 inch one. Fix: turn the sensor until both are right, then " +
+            "have its idle position learned again.",
+        Bulletin("Nissan", "NTB99-053b", 632164),
+    ),
 )
 
 private val NISSAN_OWNER_REPORTS = listOf(
@@ -99,6 +108,43 @@ private val NISSAN_OWNER_REPORTS = listOf(
                 "https://forums.nicoclub.com/chaotic-misfires-on-random-cylinders-ka24de-t588652.html",
             ),
         ),
+    ),
+    PlaybookVariant(
+        s14(1995..1998),
+        codes("P0325"),
+        "On the 240SX, this code can sit there with the check engine light off, as Nissan's 1995, 1996 and 1998 manuals say. The owner of " +
+            "a 1995 felt slow throttle response. The sensor is on the engine block under the intake manifold. Test: check its connector and " +
+            "wiring and the engine ground first, since a broken wire sets it too. The sensor should measure 500 to 620 kilohms at " +
+            "77 degrees. Fix: repair the wire or replace the sensor. Owners reach it with extensions and leave the manifold on.",
+        OwnerReports(
+            listOf(
+                "https://forums.nicoclub.com/p0325-knock-sensor-replacement-t412881.html",
+                "https://forums.nicoclub.com/changing-knock-sensor-ka24de-couple-questions-t417800.html",
+            ),
+        ),
+    ),
+    PlaybookVariant(
+        s14(1996..1998),
+        codes("P0400"),
+        "On the 240SX, a former dealer technician says one of the most common causes is the short bent vacuum hose between the EGR valve and the back " +
+            "pressure valve beside it. Owners of the older S13 found the same hose split. Test: pull the hose off and look for a " +
+            "split or a soft spot. Fix: fit a hose molded with the bend, since a plain one folds shut. If the hose is good, test " +
+            "both valves next.",
+        OwnerReports(
+            listOf(
+                "https://forums.nicoclub.com/need-help-with-diagnstic-code-t260555.html",
+                "https://forums.nicoclub.com/ka24de-egr-system-t147253.html",
+            ),
+        ),
+    ),
+    PlaybookVariant(
+        s14(1996..1998),
+        codes("P0171"),
+        "On a 1996 240SX with this code, the dealer blamed the intake manifold gaskets. A Nissan technician in the same thread says an air " +
+            "leak is more common than a bad airflow meter, and names the gasket under the EGR valve too. The car can still run well. " +
+            "Test: have a smoke test done, or watch the fuel trims at idle and at 2,500 rpm. A leak shows most at idle. Fix: " +
+            "replace the gasket that leaks.",
+        OwnerReports(listOf("https://forums.nicoclub.com/error-code-p0171-t109711.html")),
     ),
 )
 
