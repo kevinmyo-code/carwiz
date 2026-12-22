@@ -48,10 +48,9 @@ enum GarageShot {
         "carchecking": .car(checkingCar),
         "carbmw": .car(bmwCar),
         "carfixed": .car(fixedCar),
-        "carbuild": .car(builtTruck),
+        "carbuild": .aboutCar(builtTruck),
         "vin-none": .aboutCar(cars[1]),
         "vin-typed": .aboutCar(typedTruck),
-        "vin-from-car": .aboutCar(builtTruck),
         "vin-sheet": .car(cars[1], typingVin: true),
         "maintenance": .maintenance(cars[0]),
         "maintenancenone": .maintenance(cars[1]),
@@ -367,8 +366,13 @@ struct GarageShotView: View {
             CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: {}, onShareScan: {}, onBack: {}, startsTypingVin: typingVin)
         case let .aboutCar(car):
             ScrollView {
-                CarDetailsSection(car: car, onPhoto: { _ in }, onRemovePhoto: {}, onRename: {}, onTypeVin: {})
-                    .padding(.horizontal, OttoSpace.edge)
+                VStack(alignment: .leading, spacing: OttoSpace.apart) {
+                    if let build = car.build {
+                        BuildSection(build: build)
+                    }
+                    CarDetailsSection(car: car, onPhoto: { _ in }, onRemovePhoto: {}, onRename: {}, onTypeVin: {})
+                }
+                .padding(.horizontal, OttoSpace.edge)
             }
             .background(OttoColors.page.ignoresSafeArea())
         case let .maintenance(car):
