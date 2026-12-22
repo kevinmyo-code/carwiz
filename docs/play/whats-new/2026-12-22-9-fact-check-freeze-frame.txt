@@ -1,0 +1,1 @@
+Freeze frame stops calling a healthy idle high or low, and Otto's directions to the OBD port are fixed for four cars.

@@ -84,11 +84,14 @@ internal val MITSUBISHI_PLAYBOOKS: List<CodePlaybook> = listOf(
         causes = listOf(
             Cause("a blown fuse or broken wire in the engine computer's constant battery feed", RepairKind.Wiring),
             Cause("rarely, the engine computer", RepairKind.Computer),
+            Cause("on a 2006 or 2007 Raider, the engine computer or the wires that power it", RepairKind.Computer, RepairKind.Wiring),
         ),
         test = null,
         fix = "The engine computer lost the battery feed that keeps its memory alive. Check the battery terminals and the fuse for that " +
             "feed, then measure for battery voltage at the computer with the key off. Until it is fixed, the computer stores other " +
-            "codes sooner than it should.",
+            "codes sooner than it should. The 2006 and 2007 Raider, which Dodge built, is different. There, the engine computer reports " +
+            "a fault inside itself. Check its ignition fuses, its connector, and its grounds before you replace it, and have the new one " +
+            "programmed to the truck.",
         cost = CostRange(lowUsd = 0, highUsd = 300),
     ),
     CodePlaybook(

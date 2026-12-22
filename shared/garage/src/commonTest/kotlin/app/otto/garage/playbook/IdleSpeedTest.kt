@@ -21,7 +21,7 @@ class IdleSpeedTest {
 
     @Test
     fun aLowIdleIsLow() {
-        assertEquals(IdleSpeedFinding.Low, finding(520.0, 2.0))
+        assertEquals(IdleSpeedFinding.Low, finding(450.0, 2.0))
     }
 
     @Test
@@ -35,8 +35,8 @@ class IdleSpeedTest {
     }
 
     @Test
-    fun theBandEdgesCountAsTypical() {
-        assertEquals(IdleSpeedFinding.Typical, finding(600.0, 2.0))
+    fun theBandEdgesCountAsTypicalSoAHealthyV8At500RpmIsNotCalledLow() {
+        assertEquals(IdleSpeedFinding.Typical, finding(500.0, 2.0))
         assertEquals(IdleSpeedFinding.Typical, finding(1_100.0, 2.0))
     }
 
