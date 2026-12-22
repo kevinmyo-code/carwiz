@@ -83,14 +83,14 @@ SI B12 23 19 names older engines too, so a 2016 328i or 335i gets that finding. 
 | Cars | Codes | Pattern | What the sources confirmed |
 | --- | --- | --- | --- |
 | B46 and B48, 2016-2019 | P0217 | Coolant leaks at the plastic oil filter housing | [One Bimmerpost thread](https://f30.bimmerpost.com/forums/showthread.php?p=31024481): a thread started by a 2018 330i owner, where one owner's housing cracked at about 52,000 miles and a 2018 430i owner's did too. Three Bimmerfest threads refused to load on 2026-12-21, so nothing rests on them. |
-| B58 and Supra | P0217 | Coolant loss with a different leak on each car | [B58 Racing](https://www.b58racing.com/guides/b58-common-problems), [BMW Tuning](https://bmwtuning.co/the-5-most-common-bmw-b58-engine-problems/), and [Bimmerpost](https://f30.bimmerpost.com/forums/showthread.php?p=32736751) |
-| B58 and Supra | P0300 to P0306 | Worn plugs or a weak coil, sooner on a tuned car | [B58 Racing](https://www.b58racing.com/guides/b58-spark-plugs-and-coils), [Bimmerpost](https://f30.bimmerpost.com/forums/showthread.php?p=30830148), and [BMW Tuning](https://bmwtuning.co/bmw-b58-faq/) |
-| B58 and Supra | P0299 | The plastic charge pipe and its joints, mostly on tuned cars | [B58 Racing](https://www.b58racing.com/guides/b58-charge-pipe-install), its [common problems page](https://www.b58racing.com/guides/b58-common-problems) for the hiss and the loss of power, and [BMW Tuning](https://bmwtuning.co/b58-chargepipe-upgrade/). They disagree on how often a stock pipe fails, so the finding says that a stock pipe seldom does. |
-| B46 and B48 | P0299 | The plastic charge pipe cracks at once | [BMW Tuning](https://bmwtuning.co/bmw-b48-charge-pipe-upgrade-guide/) |
+| B58 and Supra | P0217 | Coolant loss with a different leak on each car | [B58 Racing](https://www.b58racing.com/guides/b58-common-problems) and [Bimmerpost](https://f30.bimmerpost.com/forums/showthread.php?p=32736751) |
+| B58 and Supra | P0300 to P0306 | Worn plugs or a weak coil, sooner on a tuned car | [B58 Racing](https://www.b58racing.com/guides/b58-spark-plugs-and-coils) and [Bimmerpost](https://f30.bimmerpost.com/forums/showthread.php?p=30830148) |
+| B58 and Supra | P0299 | The plastic charge pipe and its joints, mostly on tuned cars | [B58 Racing](https://www.b58racing.com/guides/b58-charge-pipe-install) and its [common problems page](https://www.b58racing.com/guides/b58-common-problems) for the hiss and the loss of power. It gives both sides on how often a stock pipe fails, and puts the risk mostly on tuned cars, so the finding says that a stock pipe seldom does. |
+| B46 and B48 | P0299 | The plastic charge pipe may crack with age or extra boost | Two makers of stronger pipes, [do88](https://www.urotuning.com/products/do88-charge-pipe-bmw-f-g-chassis-b48-b46) and [Turner](https://www.turnermotorsport.com/p-6924302-fg-chassis-b48-charge-pipe/). Four searches on 2026-12-22 found no owner's report of a cracked B46 or B48 pipe, and no BMW bulletin names one, so the finding tells the user not to buy a pipe on a guess. |
 | B58 and Supra, tuned | P0014, P0015 | The exhaust cam falls off its target at high rpm | [Supra owners' thread on 130716](https://www.supramkv.com/threads/error-code-130716-vanos-exhaust-control-error-camshaft-is-stuck.17380/post-396674) |
 | B58 and Supra, tuned | P0087 | The factory high-pressure pump runs out, sooner on ethanol | [B58 Racing](https://www.b58racing.com/guides/b58-fueling-guide) |
 
-B58 Racing, BMW Tuning, and BimmerWorld sell parts for these cars. Their pages name their sources or describe the part, and none of the findings sends the user to a shop's product.
+B58 Racing, do88, Turner, and BimmerWorld sell parts for these cars. Their pages name their sources or describe the part, and none of the findings sends the user to a shop's product.
 
 ## Repair guides
 

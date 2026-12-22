@@ -1439,6 +1439,10 @@ BMW's P1 codes for the E36 and E46 were added on 2026-12-21. The titles come fro
 - TRAIN = [BMW technical training documents](https://archive.org/details/BMWTechnicalTrainingDocuments) for the MS41, MS42, MS43, and M5.2.1 engine computers, with BMW's own OBD fault list for model year 2001.
 - SAG = BMW service information 11 05 02 (888), "Failure of secondary air system (fault analysis guide)", from 2002 and 2004, as a [copy of BMW's TIS](https://workshop-manuals.com/bmw/3_series_e36/m3_s52_sal/1_service_information/11__engine_(s52)/3_si__failure_of_secondary_air_system_(fault_analysis_guide)_e34_e36_e38_e39_e46_e52_e/).
 - BEI = Beisan Systems, which repairs VANOS units, on [the VANOS seals](https://beisansystems.com/?p=120) and [the S54 solenoid pack](https://beisansystems.com/?p=130).
+- CHART = BMW's chart of its P1 codes in the 2003 325i manual, one page for each range, such as [P1400 to P1420](https://charm.li/BMW/2003/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/BMW%20Specific%20Diagnostic%20Trouble%20Codes/P1400%20-%20P1420/).
+- LIST99 = BMW's list of every code on [the 1999 328i](https://charm.li/BMW/1999/328i%20%28E46%29%20L6-2793cc%202.8L%20DOHC%20%28M52%20TU%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/P1476/), with BMW's own fault numbers. LIST01 is the same list for [the 2001 330i](https://charm.li/BMW/2001/330i%20Sedan%20%28E46%29%20L6-3.0L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/P1523/).
+
+The second pass of the [fact-check](fact-check-2026-12-21.md#entries-that-landed-the-same-day) read CHART and both lists on 2026-12-22 and corrected the sections below.
 
 TRAIN says that a "final stage" fault means a short to ground, a short to battery, or a disconnected wire. That is the basis for every playbook that says "an open or a short in the circuit". The computer is last in those playbooks, and that rank is inferred.
 
@@ -1448,27 +1452,34 @@ These codes reuse the playbook of the generic code with the same meaning, with i
 | --- | --- |
 | P1083, P1085 | P0171, too lean |
 | P1084, P1086 | P0172, too rich |
+| P1174, P1175, P1188, P1189 | P0170, fuel correction on one bank |
 | P1340, P1341 | P0300, misfires on several cylinders |
 | P1342 to P1359 | P0301, a misfire on one cylinder |
 | P1396 | P0336, crankshaft sensor signal |
-| P1313, P1317 | P0341, camshaft sensor signal |
+| P1422 | P0441, purge flow |
 | P1438 to P1440 | P0443, purge valve circuit |
 
 P1341 and the odd codes from P1343 to P1359 mean a misfire with the fuel cut off. TRAIN says that the computer shuts the injector off to protect the converter.
 
-### BG. BMW P1174, P1175, P1188, P1189 fuel correction
+### BG. P0170 and P0173, and BMW P1174, P1175, P1188, P1189 fuel correction
 
 The titles do not say lean or rich, so the playbook runs the fuel trim test first. TRAIN gives separate check lists for lean and rich. The cost reuses P0171 and P0172.
 
-### BH. BMW P1421, P1422, P1423, P1432 secondary air flow, and P1413, P1420, P1453 its circuits
+P0170 and P0173 had no playbook until 2026-12-22. LIST99 has both of them and neither P0171 nor P0174, so an E46 from 1999 or 2000 reports a mixture fault with P0170, P0173, P1188, or P1189.
 
-SAG says that the pump is usually not the part at fault, and that the check valve or the relay is. It says that the check valve is open between 2.5 and 105 seconds after the start, and that exhaust that passes a bad check valve can damage the pump. Owners find crumbled vacuum hoses first, in the [BMW CCA write-up](https://www.bmwcca.org/node/109276) on an M54, which puts the hose at about $25.
+### BH. BMW P1421, P1423, P1432 secondary air flow, and P1413, P1414, P1420, P1453 its circuits
 
-RPE gives $256 to $322 for a check valve on a 325xi and $622 to $850 on a 645Ci. ECS Tuning lists pumps from $202 to $585. The circuit range, $20 to $250, is inferred from a relay and an hour or two of wiring work.
+SAG says that the pump is usually not the part at fault, and that the check valve or the relay is. It says that the check valve is open between 2.5 and 105 seconds after the start, and that exhaust that passes a bad check valve can damage the pump. BMW found bad vacuum hoses to that valve on some E46s, in [two bulletins](bmw-e36-e46.md#bulletins), and a third, [SI B12 44 06](https://charm.li/BMW/2004/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M56%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Emissions%20-%20MIL%20ON%2FCode%202761%20Stored%20in%20DME%20memory/), says to fit a new hose dry.
 
-### BI. BMW P1475 to P1477, P1441 to P1443, P1470 leak check pump, and P1444 to P1452, P1472, P1473 leak check module
+[CHART](https://charm.li/BMW/2003/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/BMW%20Specific%20Diagnostic%20Trouble%20Codes/P1400%20-%20P1420/) says that P1413 and P1414 are the circuit of the pump relay. P1422 left this section on 2026-12-22. BMW's lists for [the 2007 M5](https://charm.li/BMW/2007/M5%20%28E60%29%20V10-5.0L%20%28S85%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1422/) and [the 2006 760Li](https://charm.li/BMW/2006/760Li%20%28E66%29%20V12-6.0L%20%28N73%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1422/) call it a test of the fuel tank's purge system.
 
-TRAIN describes both systems. The older pump runs on engine vacuum, and BMW replaces its blocked T fitting with part 11 72 1 439 973 on the M52TU. The later module, the DMTL, has an electric motor. BMW's fault list asks for a check for pinched hoses.
+RPE gives $256 to $322 for a check valve on a 325xi and $622 to $850 on a 645Ci. ECS Tuning lists pumps from $202 to $585. The low end of $25, for one hose, is inferred, because the page that gave it needs a BMW CCA membership. The circuit range, $20 to $250, is inferred from a relay and an hour or two of wiring work.
+
+### BI. BMW P1475 to P1477, P1441 to P1443, P1470 leak check pump, and P1434, P1444 to P1452, P1472, P1473 leak check module
+
+TRAIN describes both systems. The older pump runs on engine vacuum, and BMW replaces its blocked T fitting with part 11 72 1 439 973 on the M52TU. The later module, the DMTL, has an electric motor. BMW's fault list asks for a check for pinched hoses. That fits P1476 on other cars. On the 1999 and 2000 sixes, LIST99 and [CHART](https://charm.li/BMW/2003/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/BMW%20Specific%20Diagnostic%20Trouble%20Codes/P1464%20-%20P1477/) say that P1476 is the switch inside the pump.
+
+BMW's [SI B16 02 02](https://charm.li/BMW/2001/330i%20Sedan%20%28E46%29%20L6-3.0L%20%28M54%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Emissions%20-%20Evaporative%20Emission%20Fault%20Diagnostics/) says that most of the modules that dealers replaced were good, and that moisture can set the fault once. So the playbook clears the code first, and asks for BMW's own test before a new module. P1434 is a fault of the module's pump on [the 2009 328i](https://charm.li/BMW/2009/328i%20Sedan%20%28E90%29%20L6-3.0L%20%28N52K%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Manufacturer%20Code%20Charts/2A17/2A17%20-%20P1434%20%28DME%29/).
 
 An E53 owner with P1447 says that most threads on the code end with a [new module](https://xoutpost.com/x5-e53-forum/99279-print.html). For [another owner](https://xoutpost.com/x5-e53-forum/107332-print.html) the code came back after a used module, so the playbook checks the connector and the wires first. On a 1999 528i, a new pump did not clear P1477, so the pump comes last. BimmerWorld lists the module at $224.99. The upper limit of $500 adds inferred labor.
 
@@ -1478,11 +1489,19 @@ TRAIN lists the checks: dirt in the valve and its passages, the gasket, the moun
 
 ### BK. BMW P1511 to P1513 and P1593 DISA circuit
 
-BMW Tuning's page on the DISA valve and two Z4 Forum threads (121792 and 123109) describe the loose pin, the rattle, and the flat seal. BimmerWorld lists the unit at $132.46. The upper limit of $500 adds inferred labor.
+[ECS Tuning](https://blog.ecstuning.com/bmw-m54-disa-valve-installation-instructions/) says that the pin of the flap can slip out and get pulled into the engine. Two Z4 Forum threads describe [the rattle](https://z4-forum.com/threads/m54-disa-valve.123109/) and [the wiring and the flat O-ring](https://z4-forum.com/threads/p1511-code-after-changing-disa-valve.121792/).
 
-### BL. BMW P1397, P1519 to P1523, and P1525 to P1534 VANOS
+Those pages are about the older vacuum unit. BMW's page for [the 2009 328i](https://charm.li/BMW/2009/328i%20Sedan%20%28E90%29%20L6-3.0L%20%28N52K%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1511/2AA8%20-%20P1511%20%28DME%29/) names an electric motor and checks its power and wiring, so the playbook limits the spring-back test to older cars. That limit is inferred. BimmerWorld lists the unit at $132.46. The upper limit of $500 adds inferred labor.
+
+### BL. BMW P1313, P1317, P1397, P1519, P1520, and P1522 to P1534 VANOS
 
 BEI names P1397, P1520, P1523, P1525, and P1531, and gives the worn seals, the exhaust camshaft sensor, and the cracked solder joints in the solenoid pack. TRAIN says that VANOS runs on engine oil pressure and stops when a camshaft sensor fails. The upper cost reuses the generic camshaft timing playbook.
+
+Three meanings changed on 2026-12-22:
+
+- [CHART](https://charm.li/BMW/2003/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/BMW%20Specific%20Diagnostic%20Trouble%20Codes/P1313%20-%20P1347/) calls P1313 and P1317 the plausibility of the camshaft actuators, which are the VANOS units. They used to share the camshaft sensor playbook.
+- P1519, P1520, and P1522 are about VANOS on the M52, S52, and M62, in LIST99. On the 2006 750i, BMW uses [P1519](https://charm.li/BMW/2006/750i%20%28E65%29%20V8-4.8L%20%28N62TU%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1519/), [P1520](https://charm.li/BMW/2006/750i%20%28E65%29%20V8-4.8L%20%28N62TU%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1520/), and [P1522](https://charm.li/BMW/2006/750i%20%28E65%29%20V8-4.8L%20%28N62TU%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1522/) for the oil condition sensor.
+- P1523, P1524, and P1525 are the circuit of the intake VANOS solenoid on the M54, in LIST01. Only LIST99, for the M52TU, calls P1523 an exhaust unit that is stiff or jammed.
 
 ### BM. BMW P1619, P1620, P1622 thermostat heater
 
@@ -1490,6 +1509,6 @@ BEI names P1397, P1520, P1523, P1525, and P1531, and gives the worn seals, the e
 
 ### Uncertain for BMW codes
 
-- Which bank P1421 and P1423 name differs between pages, so neither title names one.
+- A forum post and [CHART](https://charm.li/BMW/2003/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/BMW%20Specific%20Diagnostic%20Trouble%20Codes/P1421%20-%20P1448/) disagree on the bank that P1423 names. The titles follow CHART, which gives bank 2 for P1421 and bank 1 for P1423.
 - No page prices BMW's circuit repairs. Those ranges are inferred.
 - The order of causes follows TRAIN and SAG where they give one. In the circuit playbooks, the order is inferred.
