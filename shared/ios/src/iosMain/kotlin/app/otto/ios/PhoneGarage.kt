@@ -131,9 +131,9 @@ class PhoneGarage internal constructor(
         wrongNames(fields.form().edit(entry.entry, start.form(), today(), units))
 
     fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): String {
-        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units)).entry
-        edit { it.editService(car.id, entry.entry, edited, Clock.System.now(), TimeZone.currentSystemDefault()) }
-        return edited.entryName.value
+        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units))
+        edit { it.editService(car.id, entry.entry, edited.entry, edited.fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
+        return edited.entry.entryName.value
     }
 
     fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.entry) }
