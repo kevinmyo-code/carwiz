@@ -57,7 +57,7 @@ class PortTableTest {
     private val e36WithObd2 =
         "under the dashboard on the driver's side, left of the steering column near the clutch, behind a panel marked OBD " +
             "with a coin screw, with a cap on the plug"
-    private val e46 = "under the dashboard on the driver's side, left of the steering column, behind a small cover"
+    private val e46 = "under the dashboard on the driver's side, left of the steering column, behind a cover marked OBD"
     private val civicFd = "under the dashboard, just right of the steering column"
 
     private fun spokenText(spot: PortSpot): String = when (spot) {

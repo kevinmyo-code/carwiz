@@ -84,12 +84,20 @@ For a dropped code, Otto still says which system the code belongs to, and gives 
 
 ## Entries that landed the same day
 
-Three pull requests added car entries while the first pass ran. A second pass checked them the same way, against factory manuals, bulletins, and recalls.
+Three pull requests added car entries while the first pass ran. A second pass, finished on 2026-12-22, checked them the same way, against factory manuals, bulletins, and recalls.
 
 | Entries | Checked | Problems fixed | Facts and sources |
 | --- | --- | --- | --- |
 | Honda, Mazda, and Suzuki, PR 586 | 136 | 41 | [Honda, Mazda, and Suzuki](honda-mazda-suzuki-sources.md#facts-from-other-pages) |
 | Mitsubishi, PR 587 | 238 | 30 | [Mitsubishi](mitsubishi-coverage.md#facts-from-other-pages) |
+| Jeep Cherokee XJ, PR 587 | 88 | 29 | [Jeep Cherokee XJ](jeep-xj-coverage.md#facts-from-other-pages) |
+| Nissan S13 and 240SX, PR 587 | 145 | 28 | [Nissan S13](nissan-s13-coverage.md#facts-from-other-pages) |
+| Chrysler playbooks and code titles, PRs 537 and 587 | 101 | 25 | [Codes with two meanings](maker-codes.md#codes-with-two-meanings), [recalls and bulletins](playbook-variants.md#chrysler-recalls-and-bulletins) |
+| BMW E36 and E46 repair guides, PR 589 | 136 | 31 | [E36 and E46 guides](bmw-e36-e46.md#repair-guides) |
+| BMW E36 and E46 bulletins, owner reports, playbooks, and codes, PR 589 | 177 | 37 | [E36 and E46 bulletins](bmw-e36-e46.md#bulletins), [playbook sources](playbook-sources.md#bf-bmw-codes-shared-sources), [BMW's own codes](bmw-fault-memory.md#what-otto-hears) |
+| BMW B46, B48, and B58, PR 589 | 300 | 17 | [B46, B48, and B58](bmw-b48-b58.md#findings-from-bmw-bulletins) |
+
+The counts of checked claims were made by hand, and those for Nissan and for the last two BMW rows are rounded.
 
 The worst ones:
 
@@ -98,9 +106,30 @@ The worst ones:
 - The Outlander and Lancer transmission guides named one fluid for every year. Mitsubishi changed the CVT fluid for 2012 and the V6 fluid for 2010.
 - The Outlander 2.4 spark plug guide gave the torque of the V6.
 - Free safety recalls were missing: the Civic Type R fuel pump, the CR-V shift lever that may not reach Park, the ignition switch of the 1998 to 2000 Civic, the MX-5 fuel pump, and Mitsubishi's engine relays and brake light switch.
+- So were these: debris that can catch fire on [the 2000 and 2001 Cherokee](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=02V104000), an electric fan that can catch fire on [the 2001 BMW E46](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=01V206000), a starter that can catch fire on [the BMW 330i and 430i](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=25V636000), and fan blades that can break off on [the 2000 and 2002 Grand Cherokee](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=06V199000).
+- Four free emissions recalls for the BMW E36 and E46 were missing: the thermostat, the crankshaft sensor, the oxygen sensors, and the ignition coils. NHTSA's recall list does not have them, so Otto's recall lookup misses them too.
+- The E46 cooling guide took the reinforcement plate off and never put it back.
+- The E46 VANOS guide did not say that a spring can throw the exhaust cover off.
+- The E46 VANOS advice cited a thread for worn seals. In that thread the seal kit did not cure the car. A chain guide had snapped and the camshaft timing was off.
+- The KA24DE guide did not warn that the upper timing chain can jump a tooth when the front cover goes back on.
+- The Cherokee crankshaft sensor guide gave the torque for two bolts to a sensor that has one, which needs far less and a paper spacer.
+- The BMW X3 M and X4 M counted as B58 cars. Their engine takes another oil and another filter.
+- Chrysler's P1744 was only a failed solenoid. On a Compass or Patriot with the CVT, it means that the transmission is overheating.
+- E46 owners were told to replace the leak check module. BMW found that most of the modules its dealers replaced were good.
 - Honda's P1162 and P1751 had wrong titles, and Mitsubishi's P1247 and P1740 had titles that fit only some of the cars.
 
-Four habits caused most of them: one model year stretched over later years, a bulletin known only from a one-line summary, a free repair left out, and a step that the source gives left out.
+Six habits caused most of them:
+
+- One model year stretched over later years.
+- A bulletin known only from a one-line summary.
+- A free repair left out.
+- A step left out that the source gives.
+- One meaning of a code used for every engine of that maker.
+- A page cited for more than it says.
+
+The second pass also replaced the last weak BMW sources: the E46 Vault pages, BMW Tuning, a BMW CCA page that needs a membership, and a thread about the turbo N54 that was cited for the N52. The better pages changed one entry and removed another. N52 water pumps fail between about 75,000 and 120,000 miles, not around 80,000. No owner's report of a cracked B46 or B48 charge pipe turned up, so Otto no longer names that pipe.
+
+Then two fresh readers tried to prove about 280 of the new claims wrong. Twelve did not hold, and are now fixed. The worst were an E46 cooling step that left the electric fan plugged in, and a 2001 Sebring and Stratus recall that named the wrong body styles.
 
 ## Kevin's picks
 
@@ -123,6 +152,5 @@ The app has not changed for these two.
 
 - GM's bulletins behind a sign-in, and the maker code families other than Ford, GM, Toyota, Honda, Nissan, Chrysler, Mazda, Mitsubishi, Suzuki, and BMW.
 - Most repair costs.
-- The bleed steps for the 1987 to 1990 Cherokee, which rest on forum posts.
 - The match between BMW's own cam timing faults and the standard P codes, which is inferred.
-- The Jeep XJ and Nissan S13 entries from PR 587, and the BMW E36, E46, B48, and B58 entries from PR 589, apart from the BMW findings listed above.
+- Whether dealers still honor BMW's and Chrysler's older emissions recalls. Otto tells the owner to ask.

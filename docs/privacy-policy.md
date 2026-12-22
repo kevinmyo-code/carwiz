@@ -300,7 +300,7 @@ Otto's memory is on your phone only. On Android it is not backed up and does not
 **Delete my data** is in **Settings**. It asks first. Then it works in this order, so that the server never keeps data that you think is gone:
 
 1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every deeper look, all of your issue reports and, within a day, their GitHub issues, every call transcript, every diagnostic log, every fix result, the result of the app check, and the count of recall lookups.
-2. Otto deletes from your phone: your garage, with your cars, their scans, code history, maintenance logs, and diagnoses, and your adapters; the adapter that Otto reconnects to; your past calls; Otto's notes from your calls, with the record of which calls were sent to be remembered; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, and stops any call being sent to be remembered, so that nothing writes your data back.
+2. Otto deletes from your phone: your garage, with your cars, their scans, code history, maintenance logs, and diagnoses, and your adapters; the adapter that Otto reconnects to; your past calls; Otto's notes from your calls, with the record of which calls were sent to be remembered; the damaged-file copies; a camera photo left behind; a crash report not sent yet; and the debug log, with the copy made when you shared it. On Android 13 and later, Otto also tells Android to stop watching for your adapter. Otto first disconnects from your adapter and waits for any scan to finish, and stops any call being sent to be remembered, so that nothing writes your data back.
 3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one. If Otto cannot clear the token, it says so. The server no longer accepts that token.
 
 If Otto cannot reach the server, the server fails, or Otto cannot read its install token, nothing is deleted, and Otto tells you so. If the phone holds no install token, Otto deletes only what is on the phone and does not claim to have deleted anything on the server, even when part of the phone step fails. If you are on a call, Otto asks you to hang up first. If the server step worked but Otto could not delete everything on the phone, Otto says so, and **Try again** finishes the job.
@@ -388,10 +388,12 @@ These are the Android app's permissions. For the iPhone, see [the iPhone app](#t
 | Permission | Why Otto asks |
 | --- | --- |
 | Nearby devices (Bluetooth scan and connect), Android 12 and later | To find and connect to your OBD2 adapter. Otto declares that it never uses the Bluetooth scan to find your location. |
+| Companion device, Android 13 and later | So that Android tells Otto when your adapter is in range again, and Otto reconnects without being opened. Android asks you when you pick the adapter. It stops watching for the adapter when you disconnect it, pick another one, or use **Delete my data**. |
 | Location, Android 11 and earlier | Android 11 and earlier let an app find Bluetooth devices only with location permission. Otto asks for it only on those versions, checks only whether location is switched on, and never reads where you are. |
 | Microphone | So that Otto can hear you during a call. Without it, a call works as typed chat only. |
 | Notifications, Android 13 and later | To show a notification while a call is on or Otto is connected to your car, and to show recall alerts. |
 | Foreground service | To keep a call and the adapter link running when you leave the app. A foreground service is work that Android lets an app keep doing in the background while it shows a notification. |
+| Keep the phone awake | To keep reading your car on a drive while the screen is off, and to notice when you start it, so that a warning comes on time. Otto lets the phone sleep again at most 15 minutes after the car stops answering. Android does not ask you for it. |
 | Internet | To reach our server and the NHTSA VIN service. |
 
 ## What Otto does not do

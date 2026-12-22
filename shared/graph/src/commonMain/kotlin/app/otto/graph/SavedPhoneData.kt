@@ -1,5 +1,6 @@
 package app.otto.graph
 
+import app.otto.garage.CrashKeeper
 import app.otto.garage.DriveBook
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
@@ -16,6 +17,7 @@ class SavedPhoneData(
     memory: CallMemory,
     history: CallHistory,
     drives: DriveBook,
+    crashes: CrashKeeper,
     forgetAccount: suspend () -> Unit,
     own: OwnFiles,
     private val log: DebugLog,
@@ -27,6 +29,7 @@ class SavedPhoneData(
         EraseStep("memory") { check(memory.wipe()) { "memory not deleted" } },
         EraseStep("past calls") { check(history.deleteAll()) { "past calls not deleted" } },
         EraseStep("drives") { drives.forgetAll() },
+        EraseStep("crash report") { crashes.forget() },
         EraseStep("account", forgetAccount),
     ) + own.steps + EraseStep("debug log", own.clearDebugLog)
 

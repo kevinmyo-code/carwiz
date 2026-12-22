@@ -12,7 +12,7 @@ class UnreadableCopyFile(private val file: File, private val work: CoroutineDisp
     override suspend fun keep(text: String) {
         withContext(work) {
             Files.createDirectories(file.parentFile.toPath())
-            file.writeText(text)
+            file.writeToDisk(text.toByteArray())
         }
     }
 

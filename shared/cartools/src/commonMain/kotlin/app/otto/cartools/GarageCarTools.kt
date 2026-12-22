@@ -4,6 +4,7 @@ import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.garage.ClearsCodes
 import app.otto.garage.guide.checkedRepairGuides
+import app.otto.garage.leak.checkedFluidLeaks
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.ScanHistory
@@ -22,6 +23,7 @@ import app.otto.voice.CarTools
 import app.otto.voice.ClearStart
 import app.otto.voice.ClearOutcome
 import app.otto.voice.DriveHistoryBook
+import app.otto.voice.FluidLeakBook
 import app.otto.voice.CardOwner
 import app.otto.voice.KnownIssues
 import app.otto.voice.LeakMap
@@ -80,8 +82,10 @@ class GarageCarTools(
 
     private val guides = GarageRepairGuideBook(checkedRepairGuides)
 
+    override val fluidLeaks: FluidLeakBook = GarageFluidLeakBook(checkedFluidLeaks, checkedRepairGuides)
+
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
-        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, history, snapshot), units(), now(), zone())
+        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, fluidLeaks, history, snapshot), units(), now(), zone())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units())
 

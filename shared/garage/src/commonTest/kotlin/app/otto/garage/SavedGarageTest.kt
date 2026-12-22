@@ -4,11 +4,23 @@ import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class SavedGarageTest {
     private val file = MemoryFile()
     private fun store() = GarageStore(file, KeptCopies())
+
+    private class SlowToEnd(private val file: TextFile) : TextFile by file {
+        var ends = CompletableDeferred(Unit)
+
+        override suspend fun write(text: String) {
+            file.write(text)
+            ends.await()
+        }
+    }
 
     @Test
     fun garageIsUnknownUntilLoaded() = runTest {
@@ -67,6 +79,22 @@ class SavedGarageTest {
         val reloaded = SavedGarage(store())
         assertEquals(saved.garage.value, reloaded.load())
         assertNull(saved.notSaved.value)
+    }
+
+    @Test
+    fun aCarAddedAsTheAppClosesIsStillThereAfterTheNextSave() = runTest {
+        val civic = CarId("civic")
+        val slow = SlowToEnd(file)
+        val saved = SavedGarage(GarageStore(slow, KeptCopies()))
+        saved.update { it.add(civic, "Civic", civicVin) }
+        slow.ends = CompletableDeferred()
+        val adding = launch { saved.update { it.add(CarId("wagon"), "Wagon") } }
+        runCurrent()
+        adding.cancel()
+        slow.ends.complete(Unit)
+        adding.join()
+        saved.update { it.rename(civic, "Daily driver") }
+        assertEquals(listOf("Daily driver", "Wagon"), store().load().garage.cars.map { it.name })
     }
 
     @Test

@@ -66,7 +66,7 @@ fun CarPicker(cars: List<SavedCar>, home: HomeCar, locked: Boolean, picks: CarPi
             }
             PickRow(stringResource(R.string.another_car), picked = home == HomeCar.Another, enabled = !locked) { pick(picks.onAnotherCar) }
             MenuRule()
-            MenuRow(stringResource(R.string.add_car_title), onClick = { pick(picks.onAddCar) }, mark = OttoIcons.Plus)
+            MenuRow(stringResource(R.string.add_car_title), onClick = { pick(picks.onAddCar) }, enabled = !locked, mark = OttoIcons.Plus)
         }
     }
 }

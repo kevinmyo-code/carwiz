@@ -351,6 +351,7 @@
   "PastCallsFile": "Reads and writes the saved call history.",
   "PortLocations": "Looks up where a car's OBD port is.",
   "RepairGuideBook": "Lists the checked do-it-yourself repair guides that fit a car.",
+  "FluidLeakBook": "Lists the checked spots where a car leaks a fluid, in check order.",
   "DriveHistoryBook": "Summarizes the readings saved on the own car's recorded drives, day by day.",
   "SileroModel": "Runs the Silero voice activity model on one window.",
   "SmartTurnModel": "Runs the Smart Turn model on a turn's audio features.",

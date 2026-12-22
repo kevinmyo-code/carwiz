@@ -42,14 +42,20 @@ class CompanionFirstTest {
         }
     }
 
-    private val held = DongleCompanion { _, onAsk, onSkip -> asks += onAsk to onSkip }
+    private val held = companion { onAsk, onSkip -> asks += onAsk to onSkip }
+
+    private fun companion(asked: (onAsk: (IntentSender) -> Unit, onSkip: () -> Unit) -> Unit) = object : DongleCompanion {
+        override fun ask(address: String, onAsk: (IntentSender) -> Unit, onSkip: () -> Unit) = asked(onAsk, onSkip)
+
+        override fun keepOnly(address: String?) = Unit
+    }
 
     private fun sender(): IntentSender =
         PendingIntent.getActivity(ApplicationProvider.getApplicationContext(), 0, Intent(), PendingIntent.FLAG_IMMUTABLE).intentSender
 
     @Test
     fun aPickWithNoDialogRunsAtOnce() {
-        show { _, _, onSkip -> onSkip() }
+        show(companion { _, onSkip -> onSkip() })
         compose.runOnIdle { pick(dongle) }
         assertEquals(listOf(dongle), picked)
     }

@@ -26,7 +26,7 @@ class LogUploaderTest {
     private val crashFile = MemoryFile()
     private val uploader = LogUploader(pending, server, helping, shown, { _, message -> notes += message }, CrashKeeper(pending, crashFile), newId = { "batch-${++ids}" })
 
-    private fun restarted() = LogUploader(pending, server, helping, shown, { _, _ -> }, CrashKeeper(pending, crashFile), newId = { "batch-${++ids}" })
+    private fun restarted() = LogUploader(pending, server, helping, shown, { _, message -> notes += message }, CrashKeeper(pending, crashFile), newId = { "batch-${++ids}" })
 
     private fun TestScope.running() {
         backgroundScope.launch { uploader.run() }
@@ -169,6 +169,43 @@ class LogUploaderTest {
         after(15.seconds)
         assertEquals(2, server.sent.size)
         assertEquals("", crashFile.text)
+    }
+
+    @Test
+    fun aSentCrashThatAFullPhoneCannotClearDoesNotStopTheUploads() = runTest {
+        val crashed = backgroundScope.launch { uploader.run() }
+        runCurrent()
+        uploader.crashed(IllegalStateException("gatt closed"))
+        crashed.cancel()
+        crashFile.full = true
+
+        backgroundScope.launch { restarted().run() }
+        runCurrent()
+        pending.write(LogTopic.Ble, "adapter found")
+        after(30.minutes)
+
+        assertEquals(listOf("batch-1", "batch-2"), server.sent.map { it.id })
+        assertEquals(listOf("saved crash not cleared: IllegalStateException"), notes)
+    }
+
+    @Test
+    fun linesOfADeleteAreNotSentUnderTheNextInstall() = runTest {
+        running()
+        pending.write(LogTopic.Ble, "before the delete")
+        uploader.droppingUnsent { pending.write(LogTopic.Ble, "companion AA:BB:CC:DD:EE:FF let go") }
+        pending.write(LogTopic.Ble, "after the delete")
+        after(30.minutes)
+
+        assertEquals(listOf("after the delete"), server.sent.flatMap { batch -> batch.lines.map { it.text } })
+    }
+
+    @Test
+    fun withHelpImproveOffAFullPhoneStillStarts() = runTest {
+        helping.value = false
+        crashFile.full = true
+        running()
+
+        assertEquals(emptyList(), notes)
     }
 
     @Test

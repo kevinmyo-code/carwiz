@@ -15,7 +15,6 @@ internal val JEEP_4_0 = EngineFamily(
         CarMatch("Jeep", setOf("Grand Cherokee"), 1999..2004, liters = 4.0),
     ),
     engine = NumberedEngine(EnginePlan(EngineLayout.Inline6, EngineMount.Lengthwise, coils = IgnitionCoils.Shared, crossflow = false), CylinderOrder.BankByBank),
-    numbering = OwnerReports(listOf("https://rerev.com/firing-orders/jeep/4-0l/", "https://www.go-parts.com/garage/ps-1997-2002-jeep-cherokee-ignition-coil")),
 )
 
 internal val JEEP_PENTASTAR = EngineFamily(
@@ -25,5 +24,4 @@ internal val JEEP_PENTASTAR = EngineFamily(
         CarMatch("Jeep", setOf("Grand Cherokee"), 2011..2026, liters = 3.6),
     ),
     engine = NumberedEngine(EnginePlan(EngineLayout.V6, EngineMount.Lengthwise), CylinderOrder.Alternating),
-    numbering = OwnerReports(listOf("https://cartipsdaily.com/3-6-pentastar-firing-order")),
 )

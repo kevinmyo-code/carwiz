@@ -22,7 +22,7 @@ internal val NISSAN_LEAK_MAPS: List<VacuumLeakMap> = listOf(
                 "Feel for a hose that slipped off or went soft. Listen for a hiss at idle.",
             ),
             LeakSpot(
-                "Large hose from the idle air valve, at the back of the intake manifold, toward the intake pipe",
+                "Large hose from the idle air valve's metal pipe, at the front of the upper intake manifold, to the intake pipe",
                 LeakZone.ThrottleBody,
                 "Pinch it at idle. If a high idle drops, the extra air comes through the idle valve.",
             ),

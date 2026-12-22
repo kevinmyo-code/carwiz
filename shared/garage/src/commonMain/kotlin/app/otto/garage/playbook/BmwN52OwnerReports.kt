@@ -25,25 +25,43 @@ internal val BMW_N52_OWNER_REPORTS = listOf(
         "On N52 sixes, the thermostat is heated electrically, run by the engine computer, and bolted to the electric water " +
             "pump. It usually fails stuck open: slow warm-up and weak heat. Run the thermostat test. Fix: a new thermostat, then " +
             "bleed the cooling system with BMW's procedure. Many owners replace the water pump at the same time, since the pump " +
-            "often wears out around 80,000 miles and shares the labor. If the temperature climbs or a coolant warning shows, " +
-            "stop driving.",
-        OwnerReports(listOf("https://rmeuropean.com/bmw-e90-thermostat-replacement.aspx", "https://bmwtuning.co/bmw-n52-engine-problems/")),
+            "often fails between about 75,000 and 120,000 miles and shares the labor. If the temperature climbs or a coolant " +
+            "warning shows, stop driving.",
+        OwnerReports(
+            listOf(
+                "https://rmeuropean.com/bmw-e90-thermostat-replacement.aspx",
+                "https://g42.bimmerpost.com/forums/showthread.php?p=18475386",
+            ),
+        ),
     ),
     PlaybookVariant(
         N52_CARS,
         codes("P0011", "P0012", "P0014", "P0015"),
-        "On N52 sixes, owners trace these codes to a dirty or sticking VANOS solenoid, and overdue oil changes make it worse. " +
-            "The intake and exhaust solenoids are the same part. Test: swap the two solenoids, clear the code, and drive; if the " +
-            "code moves to the other cam, intake to exhaust or back, that solenoid is bad. Fix: clean the solenoid screens or " +
-            "replace the bad solenoid, and change the oil.",
-        OwnerReports(listOf("https://bmwtuning.co/bmw-n52-engine-problems/", "https://www.e90post.com/forums/showthread.php?p=8916235")),
+        "On N52 sixes, a dirty or worn VANOS solenoid is a common cause of these codes. The intake and exhaust solenoids are " +
+            "the same part. Test: swap the two solenoids, clear the code, and drive; if the code moves to the other cam, intake " +
+            "to exhaust or back, that solenoid is bad. Fix: clean the old oil out of the solenoids or replace the bad one, and " +
+            "change the oil if it is overdue. If the code stays on the same cam, don't keep buying solenoids. One 2007 328xi " +
+            "needed new VANOS sprockets and a new camshaft bearing strip, so have a shop look there.",
+        OwnerReports(
+            listOf(
+                "https://www.bimmerworld.com/Engine/Engine-Maintenance/VANOS-Camshaft-Solenoid-N51-N52-N54-E82-E90-E92-E60-F10-E83-E70-E85-E89.html",
+                "https://g42.bimmerpost.com/forums/showthread.php?p=14956745",
+                "https://g42.bimmerpost.com/forums/showthread.php?p=31602335",
+            ),
+        ),
     ),
     PlaybookVariant(
         N52_CARS,
         codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
         "On N52 sixes, a leaking valve cover gasket lets oil pool in the spark plug wells, where it soaks the coils and plugs " +
             "and causes misfires. Test: pull the misfiring cylinder's coil and look for oil in the well and on the coil boot. " +
-            "Fix: a valve cover gasket, often with a new cover since its vent valve fails too, and any oil-soaked coil or plug.",
-        OwnerReports(listOf("https://bmwtuning.co/bmw-n52-engine-problems/")),
+            "Fix: a valve cover gasket, or a new cover if the old one is warped or its vent valve has failed, and any " +
+            "oil-soaked coil or plug.",
+        OwnerReports(
+            listOf(
+                "https://bavmods.com/pages/how-to-replace-spark-plugs-on-bmw-n52-engine-e9x-e8x-e6x-and-more-e-chassis-diy-guide",
+                "https://g42.bimmerpost.com/forums/showthread.php?p=22245892",
+            ),
+        ),
     ),
 )

@@ -107,7 +107,9 @@ class OttoGraph(
 
     val callHistory = CallHistory(files.pastCalls, files.pastCallsUnreadable, Clock.System::now, voiceLog)
 
-    val logUploader = LogUploader(pendingLog, backend.logs, switches.helpImprove, appShown, garageLog, CrashKeeper(pendingLog, files.crash))
+    private val crashes = CrashKeeper(pendingLog, files.crash)
+
+    val logUploader = LogUploader(pendingLog, backend.logs, switches.helpImprove, appShown, garageLog, crashes)
 
     val transcriptUploader = TranscriptUploader(callHistory, LogsGoWithTranscripts(backend.transcripts, logUploader), switches.helpImprove, voiceLog)
 
@@ -195,7 +197,7 @@ class OttoGraph(
     fun dataDeletion(token: InstallToken, server: InstallRemoval, sync: PhoneSync?, own: OwnFiles, io: CoroutineDispatcher): DataDeletion = DataDeletion(
         token,
         server,
-        SavedPhoneData(carWatch::letGo, heldAdapter, garage, callMemory, callHistory, drives, { sync?.forgetAccount() }, own, garageLog),
+        SavedPhoneData(carWatch::letGo, heldAdapter, garage, callMemory, callHistory, drives, crashes, { sync?.forgetAccount() }, own, garageLog),
         GraphUploads(callHistory, transcriptUploader, outcomeUploader, logUploader, sync),
         callRunning = { currentCall.onACall },
         garage.onAnAccount,
