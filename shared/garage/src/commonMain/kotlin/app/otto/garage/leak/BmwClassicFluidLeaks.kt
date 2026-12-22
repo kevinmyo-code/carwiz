@@ -14,7 +14,7 @@ private const val OIL_IN_THE_PLUG_WELLS =
         "or drip on the exhaust and smell burnt."
 
 private const val POWER_STEERING_RESERVOIR_HOSES =
-    "Look at the round power steering fluid reservoir and the hoses that push onto the bottom of it. The rubber swells and the " +
+    "Look at the power steering fluid reservoir and the hoses that push onto it. The rubber swells and the " +
         "crimped clamps loosen, so the hose ends get wet and oil and dirt collect below."
 
 private const val PLASTIC_THAT_CRACKS_WITH_AGE =
