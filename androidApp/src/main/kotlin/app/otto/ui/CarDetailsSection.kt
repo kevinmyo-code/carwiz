@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.garage.LookupProblem
@@ -29,6 +31,8 @@ import app.otto.theme.OttoTheme
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+private const val LOOKUP_DIMMEST = 0.5f
+
 @Composable
 fun CarDetailsSection(
     car: SavedCar,
@@ -44,14 +48,18 @@ fun CarDetailsSection(
     Block(modifier, head = stringResource(R.string.car_details), note = note) {
         CarPhotoPart(photo, photoActions)
         when (decode) {
-            null -> lookupLine(car)?.let { Muted(stringResource(it)) }
+            null -> LookupLine(car)
             is VinDecode.Failed -> Note(stringResource(lookupFailure(decode.problem)))
             VinDecode.UnknownVin -> Note(stringResource(R.string.details_unknown_vin))
             is VinDecode.Decoded -> decode.warnings.sorted().forEach { Banner(stringResource(warningText(it))) }
         }
         val told = car.told.known()
-        knownDetails(car.details).forEach { known ->
-            FoundRow(known.label, known.value, stringResource(if (known.detail in told) R.string.found_from_user else R.string.found_from_vin))
+        val known = knownDetails(car.details)
+        val found = newcomers(car.id, known.map { it.detail })
+        known.forEach {
+            key(it.detail) {
+                FoundRow(it.label, it.value, stringResource(if (it.detail in told) R.string.found_from_user else R.string.found_from_vin), Modifier.arrivesInTurn(found.indexOf(it.detail)))
+            }
         }
         car.odometers.current?.let { FoundRow(R.string.detail_odometer, readingText(it, units), whenText(it.at, now)) }
         QuietButton(stringResource(R.string.rename), onRename, Modifier.wordsAtStart())
@@ -69,16 +77,19 @@ private fun knownDetails(details: CarDetails): List<KnownDetail> = listOfNotNull
     details.fuel?.let { KnownDetail(CriticalDetail.Fuel, R.string.detail_fuel, stringResource(fuelName(it))) },
 )
 
-@StringRes
-private fun lookupLine(car: SavedCar): Int? = when {
-    car.vin != null -> R.string.details_looking_up
-    car.wantsVin -> R.string.details_need_vin
-    else -> null
+@Composable
+private fun LookupLine(car: SavedCar) {
+    if (car.vin != null) {
+        val breath = rememberBreath(LOOKUP_DIMMEST)
+        Muted(stringResource(R.string.details_looking_up), Modifier.graphicsLayer { alpha = breath() })
+    } else if (car.wantsVin) {
+        Muted(stringResource(R.string.details_need_vin))
+    }
 }
 
 @Composable
-private fun FoundRow(@StringRes label: Int, value: String, source: String) {
-    Column(Modifier.fillMaxWidth()) {
+private fun FoundRow(@StringRes label: Int, value: String, source: String, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
         Rule()
         BlockRow(tallest = OttoSize.foundRow) {
             Icon(OttoIcons.Check, contentDescription = null, modifier = Modifier.size(OttoSize.icon), tint = OttoTheme.colors.ink)
