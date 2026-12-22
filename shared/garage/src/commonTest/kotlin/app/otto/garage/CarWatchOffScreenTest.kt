@@ -45,9 +45,14 @@ class CarWatchOffScreenTest {
     private fun sent(command: String) = radio.links.last().sent.count { it == command }
 
     @Test
-    fun aCarStartedMinutesAfterTheDongleConnectsStartsADrive() = runTest {
+    fun aCarStartedMinutesAfterTheDongleConnectsStartsADrive() = aCarStartedMinutesAfterTheDongleConnectsIsRead(suspendsOffScreen = true)
+
+    @Test
+    fun onAPhoneThatKeepsTheAppRunningTheSameCarIsReadAsSoon() = aCarStartedMinutesAfterTheDongleConnectsIsRead(suspendsOffScreen = false)
+
+    private fun aCarStartedMinutesAfterTheDongleConnectsIsRead(suspendsOffScreen: Boolean) = runTest {
         radio.replies = healthyCar + ("0100" to "UNABLE TO CONNECT") + ("0C" to "NO DATA")
-        val watch = watch()
+        val watch = watch(suspendsOffScreen)
         testScheduler.advanceTimeBy(8.minutes)
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
         radio.links.last().replies = healthyCar

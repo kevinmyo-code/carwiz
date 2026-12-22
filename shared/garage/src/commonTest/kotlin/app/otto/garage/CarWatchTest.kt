@@ -116,6 +116,9 @@ class CarWatchTest {
         runCurrent()
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
         assertEquals(null, SavedHold(holdFile).read())
+        holdFile.full = false
+        testScheduler.advanceTimeBy(6.minutes)
+        assertEquals(obdLink, SavedHold(holdFile).read())
     }
 
     @Test

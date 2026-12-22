@@ -189,6 +189,17 @@ class LogUploaderTest {
     }
 
     @Test
+    fun linesOfADeleteAreNotSentUnderTheNextInstall() = runTest {
+        running()
+        pending.write(LogTopic.Ble, "before the delete")
+        uploader.droppingUnsent { pending.write(LogTopic.Ble, "companion AA:BB:CC:DD:EE:FF let go") }
+        pending.write(LogTopic.Ble, "after the delete")
+        after(30.minutes)
+
+        assertEquals(listOf("after the delete"), server.sent.flatMap { batch -> batch.lines.map { it.text } })
+    }
+
+    @Test
     fun withHelpImproveOffAFullPhoneStillStarts() = runTest {
         helping.value = false
         crashFile.full = true
