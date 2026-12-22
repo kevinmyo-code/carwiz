@@ -91,8 +91,8 @@ data class MemoryStore(
     private fun List<Remembered>.changedBy(change: MemoryChange, index: Int, call: PastCall): List<Remembered> {
         val at = call.started
         return when (change) {
-            is MemoryChange.Learn -> this + learned(change, MemoryId("${at.toEpochMilliseconds()}-$index"), at, call.carId)
-            is MemoryChange.Replace -> map { if (it.id == change.id) MemoryHistory.reworded(it, change.text, at) else it }
+            is MemoryChange.Learn -> this + MemoryHistory.asking(learned(change, MemoryId("${at.toEpochMilliseconds()}-$index"), at, call.carId), change.ask, at)
+            is MemoryChange.Replace -> map { if (it.id == change.id) MemoryHistory.asking(MemoryHistory.reworded(it, change.text, at), change.ask, at) else it }
             is MemoryChange.Mentioned -> map { if (it.id == change.id) MemoryHistory.mentioned(it, at) else it }
             is MemoryChange.Resolve -> map { if (it.id == change.id && it is Remembered.OpenIssue) MemoryHistory.resolved(it, at) else it }
         }
