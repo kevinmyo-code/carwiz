@@ -29,7 +29,7 @@ internal fun Garage.placeOf(linked: LinkedCar, lastRead: CarId?): AdapterPlace {
         linked is LinkedCar.Guest -> AdapterPlace.GuestCar
         linked is LinkedCar.GaveVin -> when {
             picked == null -> AdapterPlace.NewCar
-            picked.vin == null -> AdapterPlace.PickedCar
+            picked.vin == null && !isGone(lastRead) -> AdapterPlace.PickedCar
             else -> AdapterPlace.UnknownCar
         }
         linked == LinkedCar.NotHeard || picked == null -> AdapterPlace.PickedCar

@@ -29,6 +29,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -51,6 +52,7 @@ class DeleteDataSheetTest {
     private var phoneDeletions = 0
     private var phoneClears = true
     private var callRunning = false
+    private val synced = MutableStateFlow<Boolean?>(false)
 
     private fun deletion() = DataDeletion(
         InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { "fresh-token" },
@@ -60,10 +62,12 @@ class DeleteDataSheetTest {
         },
         phone = {
             phoneDeletions++
+            synced.value = false
             phoneClears
         },
         NothingUnsent,
         callRunning = { callRunning },
+        onAnAccount = synced,
         log = DebugLog.Off,
         io = io,
     )
@@ -137,6 +141,60 @@ class DeleteDataSheetTest {
         assertEquals(1, phoneDeletions)
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Your data is deleted").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPhoneWhoseCarsAreOnAnAccountIsToldBeforeAndAfterThatTheAccountKeepsItsCopy() {
+        synced.value = true
+        show()
+        compose.onNodeWithText("Delete my data").performScrollTo().performClick()
+        compose.onNodeWithText(ACCOUNT_STAYS).assertExists()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText(DELETED_ACCOUNT_STAYS).assertExists()
+        compose.onNodeWithText("Otto deleted your data from its server and from this phone.").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPhoneWhoseCarsAreOnNoAccountHearsNothingOfOne() {
+        show()
+        compose.onNodeWithText("Delete my data").performScrollTo().performClick()
+        compose.onNodeWithText(ACCOUNT_STAYS).assertDoesNotExist()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("Your data is deleted").assertExists()
+        compose.onNodeWithText(DELETED_ACCOUNT_STAYS).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSheetOpenedBeforeTheGarageHasLoadedWaitsForTheRightWords() {
+        synced.value = null
+        show()
+        compose.onNodeWithText("Delete my data").performScrollTo().performClick()
+        compose.onNodeWithText("Delete my data?").assertDoesNotExist()
+        synced.value = true
+        compose.onNodeWithText("Delete my data?").assertExists()
+        compose.onNodeWithText(ACCOUNT_STAYS).assertExists()
+    }
+
+    @Test
+    fun aTryAgainAfterThePhoneSignedOutStillSaysTheAccountKeepsItsCopy() {
+        synced.value = true
+        phoneClears = false
+        show()
+        askAndDelete()
+        compose.onNodeWithText(ACCOUNT_STAYS).assertExists()
+        phoneClears = true
+        compose.onNodeWithText("Try again").performClick()
+        compose.onNodeWithText(DELETED_ACCOUNT_STAYS).assertExists()
+    }
+
+    @Test
+    fun anOldTokenThatStayedIsNamedBesideTheAccountsCopy() {
+        synced.value = true
+        store.clearFails = IllegalStateException("the install token could not be saved")
+        show()
+        askAndDelete()
+        compose.onNodeWithText(DELETED_ACCOUNT_STAYS).assertExists()
+        compose.onNodeWithText("Otto could not clear the code this phone uses to reach its server. The server no longer accepts that code.").assertExists()
     }
 
     @Test
@@ -220,5 +278,11 @@ class DeleteDataSheetTest {
         compose.onNodeWithText("Deleting").assertIsNotEnabled()
         compose.onNodeWithText("Cancel").assertIsNotEnabled()
         hold.countDown()
+    }
+
+    private companion object {
+        const val ACCOUNT_STAYS = "Your account keeps its copy of your cars and notes. Delete my account deletes that copy."
+        const val DELETED_ACCOUNT_STAYS =
+            "Otto deleted your data from this phone, and what its server kept about this phone. Your account keeps its copy of your cars and notes."
     }
 }

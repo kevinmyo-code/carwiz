@@ -5,6 +5,18 @@ enum AccountWords {
         provider == SignInProvider.apple ? Words.accountWithApple : Words.accountWithGoogle
     }
 
+    static func sync(_ state: SyncState) -> String? {
+        switch state {
+        case SyncState.working: Words.syncWorking
+        case SyncState.instep: Words.syncInStep
+        case SyncState.waiting: Words.syncWaiting
+        case SyncState.anotheraccount: Words.syncAnotherAccount
+        case SyncState.full: Words.syncFull
+        case SyncState.notsetup: Words.syncNotSetUp
+        default: nil
+        }
+    }
+
     static func failure(_ end: SignInEnd, with provider: SignInProvider) -> String? {
         switch end {
         case SignInEnd.signedin, SignInEnd.cancelled: nil

@@ -3,6 +3,8 @@ class User < ApplicationRecord
   Found = Data.define(:user, :new_user)
 
   has_many :installs
+  has_one :sync_key
+  has_many :synced_records
 
   def self.signed_in_as(identity)
     user = create_or_find_by!(provider: identity.provider, subject: identity.subject)

@@ -16,6 +16,7 @@ import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
+import app.otto.garage.entryName
 import app.otto.garage.hasVinOf
 import app.otto.garage.intervalDistances
 import app.otto.garage.intervals
@@ -123,12 +124,13 @@ class PhoneGarage internal constructor(
     fun wrongLogbookEdit(entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): List<String> =
         wrongNames(fields.form().edit(entry.entry, start.form(), today(), units))
 
-    fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields) {
+    fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): String {
         val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units)).entry
-        edit { it.editService(car.id, entry.at, entry.entry, edited, Clock.System.now(), TimeZone.currentSystemDefault()) }
+        edit { it.editService(car.id, entry.entry, edited, Clock.System.now(), TimeZone.currentSystemDefault()) }
+        return edited.entryName.value
     }
 
-    fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.at, entry.entry) }
+    fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.entry) }
 
     fun sharedLogbook(car: GarageCarView, vin: Boolean, details: Boolean, codes: Boolean): SharedLogbookView? =
         saved.garage.value?.car(car.id)?.let { sharedLogbookView(it, LogbookShare(vin, details, codes), units, Clock.System.now()) }

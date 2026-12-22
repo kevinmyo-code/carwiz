@@ -31,7 +31,7 @@ class ServiceOdometerTest {
 
     private fun Garage.log(entry: ServiceEntry) = logService(civic, entry, now, chicago)
 
-    private fun Garage.edit(was: ServiceEntry, entry: ServiceEntry) = editService(civic, 0, was, entry, now + 1.hours, chicago)
+    private fun Garage.edit(was: ServiceEntry, entry: ServiceEntry) = editService(civic, was, entry, now + 1.hours, chicago)
 
     private val Garage.odometer get() = car(civic)!!.odometers.current
 

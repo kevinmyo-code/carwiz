@@ -3,6 +3,7 @@ import SwiftUI
 struct TranscriptScreen: View {
     let call: PastCallsShown.Call
     let callLive: Bool
+    let synced: Bool
     let onCall: () -> Void
     let onDelete: () -> Void
     let onBack: () -> Void
@@ -30,6 +31,7 @@ struct TranscriptScreen: View {
                 ConfirmSheet(
                     title: Words.deleteCallTitle,
                     message: Words.deleteCallBody,
+                    secondMessage: synced ? Words.deleteOnAllPhones : nil,
                     action: Words.delete,
                     onConfirm: {
                         asking = false

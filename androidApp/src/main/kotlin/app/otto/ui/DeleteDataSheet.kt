@@ -24,16 +24,16 @@ fun DeleteDataSheet(state: DeleteData, actions: DeleteDataActions) {
             onDismiss = actions.onClose,
             buttons = { MainButton(stringResource(R.string.done), actions.onClose, Modifier.weight(1f)) },
         ) {
-            Text(stringResource(state.end.server.deletedText), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+            Text(stringResource(state.end.deletedText), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
             if (state.end.oldTokenKept) Text(stringResource(R.string.my_data_old_token_kept), style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
         }
-        is DeleteData.Asking -> AskSheet(state.problem, deleting = false, actions)
-        DeleteData.Deleting -> AskSheet(problem = null, deleting = true, actions)
+        is DeleteData.Asking -> AskSheet(state.accountKeepsCopy, state.problem, deleting = false, actions)
+        is DeleteData.Deleting -> AskSheet(state.accountKeepsCopy, problem = null, deleting = true, actions)
     }
 }
 
 @Composable
-private fun AskSheet(problem: DeletionEnd.NotDone?, deleting: Boolean, actions: DeleteDataActions) {
+private fun AskSheet(accountKeepsCopy: Boolean, problem: DeletionEnd.NotDone?, deleting: Boolean, actions: DeleteDataActions) {
     val delete = when {
         deleting -> R.string.deleting_my_data
         problem != null -> R.string.try_again
@@ -48,6 +48,7 @@ private fun AskSheet(problem: DeletionEnd.NotDone?, deleting: Boolean, actions: 
         },
     ) {
         Text(stringResource(R.string.delete_my_data_body), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+        if (accountKeepsCopy) Text(stringResource(R.string.delete_my_data_account_stays), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
         problem?.let {
             Text(
                 stringResource(it.text),
@@ -60,8 +61,8 @@ private fun AskSheet(problem: DeletionEnd.NotDone?, deleting: Boolean, actions: 
 }
 
 @get:StringRes
-private val ServerPart.deletedText: Int
-    get() = when (this) {
+private val DeletionEnd.Deleted.deletedText: Int
+    get() = if (accountKeepsCopy) R.string.my_data_deleted_account_stays_body else when (server) {
         ServerPart.Deleted -> R.string.my_data_deleted_body
         ServerPart.NoInstallKnown -> R.string.my_data_deleted_on_phone_body
     }

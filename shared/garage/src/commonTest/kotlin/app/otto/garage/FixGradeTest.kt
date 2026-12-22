@@ -134,8 +134,8 @@ class FixGradeTest {
         assertEquals(OutcomeCopy.Undecided("id-7"), silver.logs(described("New plugs", 1)).queued())
         assertEquals(OutcomeCopy.Sent("id-7"), silver.logs(described("New wipers", 9)).queued())
         val aside = silver.logs(described("New plugs", 1)).sent()
-        assertEquals(OutcomeCopy.Undecided("id-7"), aside.deleteService(civic, 1, described("New plugs", 1)).queued())
-        assertEquals(OutcomeCopy.Undecided("id-7"), aside.editService(civic, 1, described("New plugs", 1), described("New plugs", 9)).queued())
+        assertEquals(OutcomeCopy.Undecided("id-7"), aside.deleteService(civic, described("New plugs", 1)).queued())
+        assertEquals(OutcomeCopy.Undecided("id-7"), aside.editService(civic, described("New plugs", 1), described("New plugs", 9)).queued())
     }
 
     @Test

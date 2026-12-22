@@ -65,10 +65,11 @@ final class GarageModel: ObservableObject {
         return Set(garage.wrongLogbookEdit(entry: source, start: GarageModel.fields(start), fields: GarageModel.fields(entry)))
     }
 
-    func editEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car, start: LogbookEntry, entry: LogbookEntry) {
-        guard let source = car.source, let entrySource = stored.source else { return }
-        garage.editService(car: source, entry: entrySource, start: GarageModel.fields(start), fields: GarageModel.fields(entry))
+    func editEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car, start: LogbookEntry, entry: LogbookEntry) -> String? {
+        guard let source = car.source, let entrySource = stored.source else { return nil }
+        let name = garage.editService(car: source, entry: entrySource, start: GarageModel.fields(start), fields: GarageModel.fields(entry))
         logbookChanged(Words.entrySaved)
+        return name
     }
 
     func deleteEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car) {

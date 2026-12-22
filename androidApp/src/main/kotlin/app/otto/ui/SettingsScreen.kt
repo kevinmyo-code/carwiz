@@ -160,7 +160,7 @@ private fun SettingsPreview() {
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},
             account = AccountView(AccountState.SignedOut),
-            accountActions = AccountActions(onSignIn = {}, onSignOut = {}, delete = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {})),
+            accountActions = AccountActions(onSignIn = {}, onSignOut = {}, onAddToAccount = {}, delete = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {})),
             deleteData = DeleteData.Closed,
             deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
             deleteUploads = DeleteUploads.Closed,

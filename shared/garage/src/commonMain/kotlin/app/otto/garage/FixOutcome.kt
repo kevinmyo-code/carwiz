@@ -37,7 +37,7 @@ internal fun Diagnosis.asked(at: Instant): Diagnosis = (state as? DiagnosisState
 
 internal fun SavedCar.judged(scan: Scan): SavedCar = requeueing { car -> car.copy(diagnoses = car.diagnoses.map { it.judged(scan, car) }) }
 
-internal fun SavedCar.entryMoved(was: ServiceEntry, now: ServiceEntry?): SavedCar = copy(diagnoses = diagnoses.map { it.entryMoved(was, now) })
+internal fun SavedCar.entryMoved(was: ServiceEntry, now: ServiceEntry?): SavedCar = copy(diagnoses = diagnoses.map { it.entryMoved(was, now) }.underOwnRules())
 
 private fun Diagnosis.judged(scan: Scan, car: SavedCar): Diagnosis = when (val state = state) {
     DiagnosisState.Open -> this
@@ -79,7 +79,7 @@ private fun Diagnosis.foundSince(at: Instant, car: SavedCar): Boolean = car.scan
 
 private fun Diagnosis.entryMoved(was: ServiceEntry, now: ServiceEntry?): Diagnosis {
     val linked = state as? DiagnosisState.Linked ?: return this
-    if ((linked.fix.source as? FixSource.Logged)?.entry != was) return this
+    if ((linked.fix.source as? FixSource.Logged)?.entry?.savesAs(was) != true || now == was) return this
     val fix = now?.let { linked.fix.copy(source = FixSource.Logged(it)) } ?: return copy(state = DiagnosisState.Open)
     return copy(
         state = when (linked) {

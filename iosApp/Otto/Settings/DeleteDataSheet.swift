@@ -9,18 +9,18 @@ struct DeleteDataSheet: View {
         switch state {
         case .closed:
             EmptyView()
-        case let .deleted(end):
-            endSheet(end)
-        case let .asking(problem):
-            askSheet(problem: problem, deleting: false)
-        case .deleting:
-            askSheet(problem: nil, deleting: true)
+        case let .deleted(end, accountKeepsCopy):
+            endSheet(end, accountKeepsCopy: accountKeepsCopy)
+        case let .asking(accountKeepsCopy, problem):
+            askSheet(accountKeepsCopy: accountKeepsCopy, problem: problem, deleting: false)
+        case let .deleting(accountKeepsCopy):
+            askSheet(accountKeepsCopy: accountKeepsCopy, problem: nil, deleting: true)
         }
     }
 
-    private func endSheet(_ end: DeleteData.End) -> some View {
+    private func endSheet(_ end: DeleteData.End, accountKeepsCopy: Bool) -> some View {
         Sheet(title: Words.myDataDeletedTitle, onDismiss: onClose) {
-            OttoText(end == .onPhone ? Words.myDataDeletedOnPhoneBody : Words.myDataDeletedBody, .lead)
+            OttoText(accountKeepsCopy ? Words.myDataDeletedAccountStaysBody : end == .onPhone ? Words.myDataDeletedOnPhoneBody : Words.myDataDeletedBody, .lead)
                 .fixedSize(horizontal: false, vertical: true)
             if end == .everywhereOldTokenKept {
                 OttoText(Words.myDataOldTokenKept, .strong)
@@ -31,10 +31,14 @@ struct DeleteDataSheet: View {
         }
     }
 
-    private func askSheet(problem: DeleteData.Problem?, deleting: Bool) -> some View {
+    private func askSheet(accountKeepsCopy: Bool, problem: DeleteData.Problem?, deleting: Bool) -> some View {
         Sheet(title: Words.deleteMyDataTitle, onDismiss: { if !deleting { onClose() } }) {
             OttoText(Words.deleteMyDataBody, .lead)
                 .fixedSize(horizontal: false, vertical: true)
+            if accountKeepsCopy {
+                OttoText(Words.deleteMyDataAccountStays, .lead)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let problem {
                 OttoText(problem.words, .strong)
                     .fixedSize(horizontal: false, vertical: true)

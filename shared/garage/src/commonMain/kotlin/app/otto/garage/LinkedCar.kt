@@ -57,6 +57,8 @@ internal fun Garage.carOn(linked: LinkedCar, lastRead: CarId?): CarId? = when (l
     LinkedCar.NotHeard, LinkedCar.NotClaimed, is LinkedCar.Guest -> null
 }
 
+internal fun Garage.isGone(lastRead: CarId?): Boolean = lastRead != null && car(lastRead) == null
+
 internal fun Garage.givesNoVin(car: CarId): Boolean = car(car)?.let { it.vin == null || it.vinAnswer() == Reading.NotRead.NoData } == true
 
 internal fun Garage.gaveItsVin(car: CarId): Boolean = car(car)?.vinAnswer() is Reading.Read

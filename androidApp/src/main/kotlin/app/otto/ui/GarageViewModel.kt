@@ -21,6 +21,7 @@ import app.otto.garage.ScanState
 import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.editService
+import app.otto.garage.entryName
 import app.otto.garage.logService
 import app.otto.garage.newCarId
 import app.otto.garage.repairTapped
@@ -113,11 +114,12 @@ class GarageViewModel(
     fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) =
         changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
-    fun editService(id: CarId, at: Int, entry: ServiceEntry) = changeEntry(LogbookChange.Edited, id, at) { garage, was ->
-        garage.editService(id, at, was, entry, Clock.System.now(), TimeZone.currentSystemDefault())
-    }
+    fun editService(id: CarId, was: ServiceEntry, entry: ServiceEntry) =
+        changeLogbook(LogbookChange.Edited) { it.editService(id, was, entry, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
-    fun deleteService(id: CarId, at: Int) = changeEntry(LogbookChange.Deleted, id, at) { garage, was -> garage.deleteService(id, at, was) }
+    fun deleteService(id: CarId, was: ServiceEntry) {
+        if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) != null) changeLogbook(LogbookChange.Deleted) { it.deleteService(id, was) }
+    }
 
     fun setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>) = changeLogbook(LogbookChange.IntervalsSaved) { it.setIntervals(id, intervals) }
 
@@ -194,11 +196,6 @@ class GarageViewModel(
             edit()
             photoEdits.update { it + 1 }
         }
-    }
-
-    private fun changeEntry(change: LogbookChange, id: CarId, at: Int, edit: (Garage, ServiceEntry) -> Garage) {
-        val shown = garage.value?.car(id)?.maintenance?.entries?.getOrNull(at) ?: return
-        changeLogbook(change) { edit(it, shown) }
     }
 
     private fun tappedChange(tap: RepairTap, worked: RepairWorked): LogbookChange = when (worked) {

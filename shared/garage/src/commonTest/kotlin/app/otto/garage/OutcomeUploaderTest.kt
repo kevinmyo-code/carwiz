@@ -167,7 +167,7 @@ class OutcomeUploaderTest {
         change(phone) { it.logService(civic, o2Sensor, FixFor(p0171, RepairKind.FrontOxygenSensor)) }
         change(phone) { it.repairAnswered(civic, fixedOn - 2.days, RepairKind.FrontOxygenSensor, DriverAnswer(RepairWorked.Yes, fixedOn + 2.days, AnsweredBy.Voice)) }
         change(phone) { it.scanned(daysAfterFix = 16) }
-        change(phone) { it.deleteService(civic, 0, o2Sensor) }
+        change(phone) { it.deleteService(civic, o2Sensor) }
 
         val stages = listOf(
             sent(OutcomeStage.Open, null),
@@ -197,7 +197,7 @@ class OutcomeUploaderTest {
         runCurrent()
         change(phone) { it.scanned(daysAfterFix = 16) }
         helping.value = true
-        change(phone) { it.deleteService(civic, 0, o2Sensor) }
+        change(phone) { it.deleteService(civic, o2Sensor) }
 
         assertEquals(1, server.sent.size)
         assertEquals(OutcomeCopy.Withheld, phone.copy())
@@ -264,7 +264,7 @@ class OutcomeUploaderTest {
     fun eachOutcomeCopyComesBackAfterARestart() = runTest {
         val due = confirmed().decideOutcomes(send = true) { "id-7" }
         val sent = due.outcomeCopied(due.dueOutcomes().single(), OutcomeCopy.Sent("id-7"))
-        val changed = sent.deleteService(civic, 0, o2Sensor)
+        val changed = sent.deleteService(civic, o2Sensor)
         listOf(confirmed(), due, sent, changed, confirmed().decideOutcomes(send = false) { "unused" }).forEach { garage ->
             GarageStore(file, KeptCopies()).save(garage)
             assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, KeptCopies()).load())

@@ -73,6 +73,7 @@ internal data class DiagnosisRecord(
         DUE -> outcomeId?.let(OutcomeCopy::Due)
         SENT -> outcomeId?.let(OutcomeCopy::Sent) ?: OutcomeCopy.Withheld
         WITHHELD -> OutcomeCopy.Withheld
+        FROM_OTHER_PHONE -> OutcomeCopy.FromOtherPhone
         else -> null
     }
 
@@ -85,6 +86,7 @@ internal data class DiagnosisRecord(
         private const val DUE = "Due"
         private const val SENT = "Sent"
         private const val WITHHELD = "Withheld"
+        private const val FROM_OTHER_PHONE = "FromOtherPhone"
 
         fun of(diagnosis: Diagnosis): DiagnosisRecord = DiagnosisRecord(
             call = diagnosis.call.toEpochMilliseconds(),
@@ -117,6 +119,7 @@ internal data class DiagnosisRecord(
             is OutcomeCopy.Due -> copy(outcome = DUE, outcomeId = upload.id)
             is OutcomeCopy.Sent -> copy(outcome = SENT, outcomeId = upload.id)
             OutcomeCopy.Withheld -> copy(outcome = WITHHELD)
+            OutcomeCopy.FromOtherPhone -> copy(outcome = FROM_OTHER_PHONE)
         }
 
         fun diagnoses(records: List<DiagnosisRecord>): List<Diagnosis>? = records.map { it.diagnosis() ?: return null }

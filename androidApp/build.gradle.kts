@@ -100,6 +100,7 @@ kotlin {
 
 dependencies {
     implementation(project(":shared:model"))
+    implementation(project(":shared:sync"))
     implementation(project(":shared:obd"))
     implementation(project(":shared:garage"))
     implementation(project(":shared:voice"))
@@ -173,6 +174,7 @@ val simulateCallsTask = "simulateCalls"
 val simJourneys = rootProject.layout.projectDirectory.dir("tools/sims/journeys")
 val simFeatures = rootProject.layout.projectDirectory.file("tools/sims/features.json")
 val promoCars = rootProject.layout.projectDirectory.dir("tools/promo")
+val syncVectors = rootProject.layout.projectDirectory.file("tools/sync/vectors.json")
 val simCases = providers.gradleProperty("otto.sims.dir").map { rootProject.layout.projectDirectory.dir(it) }.getOrElse(simJourneys)
 
 class GateCasesFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
@@ -191,6 +193,10 @@ class PromoCarsFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.REL
     override fun asArguments() = listOf("-Dotto.promo.cars=${folder.asFile.absolutePath}")
 }
 
+class SyncVectorsFile(@get:InputFile @get:PathSensitive(PathSensitivity.NONE) val file: RegularFile) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.sync.vectors=${file.asFile.absolutePath}")
+}
+
 tasks.withType<Test>().configureEach {
     if (name != turnModelTestTask) exclude(turnModelTests)
     if (name != dumpGatesTask) exclude(gateDumpTest)
@@ -201,6 +207,7 @@ tasks.withType<Test>().configureEach {
     jvmArgumentProviders += SimJourneysFolder(if (name == simulateCallsTask) simCases else simJourneys)
     jvmArgumentProviders += SimFeaturesFile(simFeatures)
     jvmArgumentProviders += PromoCarsFolder(promoCars)
+    jvmArgumentProviders += SyncVectorsFile(syncVectors)
 }
 
 val turnModelTest = tasks.register<Test>(turnModelTestTask) {

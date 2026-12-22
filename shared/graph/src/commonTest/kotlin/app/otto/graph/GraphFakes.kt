@@ -23,11 +23,12 @@ import app.otto.voice.TranscriptUploads
 import app.otto.voice.UnreadableCopy
 import app.otto.voice.VoiceLog
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 
-fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog = DebugLog.Off): OttoGraph = OttoGraph(
+fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog = DebugLog.Off, appShown: Flow<Boolean> = MutableStateFlow(false)): OttoGraph = OttoGraph(
     GraphScopes(screen = backgroundScope, calls = backgroundScope, work = backgroundScope),
     files,
     NoRadio(),
@@ -35,7 +36,7 @@ fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog
     backend,
     UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
     MutableStateFlow(false),
-    MutableStateFlow(false),
+    appShown,
     { Units.ofRegion("US") },
     { _, _, _ -> error("these tests start no call") },
     forgetLeftoverShot = {},

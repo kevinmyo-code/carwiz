@@ -69,7 +69,7 @@ class MemoryUndoTest {
         val edits = MemoryViewModel(memory).edits
         compose.setContent {
             OttoTheme {
-                if (onScreen.value) MemoryRoute(edits, remembers = true, carNames = mapOf(CarId("gti") to "Daily driver"), onBack = {})
+                if (onScreen.value) MemoryRoute(edits, remembers = true, synced = false, carNames = mapOf(CarId("gti") to "Daily driver"), onBack = {})
             }
         }
         return edits

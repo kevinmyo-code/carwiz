@@ -8,16 +8,18 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-data class Account(val provider: SignInProvider, val name: String?) {
+data class Account(val provider: SignInProvider, val name: String?, val agreed: String? = null) {
     fun saved(): String = buildJsonObject {
         put("provider", provider.wire)
         put("name", name)
+        put("agreed", agreed)
     }.toString()
 
     companion object {
         fun parse(saved: String): Account? = try {
             val fields: JsonObject = Json.parseToJsonElement(saved).jsonObject
-            SignInProvider.fromWire(fields["provider"]?.jsonPrimitive?.contentOrNull.orEmpty())?.let { Account(it, fields["name"]?.jsonPrimitive?.contentOrNull) }
+            fun text(field: String): String? = fields[field]?.jsonPrimitive?.contentOrNull
+            SignInProvider.fromWire(text("provider").orEmpty())?.let { Account(it, text("name"), text("agreed")) }
         } catch (_: IllegalArgumentException) {
             null
         }

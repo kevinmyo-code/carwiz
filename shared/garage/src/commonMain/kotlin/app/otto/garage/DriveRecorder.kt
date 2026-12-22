@@ -41,9 +41,8 @@ class DriveRecorder(
 
     private suspend fun save(current: DriveTape) {
         val car = current.car ?: return log("drive not saved: the link reads no car of the garage")
-        if (!kept(car)) return log("drive not saved: its car is no longer in the garage")
         val drive = current.drive(car) ?: return
-        attempt("drive not saved") { book.save(drive) }
+        attempt("drive not saved") { book.save(drive, kept) }
     }
 
     private suspend fun attempt(failure: String, work: suspend () -> Unit) {

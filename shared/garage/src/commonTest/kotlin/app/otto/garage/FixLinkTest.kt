@@ -99,12 +99,12 @@ class FixLinkTest {
     @Test
     fun anEditedFixEntryStaysLinked() {
         val edited = o2Sensor.copy(work = ServiceWork.Described.of("Replaced the upstream O2 sensor")!!)
-        assertEquals(DiagnosisState.Fixed(fix.copy(source = FixSource.Logged(edited))), fixed().editService(civic, 0, o2Sensor, edited).state())
+        assertEquals(DiagnosisState.Fixed(fix.copy(source = FixSource.Logged(edited))), fixed().editService(civic, o2Sensor, edited).state())
     }
 
     @Test
     fun deletingTheFixEntryReopensTheDiagnosis() {
-        val garage = fixed().scanned(daysAfterFix = 14).deleteService(civic, 0, o2Sensor)
+        val garage = fixed().scanned(daysAfterFix = 14).deleteService(civic, o2Sensor)
         assertEquals(DiagnosisState.Open, garage.state())
         assertEquals(emptyList(), garage.car(civic)!!.maintenance.entries)
     }
@@ -112,7 +112,7 @@ class FixLinkTest {
     @Test
     fun deletingAnotherEntryKeepsTheLink() {
         val other = o2Sensor.copy(work = ServiceWork.Described.of("New wipers")!!)
-        val garage = fixed().logService(civic, other).deleteService(civic, 1, other)
+        val garage = fixed().logService(civic, other).deleteService(civic, other)
         assertEquals(DiagnosisState.Fixed(fix), garage.state())
     }
 
