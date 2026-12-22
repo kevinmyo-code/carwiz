@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000020) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000050) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -283,9 +283,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000020) do
   add_foreign_key "knowledge_lookup_hours", "installs"
   add_foreign_key "pack_complaint_counts", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade
-  add_foreign_key "push_registrations", "installs"
-  add_foreign_key "push_sends", "installs"
+  add_foreign_key "push_registrations", "installs", on_delete: :cascade
+  add_foreign_key "push_sends", "installs", on_delete: :cascade
   add_foreign_key "usage_turns", "installs"
   add_foreign_key "voice_talks", "installs"
-  add_foreign_key "watched_cars", "installs"
+  add_foreign_key "watched_cars", "installs", on_delete: :cascade
 end
