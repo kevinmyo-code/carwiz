@@ -20,6 +20,21 @@ case "$2" in
 esac
 """
 ON_EVERY_CHANGE = {"changes", "repo-check", "all-checks"}
+PLAY_STEPS = {
+	"internal testing": ("release-aab.yml", "bundle", "Release the bundle to internal testing on Google Play"),
+	"the closed test": ("release.yml", "android", "Promote that build to the closed test on Google Play"),
+}
+PLAY_REASON = "Say what the app collects."
+PLAY = f"""#!/bin/bash
+[[ "$*" != *"--data @-"* ]] || cat > /dev/null
+case "$*" in
+	$REFUSED_CALL) printf '{{\n  "error": {{ "code": 403, "message": "{PLAY_REASON}" }}\n}}\n'; exit 22 ;;
+	*) echo '{{"id": "7"}}' ;;
+esac
+"""
+PLAY_CALLS = {"a new edit": "*/edits", "the track": "*/tracks/*", "the commit": "*:commit"}
+RELEASED = {"released": True, "says why": False}
+REFUSED = {"released": False, "says why": True}
 
 
 def ended(result, outputs=None):
@@ -46,6 +61,14 @@ def deploy(state):
 	job = read_jobs("deploy-backend.yml")["deploy"]
 	ran = run_step(job, "Deploy and wait for ACTIVE", {"DEPLOYMENT_STATE": state, "LIGHTSAIL_SERVICE_NAME": "otto"}, {"aws": AWS})
 	return {"exit code": ran.returncode, "server log shown": SERVER_LOG in ran.stdout}
+
+
+def play_release(track, refused_call):
+	workflow, job, step = PLAY_STEPS[track]
+	env = {"REFUSED_CALL": refused_call, "PLAY_TOKEN": "token", "GITHUB_RUN_NUMBER": "7", "VERSION_CODE": "7"}
+	ran = run_step(read_jobs(workflow)[job], step, env, {"curl": PLAY, "release-notes.txt": "- A note."})
+	errors = [line for line in ran.stdout.splitlines() if line.startswith("::error::")]
+	return {"released": ran.returncode == 0, "says why": any(PLAY_REASON in line for line in errors)}
 
 
 def checks_for(changed):
@@ -79,6 +102,9 @@ CASES = [
 	("nothing ships without a plan", release("failure", "skipped"), HOLDS),
 	("a deployment that ends FAILED fails the public run without the server log", deploy("FAILED"), STOPS_QUIETLY),
 	("a deployment that ends INACTIVE fails the public run without the server log", deploy("INACTIVE"), STOPS_QUIETLY),
+	*((f"a build that Google Play takes reaches {track}", play_release(track, "nothing"), RELEASED) for track in PLAY_STEPS),
+	*((f"a release to {track} says why Google Play refused {call}", play_release(track, pattern), REFUSED) for track in PLAY_STEPS for call, pattern in PLAY_CALLS.items()),
+	("a release to internal testing says why Google Play refused the bundle", play_release("internal testing", "*/bundles[?]*"), REFUSED),
 	("a change to the docs builds nothing", checks_for("docs/release.md"), set()),
 	("a change to the server tests the server", checks_for("backend/app/models/install.rb"), {"backend"}),
 	("a change to the Android app tests Android", checks_for("androidApp/src/main/AndroidManifest.xml"), {"gradle-build"}),
