@@ -12,6 +12,7 @@ struct CarScreen: View {
     let onRemovePhoto: () -> Void
     let onCall: () -> Void
     let onAsk: (CallAsk) -> Void
+    let onRepairAnswer: (RepairAsk, RepairWorked) -> Void
     let onLiveData: () -> Void
     let onSwitch: () -> Void
     let onDriveHistory: () -> Void
@@ -35,6 +36,9 @@ struct CarScreen: View {
                             .accessibilityElement(children: .combine)
                         if !car.missing.isEmpty {
                             MissingDetailsMarker(missing: car.missing)
+                        }
+                        if let ask = car.repairAsk {
+                            RepairCard(ask: ask) { onRepairAnswer(ask, $0) }
                         }
                         OttosTakeSection(take: car.take, onAsk: callLive ? nil : onAsk)
                         CodesSection(codes: car.codes, onOpen: onOpenCode)

@@ -40,6 +40,15 @@ class OkHttpCallsTest {
     }
 
     @Test
+    fun aPutCarriesItsBody() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200))
+        http.send(HttpRequest(HttpMethod.Put, "${root}diagnosis_outcomes/id-1", json = """{"result":"open"}"""))
+        val sent = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+        assertEquals("PUT /diagnosis_outcomes/id-1", "${sent.method} ${sent.path}")
+        assertEquals("""{"result":"open"}""", sent.body.readUtf8())
+    }
+
+    @Test
     fun aPostWithNoJsonSendsAnEmptyBody() = runTest {
         server.enqueue(MockResponse().setResponseCode(201))
         http.send(HttpRequest(HttpMethod.Post, "${root}installs"))

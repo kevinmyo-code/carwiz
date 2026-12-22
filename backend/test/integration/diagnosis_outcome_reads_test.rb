@@ -9,14 +9,14 @@ class DiagnosisOutcomeReadsTest < ActionDispatch::IntegrationTest
     Rails.configuration.x.feedback_read_key = KEY
     install = Install.register.first
     @old = stored(install, "00000000-0000-4000-8000-000000000001", Time.utc(2026, 12, 1, 9))
-    @new = stored(install, "00000000-0000-4000-8000-000000000002", Time.utc(2026, 12, 13, 9))
+    @new = stored(install, "00000000-0000-4000-8000-000000000002", Time.utc(2026, 12, 13, 9), grade: "gold")
   end
 
   teardown { Rails.configuration.x.feedback_read_key = @kept_key }
 
-  def stored(install, outcome_id, at)
+  def stored(install, outcome_id, at, grade: nil)
     install.diagnosis_outcomes.create!(outcome_id:, car: CAR, codes: [ "P0171" ], ranked: [ "vacuum_leak", "maf_sensor" ], fixed: "maf_sensor",
-      result: "confirmed", days_to_result: 20, app_version: "0.5.0", platform: "ios", uploaded_at: at)
+      result: "confirmed", proof: "scan", days_to_result: 20, grade:, app_version: "0.5.0", platform: "ios", created_at: Time.utc(2026, 11, 20), uploaded_at: at)
   end
 
   def list(since: "2026-11-01T00:00:00Z", key: KEY, after_id: nil)
@@ -29,10 +29,20 @@ class DiagnosisOutcomeReadsTest < ActionDispatch::IntegrationTest
     assert_response :ok
     rows = response.parsed_body.fetch("outcomes")
     assert_equal [ @old.id, @new.id ], rows.map { it["id"] }
-    assert_equal({ "outcome_id" => @new.outcome_id, "car" => CAR, "codes" => [ "P0171" ], "ranked" => [ "vacuum_leak", "maf_sensor" ],
-      "fixed" => "maf_sensor", "result" => "confirmed", "days_to_result" => 20, "app_version" => "0.5.0", "platform" => "ios" },
-      rows.last.except("id", "uploaded_at"))
+    assert_equal({ "outcome_id" => @new.outcome_id, "car" => CAR, "codes" => [ "P0171" ], "symptom" => nil, "ranked" => [ "vacuum_leak", "maf_sensor" ],
+      "fixed" => "maf_sensor", "result" => "confirmed", "proof" => "scan", "days_to_result" => 20, "grade" => "gold", "app_version" => "0.5.0", "platform" => "ios" },
+      rows.last.except("id", "uploaded_at", "created_at"))
+    assert_equal [ Time.utc(2026, 11, 20), Time.utc(2026, 12, 13, 9) ], rows.last.values_at("created_at", "uploaded_at").map { Time.iso8601(it) }
+    assert_nil rows.first.fetch("grade")
     assert_nil response.parsed_body.fetch("next")
+  end
+
+  test "an open case with a symptom is listed with nothing in the fields that wait for a repair" do
+    @new.update!(codes: [], symptom: "leak", fixed: nil, result: "open", proof: nil, days_to_result: nil)
+
+    list
+
+    assert_equal [ "leak", [], "open", nil, nil, nil ], response.parsed_body.fetch("outcomes").last.values_at("symptom", "codes", "result", "fixed", "proof", "days_to_result")
   end
 
   test "since leaves out older outcomes, and a full page names where the next starts" do

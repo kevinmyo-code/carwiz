@@ -597,6 +597,7 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 - The title is the car's name in `title`, with its VIN under it in `small` and `muted`.
 - The status block, as on Home: the health icon, the health word in `state`, a `body` line, and the stats Codes, Monitors, and Odometer. The stats stay hidden until the car's first scan.
 - The Missing details marker.
+- The repair card, when a repair waits for an answer. See [the repair card](#the-repair-card-on-the-car-screen).
 - An "Otto's take" block. See [Otto's take](#ottos-take-on-the-car-screen).
 - A Codes block. A row for each code has the code in `code`, a chip at the right, and the meaning under them in `body`. The empty lines are "No codes." and "Not scanned yet."
 - A History block, when a code has history. A row has the code in `code`, the date at the right in `small` and `muted`, and the meaning under them in `body` and `muted`.
@@ -955,7 +956,7 @@ Otto's quick check offer is a proposal too. The instructions give it as an examp
 
 #### Otto's take on the Car screen
 
-Kevin asked on 2026-12-20 for a short list of next steps on each car's Car screen, such as what to fix next and which service is coming up. The block sits under the Missing details marker, above Codes, on both apps. `SavedCar.ottosTake` in `shared/garage` builds it from data the app already saves: the last scan's codes, the diagnoses that Otto saved after code calls, the service due rows, and the open issues that Otto remembers. It makes no model call. Open issues are left out while Remember between calls is off.
+Kevin asked on 2026-12-20 for a short list of next steps on each car's Car screen, such as what to fix next and which service is coming up. The block sits under the Missing details marker and the repair card, above Codes, on both apps. `SavedCar.ottosTake` in `shared/garage` builds it from data the app already saves: the last scan's codes, the diagnoses that Otto saved after code calls, the service due rows, and the open issues that Otto remembers. It makes no model call. Open issues are left out while Remember between calls is off.
 
 The block shows at most three steps, one `body` line each, split by rules, in this order. For each code, only its newest diagnosis counts.
 
@@ -965,7 +966,7 @@ The block shows at most three steps, one `body` line each, split by rules, in th
 | Fix first | An open diagnosis, and its code is on in the last scan | "For P0171, check the vacuum leak first, then the MAF sensor." |
 | Service overdue | Each overdue item | "Oil change. Overdue by about 200 mi and 48 days." |
 | Code with no diagnosis | The codes on in the last scan that no diagnosis step covers, in one line | "P0420 is on. Call Otto to find the cause." |
-| Confirm the fix | A logged fix that no scan has judged yet | "Scan in about two weeks to check the vacuum leak fix cleared P0171." |
+| Confirm the fix | A logged fix that no scan has judged yet, and that the repair card does not ask about | "Scan in about two weeks to check the vacuum leak fix cleared P0171." |
 | Open issue | Each open issue Otto remembers about the car, newest first | "Still open: Shakes above 60 mph" |
 | Next service | The most urgent item that is not overdue | "Tire rotation. Due in about 400 mi or 13 days." |
 
@@ -983,6 +984,23 @@ Kevin asked on 2026-12-20 for a call button on each step. Each step row ends in 
 | Open issue | "Let's look at this: Shakes above 60 mph" |
 
 The asks and the key's label are proposals that Kevin has not signed off.
+
+#### The repair card on the Car screen
+
+Kevin approved this card on 2026-12-21. Its words are proposals that he has not signed off. The card asks whether a repair worked, just above Otto's take, on both apps.
+
+- The question is in `heading`: "Did the ignition coil fix it?" (`repair_tap_part`) for a new part, "Did fixing the vacuum leak take care of it?" (`repair_tap_fault`) for a fault that was fixed, and "Did the repair fix it?" (`repair_tap_unnamed`) for a repair logged as "something else". Under it, the codes or the problem, such as "P0301" or "A leak", in `small` and `muted`.
+- Three tonal buttons, 48 dp high, that wrap when the text is large: "Yes" (`repair_tap_yes`), "No" (`repair_tap_no`), and "Not sure yet" (`repair_tap_not_sure`).
+- A tap removes the card and shows one toast.
+
+| Answer | Toast |
+| --- | --- |
+| Yes, with a code | "Thanks. Otto will check that no code comes back." |
+| Yes, with no code | "Thanks. Otto noted that it worked." |
+| No | "Sorry it didn't. Otto can look again on your next call." |
+| Not sure yet | "Okay. Otto noted that you're not sure yet." |
+
+It shows for one repair at a time, the newest that is 12 hours to 60 days old, that no scan has judged, and that the driver has not confirmed. After "Not sure yet" it stays away for 7 days. After Otto has asked twice on calls, it stays for 7 days more and then goes. Otto's take leaves that repair out while the card shows. `SavedCar.repairToTap` in `shared/garage` holds these rules for both apps.
 
 #### Service due on the Car screen (#463)
 

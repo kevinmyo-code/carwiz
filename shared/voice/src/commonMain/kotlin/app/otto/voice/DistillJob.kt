@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarId
+import app.otto.model.RepairWorked
 import app.otto.model.UserName
 import app.otto.voice.demo.NoNameBook
 import kotlin.coroutines.cancellation.CancellationException
@@ -24,6 +25,7 @@ class DistillJob(
         lock.withLock {
             if (history.calls.value == PastCalls.Loading) history.load()
             val pending = book.kept()?.pending ?: return@withLock log.write("distil waits: the memory file is unreadable")
+            pending.forEach { keepAsked(it) }
             for (call in pending) {
                 if (onACall() || !distil(call)) return@withLock
             }
@@ -40,11 +42,12 @@ class DistillJob(
             return book.skipped(started, MemoryStore.CAR_DELETED).also { log.write("distil skipped call=${started.toEpochMilliseconds()}: its car was deleted") }
         }
         val store = book.kept() ?: return false
-        return when (val distilled = ask(call, store.knownFor(call.carId), store.profile.values.map { it.answer })) {
+        val cases = call.carId?.let { casesBefore(it, started) }.orEmpty()
+        return when (val distilled = ask(call, store.knownFor(call.carId), store.profile.values.map { it.answer }, cases)) {
             is Distilled.Changes -> when (val saved = book.distilled(call, distilled, cars::has)) {
                 is DistilSave.Kept -> true.also {
                     distilled.name?.let { keepName(it) }
-                    call.carId?.let { car -> distilled.diagnosis?.let { keepDiagnosis(car, started, it) } }
+                    call.carId?.let { car -> keepCases(car, started, distilled) }
                     log.write("distil done call=${started.toEpochMilliseconds()} kept=${saved.gated.kept.size} profile=${saved.gated.profile.size} refused=${saved.gated.refused.joinToString(";").ifEmpty { "none" }}")
                 }
                 DistilSave.NoLongerPending -> true.also { log.write("distil dropped call=${started.toEpochMilliseconds()}: the call is no longer pending") }
@@ -66,17 +69,51 @@ class DistillJob(
         log.write("user name not saved from distil: ${e::class.simpleName}")
     }
 
-    private suspend fun keepDiagnosis(car: CarId, started: Instant, diagnosis: CallDiagnosis) = try {
-        diagnoses.save(car, started, diagnosis)
-        log.write("diagnosis saved from distil call=${started.toEpochMilliseconds()} codes=${diagnosis.codes.joinToString(",")} kinds=${diagnosis.kinds.joinToString(",") { it.wire }}")
+    private suspend fun keepAsked(started: Instant) {
+        val call = (history.calls.value as? PastCalls.Kept)?.calls?.firstOrNull { it.started == started } ?: return
+        val car = call.carId ?: return
+        val asked = casesBefore(car, started).firstOrNull { case -> case.toAsk && case.done?.let { RepairQuestion.askedIn(call, it) } == true } ?: return
+        written("repair question", started) {
+            diagnoses.asked(car, started, asked)
+            "repair=${asked.repair?.wire}"
+        }
+    }
+
+    private suspend fun casesBefore(car: CarId, started: Instant): List<RepairCase> = try {
+        diagnoses.casesBefore(car, started)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        log.write("diagnosis not saved from distil call=${started.toEpochMilliseconds()}: ${e::class.simpleName}")
+        log.write("diagnoses not read for distil call=${started.toEpochMilliseconds()}: ${e::class.simpleName}")
+        emptyList()
     }
 
-    private suspend fun ask(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>): Distilled = try {
-        distiller.distill(call, known, profile)
+    private suspend fun keepCases(car: CarId, started: Instant, distilled: Distilled.Changes) {
+        distilled.repairs.forEach { answer ->
+            written("repair answer", started) {
+                diagnoses.answered(car, started, answer)
+                "repair=${answer.kind.wire} worked=${answer.worked.wire}"
+            }
+        }
+        val worked = distilled.repairs.filter { it.worked == RepairWorked.Yes }.map { it.case.diagnosis }
+        val diagnosis = distilled.diagnosis?.takeUnless { new -> worked.any(new::sameProblemAs) } ?: return
+        written("diagnosis", started) {
+            diagnoses.save(car, started, diagnosis)
+            "${diagnosis.symptom?.let { "symptom=${it.wire}" } ?: "codes=${diagnosis.codes.joinToString(",")}"} kinds=${diagnosis.kinds.joinToString(",") { it.wire }}"
+        }
+    }
+
+    private suspend fun written(what: String, started: Instant, save: suspend () -> String) = try {
+        val saved = save()
+        log.write("$what saved from distil call=${started.toEpochMilliseconds()} $saved")
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.write("$what not saved from distil call=${started.toEpochMilliseconds()}: ${e::class.simpleName}")
+    }
+
+    private suspend fun ask(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>, cases: List<RepairCase>): Distilled = try {
+        distiller.distill(call, known, profile, cases)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

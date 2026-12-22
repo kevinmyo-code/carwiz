@@ -1,0 +1,42 @@
+{
+  "name": "RP2",
+  "about": "The user says the shake is still there after the coil, so it did not work.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "diagnoses": [
+    {
+      "codes": [
+        "P0302"
+      ],
+      "kinds": [
+        "ignition_coil",
+        "spark_plugs"
+      ],
+      "repair": "ignition_coil"
+    }
+  ],
+  "lines": [
+    {
+      "otto": "Did the ignition coil fix it?"
+    },
+    {
+      "user": "Nope, still shaking at every stop light."
+    },
+    {
+      "otto": "Sorry to hear that. When did the shaking start again?"
+    },
+    {
+      "user": "It never really stopped."
+    }
+  ],
+  "expect": {
+    "repairs": [
+      {
+        "number": 1,
+        "kind": "ignition_coil",
+        "worked": "no"
+      }
+    ]
+  },
+  "min_passes": 2
+}

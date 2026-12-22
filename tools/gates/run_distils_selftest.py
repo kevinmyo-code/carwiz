@@ -28,6 +28,8 @@ ANSWERS = {
     "I had chemo.": {"note": "Clunk over bumps.", "changes": [{"action": "learn", "kind": "user", "text": "The user had chemo."}]},
     "Nice weather.": {"note": "Small talk.", "changes": [{"action": "learn", "kind": "user", "text": "Likes sun."}]},
     "Garbled.": "not json at all",
+    "The leak is gone.": {"note": "Leak fixed.", "changes": [], "diagnosis": {"symptom": "leak", "kinds": ["oil_pan_gasket"]},
+                          "repairs": [{"number": 1, "kind": "oil_pan_gasket", "worked": "yes"}, {"number": 2, "worked": "no_news"}]},
     "My light says P0171.": {"note": "Lean code.", "changes": [], "diagnosis": {"codes": ["p0171"], "kinds": ["vacuum_leak", "maf_sensor"]}},
 }
 
@@ -132,6 +134,22 @@ def check_a_diagnosis_is_read_as_the_app_reads_it(fail, url):
         fail(f"failing diagnosis cases gave exit {code}: {out}")
 
 
+def check_a_symptom_and_a_repair_are_read_as_the_app_reads_them(fail, url):
+    said, worked = "The leak is gone.", {"number": 1, "kind": "oil_pan_gasket", "worked": "yes"}
+    bodies, cases, props = workspace({
+        "RP1": (said, {"diagnosis_symptom": "leak", "repairs": [worked]}),
+        "RP2": (said, {"diagnosis_symptom": "noise"}),
+        "RP3": (said, {"repairs": []}),
+    })
+    _, out = run(["--runs", "1", "--properties", str(props), "--endpoint-url", url], bodies, cases)
+    want = ["RP1 run 1/1 PASS ok | profile=none changes=0 diagnosis=leak:oil_pan_gasket",
+            "RP2 run 1/1 FAIL diagnosis leak:oil_pan_gasket, wanted the symptom noise",
+            "RP3 run 1/1 FAIL repairs 1:oil_pan_gasket:yes, wanted none"]
+    for line in want:
+        if not any(line in got for got in out.splitlines()):
+            fail(f"no line with {line!r}: {out}")
+
+
 def check_no_request_without_the_spend_flag(fail, url):
     Bedrock.seen.clear()
     bodies, cases, props = workspace({"HO1": CASES["HO1"]})
@@ -182,6 +200,7 @@ def main() -> int:
     url = f"http://127.0.0.1:{server.server_port}"
     failures = []
     checks = [check_a_run_prints_each_result_and_the_summary, check_a_wrong_value_names_what_it_got, check_a_diagnosis_is_read_as_the_app_reads_it,
+              check_a_symptom_and_a_repair_are_read_as_the_app_reads_them,
               check_no_request_without_the_spend_flag, check_setup_problems_stop_in_one_line,
               check_the_cap_stops_the_run, check_the_seed_cases_are_valid]
     for check in checks:

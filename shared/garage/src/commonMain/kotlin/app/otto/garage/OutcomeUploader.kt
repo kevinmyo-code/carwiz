@@ -36,7 +36,7 @@ class OutcomeUploader(
     suspend fun <T> held(work: suspend () -> T): T = sending.withLock { work() }
 
     suspend fun withholdUnsent(): Boolean = try {
-        garage.update { it.withholdUnsentOutcomes() }
+        garage.update { it.withholdOutcomes() }
         true
     } catch (e: CancellationException) {
         throw e
@@ -64,7 +64,7 @@ class OutcomeUploader(
         if (!uploading) return Step.Sent
         val outcome = garage.garage.value?.dueOutcomes()?.firstOrNull() ?: return Step.Sent
         return when (val sent = server.upload(outcome)) {
-            OutcomeSent.Stored -> marked(outcome, OutcomeCopy.Sent)
+            OutcomeSent.Stored -> marked(outcome, OutcomeCopy.Sent(outcome.id))
             is OutcomeSent.Refused -> {
                 log.write(LogTopic.Garage, "diagnosis outcome upload refused, not sent again: ${sent.why}")
                 marked(outcome, OutcomeCopy.Withheld)
@@ -77,7 +77,7 @@ class OutcomeUploader(
     }
 
     private suspend fun marked(outcome: DiagnosisOutcome, copy: OutcomeCopy): Step {
-        garage.update { it.outcomeCopied(outcome.id, copy) }
+        garage.update { it.outcomeCopied(outcome, copy) }
         return Step.Sent
     }
 

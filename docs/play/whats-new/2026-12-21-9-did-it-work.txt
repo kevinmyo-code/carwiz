@@ -1,0 +1,1 @@
+When you call back after a repair, Otto asks whether it worked and remembers your answer.
