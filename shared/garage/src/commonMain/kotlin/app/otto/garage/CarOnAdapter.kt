@@ -38,6 +38,11 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun garageCar(): CarId? = record.value.garageCar(saved)
 
+    internal fun driveCar(): DriveCar = when (linked) {
+        is LinkedCar.GaveVin, is LinkedCar.Named, is LinkedCar.Guest -> garageCar()?.let(DriveCar::Sure) ?: DriveCar.NotInGarage
+        LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed -> DriveCar.Likely(garageCar())
+    }
+
     internal fun isLastReadGone(garage: Garage): Boolean = garage.isGone(record.value.lastRead)
 
     internal fun heardCar(): HeardCar? = record.value.heardCar(saved)

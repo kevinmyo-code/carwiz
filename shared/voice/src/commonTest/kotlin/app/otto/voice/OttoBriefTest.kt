@@ -6,6 +6,7 @@ import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Engine
 import app.otto.model.DistanceCount
+import app.otto.model.DriveSince
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
@@ -181,6 +182,15 @@ class OttoBriefTest {
                 "plus the distance the car reports since. Say \"about\" with it." in facts,
             facts,
         )
+    }
+
+    @Test
+    fun anEstimateFromRecordedDrivesSaysThatItCanRunLow() {
+        val told = OdometerReading(Miles(41_000), Instant.parse("2026-12-01T09:00:00Z"), OdometerSource.Told)
+        val drive = DriveSince(told.at, Instant.parse("2026-12-11T07:00:00Z"), Instant.parse("2026-12-11T08:00:00Z"), kilometres = 80.5)
+        val facts = OttoBrief.facts(withOdometer(OdometerReadings.of(told).driving(drive)), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("- Odometer: 41050 miles estimated on 2026-12-11, today." in facts, facts)
+        assertTrue("plus the drives you recorded since, so the real mileage can be higher. Say \"about\" with it." in facts, facts)
     }
 
     @Test

@@ -29,7 +29,7 @@ private fun SavedCar.placing(piece: CarPiece): SavedCar = when (piece) {
 private fun OdometerReadings.placing(pieces: List<CarPiece>): OdometerReadings {
     val toldNow = pieces.filterIsInstance<CarPiece.OdometerTold>().lastOrNull()
     val readNow = pieces.filterIsInstance<CarPiece.OdometerRead>().lastOrNull()
-    return OdometerReadings.saved(toldNow?.reading ?: told, readNow?.reading ?: car, readNow?.conflictConfirmed ?: conflictConfirmed, counted)
+    return replacing(toldNow?.reading ?: told, readNow?.reading ?: car, readNow?.conflictConfirmed ?: conflictConfirmed)
 }
 
 private fun SavedCar.withDiagnosis(arrived: Diagnosis): SavedCar {
