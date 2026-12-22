@@ -89,7 +89,7 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             "Bolt the assembly back on, tighten the bolts evenly, and plug in both connectors.",
             "If oil was near the distributor, plan to change its O-ring too. First paint a line across its base and the engine, because its position sets the ignition timing.",
             "Unplug the distributor, take out its bolts, and slide it out. Oil the new O-ring, fit it, and slide the distributor back in. Its lugs fit only one way.",
-            "Line up your paint marks and tighten the distributor bolts to 24 newton meters, or to 18 on a 1996 to 2000 single cam Civic.",
+            "Line up your paint marks and tighten the distributor bolts to 24 newton meters. Use 18 on a 1996 or newer single cam Civic or del Sol, and 22 on a 1992 or 1993 Integra.",
             "Start the engine, look for leaks, and check the oil level again. If the distributor came out, check the ignition timing with a timing light, or have a shop do it.",
         ),
         cautions = listOf(
