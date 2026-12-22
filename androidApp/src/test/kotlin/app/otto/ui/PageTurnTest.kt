@@ -181,6 +181,23 @@ class PageTurnTest {
     }
 
     @Test
+    fun aPageWhoseCarIsDeletedLeavesAsItWas() {
+        var shade by mutableStateOf(Color.Red)
+        route = car
+        compose.setContent {
+            KeepsPlace(route, Modifier.fillMaxSize()) { shown, leaving ->
+                val seen = heldWhile(leaving, shade)
+                Box(Modifier.fillMaxSize().background(if (shown == car) seen else Color.Transparent))
+            }
+        }
+        frames(1)
+        compose.runOnUiThread { shade = Color.Blue }
+        goTo(home)
+        val leaving = shadeAt(200)
+        assertTrue(leaving.red > 0.5f && leaving.blue < leaving.red, "the leaving page is $leaving")
+    }
+
+    @Test
     fun withAnimationsOffThePageChangesAtOnce() {
         show(still = true)
         turnTo(car)
