@@ -23,17 +23,19 @@ class SyncedMemory(private val book: MemoryBook, private val cars: AccountCars, 
 
     override fun merge(key: PartKey, older: JsonElement, newer: JsonElement): JsonElement? = mergedMemoryPart(key, older, newer)
 
+    override fun editOutlivesDelete(key: PartKey): Boolean = false
+
     override suspend fun read(): KeptParts? {
         val names = carNames() ?: return null
-        return book.readForSync()?.let { KeptParts(it.store.parts(names), it.marks) }
+        return book.readForSync()?.asParts(names)
     }
 
-    override suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): Boolean {
-        val names = carNames() ?: return false
-        return book.sync { kept, now -> kept.changed(names, now, change) }
+    override suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): KeptParts? {
+        val names = carNames() ?: return null
+        return book.sync { kept, now -> kept.changed(names, now, change) }?.asParts(names)
     }
 
-    override suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean = book.sync { kept, _ -> change(kept.marks)?.let { kept.copy(marks = it) } }
+    override suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean = book.sync { kept, _ -> change(kept.marks)?.let { kept.copy(marks = it) } } != null
 
     private suspend fun carNames(): CarNames? = try {
         cars.read()
@@ -46,8 +48,10 @@ class SyncedMemory(private val book: MemoryBook, private val cars: AccountCars, 
 }
 
 private fun KeptMemory.changed(names: CarNames, now: Instant, change: (KeptParts) -> PartsChange?): KeptMemory? {
-    val filed = store.filedBy(names)
-    val asked = change(KeptParts(filed.parts(names), marks)) ?: return null
-    val placed = filed.removing(asked.remove).placing(asked.put, names)
+    val filed = copy(store = store.filedBy(names))
+    val asked = change(filed.asParts(names)) ?: return null
+    val placed = filed.store.removing(asked.remove).placing(asked.put, names)
     return copy(store = placed.underOwnRules(now), marks = asked.marks(placed.parts(names)))
 }
+
+private fun KeptMemory.asParts(names: CarNames) = KeptParts(store.parts(names), marks)

@@ -42,7 +42,7 @@ class SyncSimulationTest {
         private fun touch(phone: SimulatedPhone) {
             val here = phone.store.parts.keys.toList()
             val cars = here.filter { it.names.first() == "car" && ownerOf(it) == null }
-            when (random.nextInt(9)) {
+            when (random.nextInt(11)) {
                 0, 1 -> user.edits(phone, partKey("fact", "${named++}"))
                 2 -> user.edits(phone, partKey("car", "${named++}"))
                 3, 4 -> if (cars.isNotEmpty()) user.edits(phone, PartKey(cars.random(random).names + listOf("scan", "${named++}")))
@@ -50,6 +50,17 @@ class SyncSimulationTest {
                 6 -> here.randomOrNull(random)?.let { user.edits(phone, it) }
                 7 -> here.filter { it !in cars }.randomOrNull(random)?.let { user.deletes(phone, it) }
                 8 -> if (chance(40)) cars.randomOrNull(random)?.let { user.deletes(phone, it) }
+                9 -> user.edits(phone, partKey("draft", "${named++}"))
+                10 -> touchAStory(phone, here.filter { it.names.first() == "story" })
+            }
+        }
+
+        private fun touchAStory(phone: SimulatedPhone, stories: List<PartKey>) {
+            val story = stories.randomOrNull(random)
+            when {
+                story == null || chance(30) -> user.edits(phone, partKey("story", "${named++}"))
+                chance(50) -> user.edits(phone, story)
+                else -> user.deletes(phone, story)
             }
         }
 

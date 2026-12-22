@@ -55,12 +55,12 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
 
     internal suspend fun readForSync(): KeptMemory? = lock.withLock { openable("memory not read for sync")?.agedAt(now()) }
 
-    internal suspend fun sync(change: (KeptMemory, Instant) -> KeptMemory?): Boolean = lock.withLock {
+    internal suspend fun sync(change: (KeptMemory, Instant) -> KeptMemory?): KeptMemory? = lock.withLock {
         val failure = "sync of the memory not saved"
-        val before = openable(failure) ?: return@withLock false
+        val before = openable(failure) ?: return@withLock null
         val at = now()
-        val next = change(before.agedAt(at), at) ?: return@withLock false
-        writable(failure) != null && attempt(failure) { save(before, next, replacing = shelf.value !is Shelf.Kept) }
+        val next = change(before.agedAt(at), at) ?: return@withLock null
+        next.takeIf { writable(failure) != null && attempt(failure) { save(before, next, replacing = shelf.value !is Shelf.Kept) } }
     }
 
     suspend fun track(call: PastCall): Boolean = change("call not tracked") { it.tracked(call) }

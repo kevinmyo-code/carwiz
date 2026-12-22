@@ -124,7 +124,7 @@ class MemoryPartPlacingTest {
     fun aGarageThatCannotBeReadStopsTheSyncAndNamesNoCar() = runTest {
         val phone = phoneHolding(wholeMemory, cars = FakeAccountCars(sharedGti.accountNames, fails = true))
         assertNull(phone.synced.read())
-        assertEquals(false, phone.synced.update(Arriving.Nothing) { error("nothing may be asked") })
+        assertNull(phone.synced.update(Arriving.Nothing) { error("nothing may be asked") })
         assertEquals(0, phone.file.writes)
         assertEquals(2, phone.lines.size)
         assertTrue(phone.lines.none { "gti" in it.lowercase() }, phone.lines.toString())

@@ -7,6 +7,7 @@ import app.otto.sync.Parts
 import app.otto.sync.PartsChange
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 
 class CarJoiningTest {
@@ -76,7 +77,7 @@ class CarJoiningTest {
     @Test
     fun aStopLeavesTheCarUnjoined() = runTest {
         phone.holds(Garage(listOf(mine)))
-        assertEquals(false, phone.synced.update(Arriving(theirs) { false }) { null })
+        assertNull(phone.synced.update(Arriving(theirs) { false }) { null })
         assertEquals(listOf(mine), phone.garage().cars)
     }
 

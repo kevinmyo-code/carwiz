@@ -10,6 +10,7 @@ class SimulatedUser(private val phones: List<SimulatedPhone>, private val server
     private val lostWithADelete = mutableSetOf<Int>()
     private val deletedForAll = mutableSetOf<PartKey>()
     private val goneForGood = mutableMapOf<PartKey, SimulatedPhone>()
+    private val seenByADelete = mutableMapOf<PartKey, Set<Int>>()
 
     fun edits(phone: SimulatedPhone, key: PartKey) {
         goneForGood -= key
@@ -26,6 +27,7 @@ class SimulatedUser(private val phones: List<SimulatedPhone>, private val server
             val elsewhere = account[gone]?.edits().orEmpty() + phones.filter { it !== phone }.flatMap { it.seenIn(gone) }
             deletedHere[phone to gone] = phone.seenIn(gone)
             lostWithADelete += phone.seenIn(gone) - elsewhere
+            seenByADelete[gone] = seenByADelete[gone].orEmpty() + phone.seenIn(gone)
         }
         if (phone.signedIn) {
             deletedForAll += key
@@ -40,13 +42,17 @@ class SimulatedUser(private val phones: List<SimulatedPhone>, private val server
     }
 
     fun check(parts: Parts, ownerOf: (PartKey) -> PartKey?): Checked {
-        val gone = edits.map { it.key }.toSet().filter { it in goneForGood || ownerOf(it) in goneForGood }
+        val gone = edits.map { it.key }.toSet().filter { !it.isDraft && (it in goneForGood || ownerOf(it) in goneForGood) }
         assertEquals(emptyList(), gone.filter { it in parts }, "deleted parts came back")
-        val kept = edits.groupBy { it.key }.filterKeys { key -> key !in deletedForAll && ownerOf(key) !in deletedForAll }
+        val kept = edits.groupBy { it.key }.filterKeys { key -> !key.isDraft && key !in deletedForAll && ownerOf(key) !in deletedForAll }
         for ((key, made) in kept) {
             val mustHold = made.flatMap { it.seen }.toSet() - lostWithADelete
             assertEquals(emptySet(), mustHold - parts[key]?.edits().orEmpty(), "edits of $key were lost")
         }
+        val outlivedADelete = edits.indices.filter { edits[it].key.isStory && it !in seenByADelete[edits[it].key].orEmpty() }.groupBy { edits[it].key }
+        for ((key, made) in outlivedADelete) assertEquals(emptySet(), made.toSet() - parts[key]?.edits().orEmpty(), "edits of $key were lost with a delete that did not see them")
+        val newestDrafts = edits.indices.filter { edits[it].key.isDraft }.groupBy { edits[it].key }.entries.sortedByDescending { it.value.max() }.take(MOST_DRAFTS).map { it.key }
+        assertEquals(emptyList(), newestDrafts.filter { it !in seenByADelete && it !in parts }, "the newest drafts were dropped")
         for ((key, part) in parts) {
             val holds = part.edits()
             val lost = lostWithADelete - holds
@@ -61,9 +67,12 @@ class SimulatedUser(private val phones: List<SimulatedPhone>, private val server
 
     private fun everyPhoneWillHearOfTheDelete(phone: SimulatedPhone, key: PartKey): Boolean {
         val others = phones.filter { it !== phone && key in it.store.parts }
+        if (key.isStory) return phone.agreesWithTheAccountOn(key) && others.all { it.agreedOn(key) && !it.hasUnsentEditOf(key) } && phones.none { it.waitsForAnAnswerAbout(key) }
         val sendsTheDelete = key.isMadeOnOnePhone || phone.agreedOn(key) || (others.isEmpty() && key !in server.parts())
         return sendsTheDelete && others.all { it.agreedOn(key) || (key.isMadeOnOnePhone && it.waitsForAnAnswerAbout(key)) }
     }
 
     private val PartKey.isMadeOnOnePhone: Boolean get() = names.first() != "trait"
+
+    private val PartKey.isStory: Boolean get() = names.first() == "story"
 }

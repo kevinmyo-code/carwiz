@@ -12,6 +12,7 @@ class PullSettlingTest {
     private val fact = partKey("fact", "1")
     private val car = partKey("car", "1")
     private val scan = partKey("car", "1", "scan", "9")
+    private val story = partKey("story", "1")
     private val old = words("old")
     private val mine = words("old", "mine")
     private val theirs = words("old", "theirs")
@@ -132,6 +133,31 @@ class PullSettlingTest {
     @Test
     fun aDeletedRecordForAPartDeletedHereDropsTheMark() {
         expect(settle(seen = mapOf(fact to digest(fact, old)), deleted = setOf(fact)), after = emptyMap(), seen = emptyMap())
+    }
+
+    @Test
+    fun aStoryEditedHereOutlivesTheOtherPhonesDeleteAndGoesOutAgain() {
+        val settled = settle(here = mapOf(story to mine), seen = mapOf(story to digest(story, old)), deleted = setOf(story))
+
+        expect(settled, after = mapOf(story to mine), seen = emptyMap())
+        assertEquals(listOf(seal.id(story) to digest(story, mine)), waiting(mapOf(story to mine), settled))
+    }
+
+    @Test
+    fun aStoryDeletedHereComesBackWhenTheOtherPhoneEditedItSinceTheyAgreed() {
+        val settled = settle(seen = mapOf(story to digest(story, old)), live = mapOf(story to theirs))
+
+        expect(settled, put = mapOf(story to theirs), after = mapOf(story to theirs), seen = mapOf(story to digest(story, theirs)))
+    }
+
+    @Test
+    fun aStoryThatNobodyEditedStaysDeletedOnBothSides() {
+        val deletedHere = settle(seen = mapOf(story to digest(story, old)), live = mapOf(story to old))
+        val deletedThere = settle(here = mapOf(story to old), seen = mapOf(story to digest(story, old)), deleted = setOf(story))
+
+        assertTrue(deletedHere.put.isEmpty())
+        assertEquals(listOf(seal.id(story) to null), waiting(emptyMap(), deletedHere))
+        expect(deletedThere, remove = setOf(story), after = emptyMap(), seen = emptyMap())
     }
 
     @Test

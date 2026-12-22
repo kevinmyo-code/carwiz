@@ -33,7 +33,7 @@ class SyncMarksTest {
     fun theMarksAndThePartsTheyDescribeGoInOneWrite() = runTest {
         val phone = SyncedPhone()
         lateinit var described: Set<Any>
-        assertTrue(phone.synced.update(Arriving.Nothing) { PartsChange(car, emptySet()) { someMarks.also { _ -> described = it.keys } } })
+        assertNotNull(phone.synced.update(Arriving.Nothing) { PartsChange(car, emptySet()) { someMarks.also { _ -> described = it.keys } } })
         assertEquals<Set<Any>>(car.keys, described)
         assertEquals(1, phone.file.writes)
         assertEquals("""{"cars":[{"id":"a","name":"A","nameByOtto":false}],"selected":"a","introduced":false,"sync":$MARKS}""", phone.file.text)
@@ -53,7 +53,7 @@ class SyncMarksTest {
         val arriving = SyncedPhone().holds(Garage(listOf(bareCar.copy(notKnown = mapOf(CriticalDetail.Make to ms(5)), scans = listOf(scan(at = 5)), diagnoses = listOf(diagnosis(at = 5)))))).parts()
         val phone = SyncedPhone().holds(Garage(listOf(full)))
         lateinit var described: Set<PartKey>
-        assertTrue(phone.synced.update(Arriving.Nothing) { PartsChange(arriving, emptySet()) { someMarks.also { _ -> described = it.keys } } })
+        assertNotNull(phone.synced.update(Arriving.Nothing) { PartsChange(arriving, emptySet()) { someMarks.also { _ -> described = it.keys } } })
         assertEquals(full, phone.garage().cars.single())
         assertEquals(arriving.keys - carKey("bare"), described - phone.parts().keys)
     }
@@ -141,7 +141,7 @@ class SyncMarksTest {
         runCurrent()
         writes.release()
         assertEquals(emptyMap<Any, Any>() to null, seen.await())
-        assertEquals(false, update.await())
+        assertNull(update.await())
     }
 
     @Test
@@ -179,7 +179,7 @@ class SyncMarksTest {
     fun aStopChangesNothingAndWritesNothing() = runTest {
         val phone = SyncedPhone()
         phone.take(car)
-        assertEquals(false, phone.synced.update(Arriving.Nothing) { null })
+        assertNull(phone.synced.update(Arriving.Nothing) { null })
         assertEquals(1, phone.file.writes)
         assertEquals(someMarks, phone.marks())
     }
@@ -193,7 +193,7 @@ class SyncMarksTest {
         }
         val phone = SyncedPhone(writes = broken)
         assertNull(phone.synced.read())
-        assertEquals(false, phone.synced.update(Arriving.Nothing) { error("nothing to change") })
+        assertNull(phone.synced.update(Arriving.Nothing) { error("nothing to change") })
         assertEquals(2, phone.lines.size)
     }
 

@@ -16,7 +16,7 @@ class Arriving(val parts: Parts, val synced: (PartKey) -> Boolean) {
     }
 }
 
-class PartsChange(val put: Parts, val remove: Set<PartKey>, val marks: (Parts) -> SyncMarks?)
+class PartsChange(val put: Parts, val remove: Set<PartKey>, val marks: (placed: Parts) -> SyncMarks?)
 
 interface SyncedStore {
     val name: StoreName
@@ -27,9 +27,11 @@ interface SyncedStore {
 
     fun merge(key: PartKey, older: JsonElement, newer: JsonElement): JsonElement?
 
+    fun editOutlivesDelete(key: PartKey): Boolean
+
     suspend fun read(): KeptParts?
 
-    suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): Boolean
+    suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): KeptParts?
 
     suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean
 }

@@ -52,9 +52,9 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
 
     internal suspend fun kept(): KeptGarage = locked { KeptGarage(loaded(), marks) }
 
-    internal suspend fun sync(change: (KeptGarage) -> KeptGarage?): Boolean = locked {
+    internal suspend fun sync(change: (KeptGarage) -> KeptGarage?): KeptGarage? = locked {
         val before = KeptGarage(loaded(), marks)
-        change(before)?.let { keep(it, changed = it != before, tellUser = false) } ?: false
+        change(before)?.takeIf { keep(it, changed = it != before, tellUser = false) }
     }
 
     fun eraseMark(): EraseMark = EraseMark(erasesAsked.value)

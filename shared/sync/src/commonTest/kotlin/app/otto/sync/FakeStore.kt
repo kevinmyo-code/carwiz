@@ -35,6 +35,7 @@ class FakeStore(
     var canRead = true
     var canSave = true
     var throws: Exception? = null
+    var ownRules: (Parts) -> Parts = { it }
     var beforeUpdate: suspend () -> Unit = {}
     val arrivals = mutableListOf<Arriving>()
 
@@ -49,22 +50,26 @@ class FakeStore(
         return if (joined.isEmpty()) newer else JsonObject((newer as JsonObject) + joined)
     }
 
+    override fun editOutlivesDelete(key: PartKey): Boolean = key.names.first() in setOf("story", "draft")
+
     override suspend fun read(): KeptParts? {
         throws?.let { throw it }
         return kept.takeIf { canRead }
     }
 
-    override suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): Boolean {
+    override suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): KeptParts? {
         beforeUpdate()
         yield()
-        val asked = change(kept) ?: return false
-        if (!canSave) return false
+        val asked = change(kept) ?: return null
+        if (!canSave) return null
         arrivals += arriving
-        val parts = kept.parts - asked.remove + asked.put.filterValues(::reads).mapValues { rendered(it.value) }
-        kept = KeptParts(parts, asked.marks(parts))
+        val placed = kept.parts - asked.remove + asked.put.filterValues(::reads).mapValues { rendered(it.value) }
+        val next = KeptParts(ownRules(placed), asked.marks(placed))
+        if (next == kept) return kept
+        kept = next
         saves++
         edits.tryEmit(Unit)
-        return true
+        return kept
     }
 
     override suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean {

@@ -47,7 +47,7 @@ internal class StoreRound(
         counts.unreadable += arrived.unreadable.size
         val lineIsShorter = pulled.head < trusted.head
         val known = if (lineIsShorter) startOver(account, seal) else trusted.knowingWhatLanded(pulled.head, arrived.receipts)
-        val settling = if (known.signedOut) settleAfterSignIn(kept, known, pulled.head, arrived) { return it } else settle(kept, known, pulled.head, arrived)
+        val settling = if (known.signedOut) settleAfterSignIn(kept, known, pulled.head, arrived) { return it } else settle(marks, known, pulled.head, arrived)
         return when (settling) {
             is Settling.Done -> push.run(settling.parts, settling.marks)
             Settling.MarksChanged -> null
@@ -58,7 +58,7 @@ internal class StoreRound(
     private suspend inline fun settleAfterSignIn(kept: KeptParts, known: SyncMarks, head: Long, arrived: Arrived, stop: (RoundEnd?) -> Nothing): Settling {
         val again = known.signedInAgain(here = kept.parts.keys.mapTo(HashSet(), seal::id))
         val newHead = if (known.unanswered.isEmpty()) head else outrunOldPushes(again.phone, head, kept.marks, stop)
-        return settle(kept, again, newHead, arrived)
+        return settle(kept.marks, again, newHead, arrived)
     }
 
     private suspend inline fun outrunOldPushes(phone: String, head: Long, marks: SyncMarks?, stop: (RoundEnd?) -> Nothing): Long =
@@ -68,26 +68,18 @@ internal class StoreRound(
             else -> answer.orEnd(marks) { stop(it) }
         }
 
-    private suspend fun settle(kept: KeptParts, known: SyncMarks, head: Long, arrived: Arrived): Settling {
-        fun settled(parts: Parts) = PullSettling(store, seal, parts, known.seen, arrived).settle()
-        fun marksAfter(settled: Settled, after: Parts) = known.copy(build = build, head = head, seen = settled.seenAfter(after))
-
-        if (arrived.isEmpty) {
-            val marks = marksAfter(settled(kept.parts), kept.parts)
-            if (marks == kept.marks) return Settling.Done(kept.parts, marks)
-        }
-        var done: Settling.Done? = null
+    private suspend fun settle(before: SyncMarks?, known: SyncMarks, head: Long, arrived: Arrived): Settling {
         var marksChanged = false
-        val saved = store.update(Arriving(arrived.live) { onAccount(it, known.seen, arrived) }) { now ->
-            marksChanged = now.marks != kept.marks
+        val kept = store.update(Arriving(arrived.live) { onAccount(it, known.seen, arrived) }) { now ->
+            marksChanged = now.marks != before
             if (marksChanged) return@update null
-            val settled = settled(now.parts)
-            PartsChange(settled.put, settled.remove) { after -> marksAfter(settled, after).also { done = Settling.Done(after, it) } }
+            val settled = PullSettling(store, seal, now.parts, known.seen, arrived).settle()
+            PartsChange(settled.put, settled.remove) { placed -> known.copy(build = build, head = head, seen = settled.seenAfter(placed)) }
         }
         return when {
             marksChanged -> Settling.MarksChanged
-            !saved -> Settling.NotSaved
-            else -> checkNotNull(done) { "the store saved a change and never asked for its marks" }
+            kept == null -> Settling.NotSaved
+            else -> Settling.Done(kept.parts, checkNotNull(kept.marks) { "the store kept what arrived without its marks" })
         }
     }
 

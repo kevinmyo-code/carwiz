@@ -6,6 +6,7 @@ import app.otto.sync.SyncMarks
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
@@ -44,7 +45,7 @@ class MemorySyncMarksTest {
     fun theMarksAndThePartsTheyDescribeGoInOneWrite() = runTest {
         val phone = MemoryPhone()
         lateinit var described: Set<Any>
-        assertTrue(phone.synced.update(Arriving.Nothing) { PartsChange(fact, emptySet()) { parts -> someMarks.also { described = parts.keys } } })
+        assertNotNull(phone.synced.update(Arriving.Nothing) { PartsChange(fact, emptySet()) { parts -> someMarks.also { described = parts.keys } } })
         assertEquals(setOf<Any>(factKey("night")), described)
         assertEquals(1, phone.file.writes)
         assertEquals(file(MARKS).text, phone.file.text)
@@ -138,7 +139,7 @@ class MemorySyncMarksTest {
         assertNull(seen)
         gated.gate?.complete(Unit)
         assertTrue(wipe.await())
-        assertEquals(false, update.await())
+        assertNull(update.await())
         assertEquals(emptyMap<Any, Any>() to null, seen)
         assertNull(file.text)
     }
@@ -172,7 +173,7 @@ class MemorySyncMarksTest {
     @Test
     fun aStopChangesNothingAndWritesNothing() = runTest {
         val phone = phoneHolding(memoryOf(userFact("Old", today - 400.days), userFact("New")), someMarks)
-        assertEquals(false, phone.synced.update(Arriving.Nothing) { null })
+        assertNull(phone.synced.update(Arriving.Nothing) { null })
         assertEquals(0, phone.file.writes)
         assertEquals(2, phone.store().memories.size)
         assertEquals(someMarks, phone.marks())
@@ -253,7 +254,7 @@ class MemorySyncMarksTest {
     @Test
     fun aStopOrACopyThatFailsLeavesTheDamagedFile() = runTest {
         val phone = MemoryPhone(FakeMemoryFile("{not json"))
-        assertEquals(false, phone.synced.update(Arriving.Nothing) { null })
+        assertNull(phone.synced.update(Arriving.Nothing) { null })
         assertNull(phone.copy.text)
         phone.copy.fails = true
         assertEquals(false, phone.take(fact))
@@ -273,7 +274,7 @@ class MemorySyncMarksTest {
     fun aFileThatCannotBeOpenedStopsTheSyncUntilItCanBe() = runTest {
         val phone = MemoryPhone(file(MARKS).apply { readFails = true })
         assertNull(phone.synced.read())
-        assertEquals(false, phone.synced.update(Arriving.Nothing) { error("nothing may be asked") })
+        assertNull(phone.synced.update(Arriving.Nothing) { error("nothing may be asked") })
         phone.file.readFails = false
         assertEquals(someMarks, phone.marks())
         assertEquals(fact, phone.parts())

@@ -45,7 +45,9 @@ internal class PullSettling(
     }
 
     private fun settleDeleted(key: PartKey, id: String) {
-        if (marks[id]?.agreed != null) removed += key
+        val agreed = marks[id]?.agreed
+        val editedHere = parts[key]?.let { seal.digest(key, it) != agreed } == true
+        if (agreed != null && !(editedHere && store.editOutlivesDelete(key))) removed += key
         marks -= id
     }
 
@@ -56,6 +58,7 @@ internal class PullSettling(
             owner != null && !isHere(owner) -> if (seal.id(owner) in seen) markForDelete(key, id, theirs)
             mine != null -> settleBoth(key, id, mine, theirs)
             id !in marks -> take(key, id, theirs)
+            store.editOutlivesDelete(key) && marks[id]?.agreed != seal.digest(key, theirs) -> take(key, id, theirs)
         }
     }
 

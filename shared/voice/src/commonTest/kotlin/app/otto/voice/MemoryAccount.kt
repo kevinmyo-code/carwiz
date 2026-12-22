@@ -4,7 +4,7 @@ import app.otto.sync.Arriving
 import app.otto.sync.PartKey
 import app.otto.sync.Parts
 import app.otto.sync.PartsChange
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
 import kotlinx.serialization.json.JsonElement
 
 class MemoryAccount {
@@ -17,7 +17,7 @@ class MemoryAccount {
 
     private suspend fun sync(phone: MemoryPhone) {
         val marks = agreed[phone].orEmpty()
-        assertTrue(phone.synced.update(Arriving(parts, marks::containsKey)) { kept -> settled(phone, marks, kept.parts) })
+        assertNotNull(phone.synced.update(Arriving(parts, marks::containsKey)) { kept -> settled(phone, marks, kept.parts) })
         parts = phone.parts()
         agreed[phone] = parts
     }

@@ -32,20 +32,22 @@ class SyncedGarage(private val saved: SavedGarage, private val log: DebugLog, pr
 
     override fun merge(key: PartKey, older: JsonElement, newer: JsonElement): JsonElement? = mergedPart(key, older, newer)
 
-    override suspend fun read(): KeptParts? = kept()?.let { KeptParts(it.garage.parts(), it.marks) }
+    override fun editOutlivesDelete(key: PartKey): Boolean = false
 
-    override suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): Boolean {
-        kept() ?: return false
-        val written = saved.sync { before ->
+    override suspend fun read(): KeptParts? = kept()?.asParts()
+
+    override suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): KeptParts? {
+        kept() ?: return null
+        val after = saved.sync { before ->
             before.changed(arriving, change)?.also { after -> untold.update { it + before.garage.carIds() - after.garage.carIds() } }
         }
-        if (written) tellGoneCars()
-        return written
+        if (after != null) tellGoneCars()
+        return after?.asParts()
     }
 
     override suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean {
         kept() ?: return false
-        return saved.sync { before -> change(before.marks)?.let { before.copy(marks = it) } }
+        return saved.sync { before -> change(before.marks)?.let { before.copy(marks = it) } } != null
     }
 
     private suspend fun kept(): KeptGarage? = try {
@@ -74,10 +76,12 @@ class SyncedGarage(private val saved: SavedGarage, private val log: DebugLog, pr
 }
 
 private fun KeptGarage.changed(arriving: Arriving, change: (KeptParts) -> PartsChange?): KeptGarage? {
-    val joined = garage.joining(arriving)
-    val asked = change(KeptParts(joined.parts(), marks)) ?: return null
-    val placed = joined.removing(asked.remove).placing(asked.put)
+    val joined = copy(garage = garage.joining(arriving))
+    val asked = change(joined.asParts()) ?: return null
+    val placed = joined.garage.removing(asked.remove).placing(asked.put)
     return KeptGarage(placed.underOwnRules(), asked.marks(placed.parts()))
 }
+
+private fun KeptGarage.asParts() = KeptParts(garage.parts(), marks)
 
 private fun Garage.carIds(): Set<CarId> = cars.map { it.id }.toSet()

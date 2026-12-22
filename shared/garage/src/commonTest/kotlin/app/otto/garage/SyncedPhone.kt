@@ -32,7 +32,7 @@ class SyncedPhone(val file: MemoryFile = MemoryFile(), writes: TextFile = file, 
     suspend fun holds(garage: Garage): SyncedPhone = apply { saved.update { garage } }
 
     suspend fun take(put: Parts = emptyMap(), remove: Set<PartKey> = emptySet(), marks: SyncMarks? = someMarks, arriving: Arriving = Arriving.Nothing): Boolean =
-        synced.update(arriving) { PartsChange(put, remove) { marks } }
+        synced.update(arriving) { PartsChange(put, remove) { marks } } != null
 
     suspend fun reopened() = SyncedPhone(file)
 }

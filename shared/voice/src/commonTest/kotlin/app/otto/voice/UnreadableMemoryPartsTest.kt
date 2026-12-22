@@ -57,7 +57,7 @@ class UnreadableMemoryPartsTest {
     private suspend fun assertLeftAlone(key: PartKey, body: JsonElement) {
         val phone = phoneHolding(wholeMemory)
         val before = phone.parts()
-        assertEquals(true, phone.synced.update(Arriving.Nothing) { PartsChange(mapOf(key to body), emptySet()) { after -> null.also { assertEquals(before, after, "$key $body") } } })
+        assertNotNull(phone.synced.update(Arriving.Nothing) { PartsChange(mapOf(key to body), emptySet()) { after -> null.also { assertEquals(before, after, "$key $body") } } })
         assertEquals(before, phone.parts(), "$key $body")
         assertEquals(0, phone.file.writes, "$key $body")
         assertEquals(null, phone.synced.merge(key, body, body), "$key $body")

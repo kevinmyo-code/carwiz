@@ -7,7 +7,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class SimulatedPhone(private val server: FakeSyncServer, writesWholeNumbersPlainly: Boolean) {
-    val store = FakeStore(writesWholeNumbersPlainly = writesWholeNumbersPlainly)
+    val store = FakeStore(writesWholeNumbersPlainly = writesWholeNumbersPlainly).apply { ownRules = ::withNewestDraftsOnly }
     var signedIn = true
         private set
     val hasJustSignedIn: Boolean get() = signedIn && store.marks?.signedOut == true
@@ -40,10 +40,21 @@ class SimulatedPhone(private val server: FakeSyncServer, writesWholeNumbersPlain
 
     fun agreedOn(key: PartKey): Boolean = store.marks?.seen.orEmpty().containsKey(ids.id(key))
 
+    fun hasUnsentEditOf(key: PartKey): Boolean = store.parts[key]?.let { part -> store.marks?.seen?.get(ids.id(key)) != ids.digest(key, part) } == true
+
+    fun agreesWithTheAccountOn(key: PartKey): Boolean = store.marks?.seen?.get(ids.id(key)) == server.parts()[key]?.let { ids.digest(key, it) }
+
     fun waitsForAnAnswerAbout(key: PartKey): Boolean = store.marks?.unanswered.orEmpty().any { it.records[ids.id(key)] != null }
 
     fun seenIn(key: PartKey): Set<Int> = store.parts[key]?.edits().orEmpty()
 }
+
+internal const val MOST_DRAFTS = 3
+
+internal val PartKey.isDraft: Boolean get() = names.first() == "draft"
+
+private fun withNewestDraftsOnly(parts: Parts): Parts =
+    parts - parts.filterKeys { it.isDraft }.entries.sortedByDescending { it.value.newestEdit() }.drop(MOST_DRAFTS).map { it.key }.toSet()
 
 internal fun JsonElement.edits(): Set<Int> = jsonObject.getValue("seen").jsonArray.map { it.jsonPrimitive.content.toInt() }.toSet()
 
