@@ -1,0 +1,150 @@
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import watch_server
+
+ROOT = Path(__file__).resolve().parents[2]
+REPO = "someone/otto"
+GITHUB_TOKEN = "github-token"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def answer(self, status: int, body=None):
+        self.send_response(status)
+        self.end_headers()
+        self.wfile.write(json.dumps(body).encode())
+
+    def body(self):
+        return json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+
+    def log_message(self, *args):
+        pass
+
+
+class OttoHandler(Handler):
+    def do_GET(self):
+        if self.path != "/install":
+            return self.answer(200)
+        self.server.tokens.append(self.headers["Authorization"])
+        answers = self.server.answers
+        return self.answer(answers.pop(0) if len(answers) > 1 else answers[0])
+
+
+class GitHubHandler(Handler):
+    def handle_call(self):
+        if self.headers["Authorization"] != f"Bearer {GITHUB_TOKEN}":
+            return self.answer(401)
+        if self.server.outages:
+            return self.answer(self.server.outages.pop())
+        issues = self.server.issues
+        path = self.path.removeprefix(f"/repos/{REPO}/issues")
+        if self.command == "GET":
+            return self.answer(200, [issue for issue in issues if issue["state"] == "open" and f"labels={issue['labels'][0]}" in path])
+        body = self.body()
+        if path == "":
+            number = len(issues) + 1
+            issues.append({"number": number, "html_url": f"https://github.com/{REPO}/issues/{number}", "state": "open", "comments": [], **body})
+            return self.answer(201, issues[-1])
+        issue = issues[int(path.split("/")[1]) - 1]
+        if path.endswith("/comments"):
+            issue["comments"].append(body["body"])
+        else:
+            issue.update(body)
+        return self.answer(200, issue)
+
+    do_GET = do_POST = do_PATCH = handle_call
+
+
+@contextlib.contextmanager
+def serving(handler, **state):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    vars(server).update(state)
+    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
+    try:
+        yield server, f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def run(server_answers, issues, *argv, outages=(), otto=None, leave_out=()):
+    waits, out = [], io.StringIO()
+    with serving(OttoHandler, answers=list(server_answers), tokens=[]) as (server, server_url), serving(GitHubHandler, issues=issues, outages=list(outages)) as (_, github_url):
+        env = {
+            "OTTO_BACKEND_URL": otto or server_url,
+            "GITHUB_TOKEN": GITHUB_TOKEN,
+            "GITHUB_API_URL": github_url,
+            "GITHUB_SERVER_URL": "https://github.com",
+            "GITHUB_REPOSITORY": REPO,
+            "GITHUB_REPOSITORY_OWNER": "someone",
+            "GITHUB_RUN_ID": "7",
+        }
+        env = {name: value for name, value in env.items() if name not in leave_out}
+        with contextlib.redirect_stdout(out):
+            code = watch_server.main(list(argv), env, waits.append)
+    return code, waits, server.tokens, out.getvalue()
+
+
+def main() -> int:
+    failures = []
+
+    def check(name, ok):
+        if not ok:
+            failures.append(name)
+
+    issues = []
+    code, waits, tokens, _ = run([401], issues)
+    check("a server that refuses the made-up token is up", (code, waits, issues) == (0, [], []))
+    check("the server never gets the GitHub token", tokens and all(GITHUB_TOKEN not in token for token in tokens))
+
+    run([500, 503, 401], issues)
+    check("a short interruption opens no issue", issues == [])
+
+    code, waits, tokens, _ = run([500], issues)
+    check("a server that cannot ask its database is down", code == 0 and [issue["title"] for issue in issues] == ["Otto's server is down"])
+    check("it asks 5 times over 4 minutes first", (len(tokens), sum(waits)) == (5, 240))
+    check("the issue goes to the owner with the outage label", (issues[0]["assignees"], issues[0]["labels"]) == (["someone"], ["outage"]))
+    check("the issue says what the server did", "answered 500" in issues[0]["body"])
+    check("the issue links to a runbook that exists", f"/blob/dev/{watch_server.RUNBOOK}" in issues[0]["body"] and (ROOT / watch_server.RUNBOOK).is_file())
+    check("the issue leaves out the server's address", "127.0.0.1" not in issues[0]["body"])
+
+    run([500], issues)
+    check("one outage opens one issue", len(issues) == 1)
+
+    run([401], issues)
+    check("the issue closes when the server answers again", issues[0]["state"] == "closed" and len(issues[0]["comments"]) == 1)
+
+    run([200], issues)
+    check("an answer from something that is not Otto counts as down", [issue["state"] for issue in issues] == ["closed", "open"])
+
+    issues = []
+    run([401], issues, otto="http://127.0.0.1:9")
+    check("a server that cannot be reached is down", len(issues) == 1 and "gave no answer" in issues[0]["body"])
+
+    issues = []
+    code, _, _, _ = run([401], issues, "--drill")
+    check("a drill opens an issue and closes it", code == 0 and [(issue["title"], issue["state"]) for issue in issues] == [("Drill: Otto's server is down", "closed")])
+    check("a drill does not blame the server", "This is a drill." in issues[0]["body"] and "asked the server" not in issues[0]["body"])
+
+    issues = []
+    code, _, _, _ = run([500], issues, outages=[502, 502])
+    check("a short GitHub interruption does not lose the report", (code, len(issues)) == (0, 1))
+
+    code, _, _, out = run([401], [], leave_out=["OTTO_BACKEND_URL"])
+    check("a missing setting fails the run and names the setting", code == 1 and "OTTO_BACKEND_URL" in out)
+
+    for name in failures:
+        print(f"FAIL: {name}")
+    print("watch_server selftest: " + ("ok" if not failures else f"{len(failures)} failed"))
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

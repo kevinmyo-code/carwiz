@@ -246,7 +246,7 @@ Cost: $0.
 10. Set **Public access** to **No**.
 11. Under **VPC security group**, choose **Create new** and name it `carwiz-db`.
 12. Under **Monitoring**, leave **Enhanced Monitoring** off.
-13. Under **Additional configuration**, set the initial database name to `carwiz_production`. Set backup retention to 1 day on the Free plan. The Free plan refuses 7 days with `FreeTierRestrictionError`. After the upgrade to the Paid plan, change the retention to 7 days.
+13. Under **Additional configuration**, set the initial database name to `carwiz_production`. Set backup retention to 1 day on the Free plan. The Free plan refuses 7 days with `FreeTierRestrictionError`. After the upgrade to the Paid plan, [change the retention to 7 days](server-down.md#how-far-back-the-backups-go).
 14. Check that **Enable encryption** is selected with the default `aws/rds` key. Encryption can only be set when the database is created.
 15. Turn on deletion protection.
 16. Choose **Create database**. When the status is **Available**, note the endpoint from the **Connectivity and security** tab.
@@ -488,6 +488,8 @@ A run fails in these cases:
 The container runs `bin/rails db:prepare` before the server starts, so each deploy brings the database schema up to date first. A failed schema change stops the container, and the deployment fails. The previous deployment keeps serving while the new container starts, so a schema change must not break the code that is already running. Add a column in one deploy, and remove the old one in a later deploy.
 
 The health check calls `/up` every 20 seconds and allows 5 failures in a row, so the container has about 100 seconds to update the schema and boot.
+
+When a deployment goes live and the server then breaks, [roll back the server](server-down.md#roll-back-the-server).
 
 ### How long the container log is kept
 

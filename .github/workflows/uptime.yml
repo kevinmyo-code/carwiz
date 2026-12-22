@@ -1,0 +1,31 @@
+name: uptime
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      drill:
+        description: Report an outage that is not real, to test that the alarm reaches you
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Open an issue when the server is down, and close it when the server works again
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
+        run: python tools/uptime/watch_server.py ${{ inputs.drill && '--drill' || '' }}
