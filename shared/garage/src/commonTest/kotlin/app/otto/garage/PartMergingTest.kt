@@ -177,6 +177,16 @@ class PartMergingTest {
     }
 
     @Test
+    fun theEvidenceOfACaseGoesWithTheStateThatStands() {
+        fun String.with(evidence: String) = "${dropLast(1)},\"evidence\":$evidence}"
+        val open = OPEN.with("""{"before":{"asOf":9,"stored":["P0171"]}}""")
+        val confirmed = CONFIRMED.with("""{"before":{"asOf":9,"stored":["P0171"]},"after":{"asOf":20,"stored":[]}}""")
+        assertMerged(confirmed, older = open, newer = confirmed, "diagnosis", "9")
+        assertMerged(confirmed, older = confirmed, newer = open, "diagnosis", "9")
+        assertMerged(FAILED, older = open, newer = FAILED, "diagnosis", "9")
+    }
+
+    @Test
     fun aPieceThatDoesNotChangeOnceSavedIsTheNewerOne() {
         val cleared = """{"at":9,"before":["P0171"],"end":"Cleared"}"""
         val unconfirmed = """{"at":9,"before":["P0171"],"end":"Unconfirmed"}"""

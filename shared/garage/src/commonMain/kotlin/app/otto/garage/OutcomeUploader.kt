@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.obd.DebugLog
+import app.otto.obd.LivePid
 import app.otto.obd.LogTopic
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -18,6 +19,7 @@ import kotlinx.coroutines.sync.withLock
 class OutcomeUploader(
     private val garage: SavedGarage,
     private val server: OutcomeUploads,
+    private val readings: CaseReadings,
     private val allowed: StateFlow<Boolean>,
     private val log: DebugLog,
     private val newId: () -> String = ::randomOutcomeId,
@@ -60,7 +62,7 @@ class OutcomeUploader(
     }
 
     private suspend fun sendNext(uploading: Boolean, wait: Duration): Step {
-        if (garage.garage.value?.undecidedOutcomes() == true) garage.update { it.decideOutcomes(send = uploading, newId) }
+        if (garage.garage.value?.undecidedOutcomes() == true) decide(uploading)
         if (!uploading) return Step.Sent
         val outcome = garage.garage.value?.dueOutcomes()?.firstOrNull() ?: return Step.Sent
         return when (val sent = server.upload(outcome)) {
@@ -74,6 +76,21 @@ class OutcomeUploader(
                 Step.Retry
             }
         }
+    }
+
+    private suspend fun decide(uploading: Boolean) {
+        val windows = if (uploading) garage.garage.value?.undecidedWindows().orEmpty() else emptySet()
+        val found = windows.associateWith { newestReadings(it) }
+        garage.update { it.decideOutcomes(send = uploading, found, newId) }
+    }
+
+    private suspend fun newestReadings(window: DriveWindow): Map<LivePid, ReadingSummary>? = try {
+        readings.ofNewestDrive(window)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.write(LogTopic.Garage, "drives not read for a diagnosis outcome, sent without them: ${e::class.simpleName}")
+        null
     }
 
     private suspend fun marked(outcome: DiagnosisOutcome, copy: OutcomeCopy): Step {

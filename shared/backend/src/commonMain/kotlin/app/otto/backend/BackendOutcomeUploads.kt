@@ -32,7 +32,13 @@ class BackendOutcomeUploads(
     private val outcomes = "${backend.trimEnd('/')}/diagnosis_outcomes"
 
     override suspend fun upload(outcome: DiagnosisOutcome): OutcomeSent {
-        val request = HttpRequest(HttpMethod.Put, "$outcomes/${outcome.id}", json = body(outcome).toString(), answer = AnswerUse.StatusOnly)
+        val evidence = outcome.evidence?.let { caseEvidence(it, outcome.car.build.transmission) } ?: return put(outcome.id, body(outcome))
+        val full = put(outcome.id, JsonObject(body(outcome) + ("evidence" to evidence)))
+        return if (full is OutcomeSent.Refused) put(outcome.id, body(outcome)) else full
+    }
+
+    private suspend fun put(id: String, body: JsonObject): OutcomeSent {
+        val request = HttpRequest(HttpMethod.Put, "$outcomes/$id", json = body.toString(), answer = AnswerUse.StatusOnly)
         val answer = try {
             withTimeoutOrNull(uploadTimeout) { withInstall.send(request) } ?: return OutcomeSent.Failed("no answer in $uploadTimeout")
         } catch (e: TransportException) {

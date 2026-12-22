@@ -8,6 +8,9 @@ class FakeTranscriptUploads : TranscriptUploads {
     val attempts = mutableListOf<Instant>()
     val requests = mutableListOf<String>()
     val answers = ArrayDeque<ServerAnswer>()
+    val ratings = mutableMapOf<Instant, CallRating>()
+    val ratingAnswers = ArrayDeque<ServerAnswer>()
+    var ratingGate: CompletableDeferred<Unit>? = null
     var deletes: ServerAnswer = ServerAnswer.Done
     var deleteCalls = 0
         private set
@@ -22,6 +25,14 @@ class FakeTranscriptUploads : TranscriptUploads {
         if (answer == ServerAnswer.Done || (answer is ServerAnswer.Failed && storeBeforeAnswer)) {
             if (call.started !in stored) stored[call.started] = call
         }
+        return answer
+    }
+
+    override suspend fun rate(started: Instant, rating: CallRating.Told): ServerAnswer {
+        requests += "rate $started $rating"
+        ratingGate?.await()
+        val answer = ratingAnswers.removeFirstOrNull() ?: ServerAnswer.Done
+        if (answer == ServerAnswer.Done) ratings[started] = rating
         return answer
     }
 

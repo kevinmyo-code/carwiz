@@ -46,8 +46,9 @@ module DiagnosisOutcomeForm
   def parse_case(outcome_id, body)
     raise Invalid, "outcome_id is not valid" unless outcome_id?(outcome_id)
     raise Invalid, "grade is not valid" if body.key?("grade") && !grade?(body["grade"])
-    fields = body.except("grade")
-    checked(fields, case_rules(fields)).merge("outcome_id" => outcome_id, "grade" => body["grade"])
+    raise Invalid, "evidence is not valid" if body.key?("evidence") && !CaseEvidenceForm.valid?(body["evidence"])
+    fields = body.except("grade", "evidence")
+    checked(fields, case_rules(fields)).merge("outcome_id" => outcome_id, "grade" => body["grade"], "evidence" => body["evidence"])
   end
 
   def case_rules(body)

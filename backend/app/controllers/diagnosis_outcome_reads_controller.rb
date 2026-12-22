@@ -1,7 +1,7 @@
 class DiagnosisOutcomeReadsController < ActionController::API
   include AdminRead
 
-  LISTED = %i[id uploaded_at created_at outcome_id car codes symptom ranked fixed result proof days_to_result grade app_version platform].freeze
+  LISTED = %i[id uploaded_at created_at outcome_id car codes symptom ranked fixed result proof days_to_result grade evidence app_version platform].freeze
   PAGE = 200
 
   def index
