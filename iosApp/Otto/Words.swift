@@ -273,6 +273,7 @@ enum Words {
     static let shareScanFrameNotRead = "The freeze frame did not read."
     static let shareScanMonitors = "Readiness monitors"
     static let shareScanMonitorsNotRead = "The readiness monitors did not read."
+    static let shareScanNoMonitors = "The car listed no readiness monitors."
     static func shareScanLastClear(_ a1: some CustomStringConvertible) -> String { "Codes last cleared with Otto \(a1)" }
     static let shareScanGuessHead = "Otto's guess, not from the car"
     static let shareScanGuessNote = "From a call between the owner and Otto, an AI assistant. Not tested on the car."

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
+import app.otto.garage.playbook.BmwCodeMeaning
 import app.otto.garage.playbook.BmwCodeMeanings
 import app.otto.model.CarDetails
 import app.otto.obd.BmwCode
@@ -40,6 +41,9 @@ private fun BmwFaultRows(read: BmwFaults.Read, car: CarDetails) {
 }
 
 @Composable
+fun bmwListedMeaning(meaning: BmwCodeMeaning): String = stringResource(R.string.bmw_code_listed, meaning.text.replaceFirstChar(Char::uppercaseChar), meaning.bulletinNumbers)
+
+@Composable
 private fun bmwCodeMeaning(code: BmwCode, car: CarDetails): String = BmwCodeMeanings.of(code, car)
-    ?.let { stringResource(R.string.bmw_code_listed, it.text.replaceFirstChar(Char::uppercaseChar), it.bulletinNumbers) }
+    ?.let { bmwListedMeaning(it) }
     ?: stringResource(R.string.bmw_code_unlisted)

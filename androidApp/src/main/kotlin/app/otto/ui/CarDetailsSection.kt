@@ -97,7 +97,7 @@ private fun Note(text: String) {
 }
 
 @Composable
-private fun engineText(engine: Engine): String = when (engine) {
+fun engineText(engine: Engine): String = when (engine) {
     Engine.ElectricMotor -> stringResource(R.string.engine_electric_motor)
     is Engine.Combustion -> engine.cylinders?.let { stringResource(R.string.engine_liters_cylinders, engine.liters, it) }
         ?: stringResource(R.string.engine_liters, engine.liters)

@@ -293,6 +293,7 @@
     <string name="share_scan_frame_not_read">The freeze frame did not read.</string>
     <string name="share_scan_monitors">Readiness monitors</string>
     <string name="share_scan_monitors_not_read">The readiness monitors did not read.</string>
+    <string name="share_scan_no_monitors">The car listed no readiness monitors.</string>
     <string name="share_scan_last_clear">Codes last cleared with Otto %1$s</string>
     <string name="share_scan_guess_head">Otto\'s guess, not from the car</string>
     <string name="share_scan_guess_note">From a call between the owner and Otto, an AI assistant. Not tested on the car.</string>
