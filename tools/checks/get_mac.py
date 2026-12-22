@@ -15,6 +15,7 @@ import time
 LOOK_S = 30
 PAUSE_S = 5
 MINUTES = 9
+RESTARTS_THAT_GITHUB_ALLOWS = 50
 IPHONE_JOBS = ("ios", "simulator-build")
 
 
@@ -32,11 +33,11 @@ class GitHub:
 class Build:
     workflow = event = ""
 
-    def __init__(self, hub, commit: str):
-        self.hub, self.commit = hub, commit
+    def __init__(self, hub, name: str):
+        self.hub, self.name = hub, name
 
     def run(self) -> dict | None:
-        runs = self.hub.read(f"actions/workflows/{self.workflow}/runs?event={self.event}&head_sha={self.commit}")["workflow_runs"]
+        runs = self.hub.read(f"actions/workflows/{self.workflow}/runs?event={self.event}&head_sha={self.newest_commit()}")["workflow_runs"]
         return max(runs, key=lambda run: run["id"], default=None)
 
     def job(self) -> dict | None:
@@ -47,30 +48,35 @@ class Build:
 
 class PullRequestBuild(Build):
     workflow, event = "checks.yml", "pull_request"
+    stopped_attempt = None
 
-    def __init__(self, hub, number: str):
-        super().__init__(hub, hub.read(f"pulls/{number}")["head"]["sha"])
+    def newest_commit(self) -> str:
+        return self.hub.read(f"pulls/{self.name}")["head"]["sha"]
 
-    def start_afresh(self, pause):
-        if self.job() is None:
-            return
+    def start_afresh(self, job: dict | None) -> bool:
+        if job is None:
+            return False
         run = self.run()
-        if run["status"] != "completed":
+        if run["status"] == "completed":
+            if run["run_attempt"] > RESTARTS_THAT_GITHUB_ALLOWS:
+                sys.exit(f"GitHub allows {RESTARTS_THAT_GITHUB_ALLOWS} restarts of a run, and this one has had them all. Only a new commit starts a new run.")
+            self.hub.start(f"actions/runs/{run['id']}/rerun-failed-jobs")
+            return True
+        if self.stopped_attempt != (run["id"], run["run_attempt"]):
             self.hub.start(f"actions/runs/{run['id']}/cancel")
-        while self.run()["status"] != "completed":
-            pause(PAUSE_S)
-        self.hub.start(f"actions/runs/{run['id']}/rerun-failed-jobs")
+            self.stopped_attempt = run["id"], run["run_attempt"]
+        return False
 
 
 class TrialBuild(Build):
     workflow, event = "ios.yml", "workflow_dispatch"
 
-    def __init__(self, hub, branch: str):
-        super().__init__(hub, hub.read(f"commits/{branch}")["sha"])
-        self.branch = branch
+    def newest_commit(self) -> str:
+        return self.hub.read(f"commits/{self.name}")["sha"]
 
-    def start_afresh(self, pause):
-        self.hub.start(f"actions/workflows/{self.workflow}/dispatches", ref=self.branch)
+    def start_afresh(self, job: dict | None) -> bool:
+        self.hub.start(f"actions/workflows/{self.workflow}/dispatches", ref=self.name)
+        return True
 
 
 def get_mac(build: PullRequestBuild | TrialBuild, minutes: float, now, pause) -> int:
@@ -82,9 +88,8 @@ def get_mac(build: PullRequestBuild | TrialBuild, minutes: float, now, pause) ->
             return 0
         if job and job["conclusion"] not in (None, "cancelled"):
             print(f"The build has ended: {job['conclusion']}. {job['html_url']}")
-            return 1 if job["conclusion"] == "failure" else 0
-        if now() - started >= LOOK_S:
-            build.start_afresh(pause)
+            return 0 if job["conclusion"] in ("success", "skipped") else 1
+        if now() - started >= LOOK_S and build.start_afresh(job):
             started = now()
         pause(PAUSE_S)
     print(f"No Mac took the build in {minutes:g} minutes. Run this again to go on.")
