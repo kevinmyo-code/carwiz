@@ -121,7 +121,7 @@ internal val MIATA_REPAIR_GUIDES = listOf(
             "Pull each wire off by its boot with a twist, never by the wire.",
             "Blow or vacuum the dirt out of the plug holes.",
             "Fit the socket squarely on the plug, so you do not crack it, and unscrew it with hand tools only. Oil in a plug hole means the valve cover gasket leaks.",
-            "Check the gap of the new plugs. It must be 1.0 to 1.1 millimeters, which is 0.040 to 0.043 inches, or 0.7 to 0.8 millimeters on the Mazdaspeed turbo. Swap a plug that is out of range, and do not bend the fine tip of a Mazdaspeed plug.",
+            "Set the gap of the new plugs to 1.0 to 1.1 millimeters, which is 0.040 to 0.043 inches. On the Mazdaspeed turbo it is 0.7 to 0.8 millimeters.",
             "On a 1994 car, put a thin film of anti-seize on the threads. Mazda's manuals for the other years do not ask for it.",
             "Start each plug by hand for several turns, then tighten it to 11 to 16 foot pounds, which is 15 to 22 newton meters.",
             "Press each new wire on until it seats, one at a time, in the same place as the old one. Keep the wires in their clips and off hot or moving parts.",
