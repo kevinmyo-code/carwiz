@@ -1,10 +1,12 @@
 package app.otto.privacy
 
+import app.otto.garage.CrashKeeper
 import app.otto.garage.DriveBook
 import app.otto.garage.DriveSample
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.PendingLog
 import app.otto.garage.RecordedDrive
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
@@ -71,8 +73,9 @@ class AndroidFilesTest {
     private val cameraPhoto = File(folder, "cache/camera/shot.jpg")
     private val carPhotos = CarPhotoFolder(folder)
     private val drives = DriveBook(DriveFolder(folder))
+    private val crashes = CrashKeeper(PendingLog().apply { collect(true) }, FileText(File(folder, "logs/crash.json")))
     private val own = androidFiles(garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, log)
-    private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, {}, own, log)
+    private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, crashes, {}, own, log)
 
     @AfterTest
     fun cleanUp() {
@@ -92,6 +95,7 @@ class AndroidFilesTest {
         cameraPhoto.apply { parentFile?.mkdirs() }.writeBytes(byteArrayOf(1, 2, 3))
         carPhotos.save(CarId("civic"), Photo(byteArrayOf(4, 5, 6), PhotoType.Jpeg))
         drives.save(RecordedDrive(CarId("civic"), now, now + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 40.0))), emptyList()))
+        crashes.keep("crash", IllegalStateException("gatt closed"))
     }
 
     @Test
@@ -111,6 +115,7 @@ class AndroidFilesTest {
         assertFalse(cameraPhoto.exists())
         assertEquals(null, carPhotos.photo(CarId("civic")))
         assertEquals(emptyList(), drives.startTimes(CarId("civic")))
+        assertEquals(null, crashes.saved())
     }
 
     @Test

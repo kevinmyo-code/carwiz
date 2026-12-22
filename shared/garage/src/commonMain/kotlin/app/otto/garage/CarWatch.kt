@@ -106,7 +106,7 @@ class CarWatch(
             link.restore(adapter, garage.load().adapters[adapter.address])
         }
         holdRead.complete(Unit)
-        combine(link.held, scanning.linkedCar, ::Pair).collect { (adapter, car) -> hold.write(adapter, car) }
+        combine(link.held, scanning.linkedCar, ::Pair).collect { (adapter, car) -> hold.keep(adapter, car) }
     }
 
     private suspend fun refresh(adapter: NearbyAdapter): CarAnswered = scanning.refresh(adapter).also { if (it == CarAnswered.Yes) carFound() }

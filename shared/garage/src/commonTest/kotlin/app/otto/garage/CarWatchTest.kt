@@ -91,6 +91,15 @@ class CarWatchTest {
     }
 
     @Test
+    fun aRestartWritesNoHoldThatIsAlreadySaved() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        val watch = watch()
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals(1, holdFile.writes)
+    }
+
+    @Test
     fun aPhoneWithNoFreeStorageReachesItsSavedAdapterAgain() = runTest {
         SavedHold(holdFile).write(obdLink)
         holdFile.full = true

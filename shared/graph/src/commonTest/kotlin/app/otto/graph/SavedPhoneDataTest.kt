@@ -2,9 +2,11 @@ package app.otto.graph
 
 import app.otto.backend.InstallToken
 import app.otto.backend.TokenStore
+import app.otto.garage.CrashKeeper
 import app.otto.garage.Garage
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.OutcomeUploads
+import app.otto.garage.PendingLog
 import app.otto.garage.logService
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
@@ -47,6 +49,7 @@ import kotlinx.datetime.LocalDate
 class SavedPhoneDataTest {
     private val garageFile = Text()
     private val holdFile = Text()
+    private val crashFile = Text()
     private val callsFile = Calls()
     private val callsCopy = Unreadable("damaged calls")
     private val memoryFile = Memory("""{"notes": "a shake at idle"}""")
@@ -61,18 +64,19 @@ class SavedPhoneDataTest {
     private val own = OwnFiles(listOf(EraseStep("car photos") { eraseOwn() })) { order += "debug log" }
 
     private fun TestScope.graph(): OttoGraph = phoneGraph(
-        PhoneFiles(garageFile, {}, holdFile, drives, callsFile, callsCopy, MemoryFiles(memoryFile, memoryCopy, CallDistiller { _, _, _ -> Distilled.Retry("test") }), Text()),
+        PhoneFiles(garageFile, {}, holdFile, drives, callsFile, callsCopy, MemoryFiles(memoryFile, memoryCopy, CallDistiller { _, _, _ -> Distilled.Retry("test") }), crashFile),
         BackendPorts(reachable = false, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox),
         DebugLog { _, message -> logged += message },
     )
 
     private fun phoneOf(graph: OttoGraph) =
-        SavedPhoneData({ letGo() }, graph.heldAdapter, graph.garage, graph.callMemory, graph.callHistory, graph.drives, { order += "account" }, own) { _, message -> logged += message }
+        SavedPhoneData({ letGo() }, graph.heldAdapter, graph.garage, graph.callMemory, graph.callHistory, graph.drives, CrashKeeper(PendingLog(), crashFile), { order += "account" }, own) { _, message -> logged += message }
 
     private suspend fun OttoGraph.filled() = apply {
         garage.update { it.add(CIVIC, "Dad's Civic") }
         heldAdapter.write(NearbyAdapter("00:11", "OBDLink CX"))
         callHistory.keep(dueCall())
+        crashFile.text = "a saved crash"
     }
 
     @Test
@@ -84,6 +88,7 @@ class SavedPhoneDataTest {
         assertEquals(PastCalls.Kept(emptyList()), (graph.callHistory.calls.value as PastCalls.Kept).copy(serverDeletes = emptyList()))
         assertEquals(listOf(null, null, null), listOf(callsCopy.text, memoryFile.text, memoryCopy.text))
         assertEquals(emptyMap(), drives.texts)
+        assertEquals("", crashFile.text)
         assertEquals(listOf("link", "account", "own", "debug log"), order)
     }
 
@@ -130,6 +135,15 @@ class SavedPhoneDataTest {
         assertEquals("delete my data: not deleted: car photos (IllegalStateException)", logged.last())
         assertEquals(Garage(), graph.garage.load())
         assertEquals(listOf("link", "account", "debug log"), order)
+    }
+
+    @Test
+    fun aCrashReportThatCannotBeClearedIsNamedAndTheRestIsStillDeleted() = runTest {
+        val graph = graph().filled()
+        crashFile.writing = { error("the disk is full") }
+        assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.NoInstallKnown), deletionOf(graph).delete())
+        assertEquals("delete my data: not deleted: crash report (IllegalStateException)", logged.last())
+        assertEquals(Garage(), graph.garage.load())
     }
 
     @Test
