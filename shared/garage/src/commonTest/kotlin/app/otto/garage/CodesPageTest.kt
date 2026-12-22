@@ -58,6 +58,8 @@ class CodesPageTest {
         return watch.codesPage(shown, screen)
     }
 
+    private fun TestScope.aScreen() = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext.job))
+
     private fun sent(command: String) = radio.links.sumOf { link -> link.sent.count { it == command } }
 
     private suspend fun car(id: CarId = civic): SavedCar = saved.load().car(id)!!
@@ -109,7 +111,7 @@ class CodesPageTest {
     fun leavingTheScreenDuringTheCheckKeepsTheVinOutOfTheUploadedLog() = runTest {
         val uploads = PendingLog(now = { at(0) }).apply { collect(true) }
         radio.slowReplies = SlowReplies(backgroundScope, mapOf("0902" to 300.milliseconds))
-        val screen = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext.job))
+        val screen = aScreen()
         val page = page(screen = screen, log = uploads)
         advanceTimeBy(5.seconds)
         page.askToClear()
@@ -139,6 +141,22 @@ class CodesPageTest {
         assertEquals(ClearEnd.Cleared, ended.clear.end)
         assertEquals(listOf(ended.clear), car().clears)
         assertEquals(1, sent("04"))
+    }
+
+    @Test
+    fun aConfirmedClearFinishesWhenTheUserLeavesTheScreen() = runTest {
+        radio.slowReplies = SlowReplies(backgroundScope, mapOf("0902" to 300.milliseconds))
+        val screen = aScreen()
+        val page = page(screen = screen)
+        page.askToClear()
+        advanceTimeBy(1.seconds)
+        page.confirm()
+        advanceTimeBy(100.milliseconds)
+        assertEquals("0902", radio.links.last().sent.last())
+        screen.cancel()
+        advanceTimeBy(1.minutes)
+        assertEquals(1, sent("04"))
+        assertEquals(listOf(ClearEnd.Cleared), car().clears.map(CodeClear::end))
     }
 
     @Test
