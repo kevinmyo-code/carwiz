@@ -30,19 +30,29 @@ class OpeningQuestionTest {
     @Test
     fun aSetUpCarIsAskedTheNameUntilItIsAnsweredThenTheUserLeads() {
         assertEquals(Opening.OttoAsks("Before we start, what should I call you?"), OpeningQuestion.opening(gtiWithACatalystCode, UserName.NotAsked))
-        assertEquals(Opening.UserLeads(gtiWithACatalystCode.name), OpeningQuestion.opening(gtiWithACatalystCode, UserName.Known("Sam")))
+        assertEquals(Opening.UserLeads(gtiWithACatalystCode.name, "Sam"), OpeningQuestion.opening(gtiWithACatalystCode, UserName.Known("Sam")))
     }
 
     @Test
     fun theUserLeadsWithTheCarCalledByItsSpokenNameNotItsFullName() {
         val f150 = gtiWithACatalystCode.copy(car = "2016 Ford F-150", called = "the F-150")
-        assertEquals(Opening.UserLeads("the F-150"), OpeningQuestion.opening(f150, UserName.Known("Sam")))
+        assertEquals(Opening.UserLeads("the F-150", "Sam"), OpeningQuestion.opening(f150, UserName.Known("Sam")))
+    }
+
+    @Test
+    fun aFollowUpComesOnlyWhenOttoHasNothingToAskForSetup() {
+        val asked = Recall.Known(emptyList(), mapOf(gtiId to CarRecall(emptyList(), emptyList(), emptyList(), "Is it still shaking?")), emptyList())
+        val sam = UserName.Known("Sam")
+        assertEquals(Opening.UserLeads(gtiWithACatalystCode.name, "Sam", "Is it still shaking?"), OpeningQuestion.opening(gtiWithACatalystCode, sam, asked))
+        assertEquals(Opening.OttoAsks("Before we start, what should I call you?"), OpeningQuestion.opening(gtiWithACatalystCode, UserName.NotAsked, asked))
+        assertEquals(OpeningQuestion.opening(gtiNotSetUp, sam), OpeningQuestion.opening(gtiNotSetUp, sam, asked))
+        assertEquals(Opening.UserLeads(gtiWithACatalystCode.name, "Sam"), OpeningQuestion.opening(gtiWithACatalystCode, sam, Recall.Unreadable))
     }
 
     @Test
     fun aGuestCarGetsNoCarFollowUp() {
         val guest = CarSnapshot.Guest(GuestCar(CarDetails("Ford", "F-150", 2016, null, null), GuestReason.Friend))
-        assertEquals(Opening.UserLeads(null), OpeningQuestion.opening(guest, UserName.Known("Sam")))
+        assertEquals(Opening.UserLeads(null, "Sam"), OpeningQuestion.opening(guest, UserName.Known("Sam")))
     }
 
     @Test

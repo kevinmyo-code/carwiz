@@ -9,20 +9,32 @@ internal object MemoryHistory {
 
     fun reworded(memory: Remembered, text: String, at: Instant): Remembered = shown(memory, CallWording(at, text.trim(), resolvedAt(memory), wordsChanged = true, stateChanged = false))
 
+    fun asking(memory: Remembered, question: String?, at: Instant): Remembered =
+        if (memory is Remembered.OpenIssue) memory.copy(nextCallAsk = question?.let { NextCallAsk(it.trim(), at) }) else memory
+
     fun resolved(issue: Remembered.OpenIssue, at: Instant): Remembered = shown(issue, CallWording(at, issue.text, at, wordsChanged = false, stateChanged = true))
 
     fun withoutCall(memory: Remembered, call: Instant): Remembered? {
         if (call !in memory.sources) return memory
         val left = wordings(memory).filterNot { it.call == call }
         if (left.isEmpty()) return null
-        return memory.showing(left)
+        return memory.showing(left).withoutFollowUpFrom(call)
     }
+
+    private fun Remembered.withoutFollowUpFrom(call: Instant): Remembered =
+        if (this is Remembered.OpenIssue && nextCallAsk?.call == call) copy(nextCallAsk = null) else this
 
     fun joined(older: Remembered, newer: Remembered): Remembered {
         if (older == newer) return newer
         val recordedLast = listOf(older, newer).sortedBy { it.wordings.isNotEmpty() }
         val byCall = recordedLast.flatMap(::wordings).associateBy { it.call }
-        return newer.showing(byCall.values.sortedBy { it.call })
+        return newer.showing(byCall.values.sortedBy { it.call }).askingWhatItsLastWordsLeft(listOf(newer, older))
+    }
+
+    private fun Remembered.askingWhatItsLastWordsLeft(versions: List<Remembered>): Remembered {
+        if (this !is Remembered.OpenIssue) return this
+        val lastWords = wordings.latest { it.wordsChanged }.call
+        return copy(nextCallAsk = versions.mapNotNull { (it as? Remembered.OpenIssue)?.nextCallAsk }.firstOrNull { it.call == lastWords })
     }
 
     fun pruned(memory: Remembered, oldest: Instant): Remembered {

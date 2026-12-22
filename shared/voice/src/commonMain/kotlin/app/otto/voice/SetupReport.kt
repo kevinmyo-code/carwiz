@@ -11,7 +11,7 @@ internal object SetupReport {
     fun guestStopped(stop: SetupStop): String = "${stopWords(stop)} ${stop.guestNextStep}"
 
     private fun connected(result: SetupResult.Connected): String =
-        "Connected to ${result.adapter ?: "the adapter"}, and the first read worked. ${codeWords(result.codes)}"
+        "Connected to ${result.adapter ?: "the adapter"}, and the first read worked. Tell the user it is connected. ${codeWords(result.codes)}"
 
     private fun needsName(result: SetupResult.NeedsName): String = when (val codes = result.codes) {
         null -> "${(result.adapter ?: "the adapter").replaceFirstChar { it.uppercase() }} read the car, but its trouble codes could not be read in this scan. " +

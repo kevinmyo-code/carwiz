@@ -87,7 +87,7 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
   - After each call, the transcript goes to the call's language model once more to pick out memories. The privacy policy says so. The distil went to Gemini at first and now goes to Claude Haiku 4.5 on Amazon Bedrock, through `BedrockCallDistiller`.
   - A "Remember between calls" switch, on by default. Off means no distil and no recall.
   - Memory stays out of Android backup and device transfer, like transcripts.
-  - Otto asks about at most one open issue per call, in his first answer, never in the fixed opening, and with no spoken follow-up line.
+  - Otto asks about at most one open issue per call, in his opening line when the last call left a question, and otherwise in his first answer. Kevin picked the opening follow-up on 2026-12-21, which replaces his 2026-12-14 pick of never in the opening.
   - Otto keeps car topics only: habits, quirks, symptoms, and what to watch. Never health, other people, or places.
   - An open issue closes when the user says it is fixed, or after 90 days with no mention. It shows as closed for 30 days, then goes.
   - A memory expires with its source call at 1 year. The caps are 30 user facts, and per car 15 facts and 5 open issues.

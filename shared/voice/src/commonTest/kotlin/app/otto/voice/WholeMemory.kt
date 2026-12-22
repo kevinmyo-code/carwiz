@@ -31,6 +31,7 @@ val shaking = Remembered.OpenIssue(
     gtiId,
     IssueState.Open,
     listOf(wording(FIRST_CALL, "Shakes above 60 mph", words = true, state = true), wording(THIRD_CALL, "Shakes above 70 mph", words = true)),
+    NextCallAsk("Is it still shaking on the highway?", callAt(THIRD_CALL)),
 )
 
 val fixedSqueal = Remembered.OpenIssue(

@@ -15,7 +15,8 @@ class MemoryPartJsonTest {
             factKey("tyres") to """{"id":"tyres","kind":"car","text":"Runs winter tyres, é","learnedMs":1796893200000,"sourcesMs":[1796893200000],"car":"account-gti",""" +
                 """"wordings":[{"callMs":1796893200000,"text":"Runs winter tyres, é"}]}""",
             factKey("shake") to """{"id":"shake","kind":"issue","text":"Shakes above 70 mph","learnedMs":1796893200000,"sourcesMs":[1796893200000,1796979600000],"car":"account-gti",""" +
-                """"wordings":[{"callMs":1796893200000,"text":"Shakes above 60 mph"},{"callMs":1796979600000,"text":"Shakes above 70 mph","stateChanged":false}]}""",
+                """"wordings":[{"callMs":1796893200000,"text":"Shakes above 60 mph"},{"callMs":1796979600000,"text":"Shakes above 70 mph","stateChanged":false}],""" +
+                """"nextCallAsk":{"question":"Is it still shaking on the highway?","callMs":1796979600000}}""",
             factKey("squeal") to """{"id":"squeal","kind":"issue","text":"Brakes squeal","learnedMs":1796893200000,"sourcesMs":[1796893200000,1796900400000],"car":"Civic",""" +
                 """"resolvedMs":1796900400000,"wordings":[{"callMs":1796893200000,"text":"Brakes squeal"},""" +
                 """{"callMs":1796900400000,"text":"Brakes squeal","resolvedMs":1796900400000,"wordsChanged":false}]}""",

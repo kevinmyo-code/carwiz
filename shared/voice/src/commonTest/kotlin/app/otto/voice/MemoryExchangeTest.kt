@@ -34,15 +34,17 @@ private class RememberingUser(private val random: Random, private val phones: Li
         val issue = phone.store().memories.randomOrNull(random)
         val change = when (random.nextInt(4)) {
             0 -> issue?.let { MemoryChange.Mentioned(it.id) }
-            1 -> issue?.let { MemoryChange.Replace(it.id, "Reworded at ${now.toEpochMilliseconds() % 100_000}") }
+            1 -> issue?.let { MemoryChange.Replace(it.id, "Reworded at ${now.toEpochMilliseconds() % 100_000}", askOrNone()) }
             2 -> (issue as? Remembered.OpenIssue)?.takeIf { it.state == IssueState.Open }?.let { MemoryChange.Resolve(it.id) }
             else -> null
-        } ?: MemoryChange.Learn(newKind(), "Learned at ${now.toEpochMilliseconds() % 100_000}")
+        } ?: MemoryChange.Learn(newKind(), "Learned at ${now.toEpochMilliseconds() % 100_000}", askOrNone())
         val before = phone.store().memories.map { it.id }.toSet()
         phone.hears(now, change, note = "Note", profile = listOf(ProfileChoice.entries.random(random)), car = PastCallCar.Own(carOf(phone, issue)))
         learned += phone.store().memories.map { it.id } - before
         callsOf.getValue(phone) += now
     }
+
+    private fun askOrNone(): String? = "Still so after ${now.toEpochMilliseconds() % 100_000}?".takeIf { random.nextBoolean() }
 
     private fun newKind(): MemoryKind {
         val kind = MemoryKind.entries.filter { fillsTheMemory || room.getValue(it) > 0 }.random(random)

@@ -10,10 +10,11 @@ private const val REWORDED = """{"callMs":2,"text":"Shakes at 70","stateChanged"
 private const val MENTIONED = """{"callMs":3,"text":"Shakes at 60","wordsChanged":false,"stateChanged":false}"""
 private const val RESOLVED = """{"callMs":4,"text":"Shakes at 60","resolvedMs":4,"wordsChanged":false}"""
 
-private fun issue(text: String, vararg wordings: String, resolvedMs: Long? = null): String {
+private fun issue(text: String, vararg wordings: String, resolvedMs: Long? = null, askFrom: Long? = null): String {
     val calls = wordings.map { it.substringAfter("\"callMs\":").substringBefore(",") }
     val resolved = resolvedMs?.let { ""","resolvedMs":$it""" }.orEmpty()
-    return """{"id":"shake","kind":"issue","text":"$text","learnedMs":1,"sourcesMs":[${calls.joinToString(",")}],"car":"GTI"$resolved,"wordings":[${wordings.joinToString(",")}]}"""
+    val ask = askFrom?.let { ""","nextCallAsk":{"question":"Still shaking after call $it?","callMs":$it}""" }.orEmpty()
+    return """{"id":"shake","kind":"issue","text":"$text","learnedMs":1,"sourcesMs":[${calls.joinToString(",")}],"car":"GTI"$resolved,"wordings":[${wordings.joinToString(",")}]$ask}"""
 }
 
 private fun fact(kind: String, text: String, vararg sources: Long, rest: String = "") =
@@ -51,6 +52,33 @@ class MemoryPartMergingTest {
             issue("Shakes at 70", LEARNED, REWORDED, RESOLVED, resolvedMs = 4),
             issue("Shakes at 70", LEARNED, REWORDED),
             issue("Shakes at 60", LEARNED, RESOLVED, resolvedMs = 4),
+        )
+    }
+
+    @Test
+    fun theNextCallAsksWhatTheLastCallToRewordTheIssueLeft() {
+        assertMergedInEitherOrder(
+            issue("Shakes at 70", LEARNED, REWORDED, MENTIONED, askFrom = 2),
+            issue("Shakes at 70", LEARNED, REWORDED, askFrom = 2),
+            issue("Shakes at 60", LEARNED, MENTIONED, askFrom = 1),
+        )
+    }
+
+    @Test
+    fun aRewordThatLeftNoQuestionTakesTheOlderOneAway() {
+        assertMergedInEitherOrder(
+            issue("Shakes at 70", LEARNED, REWORDED, MENTIONED),
+            issue("Shakes at 70", LEARNED, REWORDED),
+            issue("Shakes at 60", LEARNED, MENTIONED, askFrom = 1),
+        )
+    }
+
+    @Test
+    fun aCallThatOnlyMentionedTheIssueKeepsTheQuestion() {
+        assertMergedInEitherOrder(
+            issue("Shakes at 60", LEARNED, MENTIONED, askFrom = 1),
+            issue("Shakes at 60", LEARNED, askFrom = 1),
+            issue("Shakes at 60", LEARNED, MENTIONED),
         )
     }
 
