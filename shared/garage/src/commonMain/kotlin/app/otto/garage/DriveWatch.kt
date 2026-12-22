@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -33,16 +32,14 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
     private val raised = MutableSharedFlow<DriveAlert>(extraBufferCapacity = ALERTS_WAITING)
     private val carFoundAt = MutableStateFlow<ComparableTimeMark?>(null)
     private val hearing = Mutex()
-    private val checkedAt = MutableStateFlow<ComparableTimeMark?>(null)
+    private val tripGoing = MutableStateFlow(false)
     private var trip: Trip? = null
     private var lastReadWithoutTrip: ComparableTimeMark? = null
     private var baselines = CodeBaselines()
 
     val alerts: SharedFlow<DriveAlert> = raised.asSharedFlow()
 
-    val driveCheckedAt: StateFlow<ComparableTimeMark?> = checkedAt.asStateFlow()
-
-    val driving: Flow<Boolean> = checkedAt.map { it != null }.distinctUntilChanged()
+    val driving: StateFlow<Boolean> = tripGoing.asStateFlow()
 
     fun carFound() {
         carFoundAt.value = time.markNow()
@@ -156,7 +153,6 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
                 lastReadWithoutTrip = at
                 return null
             }
-            checkedAt.value = at
             recorder.heard(reading, at)
             val alerts = current.hear(reading, at)
             current.silentFor(at) to alerts
@@ -178,6 +174,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
         log("a trip started")
         val codes = baselines.current
         codes.newTrip()
+        tripGoing.value = true
         recorder.started(at)
         return Trip(at, codes).also { trip = it }
     }
@@ -185,7 +182,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
     private suspend fun closeTrip() {
         if (trip == null) return
         trip = null
-        checkedAt.value = null
+        tripGoing.value = false
         recorder.ended()
     }
 

@@ -1,7 +1,6 @@
 package app.otto.background
 
 import app.otto.obd.DebugLog
-import kotlin.time.TimeMark
 import kotlinx.coroutines.flow.StateFlow
 
 interface BackgroundHost {
@@ -10,7 +9,7 @@ interface BackgroundHost {
 
 class BackgroundControls(
     val workOnceKnown: StateFlow<BackgroundWork?>,
-    val driveCheckedAt: StateFlow<TimeMark?>,
+    val keepsPhoneAwake: StateFlow<Boolean>,
     val hangUp: () -> Unit,
     val disconnect: () -> Unit,
     val adapterNearby: (String) -> Unit,

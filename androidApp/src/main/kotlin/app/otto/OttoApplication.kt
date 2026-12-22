@@ -198,7 +198,7 @@ open class OttoApplication : Application(), BackgroundHost {
     override val background: BackgroundControls by lazy {
         BackgroundControls(
             workOnceKnown = backgroundWork(graph.currentCall.call, graph.carWatch.stateOnceRestored, graph.garage.garage).stateIn(scope, SharingStarted.Eagerly, null),
-            driveCheckedAt = graph.carWatch.driveCheckedAt,
+            keepsPhoneAwake = graph.carWatch.keepsPhoneAwake,
             hangUp = graph.currentCall::end,
             disconnect = graph.carWatch::disconnect,
             adapterNearby = graph.carWatch::adapterNearby,

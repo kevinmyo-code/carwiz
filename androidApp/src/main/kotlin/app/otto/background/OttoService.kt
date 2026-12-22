@@ -22,7 +22,7 @@ class OttoService : Service() {
         super.onCreate()
         createBackgroundChannel()
         scope.launch { combine(controls.workOnceKnown.filterNotNull(), controls.gate.appShown) { work, _ -> work }.collect(::show) }
-        scope.launch { DriveWakeLock(this@OttoService, controls.log).holdWhileDriving(controls.driveCheckedAt) }
+        scope.launch { CarWakeLock(this@OttoService, controls.log).holdWhile(controls.keepsPhoneAwake) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

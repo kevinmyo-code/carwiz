@@ -2,12 +2,11 @@ package app.otto.background
 
 import android.app.Application
 import app.otto.obd.DebugLog
-import kotlin.time.TimeMark
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeBackgroundApp : Application(), BackgroundHost {
     val work = MutableStateFlow<BackgroundWork?>(BackgroundWork.None)
-    val driveCheckedAt = MutableStateFlow<TimeMark?>(null)
+    val keepsPhoneAwake = MutableStateFlow(false)
     val lines = mutableListOf<String>()
     var hungUp = 0
     var disconnected = 0
@@ -15,7 +14,7 @@ class FakeBackgroundApp : Application(), BackgroundHost {
 
     override val background = BackgroundControls(
         workOnceKnown = work,
-        driveCheckedAt = driveCheckedAt,
+        keepsPhoneAwake = keepsPhoneAwake,
         hangUp = {
             hungUp++
             work.value = work.value?.copy(call = null)

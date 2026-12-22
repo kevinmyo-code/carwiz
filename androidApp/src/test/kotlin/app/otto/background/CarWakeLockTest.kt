@@ -10,7 +10,6 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.TimeSource
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -23,7 +22,7 @@ import org.robolectric.shadows.ShadowSystemClock
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = FakeBackgroundApp::class)
-class DriveWakeLockTest {
+class CarWakeLockTest {
     private val app = RuntimeEnvironment.getApplication() as FakeBackgroundApp
     private val awake get() = ShadowPowerManager.getLatestWakeLock()?.isHeld == true
 
@@ -32,13 +31,8 @@ class DriveWakeLockTest {
         return Robolectric.buildService(OttoService::class.java, Intent(app, OttoService::class.java)).create().startCommand(0, 1).also { ShadowLooper.idleMainLooper() }
     }
 
-    private fun theDriveIsChecked() {
-        app.driveCheckedAt.value = TimeSource.Monotonic.markNow()
-        ShadowLooper.idleMainLooper()
-    }
-
-    private fun theCarIsParked() {
-        app.driveCheckedAt.value = null
+    private fun theCarNeedsThePhone(needed: Boolean) {
+        app.keepsPhoneAwake.value = needed
         ShadowLooper.idleMainLooper()
     }
 
@@ -46,34 +40,32 @@ class DriveWakeLockTest {
     fun forgetTheLocks() = ShadowPowerManager.clearWakeLocks()
 
     @Test
-    fun aDriveKeepsThePhoneAwakeUntilTheCarIsParked() {
+    fun thePhoneStaysAwakeWhileTheCarNeedsIt() {
         aServiceWatchingTheCar()
         assertFalse(awake)
-        repeat(3) {
-            theDriveIsChecked()
-            assertTrue(awake)
-            ShadowSystemClock.advanceBy(Duration.ofMinutes(4))
-            assertTrue(awake)
-        }
-        theCarIsParked()
+        theCarNeedsThePhone(true)
+        ShadowSystemClock.advanceBy(Duration.ofHours(3))
+        assertTrue(awake)
+        theCarNeedsThePhone(false)
         assertFalse(awake)
-        assertEquals(listOf("Otto/Live the phone stays awake for the drive", "Otto/Live the phone may sleep again"), app.lines.filter { "Otto/Live" in it })
+        assertEquals(listOf("Otto/Live the phone stays awake for the car", "Otto/Live the phone may sleep again"), app.lines.filter { "Otto/Live" in it })
     }
 
     @Test
-    fun aReadThatHangsLetsThePhoneSleep() {
+    fun aParkedCarThatNeverStopsAnsweringLetsThePhoneSleepAfterFourHours() {
         aServiceWatchingTheCar()
-        theDriveIsChecked()
-        ShadowSystemClock.advanceBy(Duration.ofMinutes(6))
+        theCarNeedsThePhone(true)
+        ShadowSystemClock.advanceBy(Duration.ofHours(4).plusSeconds(1))
         assertFalse(awake)
-        theDriveIsChecked()
+        theCarNeedsThePhone(false)
+        theCarNeedsThePhone(true)
         assertTrue(awake)
     }
 
     @Test
     fun aServiceThatStopsLetsThePhoneSleep() {
         val service = aServiceWatchingTheCar()
-        theDriveIsChecked()
+        theCarNeedsThePhone(true)
         assertTrue(awake)
         service.destroy()
         ShadowLooper.idleMainLooper()

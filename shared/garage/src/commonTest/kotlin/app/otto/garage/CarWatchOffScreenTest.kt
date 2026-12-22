@@ -81,6 +81,18 @@ class CarWatchOffScreenTest {
     }
 
     @Test
+    fun thePhoneIsKeptAwakeForASilentCarOnlyOffScreen() = runTest {
+        radio.replies = healthyCar + ("0100" to "UNABLE TO CONNECT") + ("0C" to "NO DATA")
+        appShown.value = true
+        val watch = watch(suspendsOffScreen = false)
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals(false, watch.keepsPhoneAwake.value)
+        appShown.value = false
+        runCurrent()
+        assertEquals(true, watch.keepsPhoneAwake.value)
+    }
+
+    @Test
     fun theAdapterToReachIsKnownOnlyOnceTheSavedHoldIsRead() = runTest {
         val watch = watch()
         val reached = mutableListOf<NearbyAdapter?>()

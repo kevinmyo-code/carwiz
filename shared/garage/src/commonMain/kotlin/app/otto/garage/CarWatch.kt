@@ -3,7 +3,6 @@ package app.otto.garage
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
-import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -46,7 +45,7 @@ class CarWatch(
 ) {
     private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp), suspendsOffScreen)
     private val holdRead = CompletableDeferred<Unit>()
-    private val keepAwake = KeepAwake(time, appShown.map { shown -> suspendsOffScreen && !shown }, log)
+    private val keepAwake = KeepAwake(time, needed = appShown.map { !it }, pulses = suspendsOffScreen, log)
     private val recorder = LiveRecorder(time, log)
     private val liveShown = MutableStateFlow(false)
 
@@ -72,7 +71,7 @@ class CarWatch(
 
     val alerts: SharedFlow<DriveAlert> = drive.alerts
 
-    val driveCheckedAt: StateFlow<ComparableTimeMark?> = drive.driveCheckedAt
+    val keepsPhoneAwake: StateFlow<Boolean> = combine(drive.driving, keepAwake.awake) { driving, waiting -> driving || waiting }.stateIn(scope, SharingStarted.Eagerly, false)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val maybeDriving: StateFlow<Boolean> = combine(drive.driving, link.state, appShown) { driving, state, shown -> Triple(driving, state.carReach, shown) }
