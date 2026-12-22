@@ -112,7 +112,8 @@ class CallCoordinator(
         if (ask == null) reply = opening() else type(ask.words)
         val warmed = recovery.warmUp(this)
         val feed = SpeechToTextFeed(speechToText, timer)
-        val heard = turns.events(microphone.windows().onEach(feed::heard).onEach { guard?.let { guarded(it) } }) { speechOut.playing }
+        val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
+        val guarding = launch { guard?.watch(timer::callTime, ::activity, said::askStillThere) }
         val saying = launch { speechToText.heardSoFar.collect { this@coroutineScope.heardSoFar(it) } }
         val following = Job(coroutineContext[Job]).also { replies.playedSoFar = it }
         val background = CoroutineScope(coroutineContext + Job(coroutineContext[Job])).also { answerer.runToolsIn(it) { holds.send(TurnEvent.ToolsBack) } }
@@ -201,17 +202,10 @@ class CallCoordinator(
             }
             last = event
         }
+        guarding.cancel()
         saying.cancel()
         following.cancel()
         background.cancel()
-    }
-
-    private fun CoroutineScope.guarded(guard: CallGuard) {
-        when (val check = guard.heard(activity(), timer.callTime())) {
-            LineCheck.CarryOn -> Unit
-            LineCheck.AskStillThere -> launch { said.askStillThere() }
-            is LineCheck.HangUp -> throw OttoHangsUp(check.goodbye)
-        }
     }
 
     private fun activity(): LineActivity = when {
