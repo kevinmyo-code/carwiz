@@ -38,7 +38,7 @@ data class SavedCar(
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).withTurbosFrom(vin)
 
     internal fun scanned(scan: Scan): SavedCar =
-        copy(scans = (scans + scan.carryingFrameFrom(scans.lastOrNull())).takeLast(SCANS_KEPT)).readFromCar(scan).judged(scan)
+        copy(scans = scans + scan.carryingFrameFrom(scans.lastOrNull())).readFromCar(scan).judged(scan)
 
     internal fun readFromCar(scan: Scan): SavedCar = (scan.odometerFromCar()?.let { readFromCar(it, scan.at) } ?: this).counting(scan)
 
@@ -56,10 +56,6 @@ data class SavedCar(
         copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
 
     internal fun withVin(new: Vin?): SavedCar = if (new == vin) this else copy(vin = new, decode = null, odometers = odometers.notCounted(), buildFactsToldAt = null)
-
-    companion object {
-        const val SCANS_KEPT = 200
-    }
 }
 
 sealed interface Received {

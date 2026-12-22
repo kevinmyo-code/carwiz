@@ -7,7 +7,6 @@ internal fun Garage.underOwnRules(): Garage = copy(cars = cars.map(SavedCar::und
 
 private fun SavedCar.underOwnRules(): SavedCar = copy(
     notKnown = notKnown - answeredSince(),
-    scans = scans.takeLast(SavedCar.SCANS_KEPT),
     diagnoses = diagnoses.underOwnRules(),
     maintenance = maintenance.underOwnRules(),
 )

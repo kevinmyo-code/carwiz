@@ -43,14 +43,12 @@ class SyncMarksTest {
 
     @Test
     fun theMarksDescribeWhatArrivedAlsoWhenTheGaragesOwnRulesDropItAtOnce() = runTest {
-        fun scan(at: Int) = Scan(ms(at.toLong()), bareScan.reads)
         fun diagnosis(at: Int) = openDiagnosis.copy(call = ms(at.toLong()), codes = setOf(dtc("P0${at.toString().padStart(3, '0')}")))
         val full = bareCar.copy(
             told = CarDetails.None.copy(make = "Honda"),
-            scans = List(SavedCar.SCANS_KEPT) { scan(at = 100 + it) },
             diagnoses = List(Diagnosis.MOST_PER_CAR) { diagnosis(at = 100 + it) },
         )
-        val arriving = SyncedPhone().holds(Garage(listOf(bareCar.copy(notKnown = mapOf(CriticalDetail.Make to ms(5)), scans = listOf(scan(at = 5)), diagnoses = listOf(diagnosis(at = 5)))))).parts()
+        val arriving = SyncedPhone().holds(Garage(listOf(bareCar.copy(notKnown = mapOf(CriticalDetail.Make to ms(5)), diagnoses = listOf(diagnosis(at = 5)))))).parts()
         val phone = SyncedPhone().holds(Garage(listOf(full)))
         lateinit var described: Set<PartKey>
         assertNotNull(phone.synced.update(Arriving.Nothing) { PartsChange(arriving, emptySet()) { someMarks.also { _ -> described = it.keys } } })
