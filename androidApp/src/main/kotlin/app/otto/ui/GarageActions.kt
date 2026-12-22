@@ -30,7 +30,7 @@ internal fun rememberCarPhotoActions(viewModel: GarageViewModel, car: CarId): Ca
 internal fun rememberLogbookActions(viewModel: GarageViewModel, car: CarId): LogbookActions = remember(viewModel, car) {
     LogbookActions(
         onLog = { viewModel.logService(car, it.entry, it.fix) },
-        onEdit = { was, entry -> viewModel.editService(car, was, entry) },
+        onEdit = { was, now -> viewModel.editService(car, was, now.entry, now.fix) },
         onDelete = { viewModel.deleteService(car, it) },
         onIntervals = { viewModel.setIntervals(car, it) },
         onOdometer = { viewModel.saveOdometer(car, it) },

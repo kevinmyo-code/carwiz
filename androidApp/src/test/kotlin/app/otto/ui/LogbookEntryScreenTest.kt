@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -7,6 +8,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import app.otto.garage.FixFor
+import app.otto.garage.FixProblem
+import app.otto.garage.LogbookFormRead
 import app.otto.model.DoneBy
 import app.otto.model.DoneWhen
 import app.otto.model.EntryDetails
@@ -14,10 +18,12 @@ import app.otto.model.EntryNote
 import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.Money
+import app.otto.model.RepairKind
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
+import app.otto.obd.DtcCode
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,7 +45,7 @@ class LogbookEntryScreenTest {
     private val byHand = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate.parse("2026-11-02")), null, EntrySource.App)
 
     private fun show(entry: ServiceEntry, units: Units = Units.UsCustomary, synced: Boolean = false) = compose.setContent {
-        OttoTheme { LogbookEntryScreen("GTI", entry, units, synced, onEditing = {}, onEdit = { edits += it }, onDelete = { deletes++ }, onBack = {}) }
+        OttoTheme { LogbookEntryScreen("GTI", entry, units, synced, onEditing = {}, onEdit = { edits += it.entry }, onDelete = { deletes++ }, onBack = {}) }
     }
 
     @Test
@@ -81,6 +87,22 @@ class LogbookEntryScreenTest {
         compose.onNodeWithText("Edit entry").performClick()
         compose.onNodeWithText("Save changes").performClick()
         assertEquals(listOf(fromACall), edits)
+    }
+
+    @Test
+    fun editingCanSayTheEntryFixedAnOpenProblem() {
+        val saved = mutableListOf<LogbookFormRead.Ready>()
+        val p0171 = checkNotNull(DtcCode.parse("P0171"))
+        val lean = FixProblem(listOf(p0171), listOf(RepairKind.VacuumLeak, RepairKind.Other))
+        compose.setContent {
+            OttoTheme { LogbookEntryScreen("GTI", byHand, Units.UsCustomary, synced = false, onEditing = {}, onEdit = { saved += it }, onDelete = {}, onBack = {}, problems = listOf(lean)) }
+        }
+        compose.onNodeWithText("Edit entry").performClick()
+        compose.onNodeWithText("P0171").performScrollTo().performClick()
+        compose.onNodeWithText("Save changes").assertIsNotEnabled()
+        compose.onNodeWithText("Vacuum leak").performScrollTo().performClick()
+        compose.onNodeWithText("Save changes").performClick()
+        assertEquals(listOf(LogbookFormRead.Ready(byHand, FixFor(p0171, RepairKind.VacuumLeak))), saved)
     }
 
     private val withDetails = byHand.copy(details = EntryDetails(Money.ofCents(14_850), DoneBy.of("Midas"), EntryNote.of("Gates belt")))

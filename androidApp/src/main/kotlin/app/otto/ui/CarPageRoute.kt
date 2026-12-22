@@ -13,6 +13,7 @@ import app.otto.garage.LogbookFormRead
 import app.otto.garage.SavedCar
 import app.otto.garage.entry
 import app.otto.garage.entryName
+import app.otto.garage.fixProblems
 import app.otto.garage.guide.checkedRepairGuides
 import app.otto.model.ServiceInterval
 import app.otto.model.Miles
@@ -22,7 +23,7 @@ import app.otto.model.Units
 
 class LogbookActions(
     val onLog: (LogbookFormRead.Ready) -> Unit,
-    val onEdit: (was: ServiceEntry, entry: ServiceEntry) -> Unit,
+    val onEdit: (was: ServiceEntry, now: LogbookFormRead.Ready) -> Unit,
     val onDelete: (ServiceEntry) -> Unit,
     val onIntervals: (Map<ServiceItem, ServiceInterval>) -> Unit,
     val onOdometer: (Miles) -> Unit,
@@ -104,7 +105,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
                     onEditing = { editing = if (it) entry.entryName.value else null },
                     onEdit = {
                         actions.onEdit(entry, it)
-                        onGo(page.edited(entry, it))
+                        onGo(page.edited(entry, it.entry))
                     },
                     onDelete = {
                         back()
@@ -112,6 +113,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
                     },
                     onBack = back,
                     modifier = modifier,
+                    problems = car.fixProblems(),
                 )
             }
         }

@@ -21,6 +21,7 @@ import app.otto.garage.ScanState
 import app.otto.garage.addByHand
 import app.otto.garage.buildFactsTold
 import app.otto.garage.deleteService
+import app.otto.garage.editDetails
 import app.otto.garage.editService
 import app.otto.garage.entryName
 import app.otto.garage.logService
@@ -38,6 +39,7 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
+import app.otto.model.UserName
 import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhoto
 import app.otto.storage.CarPhotoFolder
@@ -119,11 +121,16 @@ class GarageViewModel(
 
     fun typeVin(id: CarId, text: String) = actions.change({ it.typeVin(id, text) })
 
+    fun editDetails(id: CarId, start: CarForm, form: CarForm, units: Units) =
+        changeLogbook(LogbookChange.DetailsSaved) { it.editDetails(id, start, form, units, Clock.System.now()) }
+
+    fun name(name: UserName) = actions.change({ it.name(name) })
+
     fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) =
         changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
-    fun editService(id: CarId, was: ServiceEntry, entry: ServiceEntry) =
-        changeLogbook(LogbookChange.Edited) { it.editService(id, was, entry, Clock.System.now(), TimeZone.currentSystemDefault()) }
+    fun editService(id: CarId, was: ServiceEntry, entry: ServiceEntry, fix: FixFor? = null) =
+        changeLogbook(LogbookChange.Edited) { it.editService(id, was, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
     fun deleteService(id: CarId, was: ServiceEntry) {
         if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) != null) changeLogbook(LogbookChange.Deleted) { it.deleteService(id, was) }
