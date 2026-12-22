@@ -40,7 +40,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun restore(lastRead: CarId?) = record.update { it.copy(lastRead = it.lastRead ?: lastRead) }
 
-    internal fun linkOpened() = change { if (callOnGuest) LinkedCar.Guest(vin = null) else LinkedCar.NotHeard }
+    internal fun linkOpened() = change { if (callOnGuest && beforeDrop is LinkedCar.Guest) LinkedCar.Guest(vin = null) else LinkedCar.NotHeard }
 
     internal fun linkDropped() = record.update { it.copy(car = LinkedCar.NotHeard, beforeDrop = it.beforeDrop ?: it.car) }
 
@@ -97,8 +97,14 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
         fun hearing(vin: Reading<Vin>, garage: Garage): Record = when (vin) {
             is Reading.NotRead -> copy(car = car.hearing(vin))
-            is Reading.Read if garage.carWith(vin.value) == null && (car is LinkedCar.Guest || vin.value in guestVins) -> withGuest(vin.value)
+            is Reading.Read if garage.carWith(vin.value) == null && isGuests(vin.value) -> withGuest(vin.value)
             is Reading.Read -> copy(car = LinkedCar.GaveVin(vin.value))
+        }
+
+        private fun isGuests(vin: Vin): Boolean = vin in guestVins || when (car) {
+            is LinkedCar.Guest -> true
+            is LinkedCar.GaveVin, is LinkedCar.Named -> false
+            LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed -> callOnGuest
         }
     }
 }

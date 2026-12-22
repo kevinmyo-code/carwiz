@@ -144,6 +144,19 @@ class GuestCarStaysOutTest {
     }
 
     @Test
+    fun aLinkThatDropsInACallAboutACarThatWasNeverReadLeavesTheTrucksScansComing() = runTest {
+        radio.replies = truckWithNoVin
+        val watch = watchWithATruckAddedByHand()
+        watch.scanning.read(dongle, target = truck)
+        watch.callMovesToTheFriendsCar()
+        dongleComesBackIn(truckWithNoVin)
+        watch.callMovesBackToTheTruck()
+        radio.links.last().replies += "03" to "430201330301"
+        advanceTimeBy(6.minutes)
+        assertEquals(listOf(codes("P0133"), codes("P0133", "P0301")), savedOn(truck).second)
+    }
+
+    @Test
     fun aCallAboutAnotherCarThatWasNeverReadLeavesTheTrucksScansComing() = runTest {
         radio.replies = truckWithNoVin
         val watch = watchWithATruckAddedByHand()
