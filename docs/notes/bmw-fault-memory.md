@@ -93,8 +93,7 @@ The two VANOS bulletins disagree on 2A87. SI B12 14 12 lists it with the intake 
 | SI B11 22 16 | 10146628 | 1C2002, 1FB801 | An oil pressure warning that is false only below 60 miles. |
 | SI B12 07 18 | 10138375 | 1C0102 | A software error sets an oil pressure fault. |
 | SI B12 27 17 | 10136715 | 10501D | A software error sets a processor fault. The update comes before a new computer. |
-| SI B51 12 19 | 11005449 | 138206, 138207, 21B042, 21B043 | The air flaps behind the grille are blocked or broken. |
-| SI B01 03 25 | 11030060 | 138206, 21B042 | The warranty of the lower flap is 15 years or 150,000 miles. |
+| SI B51 12 19 | 11005449 | 138206, 138207, 21B042, 21B043 | The air flaps behind the grille are blocked or broken. SI B01 03 25 (11030060) names no code, and gives the lower flap a warranty of 15 years or 150,000 miles. |
 
 [The B46, B48, and B58 note](bmw-b48-b58.md) says which of these also give Otto a finding for a generic code.
 
