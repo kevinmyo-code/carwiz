@@ -17,9 +17,9 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = PURGE_VALVE
         "On B46, B48, and B58 BMWs built up to March 2019, BMW found the purge valve, which feeds fuel tank vapor to the " +
             "engine, can break inside and leak. Test: listen near the valve for very loud clicking. With the engine warm " +
             "and idling, close off the line from the valve to the engine; if the short-term fuel trim falls back toward " +
-            "zero, the valve leaks. A shop can look inside it with a borescope. Fix: a new purge valve. In bulletin SI " +
-            "B01 02 24, BMW extended its warranty to 15 years or 150,000 miles on the cars it lists by VIN, so ask a " +
-            "dealer before you pay.",
+            "zero, the valve leaks. A shop can look inside it with a borescope. Fix: a new purge valve. In bulletin " +
+            "${FIRST_PURGE_VALVE_WARRANTY.number}, BMW extended its warranty to 15 years or 150,000 miles on the cars it " +
+            "lists by VIN, so ask a dealer before you pay.",
         PURGE_VALVE_BREAKS.source,
     ),
     PlaybookVariant(

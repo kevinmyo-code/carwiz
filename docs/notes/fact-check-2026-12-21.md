@@ -127,7 +127,7 @@ Six habits caused most of them:
 - One meaning of a code used for every engine of that maker.
 - A page cited for more than it says.
 
-The second pass also replaced the last weak BMW sources: the E46 Vault pages, BMW Tuning, a BMW CCA page that needs a membership, and a thread about the turbo N54 that was cited for the N52. The better pages changed two entries. N52 water pumps fail between about 75,000 and 120,000 miles, not around 80,000. No owner's report of a cracked B46 or B48 charge pipe turned up, so Otto no longer says that they crack all at once.
+The second pass also replaced the last weak BMW sources: the E46 Vault pages, BMW Tuning, a BMW CCA page that needs a membership, and a thread about the turbo N54 that was cited for the N52. The better pages changed one entry and removed another. N52 water pumps fail between about 75,000 and 120,000 miles, not around 80,000. No owner's report of a cracked B46 or B48 charge pipe turned up, so Otto no longer names that pipe.
 
 Then two fresh readers tried to prove about 280 of the new claims wrong. Twelve did not hold, and are now fixed. The worst were an E46 cooling step that left the electric fan plugged in, and a 2001 Sebring and Stratus recall that named the wrong body styles.
 

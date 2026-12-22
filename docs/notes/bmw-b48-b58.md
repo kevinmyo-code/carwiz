@@ -86,11 +86,10 @@ SI B12 23 19 names older engines too, so a 2016 328i or 335i gets that finding. 
 | B58 and Supra | P0217 | Coolant loss with a different leak on each car | [B58 Racing](https://www.b58racing.com/guides/b58-common-problems) and [Bimmerpost](https://f30.bimmerpost.com/forums/showthread.php?p=32736751) |
 | B58 and Supra | P0300 to P0306 | Worn plugs or a weak coil, sooner on a tuned car | [B58 Racing](https://www.b58racing.com/guides/b58-spark-plugs-and-coils) and [Bimmerpost](https://f30.bimmerpost.com/forums/showthread.php?p=30830148) |
 | B58 and Supra | P0299 | The plastic charge pipe and its joints, mostly on tuned cars | [B58 Racing](https://www.b58racing.com/guides/b58-charge-pipe-install) and its [common problems page](https://www.b58racing.com/guides/b58-common-problems) for the hiss and the loss of power. It gives both sides on how often a stock pipe fails, and puts the risk mostly on tuned cars, so the finding says that a stock pipe seldom does. |
-| B46 and B48 | P0299 | The plastic charge pipe may crack with age or extra boost | Two makers of stronger pipes, [do88](https://www.urotuning.com/products/do88-charge-pipe-bmw-f-g-chassis-b48-b46) and [Turner](https://www.turnermotorsport.com/p-6924302-fg-chassis-b48-charge-pipe/). Four searches on 2026-12-22 found no owner's report of a cracked B46 or B48 pipe, and no BMW bulletin names one, so the finding tells the user not to buy a pipe on a guess. |
 | B58 and Supra, tuned | P0014, P0015 | The exhaust cam falls off its target at high rpm | [Supra owners' thread on 130716](https://www.supramkv.com/threads/error-code-130716-vanos-exhaust-control-error-camshaft-is-stuck.17380/post-396674) |
 | B58 and Supra, tuned | P0087 | The factory high-pressure pump runs out, sooner on ethanol | [B58 Racing](https://www.b58racing.com/guides/b58-fueling-guide) |
 
-B58 Racing, do88, Turner, and BimmerWorld sell parts for these cars. Their pages name their sources or describe the part, and none of the findings sends the user to a shop's product.
+B58 Racing and BimmerWorld sell parts for these cars. Their pages name their sources or describe the part, and none of the findings sends the user to a shop's product.
 
 ## Repair guides
 
@@ -110,7 +109,8 @@ The sources for the B58 oil change and the turbo clamp give no job time, so thos
 
 Owner reports and guides:
 
-- **A leak map for the B46 and B48.** The good pages support one spot, the charge pipe. The only page that lists several calls the B48 water pump electric, which is wrong, so it was not used. A map needs three spots.
+- **A cracked charge pipe on the B46 and B48, P0299.** Two makers of stronger pipes, [do88](https://www.urotuning.com/products/do88-charge-pipe-bmw-f-g-chassis-b48-b46) and [Turner](https://www.turnermotorsport.com/p-6924302-fg-chassis-b48-charge-pipe/), say that the plastic one cracks. Four searches on 2026-12-22 found no owner's report of it, and no BMW bulletin names it.
+- **A leak map for the B46 and B48.** The good pages support no spot. The only page that lists several calls the B48 water pump electric, which is wrong, so it was not used. A map needs three spots.
 - **P0128 from a failed thermostat.** Only product pages and pages written for every car name it.
 - **VANOS solenoids on the B58.** BMW Tuning's own pages disagree on whether they fail often.
 - **The high-pressure fuel pump on a stock B58.** One unconfirmed forum thread.

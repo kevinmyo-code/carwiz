@@ -64,20 +64,6 @@ internal val BMW_B_SERIES_OWNER_REPORTS: List<PlaybookVariant> = listOf(
         ),
     ),
     PlaybookVariant(
-        B46_B48_CARS,
-        codes("P0299"),
-        "On the B46 and B48, makers of stronger pipes say the plastic charge pipe from the turbo to the throttle body " +
-            "can crack with age or extra boost. No owner's report of one was found, so don't buy a pipe on a guess. A " +
-            "leak there lets the boost out, so the car feels weak. Test: with the engine cold and off, feel along the pipe " +
-            "for a crack or a loose joint. A smoke test finds a small one. Fix: refit the joint, or replace a cracked pipe.",
-        OwnerReports(
-            listOf(
-                "https://www.urotuning.com/products/do88-charge-pipe-bmw-f-g-chassis-b48-b46",
-                "https://www.turnermotorsport.com/p-6924302-fg-chassis-b48-charge-pipe/",
-            ),
-        ),
-    ),
-    PlaybookVariant(
         B58_CARS_AND_SUPRA,
         codes("P0014", "P0015"),
         "On tuned B58 cars, owners get an exhaust cam timing fault at high rpm after they add power or a bigger " +
