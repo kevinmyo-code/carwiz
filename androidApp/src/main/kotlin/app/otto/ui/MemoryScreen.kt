@@ -51,8 +51,8 @@ fun MemoryRoute(memory: MemoryEdits, remembers: Boolean, synced: Boolean, carNam
     val undo by memory.undo.collectAsStateWithLifecycle()
     Box(modifier) {
         MemoryScreen(shelf, remembers, synced, carNames, failed, memory::forget, memory::forgetEverything, onBack, Modifier.fillMaxSize())
-        undo?.let { shown ->
-            DisposableEffect(shown) { onDispose { memory.undoGone(shown) } }
+        undo?.let { shown -> DisposableEffect(shown) { onDispose { memory.undoGone(shown) } } }
+        ToastHost(undo, Modifier.align(Alignment.BottomCenter)) { shown ->
             UndoToast(
                 stringResource(R.string.memory_forgotten),
                 stringResource(R.string.undo),
@@ -60,7 +60,6 @@ fun MemoryRoute(memory: MemoryEdits, remembers: Boolean, synced: Boolean, carNam
                 shownFor = MemoryEdits.UNDO_SHOWN_FOR,
                 onUndo = { memory.undo(shown) },
                 onGone = { memory.undoGone(shown) },
-                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }

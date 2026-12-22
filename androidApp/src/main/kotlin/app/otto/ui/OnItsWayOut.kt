@@ -16,14 +16,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 @Composable
 fun OnItsWayOut(leaving: Boolean, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val deaf by rememberUpdatedState(leaving)
-    val taps = Modifier.pointerInput(Unit) {
-        awaitPointerEventScope {
-            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { if (deaf) it.consume() }
-        }
-    }
     val unheard = if (leaving) Modifier.clearAndSetSemantics {} else Modifier
     val unseen = if (leaving && LocalReducedMotion.current) Modifier.alpha(0f) else Modifier
-    Box(modifier.then(taps).then(unheard).then(unseen), propagateMinConstraints = true, content = content)
+    Box(modifier.takesNoTaps { deaf }.then(unheard).then(unseen), propagateMinConstraints = true, content = content)
+}
+
+fun Modifier.takesNoTaps(deaf: () -> Boolean): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { if (deaf()) it.consume() }
+    }
 }
 
 private class Held<T>(var value: T)

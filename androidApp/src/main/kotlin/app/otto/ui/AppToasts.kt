@@ -19,11 +19,11 @@ fun AppToasts(models: AppModels, modifier: Modifier = Modifier) {
     val photoNotice by garage.photoNotice.collectAsStateWithLifecycle()
     val garageNotSaved by garage.garageNotSaved.collectAsStateWithLifecycle()
     val memoryNotForgotten by garage.memoryNotForgotten.collectAsStateWithLifecycle()
-    accountNotice?.let { Toast(stringResource(it.toast.text), key = it, shownFor = it.toast.shownFor, onGone = { models.account.noticeGone(it) }, modifier) }
-    callToast?.let { Toast(stringResource(it.notice.text), key = it.id, shownFor = it.notice.shownFor, onGone = { models.history.toastGone(it) }, modifier) }
-    carAdded?.let { Toast(stringResource(R.string.car_added), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { garage.carAddedShown(it) }, modifier) }
-    logbookNotice?.let { Toast(stringResource(it.change.text), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { garage.logbookNoticeGone(it) }, modifier) }
-    photoNotice?.let { Toast(stringResource(it.trouble.text), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { garage.photoNoticeGone(it) }, modifier) }
-    garageNotSaved?.let { Toast(stringResource(R.string.garage_not_saved), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { garage.garageNotSavedShown(it) }, modifier) }
-    memoryNotForgotten?.let { Toast(stringResource(R.string.car_notes_not_cleared), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { garage.memoryNoticeGone(it) }, modifier) }
+    ToastHost(accountNotice, modifier) { Toast(stringResource(it.toast.text), key = it, shownFor = it.toast.shownFor, onGone = { models.account.noticeGone(it) }) }
+    ToastHost(callToast, modifier) { Toast(stringResource(it.notice.text), key = it.id, shownFor = it.notice.shownFor, onGone = { models.history.toastGone(it) }) }
+    ToastHost(carAdded, modifier) { Toast(stringResource(R.string.car_added), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { garage.carAddedShown(it) }) }
+    ToastHost(logbookNotice, modifier) { Toast(stringResource(it.change.text), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { garage.logbookNoticeGone(it) }) }
+    ToastHost(photoNotice, modifier) { Toast(stringResource(it.trouble.text), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { garage.photoNoticeGone(it) }) }
+    ToastHost(garageNotSaved, modifier) { Toast(stringResource(R.string.garage_not_saved), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { garage.garageNotSavedShown(it) }) }
+    ToastHost(memoryNotForgotten, modifier) { Toast(stringResource(R.string.car_notes_not_cleared), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { garage.memoryNoticeGone(it) }) }
 }

@@ -65,6 +65,9 @@ object OttoSize {
     val callDial = 64.dp
     val waitingLine = 14.dp
     val detailRises = 8.dp
+    val chatLineRises = 16.dp
+    val toastRises = 24.dp
+    val toastSinks = 8.dp
     val meterAbove = 18.dp
     val hangUpPill = 68.dp
     val hangUpAbove = 18.dp
