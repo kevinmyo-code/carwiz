@@ -127,9 +127,9 @@ When a car in your garage has a VIN, Otto sends the VIN straight from your phone
 
 ### Recall lookups, through our server to the US government
 
-During a call, Otto looks up the safety recalls and owner complaint counts for your car, so that it can tell you about known issues. The app sends only the car's make, model, and year to our server, with your install token. It does not send the VIN, the car's name, the odometer reading, the trouble codes, or anything you said. Our server asks the API of the US National Highway Traffic Safety Administration (NHTSA) with the make, model, and year, a generic client name, and nothing about your install. NHTSA's privacy policy is at <https://www.nhtsa.gov/privacy-policy>.
+During a call, Otto looks up the safety recalls and owner complaint counts for your car, so that it can tell you about known issues. The home screen looks them up too, for [a car that is not yours](#when-you-check-a-car-that-is-not-yours). The app sends only the car's make, model, and year to our server, with your install token. It does not send the VIN, the car's name, the odometer reading, the trouble codes, or anything you said. Our server asks the API of the US National Highway Traffic Safety Administration (NHTSA) with the make, model, and year, a generic client name, and nothing about your install. NHTSA's privacy policy is at <https://www.nhtsa.gov/privacy-policy>.
 
-The records that come back are public NHTSA data. Otto keeps them in memory for the call only and stores none on the phone. They reach Otto's language model as part of the call, like the car's other facts. Our server's request logs record the address requested, and that address holds the make, model, and year.
+The records that come back are public NHTSA data. Otto keeps them in memory only and stores none on the phone. They reach Otto's language model as part of the call, like the car's other facts. Our server's request logs record the address requested, and that address holds the make, model, and year.
 
 ### Recall alerts, from your phone to our server and Firebase
 
@@ -146,17 +146,18 @@ The Firebase Cloud Messaging library on the phone gets its push token from Googl
 
 Turn **Recall alerts** off in **Settings** to stop recall notifications. The server then stops looking up recalls for your cars. **Delete my data** deletes the push token and the car list from our server.
 
-### When you check another car
+### When you check a car that is not yours
 
-You can ask Otto about a car that is not yours, such as a friend's car or a car you might buy. Otto calls it a guest car. A guest car is never added to your garage, and nothing Otto reads from it is saved on your phone, with one exception: if the adapter reads a VIN that belongs to a car in your garage, the scan is saved on that car as usual.
+You can check a car that is not yours, such as a friend's car or a car you might buy, on the home screen or in a call. Pick **Not my car** first, or tell Otto about the car in a call. Otto calls it a guest car. A guest car is never added to your garage, and nothing Otto reads from it is saved on your phone, with one exception: if the adapter reads a VIN that belongs to a car in your garage, the scan is saved on that car as usual.
 
 - What you tell Otto about the guest car, such as its make, model, and year, goes to Otto's language model during the call, like your own car's facts.
-- If you give Otto the guest car's VIN, or the adapter reads it, Otto sends it straight from your phone to NHTSA's vPIC service to [decode it](#vin-decoding-from-your-phone-to-the-us-government), as it does for your own cars. Otto keeps the decoded details in memory for the call only, and they go to Otto's language model during the call.
+- If you give Otto the guest car's VIN, or the adapter reads it, Otto sends it straight from your phone to NHTSA's vPIC service to [decode it](#vin-decoding-from-your-phone-to-the-us-government), as it does for your own cars. Otto keeps the VIN, the decoded details, and what the adapter read in the phone's memory. They are gone when you tap **Check a different car**, when the app stops, or when you delete your data. When you call Otto with **Not my car** picked, they go to Otto's language model during the call, also when you typed or read them before the call. The VIN itself does not.
 - Otto keeps a VIN that the adapter reads in the phone's memory, so that it knows the car again and saves none of its scans after the call. That VIN is gone when the app stops or when you delete your data. Otto does not send it to our server, Cartesia, Amazon, or Google.
-- A VIN that you say or type in a call is part of your words. Like the rest of what you say, it goes to the services that run the call, and it stays in the call's transcript on your phone. When **Help improve Otto** is on, our server drops any line of the transcript that looks like it holds a VIN.
+- A VIN that you type on the home screen goes only to NHTSA's vPIC service. A VIN that you say or type in a call is part of your words. Like the rest of what you say, it goes to the services that run the call, and it stays in the call's transcript on your phone. When **Help improve Otto** is on, our server drops any line of the transcript that looks like it holds a VIN.
 - The guest car's trouble codes, freeze frame, monitor results, and live readings go to Otto's language model during the call, as your own car's do.
 - The guest car's odometer reading, if the car reports it, goes to Otto's language model during the call. For a car you might buy, Otto also reads how far it has been driven and how many times it has warmed up since its trouble codes were last cleared, and that goes to the language model too. The app saves none of these figures, except in the call's transcript, which keeps whatever Otto says aloud.
-- Recall lookups for the guest car send only its make, model, and year, as for your own cars.
+- Recall lookups for the guest car send only its make, model, and year to our server, as for your own cars. The home screen makes this lookup as soon as it knows the car, without a call.
+- The home screen links to the sites of NHTSA, NICB, and VinAudit. A link opens in your browser and holds nothing about you or the car. If you type the VIN there, that site's own policy applies.
 - The debug log notes only whether the guest car's VIN was read or given. It never holds the VIN, a hash of it, or the guest car's make and model.
 - The call's transcript is kept like any other call. Past calls shows the guest car's make, model, and year as the car the call was about.
 

@@ -259,7 +259,19 @@ The user can say or type the VIN of a car they may buy, before or after the adap
 - `GuestReads.lookUp` returns a `GuestVin`. `OwnCar` means that the VIN belongs to a car in the garage, so the call does not switch and Otto offers that car. `LookedUp` holds a `VinLookup`: `Decoded` with any warnings, `UnknownVin`, or `Failed`. `GarageGuestReads` implements it over `VinDecoder`. `CallCarTools` gives a lookup 8 seconds, inside the 10-second tool limit, and then answers `Failed` with `TooSlow`.
 - `GuestCar.vinCheck` compares the given VIN with the one the adapter read: `NoneGiven`, `NotReadYet`, `CarGaveNone`, `Matches`, or `Differs`. On `Differs`, the guest car's details come from the VIN the car gave, and the warning leads the facts of a car the user may buy.
 - `GuestCar.retold` decides whether new details are about the same guest car. A changed VIN is another car, and its scan is dropped, unless the new VIN is the one the scan read. A first VIN given after a scan keeps the scan, so the two can be compared.
-- `OttoGraph.guestReads` is open to both apps, so a screen can look a VIN up with the same port and start a call with the result in `CallCar.Guest`.
+
+### The car check on Home
+
+With Not my car picked, Home checks a car that is not in the garage. See [the design](design/switchboard.md#the-car-check).
+
+- `CarChecker` in `shared/voice` holds the check, and `OttoGraph.carChecker` is the only one. Its `state` is a `CarCheck`: `Asking` before anything is known, then `Known` with the `GuestCar`, the `ModelRecord`, and the headline. It lives in memory only. It survives a rotation and leaving Home, and it ends with the process, with "Check a different car", and with Delete my data.
+- `CarChecker` implements `GuestBook`, the port through which `CallCarTools` reads and changes the guest car. So the screen and the call share one `GuestCar`. A call knows what the screen shows, and the screen shows what the call learned.
+- `OttoGraph.callCar` gives the car that a call starts on. A check that the user has not touched starts the call with no details and the reason "other", as before the check existed. A picked reason, a VIN, or a read is passed on.
+- Each check has a `turn`. A lookup or a read lands only when the turn and the step are still the ones it started in, so a late answer never changes a newer check.
+- A read from the screen goes through `GuestReads.read`, the same path as a read in a call. So the rules in [Which car the adapter is in](#which-car-the-adapter-is-in) hold with no call up: the read, the 5-minute refresh, and a recorded drive file nothing on a garage car, and an alert while driving names no garage car's make. `CarCheckedOnScreenTest` in `shared/graph` proves it, also for a car with no VIN while the user's own car has none.
+- A VIN typed before the read is looked up first, so the two VINs are compared. "Fix what I typed" keeps the read.
+- The recalls and complaints come from the same `VehicleKnowledge` lookup as in a call.
+- The log notes only how a lookup or a read ended.
 
 ### The odometer from the car
 
