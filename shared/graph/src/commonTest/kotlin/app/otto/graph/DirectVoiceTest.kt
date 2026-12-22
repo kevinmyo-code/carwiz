@@ -76,6 +76,14 @@ class DirectVoiceTest {
     }
 
     @Test
+    fun theCallAsksForTheVoicePickedNow() = runTest {
+        var picked = OttoVoice.Standard
+        val vendors = direct(Platform.Android).vendors(TurnModels(quietModels, backgroundScope), { picked }, VoiceLog {})
+        picked = OttoVoice.Singaporean
+        assertEquals(OttoVoice.Singaporean, vendors.voice())
+    }
+
+    @Test
     fun aDeeperLookGoesToTheBackendOnEitherPhone() = runTest {
         for (platform in Platform.entries) {
             answers += HttpAnswer(201, """{"answer":"A vacuum leak.","reused":false}""")

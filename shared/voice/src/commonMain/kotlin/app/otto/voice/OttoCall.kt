@@ -73,6 +73,7 @@ class OttoCall(
             watch,
             cards,
             names,
+            vendors.voice,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         timer,

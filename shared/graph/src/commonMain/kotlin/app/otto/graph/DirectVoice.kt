@@ -75,6 +75,7 @@ class DirectVoice(
             feedback = feedback,
             talkLedger = BackendTalkLedger(backend, backendUrl, work, log),
             alertCap = alertCap,
+            voice = voice,
         )
     }
 
