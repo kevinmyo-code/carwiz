@@ -59,23 +59,37 @@ class Elm327 internal constructor(
         lock.withLock { block { command, timeout -> sendHeld(command, timeout, null) } }
 
     private suspend fun sendHeld(command: String, timeout: Duration, hides: HiddenReply?, logsAnswer: Boolean = true): List<String>? {
-        if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }?.let { log("< late ${shown(it, lastReplyHides)}") }
-        val stale = StringBuilder()
-        while (true) stale.append(inbox.tryReceive().getOrNull()?.decodeToString() ?: break)
-        if (stale.isNotEmpty()) log("dropped ${shown(stale.toString(), lastReplyHides)}")
+        finishLastReply()
         if (logsAnswer) log("> $command")
         val sent = time.markNow()
+        lastReplyHides = lastReplyHides.takeIf { lastReplyLate } ?: hides
         lastReplyLate = true
         link.write("$command\r".encodeToByteArray())
         val reply = withTimeoutOrNull(timeout) { readUntilPrompt() }
         val took = sent.elapsedNow().inWholeMilliseconds
         when {
             reply == null -> log(if (logsAnswer) "< no reply after $took ms" else "< no reply to $command after $took ms")
-            logsAnswer -> log("< ${shown(reply, hides)} ($took ms)")
+            logsAnswer -> log("< ${shown(reply, lastReplyHides)} ($took ms)")
         }
         lastReplyLate = reply == null
-        lastReplyHides = hides
         return reply?.let { replyLines(it, command) }
+    }
+
+    private suspend fun finishLastReply() {
+        if (lastReplyLate) {
+            val late = withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() } ?: stopLastCommand()
+            if (late != null) log("< late ${shown(late, lastReplyHides)}")
+            lastReplyLate = late == null
+        }
+        val stale = StringBuilder()
+        while (true) stale.append(inbox.tryReceive().getOrNull()?.decodeToString() ?: break)
+        if (stale.isNotEmpty()) log("dropped ${shown(stale.toString(), lastReplyHides)}")
+    }
+
+    private suspend fun stopLastCommand(): String? {
+        log("stopping the last command")
+        link.write(STOPS_A_COMMAND.encodeToByteArray())
+        return withTimeoutOrNull(AT_REPLY) { readUntilPrompt() }
     }
 
     internal suspend fun request(
@@ -130,6 +144,7 @@ class Elm327 internal constructor(
         val CAR_PROBE = listOf(0x01, 0x00)
         val UDS_CAR_PROBE = listOf(0x22, 0xF8, 0x10)
         private val LATE_REPLY_GRACE = 1.seconds
+        private const val STOPS_A_COMMAND = " "
         private const val REINIT_AFTER_FAILED_READS = 3
     }
 }
