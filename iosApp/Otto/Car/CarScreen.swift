@@ -20,6 +20,8 @@ struct CarScreen: View {
     let onDriveHistory: () -> Void
     let onHealthHistory: () -> Void
     let onGuides: () -> Void
+    let onCheck: (AppScreen.Check) -> Void
+    let onEditDetails: () -> Void
     let onOpenCode: (CarCodes.Row) -> Void
     let onCodes: (CodesStart) -> Void
     let onShareScan: () -> Void
@@ -40,7 +42,7 @@ struct CarScreen: View {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         CarStatusBlock(facts: CarFacts(car: car), onScan: { onCodes(.scan) }, onClear: car.clearable ? { onCodes(.askToClear) } : nil)
                         if !car.missing.isEmpty {
-                            MissingDetailsMarker(missing: car.missing)
+                            MissingDetailsMarker(missing: car.missing, onOpen: onEditDetails)
                         }
                         if let ask = car.repairAsk {
                             RepairCard(ask: ask) { onRepairAnswer(ask, $0) }
@@ -58,6 +60,7 @@ struct CarScreen: View {
                         if let history = car.healthHistory, history.fillsABlock {
                             HealthHistoryBlock(shown: history, onOpen: onHealthHistory)
                         }
+                        CheckCarBlock(onCheck: onCheck)
                         MaintenanceSection(maintenance: car.maintenance, odometer: car.about.odometer, onOpen: onMaintenance)
                         LiveDataEntry(onOpen: onLiveData)
                         DriveHistoryRow(onOpen: onDriveHistory)
@@ -68,7 +71,7 @@ struct CarScreen: View {
                         if let build = car.build {
                             BuildSection(build: build)
                         }
-                        CarDetailsSection(car: car, onPhoto: onPhoto, onRemovePhoto: onRemovePhoto, onRename: { renaming = true }, onTypeVin: { typingVin = true })
+                        CarDetailsSection(car: car, onPhoto: onPhoto, onRemovePhoto: onRemovePhoto, onEditDetails: onEditDetails, onRename: { renaming = true }, onTypeVin: { typingVin = true })
                         ScanPanel(scan: scan, actions: scanActions)
                     }
                     .padding(.horizontal, OttoSpace.edge)

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AdapterScreen: View {
     let shown: GarageShown
+    let port: PortSpot
     let actions: ScanActions
     let onForget: () -> Void
     let onBack: () -> Void
@@ -25,6 +26,8 @@ struct AdapterScreen: View {
                     Block(head: GarageWords.adapterFindTitle) {
                         find
                     }
+                    PortBlock(port: port)
+                    AdapterPicksBlock()
                 }
                 .padding(.horizontal, OttoSpace.edge)
                 .padding(.top, OttoSpace.near)

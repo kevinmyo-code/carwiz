@@ -8,6 +8,9 @@ enum FixedScreen {
         if let fixed = ScanShots.named(name) ?? HistoryShots.named(name) ?? HandoverShots.named(name) {
             return fixed
         }
+        if let fixed = CarCheckShots.named(name) ?? TroubleCodeShots.named(name) ?? MemoryShots.named(name) {
+            return fixed
+        }
         if let fixed = CallShown.screenshots[name] {
             return AnyView(CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onChat: { _ in }, onMute: { _ in }, onType: { _ in }, onPhoto: { _ in }))
         }
@@ -16,9 +19,6 @@ enum FixedScreen {
         }
         if let fixed = LiveShots.all[name] {
             return AnyView(LiveDataScreen(shown: fixed, paused: false, onFocus: { _ in }, onPause: {}, onBack: {}))
-        }
-        if let fixed = MemoryShown.screenshots[name] {
-            return AnyView(MemoryScreen(shown: fixed, synced: false, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
         }
         if let account = AccountShots.all[name == "delete-data" ? "settings" : name] {
             return AnyView(
@@ -33,6 +33,8 @@ enum FixedScreen {
                     onHelpImprove: { _ in },
                     recallAlerts: true,
                     onRecallAlerts: { _ in },
+                    carAlerts: true,
+                    onCarAlerts: { _ in },
                     remembers: true,
                     onRemembers: { _ in },
                     onOpenMemory: {},

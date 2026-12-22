@@ -11,7 +11,7 @@ struct HomeCarBlocks: View {
                 HomeStatusBlock(car: car)
                     .id(car.id)
                 if !car.missing.isEmpty {
-                    MissingDetailsMarker(missing: car.missing, onOpen: { onGo(.car(car.id)) })
+                    MissingDetailsMarker(missing: car.missing, onOpen: { onGo(.editDetails(car.id, back: .home)) })
                 }
                 HomeTiles(tiles: HomeTile.all(for: car), onGo: onGo)
             }

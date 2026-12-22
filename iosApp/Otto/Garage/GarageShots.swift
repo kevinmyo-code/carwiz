@@ -15,7 +15,6 @@ enum GarageShot {
     case guide(GarageShown.Car, RepairGuide)
     case logbook(GarageShown.Car, adding: Bool)
     case logbookEntry(GarageShown.Car, LogbookEntryScreen.Asking)
-    case freezeFrame(CarCodes.Row, CodeFrame.Trend?)
     case adapter(GarageShown)
     case addCar
     case firstRun
@@ -65,19 +64,7 @@ enum GarageShot {
         "logbook-entry": .logbookEntry(cars[0], .nothing),
         "edit-entry": .logbookEntry(cars[0], .edit),
         "delete-entry": .logbookEntry(cars[0], .delete),
-        "freezeframe": .freezeFrame(troubleCodes.rows[0], nil),
-        "freezeframetrend": .freezeFrame(CarCodes.Row(code: "P0301", kinds: [.stored], meaning: "Cylinder 1 Misfire Detected", frame: .saved(shortFrame)), leanTrend),
-        "freezeframenone": .freezeFrame(troubleCodes.rows[1], nil),
     ]
-
-    private static let leanTrend = CodeFrame.Trend(
-        name: "Long trim, bank 1",
-        from: DateComponents(year: 2026, month: 11, day: 29),
-        line: [0.30, 0.34, nil, 0.31, 0.36, 0.28, nil, 0.24, 0.27, 0.74, 0.70, 0.76, nil, 0.72, 0.30, 0.26, 0.22, nil, 0.25, 0.29, 0.31].enumerated().compactMap { day, y in
-            y.map { CGPoint(x: Double(day) / 20, y: $0) }
-        },
-        codeSet: 10.0 / 20
-    )
 
     static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
 
@@ -153,8 +140,6 @@ enum GarageShot {
             CodeFrame.Row(name: "Throttle position", figure: nil, unit: "%", bar: nil),
         ]
     )
-
-    private static let shortFrame = CodeFrame.Sheet(read: scanned, condition: .idle, rows: Array(misfireFrame.rows.prefix(3)))
 
     private static let troubleScan = LastScan(
         scanned: scanned,
@@ -350,16 +335,16 @@ struct GarageShotView: View {
         case let .home(shown, rateAsk):
             HomeScreen(garage: shown, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onBuildOfferClosed: { _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
-            AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
+            AdapterScreen(shown: shown, port: PortSpot(view: SampleChecks.shared.port), actions: actions, onForget: {}, onBack: {})
         case let .car(car, typingVin):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: { _ in }, onShareScan: {}, onBack: {}, startsTypingVin: typingVin)
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onCheck: { _ in }, onEditDetails: {}, onOpenCode: { _ in }, onCodes: { _ in }, onShareScan: {}, onBack: {}, startsTypingVin: typingVin)
         case let .aboutCar(car):
             ScrollView {
                 VStack(alignment: .leading, spacing: OttoSpace.apart) {
                     if let build = car.build {
                         BuildSection(build: build)
                     }
-                    CarDetailsSection(car: car, onPhoto: { _ in }, onRemovePhoto: {}, onRename: {}, onTypeVin: {})
+                    CarDetailsSection(car: car, onPhoto: { _ in }, onRemovePhoto: {}, onEditDetails: {}, onRename: {}, onTypeVin: {})
                 }
                 .padding(.horizontal, OttoSpace.edge)
             }
@@ -380,8 +365,6 @@ struct GarageShotView: View {
             if let entry = car.maintenance.log.first, let stored = entry.stored {
                 LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", synced: true, wrongFields: { _, _ in [] }, onEditing: { _ in }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
             }
-        case let .freezeFrame(code, trend):
-            FreezeFrameScreen(code: code, trend: trend, onBack: {})
         case .addCar:
             AddCarScreen(distanceSymbol: "mi", wrongFields: { _ in [] }, onAdd: { _ in }, onBack: {})
         case .firstRun:
@@ -390,6 +373,6 @@ struct GarageShotView: View {
     }
 
     private func garage(_ shown: GarageShown, notificationsOff: Bool) -> some View {
-        GarageScreen(shown: shown, synced: false, notificationsOff: notificationsOff, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onShareLog: {}, onBack: {})
+        GarageScreen(shown: shown, synced: false, notificationsOff: notificationsOff, scanActions: actions, onOpen: { _ in }, onEditDetails: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onShareLog: {}, onBack: {})
     }
 }

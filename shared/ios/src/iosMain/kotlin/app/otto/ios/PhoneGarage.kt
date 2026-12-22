@@ -17,7 +17,9 @@ import app.otto.garage.TypedVin
 import app.otto.garage.addByHand
 import app.otto.garage.buildFactsTold
 import app.otto.garage.deleteService
+import app.otto.garage.detailsForm
 import app.otto.garage.edit
+import app.otto.garage.editDetails
 import app.otto.garage.editService
 import app.otto.garage.entryName
 import app.otto.garage.hasVinOf
@@ -34,6 +36,7 @@ import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.typeVin
 import app.otto.garage.wrong
+import app.otto.garage.wrongSince
 import app.otto.graph.OttoGraph
 import app.otto.model.CarId
 import app.otto.model.Fuel
@@ -42,6 +45,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.RepairWorked
 import app.otto.model.Units
+import app.otto.model.UserName
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
 import app.otto.obd.LogTopic
@@ -84,6 +88,7 @@ class PhoneGarage internal constructor(
     private val units: Units get() = unitsNow()
     private val callUp = graph.currentCall.calling
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
+    internal val userName: Flow<String?> = saved.garage.map { (it?.userName as? UserName.Known)?.text }
 
     val distanceSymbol: String get() = units.distance.symbol
 
@@ -120,6 +125,15 @@ class PhoneGarage internal constructor(
         return id.value
     }
 
+    fun detailsForm(car: GarageCarView): CarDetailsFields? = saved.garage.value?.car(car.id)?.let { CarDetailsFields(it.detailsForm()) }
+
+    fun wrongDetails(start: CarDetailsFields, fields: CarDetailsFields): List<String> = fields.form().wrongSince(start.form()).map { it.name }
+
+    fun editDetails(car: GarageCarView, start: CarDetailsFields, fields: CarDetailsFields) =
+        edit { it.editDetails(car.id, start.form(), fields.form(), units, Clock.System.now()) }
+
+    internal fun nameUser(name: UserName) = edit { it.name(name) }
+
     fun wrongLogbookFields(fields: LogbookFields): List<String> = wrongNames(fields.form().read(today(), units))
 
     fun logService(car: GarageCarView, fields: LogbookFields) {
@@ -131,9 +145,9 @@ class PhoneGarage internal constructor(
         wrongNames(fields.form().edit(entry.entry, start.form(), today(), units))
 
     fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): String {
-        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units)).entry
-        edit { it.editService(car.id, entry.entry, edited, Clock.System.now(), TimeZone.currentSystemDefault()) }
-        return edited.entryName.value
+        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units))
+        edit { it.editService(car.id, entry.entry, edited.entry, edited.fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
+        return edited.entry.entryName.value
     }
 
     fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.entry) }

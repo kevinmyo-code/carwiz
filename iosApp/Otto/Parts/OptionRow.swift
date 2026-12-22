@@ -2,7 +2,7 @@ import SwiftUI
 
 struct OptionRow: View {
     let title: String
-    let line: String
+    var line: String? = nil
     let on: Bool
     var ruled = false
     let onPick: () -> Void
@@ -16,8 +16,10 @@ struct OptionRow: View {
                 HStack(spacing: OttoSpace.row) {
                     VStack(alignment: .leading, spacing: OttoSpace.lines) {
                         OttoText(title, .heading)
-                        OttoText(line, .small, color: OttoColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
+                        if let line {
+                            Muted(text: line)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Circle()
