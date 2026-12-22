@@ -262,7 +262,8 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "Put gasket maker only where the VANOS unit meets the cylinder head, on both sides, and at the half-moon corners at the " +
                 "rear of the head.",
             "Set the new gasket and the six tube seals in place. Lower the cover without sliding it, so the guide pins go into their " +
-                "holes, and tighten the 15 cap nuts by hand with new washers.",
+                "holes, and tighten the 15 cap nuts by hand with new washers. BMW puts the lower kind of washer at the front, so " +
+                "match each new one to the one that came off.",
             "Tighten the cap nuts diagonally, from the inside out, to 20 inch-pounds. Wait about an hour. Then go to 55, and then " +
                 "to 89 inch-pounds, which is 10 newton meters.",
             "Refit the oil line bolt with new washers, and tighten it to 25 newton meters, which is about 18 foot-pounds.",

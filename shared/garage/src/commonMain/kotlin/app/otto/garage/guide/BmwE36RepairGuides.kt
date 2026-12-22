@@ -39,7 +39,8 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
                 "BMW says the thermostat vent goes with the arrow facing up. Tighten the pump nuts and the 10 millimeter thermostat " +
                 "bolts to 10 newton meters.",
             "Refit the drain screw and the block plug with new seals. BMW gives 2.5 newton meters for the screw and 25 for the plug. " +
-                "Then refit the pulley, belts, hoses, shroud, and fan. The upper hose must not touch the oil filter housing, which can rub through it.",
+                "Then refit the pulley, belts, hoses, shroud, and fan. With the engine cold, leave at least a quarter inch between " +
+                "the upper hose and the oil filter housing, because the hose swells when it is hot and can rub through.",
             "To bleed the system, put the front of the car on ramps and reconnect the battery. Switch the ignition on with the engine off, and set the heater to its hottest with the fan on low.",
             "Open the reservoir cap and take out the bleed screw. BMW says M52 engines have a second vent screw, so open that one too. " +
                 "Add coolant slowly until no more bubbles come out, then refit the screws and the cap.",

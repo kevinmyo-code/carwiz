@@ -26,15 +26,16 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
             "Expansion tank and cap",
             "Upper and lower radiator hoses",
             "New sealing rings for both drain plugs",
-            "New bolts for the reinforcement plate, if your car has one",
+            "Eight new large bolts for the reinforcement plate, if your car has one",
             "BMW coolant and distilled water, mixed half and half before you pour. BMW says that coolant poured in unmixed damages the water pump",
         ),
         steps = listOf(
-            "Start only with the engine fully cold. Set the front on jack stands or ramps, open the expansion tank cap, and remove " +
-                "the reinforcement plate, if there is one, and the front underbody panel.",
+            "Start only with the engine fully cold, the ignition off, and the key out. Set the front on jack stands or ramps, and " +
+                "open the expansion tank cap. Remove the front underbody panel, then the reinforcement plate, if there is one. Keep " +
+                "any washers you find above its rear bolts.",
             "Cover the alternator with plastic. Drain the radiator at its bottom plug, and the engine block at its plug on the exhaust side, by cylinder 2.",
-            "If the car has a belt-driven fan, remove it and its shroud. The fan nut has a left-hand thread, so turn it clockwise to " +
-                "loosen it.",
+            "If an electric fan sits between the engine and the radiator, unplug it and lift it out with its shroud. If the car has a " +
+                "belt-driven fan, remove it and its shroud. The fan nut has a left-hand thread, so turn it clockwise to loosen it.",
             "Remove the drive belt, the pump pulley, and the pump fasteners. Turn two M6 screws into the threaded holes in the pump " +
                 "evenly to push it out.",
             "Coat the new O-ring with coolant, fit the pump, and tighten its M6 fasteners to 10 newton meters.",
@@ -43,9 +44,10 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
                 "it clicks. The tank comes out with the air filter box removed and its level sensor unplugged. Never put " +
                 "anti-seize on its O-rings.",
             "Fit new sealing rings to the drain plugs. BMW gives 2.5 newton meters for the radiator plug and 25 for the block plug. " +
-                "Then refit the pulley, belt, fan, and panel.",
-            "Bolt the reinforcement plate back on with new bolts, the rear ones first. Tighten them to 59 newton meters, then turn " +
-                "each one 90 degrees more.",
+                "Then refit the pulley, belt, and fan, and plug an electric fan back in.",
+            "Bolt the reinforcement plate back on, with the washers if you found any. Fit new large bolts, the rear ones first, " +
+                "tighten them to 59 newton meters, and turn each one 90 degrees more. The small screws along its front edge only " +
+                "need to be snug. Then refit the underbody panel.",
             "To bleed it, open the tank cap and the plastic vent screw by the tank. Switch the ignition on with the engine off, set " +
                 "the heater to its hottest, and set the fan on low.",
             "Fill slowly until coolant with no bubbles comes out of the vent screw, and snug the screw lightly. Fill to the maximum " +

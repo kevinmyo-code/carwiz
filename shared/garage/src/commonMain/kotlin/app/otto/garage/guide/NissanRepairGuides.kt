@@ -189,7 +189,8 @@ internal val NISSAN_REPAIR_GUIDES: List<RepairGuide> = listOf(
         cars = S13_KA24E,
         signs = "A rattle or knock at the front of the KA24E, weak running, or a hard start or no start can mean a broken timing " +
             "chain guide. Nissan issued a bulletin and a stronger, steel-backed guide for the 1989 and 1990 240SX. It also replaced " +
-            "the guide for free on most 1989 cars, so give a dealer your VIN and ask if yours was done.",
+            "the guide for free on early 1989 cars, hatchbacks up to number 017071 and coupes up to 013885, the last six digits " +
+            "of the VIN. Ask a dealer if yours was done.",
         difficulty = Difficulty.Moderate,
         time = "1 hour to check",
         tools = listOf("Sockets for the valve cover", "Flashlight", "Long screwdriver to listen with"),
@@ -338,8 +339,8 @@ internal val NISSAN_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "Remove the two bolts of the second upper guide. Leave the lower guide in place.",
             "Check that the upper tensioner slides in and out freely, and clean it if it sticks.",
             "Clean the sprocket cover's faces. Put liquid gasket on the cover and along the head gasket's edge, and be careful not to tear that gasket.",
-            "Check that the chain still sits tight on every sprocket, since it can jump a tooth. Then bolt the cover on within 5 minutes, the big bolts to 12 to 14 foot pounds and the small ones to about 5.",
-            "Put liquid gasket on the half moon plugs in the head, and refit the valve cover with a new gasket, to about 7 to 10 foot pounds.",
+            "Check that the chain still sits tight on every sprocket, since it can jump a tooth. Then bolt the cover on within 5 minutes: the big bolts to 12 to 14 foot pounds, the two small ones on the front edge to 7 or 8, and the one with a stud end to about 5.",
+            "Put liquid gasket on the half moon plugs in the head, and refit the valve cover with a new gasket. Tighten its bolts from the middle out, to only 6 to 8 foot pounds.",
             "Refit the distributor to your marks and connect the wires. After 30 minutes, start the engine and set the ignition timing with a light.",
         ),
         cautions = listOf(

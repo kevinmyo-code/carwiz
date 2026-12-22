@@ -203,7 +203,8 @@ internal val JEEP_XJ_REPAIR_GUIDES = listOf(
             "Grease the parts lightly with dielectric grease, close the switch, and check that its arm turns freely.",
             "Press the switch straight back on the shaft. Put back its rubber washer, its tabbed washer and its nut, and tighten the nut to only 61 inch pounds.",
             "Pull the wire up with the string and plug it in. In Neutral, with the bolt just snug, turn the switch until its neutral line meets the groove in the shaft.",
-            "With your foot on the brake, check that the engine cranks in Park and Neutral only, and that the reverse lights work. Then tighten the bolt to 9 foot pounds and bend two tabs over the nut.",
+            "Tighten the bolt to 9 foot pounds, and bend two tabs over the nut.",
+            "Get out from under the Jeep. From the driver's seat, with your foot on the brake, check that the engine cranks in Park and Neutral only, and that the reverse lights work. If not, switch it off, loosen the bolt, and set the switch again.",
         ),
         cautions = listOf(
             "If the front is raised, use jack stands or ramps, never a jack alone.",
@@ -317,7 +318,7 @@ internal val JEEP_XJ_REPAIR_GUIDES = listOf(
             "Swap the fan's relay with another of the same type and try again.",
             "If it still does not run, unplug the fan and give it 12 volts straight from the battery. If it stays still, the fan motor is dead.",
             "If the fan runs on battery power, trace its wires, relay and temperature sensor.",
-            "Let the engine warm up and watch the temperature, in the app or on the gauge. The electric fan should come on by itself near 218 °F, or near 223 °F on a 2001.",
+            "Let the engine warm up and watch the temperature, in the app or on the gauge. The electric fan should come on by itself near 218 °F, or near 223 °F on a 2000 or 2001.",
         ),
         cautions = listOf(
             "Never reach near either fan with the engine running or hot. The electric fan can start by itself.",
