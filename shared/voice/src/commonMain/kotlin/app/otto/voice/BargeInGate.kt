@@ -28,8 +28,13 @@ internal class BargeInGate {
     fun onReplyStart() {
         learned = 0
         span = 0
-        armed = !disabled
         replyOpen = true
+        onReplyResumed()
+    }
+
+    fun onReplyResumed() {
+        if (verdictWindowsLeft > 0) judge()
+        armed = !disabled
     }
 
     fun onReplyEnd() {
@@ -103,7 +108,11 @@ internal class BargeInGate {
             speechAfterMs += AudioWindow.MS
             userGuardLeft = USER_GUARD_WINDOWS
         }
-        if (--verdictWindowsLeft > 0) return
+        if (--verdictWindowsLeft == 0) judge()
+    }
+
+    private fun judge() {
+        verdictWindowsLeft = 0
         val clearlyUser = fireLevel >= fireThreshold * CLEARLY_USER_FACTOR
         val self = speechAfterMs < SELF_SPEECH_MS && !clearlyUser
         if (self) selfInterrupts++

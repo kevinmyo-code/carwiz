@@ -108,6 +108,37 @@ class BargeInGateTest {
     }
 
     @Test
+    fun whenOttoPlaysAgainInsideHisEchoTailTheUserCanInterruptHimAtOnceAgainstTheSameEchoFloor() {
+        val gate = gate()
+        fires(gate, 20, 0.1f, 4_000)
+        assertEquals(1, fires(gate, sustain, 0.95f, loud))
+        gate.onReplyResumed()
+        assertEquals(4_000, gate.echoFloor())
+        assertEquals(1, fires(gate, sustain, 0.95f, loud))
+    }
+
+    @Test
+    fun ottosOwnVoiceAfterHePlaysAgainIsNotTheUserTalkingOn() {
+        val gate = gate()
+        assertEquals(1, fires(gate, sustain, 0.95f, loud))
+        fires(gate, 10, 0.05f, 300)
+        gate.onReplyResumed()
+        fires(gate, 40, 0.9f, echo)
+        assertEquals(1, gate.selfInterrupts)
+    }
+
+    @Test
+    fun twoSelfInterruptsTurnBargeInOffEvenWhenOttoPlaysAgainInsideHisEchoTail() {
+        val gate = gate()
+        repeat(2) {
+            assertEquals(1, fires(gate, sustain, 0.95f, loud))
+            gate.onReplyResumed()
+        }
+        assertTrue(gate.disabled)
+        assertEquals(0, fires(gate, 20, 0.99f, loud))
+    }
+
+    @Test
     fun aShortLoudStopAgainstAQuietEchoFloorIsNotASelfInterrupt() {
         val gate = gate()
         fires(gate, 20, 0.1f, 0)

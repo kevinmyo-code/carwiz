@@ -60,6 +60,7 @@ class TurnDetector(
         private val recent = ArrayDeque<AudioWindow>()
         private val audio = mutableListOf<AudioWindow>()
         private var wasPlaying = false
+        private var wasAudible = false
         private var heardReply = false
         private var lastPlayed: ComparableTimeMark? = null
         private var quiet: Duration? = null
@@ -76,7 +77,7 @@ class TurnDetector(
             val prob = voiceActivity.speechProbability(window)
             val level = peakLevel(window)
             val audible = sincePlayed != null && sincePlayed <= ECHO_TAIL
-            followPlayback(audible)
+            followPlayback(playing, audible)
             remember(window)
             followEchoTailSpeech(prob, level, playing, audible)
             if (gate.firesOn(prob, level, playing, inEchoTail = audible && !playing)) {
@@ -115,10 +116,17 @@ class TurnDetector(
             }
         }
 
-        private fun followPlayback(playing: Boolean) {
-            if (playing == wasPlaying) return
+        private fun followPlayback(playing: Boolean, audible: Boolean) {
+            when {
+                audible && !wasAudible -> replyStarted()
+                !audible && wasAudible -> gate.onReplyEnd()
+                playing && !wasPlaying -> gate.onReplyResumed()
+            }
             wasPlaying = playing
-            if (!playing) return gate.onReplyEnd()
+            wasAudible = audible
+        }
+
+        private fun replyStarted() {
             if (!heardReply) gate.startWarmUp()
             heardReply = true
             gate.onReplyStart()
