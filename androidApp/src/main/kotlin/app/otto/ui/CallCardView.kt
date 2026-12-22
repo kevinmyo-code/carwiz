@@ -35,6 +35,7 @@ fun CallCardView(card: CallCard, modifier: Modifier = Modifier) {
         is CallCard.FreezeFrame -> FreezeFrameCard(card.frame, modifier)
         is CallCard.GuidedTest -> GuidedTestCard(card, modifier)
         is CallCard.LeakHunt -> LeakHuntCard(card, modifier)
+        is CallCard.Misfire -> MisfireCard(card, modifier)
         is CallCard.Adapter -> AdapterCard(card.pick, modifier)
     }
 }

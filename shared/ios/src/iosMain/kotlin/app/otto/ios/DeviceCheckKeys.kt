@@ -32,7 +32,7 @@ internal class DeviceCheckKeys : AppAttestKeys {
             DCError.DCErrorFeatureUnsupported -> AppAttestFailed("feature_unsupported", tryAgain = false)
             DCError.DCErrorInvalidInput -> AppAttestFailed("invalid_input", tryAgain = false)
             DCError.DCErrorInvalidKey -> AppAttestFailed("invalid_key", tryAgain = false)
-            null -> AppAttestFailed("app_attest_error_${error.code.toString().removePrefix("-")}", tryAgain = false)
+            else -> AppAttestFailed("app_attest_error_${error.code.toString().removePrefix("-")}", tryAgain = false)
         }
     }
 }
