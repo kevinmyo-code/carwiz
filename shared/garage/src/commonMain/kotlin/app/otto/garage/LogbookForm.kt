@@ -14,7 +14,9 @@ import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.DtcCode
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 data class LogbookForm(
     val day: LocalDate,
@@ -55,8 +57,8 @@ data class FixFor(val code: DtcCode, val kind: RepairKind)
 fun SavedCar.fixProblems(): List<FixProblem> =
     openDiagnoses.map { diagnosis -> FixProblem(diagnosis.codes.sortedBy { it.value }, (diagnosis.kinds + RepairKind.Other).distinct()) }
 
-fun Garage.logService(id: CarId, entry: ServiceEntry, fix: FixFor?): Garage =
-    logService(id, entry).let { logged -> fix?.let { logged.fixed(id, it.code, Fix(entry, it.kind)) } ?: logged }
+fun Garage.logService(id: CarId, entry: ServiceEntry, fix: FixFor?, now: Instant, zone: TimeZone): Garage =
+    logService(id, entry, now, zone).let { logged -> fix?.let { logged.fixed(id, it.code, Fix(entry, it.kind)) } ?: logged }
 
 enum class LogbookField { Day, Work, Mileage, Cost, DoneBy, Note, Fix }
 

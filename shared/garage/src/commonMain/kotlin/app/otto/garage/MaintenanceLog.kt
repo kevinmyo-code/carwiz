@@ -8,6 +8,7 @@ import app.otto.model.ServiceItem
 import app.otto.model.newestFirst
 import app.otto.model.stillNotKnown
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 data class MaintenanceLog(
     val entries: List<ServiceEntry> = emptyList(),
@@ -44,14 +45,15 @@ data class MaintenanceLog(
         ServiceItem.entries.filter { item -> entries.none { it.listedItem == item } && !notKnown.stillNotKnown(item, now) }
 }
 
-fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = changeLog(id) { it.logged(entry) }
+fun Garage.logService(id: CarId, entry: ServiceEntry, now: Instant, zone: TimeZone): Garage =
+    changeCar(id) { it.copy(maintenance = it.maintenance.logged(entry)).odometerMovedBy(entry, now, zone) }
 
-fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = changeCar(id) { car ->
+fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry, now: Instant, zone: TimeZone): Garage = changeCar(id) { car ->
     val place = car.maintenance.placeOf(was)
     when {
-        place != null -> car.copy(maintenance = car.maintenance.replaced(place, entry)).entryMoved(was, entry)
+        place != null -> car.copy(maintenance = car.maintenance.replaced(place, entry)).entryMoved(was, entry).odometerCorrectedBy(was, entry, now, zone)
         entry.savesAs(was) || car.maintenance.placeOf(entry) != null -> car
-        else -> car.copy(maintenance = car.maintenance.logged(entry))
+        else -> car.copy(maintenance = car.maintenance.logged(entry)).odometerCorrectedBy(was, entry, now, zone)
     }
 }
 

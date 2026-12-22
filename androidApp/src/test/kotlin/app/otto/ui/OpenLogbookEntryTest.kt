@@ -13,9 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import app.otto.garage.Garage
 import app.otto.garage.deleteService
-import app.otto.garage.editService
 import app.otto.garage.entryName
-import app.otto.garage.logService
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource

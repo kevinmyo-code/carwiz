@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 from agent_models import check_agent_models
+from claude_costs import check_claude_costs
 from master_base import check_master_base
 from paid_runners import check_paid_runners
 from recordings import check_recordings
@@ -362,6 +363,7 @@ def main():
 	check_shared_packages(files, fail)
 	check_shared_imports(files, fail)
 	check_paid_runners(files, read, fail)
+	check_claude_costs(files, read, fail)
 	check_shared_words(files, fail)
 	in_scope = [path for path in files if not path.startswith(VENDORED_SOURCE)]
 	sources = list(read_sources(ROOT, in_scope, fail))

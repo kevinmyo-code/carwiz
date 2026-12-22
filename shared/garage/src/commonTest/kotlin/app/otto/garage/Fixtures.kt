@@ -1,5 +1,7 @@
 package app.otto.garage
 
+import app.otto.model.CarId
+import app.otto.model.ServiceEntry
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterSetting
@@ -12,6 +14,7 @@ import app.otto.obd.Readiness
 import app.otto.obd.Reading
 import app.otto.obd.SettingReply
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 val corollaVin = Vin.parse("2T1BURHE0JC000001")!!
 val civicVin = Vin.parse("19XFC2F59GE000002")!!
@@ -49,3 +52,9 @@ fun vinReply(vin: Vin): Pair<String, String> {
     val hex = vin.value.map { it.code.toString(16).uppercase().padStart(2, '0') }
     return "0902" to "014\r0:490201${hex.take(3).joinToString("")}\r1:${hex.subList(3, 10).joinToString("")}\r2:${hex.drop(10).joinToString("")}"
 }
+
+private val whenLogged = at(1_800_000_000)
+
+fun Garage.logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null): Garage = logService(id, entry, fix, whenLogged, TimeZone.UTC)
+
+fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, whenLogged, TimeZone.UTC)

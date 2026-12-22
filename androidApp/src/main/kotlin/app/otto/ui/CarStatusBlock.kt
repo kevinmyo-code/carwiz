@@ -27,7 +27,7 @@ fun healthTone(health: Health): StatusTone = if (health is Health.Trouble) Statu
 fun healthIcon(health: Health): ImageVector? = when (health) {
     is Health.Trouble -> OttoIcons.Engine
     is Health.Clear -> OttoIcons.Check
-    Health.NotScanned, is Health.Incomplete -> null
+    Health.NotScanned, is Health.Incomplete, is Health.StillChecking -> null
 }
 
 @Composable

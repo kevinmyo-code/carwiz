@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import app.otto.model.ServiceItem
 import java.io.IOException
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarForm
@@ -16,7 +17,6 @@ import app.otto.garage.SavedHold
 import app.otto.garage.SelectedCar
 import app.otto.garage.SetAside
 import app.otto.garage.TextFile
-import app.otto.garage.logService
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
@@ -41,6 +41,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GarageViewModelTest {
@@ -151,6 +154,19 @@ class GarageViewModelTest {
         assertEquals(LogbookChange.Logged, shown.change)
         viewModel.logbookNoticeGone(shown)
         assertNull(viewModel.logbookNotice.value)
+    }
+
+    @Test
+    fun aServiceLoggedTodayMovesTheOdometerAndACorrectionFollows() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(today), Miles(63_400), EntrySource.App)
+        viewModel.logService(gti, oil)
+        runCurrent()
+        assertEquals(Miles(63_400), saved.garage.value?.car(gti)?.odometers?.current?.miles)
+        viewModel.editService(gti, oil, oil.copy(mileage = Miles(63_140)))
+        runCurrent()
+        assertEquals(Miles(63_140), saved.garage.value?.car(gti)?.odometers?.current?.miles)
     }
 
     @Test

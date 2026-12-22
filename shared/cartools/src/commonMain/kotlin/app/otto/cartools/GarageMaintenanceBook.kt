@@ -23,12 +23,17 @@ import app.otto.voice.Logged
 import app.otto.voice.MaintenanceBook
 import app.otto.voice.NumberedEntry
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
-class GarageMaintenanceBook(private val garage: SavedGarage, private val now: () -> Instant) : MaintenanceBook {
-    override suspend fun log(entry: ServiceEntry): Logged = onSelectedCar { current, id -> current.logService(id, entry) }
+class GarageMaintenanceBook(
+    private val garage: SavedGarage,
+    private val now: () -> Instant,
+    private val zone: () -> TimeZone,
+) : MaintenanceBook {
+    override suspend fun log(entry: ServiceEntry): Logged = onSelectedCar { current, id -> current.logService(id, entry, now(), zone()) }
 
     override suspend fun edit(target: NumberedEntry, changed: ServiceEntry): LogChange =
-        onEntry(target) { current, id -> current.editService(id, target.entry, changed) }
+        onEntry(target) { current, id -> current.editService(id, target.entry, changed, now(), zone()) }
 
     override suspend fun delete(target: NumberedEntry): LogChange = onEntry(target) { current, id -> current.deleteService(id, target.entry) }
 

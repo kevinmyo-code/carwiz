@@ -43,6 +43,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedPhoneDataTest {
@@ -92,7 +93,7 @@ class SavedPhoneDataTest {
     fun theMaintenanceLogIsDeletedWithTheGarage() = runTest {
         val graph = graph().filled()
         val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 9, 1)), Miles(61_500), EntrySource.Call)
-        graph.garage.update { it.logService(CIVIC, oil) }
+        graph.garage.update { it.logService(CIVIC, oil, Clock.System.now(), TimeZone.UTC) }
         assertTrue("OilChange" in garageFile.text.orEmpty())
         assertTrue(phoneOf(graph).delete())
         assertFalse("OilChange" in garageFile.text.orEmpty())

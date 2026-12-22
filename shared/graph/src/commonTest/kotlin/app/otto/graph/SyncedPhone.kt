@@ -12,6 +12,8 @@ import app.otto.cartools.GarageNameBook
 import app.otto.garage.Garage
 import app.otto.garage.OutcomeUploads
 import app.otto.garage.RecordedDrive
+import app.otto.garage.editService
+import app.otto.garage.logService
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
@@ -53,6 +55,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers: Boolean = true) {
@@ -177,6 +180,10 @@ internal val gti = CarId("gti")
 internal val e36 = CarId("e36")
 internal val now = Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds())
 internal val oilChange = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 9, 21)), Miles(61_500), EntrySource.App)
+
+internal fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = logService(id, entry, now, TimeZone.UTC)
+
+internal fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, now, TimeZone.UTC)
 
 internal fun driveIn(car: CarId) = RecordedDrive(car, now, now + 20.minutes, emptyMap(), emptyList())
 
