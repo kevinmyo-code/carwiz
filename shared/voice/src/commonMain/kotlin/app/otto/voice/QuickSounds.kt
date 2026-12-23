@@ -21,7 +21,7 @@ internal class QuickSounds(private val library: ClipLibrary, private val random:
         val recorded = kinds.flatMap { kind -> library.variants(kind).map { QuickSound(kind, it) } }.ifEmpty { return null }
         val justSaid = " ${UserCues.wordsOf(said)} "
         val sounds = recorded.map { it.heardAs }.distinct()
-        val sound = rested(sounds.filter { words -> words.none { " $it " in justSaid } }.ifEmpty { sounds }).random(random)
+        val sound = rested(sounds.filter { words -> words.none { " $it " in justSaid || it == RIGHT && A_SIDE.containsMatchIn(justSaid) } }.ifEmpty { sounds }).random(random)
         val takes = recorded.filter { it.heardAs == sound }
         val picked = takes.filter { it.clip != lastPlays[sound]?.clip }.ifEmpty { takes }.random(random)
         lastPlays[sound] = LastPlay(plays++, picked.clip)
@@ -35,5 +35,7 @@ internal class QuickSounds(private val library: ClipLibrary, private val random:
 
     private companion object {
         const val OTHERS_BEFORE_A_REPEAT = 2
+        const val RIGHT = "right"
+        val A_SIDE = Regex("\\b(left|sides?)\\b")
     }
 }

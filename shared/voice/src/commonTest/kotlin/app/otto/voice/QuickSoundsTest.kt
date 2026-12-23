@@ -56,6 +56,11 @@ class QuickSoundsTest {
     }
 
     @Test
+    fun rightIsNoSoundForASideOfTheCar() = listOf("Left.", "It's the left one", "The driver's side").forEach { said ->
+        assertEquals(setOf("Okay.", "Got it."), picker().sounds(100, listOf(ClipKind.NotedAck), said).map { it.clip.words }.toSet())
+    }
+
+    @Test
     fun umAndUhAreTakesOfOneSound() {
         val question = listOf(ClipKind.QuestionAck)
         val picked = picker().sounds(400, question).map { it.clip }
