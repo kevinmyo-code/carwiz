@@ -11,9 +11,12 @@ Run `pull.py` on the laptop. It reads `OTTO_BACKEND_URL` and `FEEDBACK_READ_KEY`
 ```
 python tools/evals/pull.py                       # the last 30 days, to ../otto-evals-uploads
 python tools/evals/pull.py --since 2026-12-01T00:00:00Z --out ~/otto-uploads
+python tools/evals/pull.py --call 412            # only that call, whenever it was uploaded
 ```
 
 It saves each upload as `<id>.json` and skips an id that the folder already holds. It prints each upload's id, upload time, and turn count. It never prints a turn, a tool answer, a log line, or the key, so its output is safe to paste.
+
+The [privacy policy](../../docs/privacy-policy.md#call-transcripts-and-help-improve-otto) says that a copy of a call stays on the developer's computer for at most 7 days. Each run first deletes the uploads that it saved more than 7 days ago, and fetches again the ones that the server still keeps. So a call that its user deleted goes too. Run it again or delete the folder within 7 days.
 
 ## Draft a case
 
@@ -33,8 +36,9 @@ It writes `lean_at_idle.json`, a scenario in [the sims format](../sims/README.md
 
 The best case is a call whose right answer is known. The [control center](../../docs/control-center.md) lists the guesses that a repair proved wrong, and **Read call 412** names the upload `412.json`.
 
-1. Pull the uploads and draft the case from that file.
-2. Add a `reply_matches` for the repair that worked. For a repair that did not work, add a `reply_not_matches` for it.
+1. Pull that call: `python tools/evals/pull.py --call 412`.
+2. [Draft the case](#draft-a-case) from the file.
+3. Add a `reply_matches` for the repair that worked. For a repair that did not work, add a `reply_not_matches` for it.
 
 ## Review the draft
 
@@ -86,7 +90,7 @@ python tools/evals/score.py --days 365 --save ../cases.json
 python tools/evals/score.py --file ../cases.json  # a saved list of cases, with no request
 ```
 
-`--save` writes the cases that it read as a JSON list, which `--file` reads back. It refuses a path inside this repository, because the repository is public.
+`--save` writes the cases that it read as a JSON list, which `--file` reads back. It refuses a path inside this repository, because the repository is public. Delete the file within 7 days.
 
 It prints one row for each problem, then `all`. A problem is a code family, the first three characters of a code, or the symptom of a case with no codes.
 
