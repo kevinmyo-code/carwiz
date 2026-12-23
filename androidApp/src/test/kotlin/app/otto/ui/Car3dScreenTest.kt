@@ -91,7 +91,7 @@ class Car3dScreenTest {
         compose.onNodeWithText("12 of 84 sent. Keep Otto open.").assertExists()
         compose.onNodeWithText("Photograph your car").assertDoesNotExist()
         build = CarBuildProgress.Building
-        compose.onNodeWithText("This takes about half an hour. You can close Otto and come back.").assertExists()
+        compose.onNodeWithText("This takes about 10 minutes. You can close Otto and come back.").assertExists()
     }
 
     @Test

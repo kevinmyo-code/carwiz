@@ -85,7 +85,7 @@
     <string name="build_sending">Sending the photos</string>
     <string name="build_sending_line">%1$d of %2$d sent. Keep Otto open.</string>
     <string name="build_building">Building your 3D car</string>
-    <string name="build_building_line">This takes about half an hour. You can close Otto and come back.</string>
+    <string name="build_building_line">This takes about 10 minutes. You can close Otto and come back.</string>
     <string name="build_fetching">Getting your 3D car</string>
     <string name="build_stopped">Your 3D car isn\'t ready</string>
     <string name="build_no_answer">Otto couldn\'t reach the server. Check your connection and try again.</string>

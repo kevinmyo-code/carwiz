@@ -84,7 +84,7 @@ extension Words {
     static let buildSending = "Sending the photos"
     static func buildSendingLine(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "\(a1) of \(a2) sent. Keep Otto open." }
     static let buildBuilding = "Building your 3D car"
-    static let buildBuildingLine = "This takes about half an hour. You can close Otto and come back."
+    static let buildBuildingLine = "This takes about 10 minutes. You can close Otto and come back."
     static let buildFetching = "Getting your 3D car"
     static let buildStopped = "Your 3D car isn't ready"
     static let buildNoAnswer = "Otto couldn't reach the server. Check your connection and try again."
