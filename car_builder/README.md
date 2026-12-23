@@ -76,7 +76,7 @@ After a change to this package, run `deploy-car-builder` again. Nothing deploys 
 `masks` runs before `train`, so a walk with no car in it costs no training.
 
 - The front comes from the slots of the walk, then turns by up to 45 degrees to line up with the body. A walk that began at a side of the car stops with `front_not_known`.
-- Photos hold no real size, so every car comes out 4.6 metres long. The constant is `ASSUMED_CAR_LENGTH_METRES`.
+- Photos hold no real size, so every car comes out 5.4 metres long, the length that the app's viewer frames. The constant is `DRAWN_CAR_LENGTH_METRES`.
 - A part needs three photos that agree on its place. A part with fewer is left out of the zip.
 
 ## When a build fails
