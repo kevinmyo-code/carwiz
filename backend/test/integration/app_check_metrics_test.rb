@@ -72,7 +72,7 @@ class AppCheckMetricsTest < ActionDispatch::IntegrationTest
   end
 
   test "each sign of a robot marks a new phone" do
-    signs = %w[device_not_trusted phone_api_not_available phone_play_store_not_found phone_play_services_not_found phone_play_store_account_not_found]
+    signs = %w[device_not_trusted phone_api_not_available phone_cannot_bind_to_service phone_play_store_not_found phone_play_services_not_found phone_play_store_account_not_found]
 
     signs.each.with_index(1) do |sign, robots|
       phone(:undecided, [ sign ], created_at: Time.current)
@@ -84,7 +84,7 @@ class AppCheckMetricsTest < ActionDispatch::IntegrationTest
   test "a reason that a person's new phone can show marks nobody" do
     android = %w[app_not_recognized app_not_evaluated wrong_package wrong_nonce token_unreadable google_refused google_busy google_unreachable backend_busy
       phone_network_error phone_too_many_requests phone_google_server_unavailable phone_client_transient_error phone_internal_error phone_prover_timed_out
-      phone_play_store_version_outdated phone_play_services_version_outdated phone_cannot_bind_to_service]
+      phone_play_store_version_outdated phone_play_services_version_outdated]
     iphone = %w[not_set_up untrusted_certificate wrong_app development_build not_a_store_build attestation_unreadable
       phone_app_attest_unsupported phone_feature_unsupported phone_server_unavailable phone_invalid_key]
 
