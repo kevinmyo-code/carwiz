@@ -16,7 +16,9 @@ import androidx.compose.ui.test.performScrollTo
 import app.otto.garage.CarSide
 import app.otto.garage.walk.CarWalk
 import app.otto.garage.walk.WalkHint
+import app.otto.garage.walk.WalkPhase
 import app.otto.garage.walk.WalkRing
+import app.otto.garage.walk.WalkTrouble
 import app.otto.garage.walk.WalkWay
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
@@ -53,7 +55,7 @@ class CarWalkShotsTest {
 
     @Composable
     private fun Page(phase: WalkPhase, walk: CarWalk, bearing: Double?) = Box(Modifier.fillMaxSize().background(OttoTheme.colors.page)) {
-        CarWalkScreen("Daily driver", phase, walk, { bearing }, sending = false, { FakeWalkCamera().Picture(it) }, CarWalkActions({}, {}, {}, {}, {}, {}, {}, {}), Modifier.fillMaxSize())
+        CarWalkScreen("Daily driver", phase, walk, { bearing }, { FakeWalkCamera().Picture(it) }, CarWalkActions({}, {}, {}, {}, {}, {}, {}, {}), Modifier.fillMaxSize())
     }
 
     private fun assertTheWalkFits(hint: String) {

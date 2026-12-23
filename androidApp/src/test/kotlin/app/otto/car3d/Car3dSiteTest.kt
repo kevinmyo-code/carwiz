@@ -3,6 +3,10 @@ package app.otto.car3d
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.otto.OttoApplication
+import app.otto.garage.model3d.CAR_BIN
+import app.otto.garage.model3d.CAR_JSON
+import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.CarSpot
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -10,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import okio.Path.Companion.toOkioPath
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -17,8 +22,8 @@ import org.robolectric.RobolectricTestRunner
 class Car3dSiteTest {
     private val folder = createTempDirectory("model").toFile()
     private val model = Car3dModel(
-        File(folder, CAR_JSON).apply { writeText(carJson()) },
-        File(folder, CAR_BIN).apply { writeBytes(carBin()) },
+        File(folder, CAR_JSON).apply { writeText(carJson()) }.toOkioPath(),
+        File(folder, CAR_BIN).apply { writeBytes(carBin()) }.toOkioPath(),
         setOf(CarSpot.Hood),
     )
     private val site = Car3dSite(ApplicationProvider.getApplicationContext<OttoApplication>().assets::open, model)
@@ -60,7 +65,7 @@ class Car3dSiteTest {
 
     @Test
     fun aModelThatWasRemovedIsBlockedAndDoesNotThrow() {
-        model.bin.delete()
+        model.bin.toFile().delete()
         assertBlocked("https://car3d.invalid/car.bin")
     }
 }

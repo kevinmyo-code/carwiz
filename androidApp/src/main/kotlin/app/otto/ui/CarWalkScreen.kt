@@ -23,15 +23,18 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.garage.model3d.FEWEST_WALK_PHOTOS
 import app.otto.garage.walk.CarWalk
+import app.otto.garage.walk.WalkPhase
 import app.otto.garage.walk.WalkRing
+import app.otto.garage.walk.WalkTrouble
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 
 private val introLines = listOf(R.string.walk_intro_light, R.string.walk_intro_room, R.string.walk_intro_frame, R.string.walk_intro_laps)
 
-private enum class WalkAsk { Send, StartOver }
+private enum class WalkAsk { Build, StartOver }
 
 @Composable
 fun CarWalkScreen(
@@ -39,7 +42,6 @@ fun CarWalkScreen(
     phase: WalkPhase,
     walk: CarWalk,
     bearing: () -> Double?,
-    sending: Boolean,
     picture: @Composable (Modifier) -> Unit,
     actions: CarWalkActions,
     modifier: Modifier = Modifier,
@@ -54,7 +56,7 @@ fun CarWalkScreen(
         when (phase) {
             WalkPhase.Loading -> Unit
             WalkPhase.Unreadable -> Unreadable(actions.onStartOver)
-            is WalkPhase.Resting -> if (walk.photos == 0) Intro(phase.trouble, actions) else Report(walk, phase.trouble, sending, actions)
+            is WalkPhase.Resting -> if (walk.photos == 0) Intro(phase.trouble, actions) else Report(walk, phase.trouble, actions)
             is WalkPhase.CameraOn -> Unit
         }
     }
@@ -95,7 +97,7 @@ private fun Intro(trouble: WalkTrouble?, actions: CarWalkActions) {
 }
 
 @Composable
-private fun Report(walk: CarWalk, trouble: WalkTrouble?, sending: Boolean, actions: CarWalkActions) {
+private fun Report(walk: CarWalk, trouble: WalkTrouble?, actions: CarWalkActions) {
     var ask by rememberSaveable { mutableStateOf<WalkAsk?>(null) }
     val gaps = WalkRing.entries.filterNot(walk::isRound)
     Column(Modifier.fillMaxSize()) {
@@ -121,17 +123,23 @@ private fun Report(walk: CarWalk, trouble: WalkTrouble?, sending: Boolean, actio
                     }
                 }
             }
-            QuietButton(stringResource(R.string.walk_start_over), { ask = WalkAsk.StartOver }, enabled = !sending)
+            QuietButton(stringResource(R.string.walk_start_over), { ask = WalkAsk.StartOver })
         }
         BigFoot {
-            if (gaps.isNotEmpty()) SecondButton(stringResource(R.string.walk_fill_gaps), actions.onStart, Modifier.fillMaxWidth(), enabled = !sending)
-            MainButton(stringResource(if (sending) R.string.walk_sending else R.string.walk_send), { ask = WalkAsk.Send }, Modifier.fillMaxWidth(), enabled = !sending)
+            val build = stringResource(R.string.walk_build)
+            val onBuild = { ask = WalkAsk.Build }
+            if (gaps.isEmpty()) {
+                MainButton(build, onBuild, Modifier.fillMaxWidth())
+            } else {
+                SecondButton(build, onBuild, Modifier.fillMaxWidth(), enabled = walk.photos >= FEWEST_WALK_PHOTOS)
+                MainButton(stringResource(R.string.walk_fill_gaps), actions.onStart, Modifier.fillMaxWidth())
+            }
         }
     }
     val close = { ask = null }
     when (ask) {
         null -> Unit
-        WalkAsk.Send -> SendSheet(onSend = { close(); actions.onSend() }, onDismiss = close)
+        WalkAsk.Build -> BuildSheet(onBuild = { close(); actions.onBuild() }, onDismiss = close)
         WalkAsk.StartOver -> DeleteSheet(
             title = stringResource(R.string.walk_start_over_title),
             body = stringResource(R.string.walk_start_over_body),
@@ -142,16 +150,16 @@ private fun Report(walk: CarWalk, trouble: WalkTrouble?, sending: Boolean, actio
 }
 
 @Composable
-private fun SendSheet(onSend: () -> Unit, onDismiss: () -> Unit) {
+private fun BuildSheet(onBuild: () -> Unit, onDismiss: () -> Unit) {
     Sheet(
-        title = stringResource(R.string.walk_send_title),
+        title = stringResource(R.string.walk_build_title),
         onDismiss = onDismiss,
         buttons = {
             SecondButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
-            MainButton(stringResource(R.string.walk_send_confirm), onSend, Modifier.weight(1f))
+            MainButton(stringResource(R.string.walk_build_confirm), onBuild, Modifier.weight(1f))
         },
     ) {
-        Text(stringResource(R.string.walk_send_body), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+        Text(stringResource(R.string.walk_build_body), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
     }
 }
 
@@ -171,7 +179,6 @@ private fun CarWalkPreview() {
             phase = WalkPhase.Resting(trouble = null),
             walk = CarWalk(),
             bearing = { null },
-            sending = false,
             picture = {},
             actions = CarWalkActions({}, {}, {}, {}, {}, {}, {}, {}),
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),

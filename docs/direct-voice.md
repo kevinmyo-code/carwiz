@@ -252,7 +252,7 @@ These lines are new on this path:
 
 | Line | Meaning |
 | --- | --- |
-| `bedrock_call model=… status=… first_chunk_ms=… total_ms=… prompt_tokens=… cached_tokens=… cache_write_tokens=… output_tokens=…` | One model request to Haiku on Bedrock. `prompt_tokens` counts every input token, cached or not. `cached_tokens` were read from the cache, and `cache_write_tokens` were written to it. |
+| `bedrock_call model=… status=… first_chunk_ms=… first_text_ms=… total_ms=… server_ms=… prompt_tokens=… cached_tokens=… cache_write_tokens=… output_tokens=…` | One model request to Haiku on Bedrock. The first message holds no text, so `first_text_ms` comes later than `first_chunk_ms`. `server_ms` is Bedrock's own count of the whole request, so `total_ms` minus `server_ms` is the time that the phone's connection took. `prompt_tokens` counts every input token, cached or not. `cached_tokens` were read from the cache, and `cache_write_tokens` were written to it. |
 | `model_prime ms=…`, `model_prime failed cause=…` | The call start filled the model's prompt cache, or could not. |
 | `bedrock_prime model=… status=… cache_write_tokens=…` | The request behind `model_prime`, with the same fields as `bedrock_call`. The next `bedrock_call` of the call should show its `cache_write_tokens` as `cached_tokens`. |
 | `model_tool_refused tool=… round=…` | The model called a tool in a round that withheld tools. The phone did not run it. With no words in that round, the next `bedrock_call` is the same round asked again with no tools declared. |

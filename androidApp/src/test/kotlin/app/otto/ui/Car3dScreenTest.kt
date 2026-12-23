@@ -10,14 +10,20 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import app.otto.car3d.CAR_BIN
-import app.otto.car3d.CAR_JSON
-import app.otto.car3d.Car3dModel
 import app.otto.car3d.Car3dSite
 import app.otto.car3d.Car3dStage
-import app.otto.car3d.CarSpot
 import app.otto.garage.MaintenanceLog
 import app.otto.garage.SavedCar
+import app.otto.garage.model3d.BuildFailure
+import app.otto.garage.model3d.BuildRefusal
+import app.otto.garage.model3d.BuildStop
+import app.otto.garage.model3d.CAR_BIN
+import app.otto.garage.model3d.CAR_JSON
+import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.Car3dState
+import app.otto.garage.model3d.Car3dTrouble
+import app.otto.garage.model3d.CarBuildProgress
+import app.otto.garage.model3d.CarSpot
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
@@ -26,12 +32,12 @@ import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
+import okio.Path.Companion.toPath
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -51,15 +57,17 @@ class Car3dScreenTest {
     private var state by mutableStateOf<Car3dState>(Car3dState.Loading)
     private var chosen = 0
     private var photographed = 0
+    private var built = 0
+    private var build by mutableStateOf<CarBuildProgress?>(null)
 
     private fun show(car: SavedCar, shown: Car3dState) {
         shownCar = car
         state = shown
-        compose.setContent { OttoTheme { Car3dScreen(shownCar, state, Units.UsCustomary, onChoose = { chosen++ }, onPhotograph = { photographed++ }, onBack = {}) } }
+        compose.setContent { OttoTheme { Car3dScreen(shownCar, state, build, Units.UsCustomary, onChoose = { chosen++ }, onPhotograph = { photographed++ }, onBuild = { built++ }, onBack = {}) } }
     }
 
     private fun showModel(car: SavedCar = gti, trouble: Car3dTrouble? = null) =
-        show(car, Car3dState.Shown(Car3dModel(File(CAR_JSON), File(CAR_BIN), setOf(CarSpot.FrontLeft, CarSpot.RearRight, CarSpot.Hood, CarSpot.Windshield)), trouble))
+        show(car, Car3dState.Shown(Car3dModel(CAR_JSON.toPath(), CAR_BIN.toPath(), setOf(CarSpot.FrontLeft, CarSpot.RearRight, CarSpot.Hood, CarSpot.Windshield)), trouble))
 
     private fun page(): WebView = compose.activity.webViews().single()
 
@@ -76,6 +84,35 @@ class Car3dScreenTest {
         compose.onNodeWithText("This car has no 3D model yet.").assertExists()
         compose.onNodeWithText("Choose a 3D car file").performClick()
         assertEquals(1, chosen)
+        compose.onNodeWithText("Photograph your car").performClick()
+        assertEquals(1, photographed)
+    }
+
+    @Test
+    fun aBuildSaysHowFarItIsAndOffersNothingElse() {
+        build = CarBuildProgress.Sending(sent = 12, of = 84)
+        show(gti, Car3dState.Empty(trouble = null))
+        compose.onNodeWithText("12 of 84 sent. Keep Otto open.").assertExists()
+        compose.onNodeWithText("Photograph your car").assertDoesNotExist()
+        build = CarBuildProgress.Building
+        compose.onNodeWithText("This takes about half an hour. You can close Otto and come back.").assertExists()
+    }
+
+    @Test
+    fun aBuildThatLostItsConnectionTriesAgain() {
+        build = CarBuildProgress.Stopped(BuildStop.Refused(BuildRefusal.NoAnswer))
+        show(gti, Car3dState.Empty(trouble = null))
+        compose.onNodeWithText("Otto couldn't reach the server. Check your connection and try again.").assertExists()
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(1, built)
+    }
+
+    @Test
+    fun badPhotosAskForANewWalk() {
+        build = CarBuildProgress.Stopped(BuildStop.Failed(BuildFailure.NoCarFound))
+        show(gti, Car3dState.Empty(trouble = null))
+        compose.onNodeWithText("Otto didn't find the car. Walk again with the whole car in each photo.").assertExists()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
         compose.onNodeWithText("Photograph your car").performClick()
         assertEquals(1, photographed)
     }

@@ -3,6 +3,7 @@ import SwiftUI
 struct CodesScreen: View {
     let car: GarageShown.Car
     let step: CodesStep
+    var model3d: Car3dFiles?
     let onScan: () -> Void
     let onClear: () -> Void
     let onConfirm: () -> Void
@@ -21,7 +22,7 @@ struct CodesScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         if step.busy {
-                            Block { ScanSweep() }
+                            CarScan(files: model3d)
                         }
                         if case let .told(told) = step {
                             ToldBlock(told: told)

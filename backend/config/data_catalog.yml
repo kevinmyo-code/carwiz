@@ -74,8 +74,8 @@ tables:
     gone: { with: installs, step: outcome_expiry, days: 365 }
     fields:
       car: [car, codes, symptom, ranked, fixed, result, proof, days_to_result, grade, evidence]
-      usage: [app_version, platform, uploaded_at]
-      link: [install_id, outcome_id]
+      usage: [app_version, guess_version, platform, uploaded_at]
+      link: [install_id, outcome_id, call_transcript_id]
     inside:
       car: [year, make, model, engine_liters, fuel]
       codes: plain

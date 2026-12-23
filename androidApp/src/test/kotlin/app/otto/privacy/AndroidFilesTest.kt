@@ -2,7 +2,8 @@ package app.otto.privacy
 
 import android.content.IntentSender
 import app.otto.ble.DongleCompanion
-import app.otto.car3d.carZip
+import app.otto.car3d.carBuilds
+import app.otto.car3d.importZip
 import app.otto.cartools.GarageDiagnosisBook
 import app.otto.garage.CrashKeeper
 import app.otto.garage.DRIVE_FOLDER
@@ -15,6 +16,11 @@ import app.otto.garage.PendingLog
 import app.otto.garage.RecordedDrive
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
+import app.otto.garage.model3d.Car3dFile
+import app.otto.garage.model3d.Car3dFolder
+import app.otto.garage.model3d.CarBuildFolder
+import app.otto.garage.model3d.SavedBuild
+import app.otto.garage.walk.CarWalkFolder
 import app.otto.graph.SavedPhoneData
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
@@ -22,24 +28,24 @@ import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.obd.LivePid
 import app.otto.obd.LogTopic
-import app.otto.storage.Car3dFile
-import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
-import app.otto.storage.CarWalkFolder
 import app.otto.storage.DriveFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.storage.car3dFolder
+import app.otto.storage.carBuildFolder
+import app.otto.storage.carWalkFolder
 import app.otto.ui.pastCall
 import app.otto.voice.CallHistory
-import app.otto.voice.StoredCallMemory
 import app.otto.voice.DistillJob
 import app.otto.voice.MemoryBook
 import app.otto.voice.PastCalls
 import app.otto.voice.PastLine
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
+import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptLine
 import app.otto.voice.VoiceLog
 import app.otto.walk.takeAPhoto
@@ -83,9 +89,9 @@ class AndroidFilesTest {
     private val sharedLogbooks = File(folder, "cache/logbooks")
     private val cameraPhoto = File(folder, "cache/camera/shot.jpg")
     private val carPhotos = CarPhotoFolder(folder)
-    private val car3d = Car3dFolder(folder)
-    private val sharedWalks = File(folder, "cache/car-walk")
-    private val carWalks = CarWalkFolder(folder, sharedWalks)
+    private val car3d = car3dFolder(folder)
+    private val carWalks = carWalkFolder(folder)
+    private val buildFiles = carBuildFolder(folder, carWalks, car3d)
     private val drives = DriveBook(DriveFolder(folder))
     private val crashes = CrashKeeper(PendingLog().apply { collect(true) }, FileText(File(folder, "logs/crash.json")))
     private val halfWritten = listOf("held-adapter.json.next", "logs/crash.json.next", "$DRIVE_FOLDER/6162-100.json.next").map { File(folder, it) }
@@ -97,7 +103,7 @@ class AndroidFilesTest {
             androidWatches = address
         }
     }
-    private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, car3d, carWalks, companion, log)
+    private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, car3d, carWalks, carBuilds(buildFiles), companion, log)
     private val phone = SavedPhoneData({}, {}, hold, garage, memory, history, drives, crashes, {}, own, log)
 
     @AfterTest
@@ -117,9 +123,9 @@ class AndroidFilesTest {
         File(sharedLogbooks.apply { mkdirs() }, "Dad's Civic logbook.pdf").writeBytes(byteArrayOf(7, 8, 9))
         cameraPhoto.apply { parentFile?.mkdirs() }.writeBytes(byteArrayOf(1, 2, 3))
         carPhotos.save(CarId("civic"), Photo(byteArrayOf(4, 5, 6), PhotoType.Jpeg))
-        assertIs<Car3dFile.Kept>(car3d.import(CarId("civic")) { carZip().inputStream() })
+        assertIs<Car3dFile.Kept>(car3d.importZip(CarId("civic")))
         carWalks.keep(CarId("civic"), walkShot(slot = 0), ::takeAPhoto)
-        carWalks.zip(CarId("civic"), "Civic photos.zip")
+        buildFiles.save(CarId("civic"), SavedBuild("build"))
         drives.save(RecordedDrive(CarId("civic"), now, now + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 40.0))), emptyList()))
         crashes.keep("crash", IllegalStateException("gatt closed"))
         halfWritten.forEach { it.apply { parentFile?.mkdirs() }.writeText("half of it") }
@@ -143,7 +149,7 @@ class AndroidFilesTest {
         assertEquals(null, carPhotos.photo(CarId("civic")))
         assertFalse(File(folder, Car3dFolder.NAME).exists())
         assertFalse(File(folder, CarWalkFolder.NAME).exists())
-        assertFalse(sharedWalks.exists())
+        assertFalse(File(folder, CarBuildFolder.NAME).exists())
         assertEquals(emptyList(), drives.startTimes(CarId("civic")))
         assertEquals(null, crashes.saved())
         assertEquals(emptyList(), halfWritten.filter(File::exists))

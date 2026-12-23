@@ -1,8 +1,6 @@
 package app.otto.ui
 
 import android.Manifest
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
@@ -12,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,13 +18,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.core.content.IntentCompat
 import androidx.lifecycle.Lifecycle
-import app.otto.garage.walk.WalkRecord
+import app.otto.garage.model3d.FEWEST_WALK_PHOTOS
+import app.otto.garage.walk.CarWalkFolder
+import app.otto.garage.walk.CarWalking
 import app.otto.garage.walk.WalkRing
-import app.otto.storage.CarWalkFolder
-import app.otto.storage.forgetSharedPaths
-import app.otto.storage.sharedWalks
+import app.otto.model.CarId
+import app.otto.storage.carWalkFolder
 import app.otto.theme.OttoTheme
 import app.otto.walk.FakeWalkCamera
 import app.otto.walk.FakeWalkMotion
@@ -35,12 +34,11 @@ import app.otto.walk.WalkGear
 import app.otto.walk.takeAPhoto
 import app.otto.walk.walkFrame
 import app.otto.walk.walkShot
-import java.util.zip.ZipInputStream
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -61,20 +59,19 @@ class CarWalkRouteTest {
 
     private val app = RuntimeEnvironment.getApplication()
     private val gti = car("GTI")
-    private var room = CarWalkFolder.WALK_AND_ZIP_BYTES
-    private val folder = CarWalkFolder(app.filesDir, sharedWalks(app.cacheDir), Dispatchers.Unconfined, roomIn = { room })
+    private var room = CarWalkFolder.WALK_BYTES
+    private val folder = carWalkFolder(app.filesDir, Dispatchers.Unconfined, room = { room })
     private val camera = FakeWalkCamera()
     private var motion = FakeWalkMotion()
     private var shown by mutableStateOf(true)
     private var backs = 0
-
-    @BeforeTest
-    fun readTheSharedPathsOfThisTest() = forgetSharedPaths()
+    private var builds = 0
+    private val dropped = mutableListOf<CarId>()
 
     private fun open() {
-        val viewModel = CarWalkViewModel(folder)
+        val viewModel = CarWalking(folder, CoroutineScope(Dispatchers.Main.immediate), { dropped += it })
         compose.setContent {
-            OttoTheme { if (shown) CarWalkRoute(gti, viewModel, WalkGear(camera, motion), onBack = { backs++ }, Modifier.fillMaxSize()) }
+            OttoTheme { if (shown) CarWalkRoute(gti, viewModel, WalkGear(camera, motion), onBuild = { builds++ }, onBack = { backs++ }, Modifier.fillMaxSize()) }
         }
         compose.waitForIdle()
     }
@@ -101,7 +98,7 @@ class CarWalkRouteTest {
     private fun walkAround(ring: WalkRing) = repeat(36) { aim(it * 10.0, ring) }.also { aim(0.0, ring) }
 
     @Test
-    fun aWalkFromStartToShare() {
+    fun aWalkFromStartToBuild() {
         allowTheCamera()
         open()
         sees("Stand in front of the car and tap Start.")
@@ -133,31 +130,24 @@ class CarWalkRouteTest {
         assertFalse(camera.running)
         compose.onNodeWithText("Fill the gaps").assertDoesNotExist()
 
-        tap("Send the photos")
-        sees("The photos can show your license plate and your home. Send them only to someone you trust.")
-        assertEquals(null, shadowOf(compose.activity).nextStartedActivity)
+        tap("Make the 3D car")
+        sees("Otto's server at Modal, a cloud company, builds the 3D car. The photos can show your license plate and your home. They are deleted from the server when the build ends.")
+        tap("Cancel")
+        assertEquals(0, builds)
+        tap("Make the 3D car")
         tap("Send")
-        val files = sentZip()
-        assertEquals("walk.json", files.first().first)
-        assertEquals(109, files.size)
-        val record = checkNotNull(WalkRecord.parse(files.first().second))
+        assertEquals(1, builds)
+        val record = checkNotNull(runBlocking { folder.read(gti.id) })
         assertEquals(walkFrame, record.frame)
-        assertEquals(files.drop(1).map { it.first }.toSet(), record.shots.map { it.file }.toSet())
+        assertEquals(108, record.shots.size)
         assertEquals(90.0, record.shots.first { it.file == "eye-009.jpg" }.heading)
-        assertEquals("photo high-035.jpg", files.toMap()["high-035.jpg"])
     }
 
-    private fun sentZip(): List<Pair<String, String>> {
-        val chooser = shadowOf(compose.activity).nextStartedActivity
-        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
-        val send = checkNotNull(IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java))
-        assertEquals("application/zip", send.type)
-        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
-        val uri = checkNotNull(IntentCompat.getParcelableExtra(send, Intent.EXTRA_STREAM, Uri::class.java))
-        assertEquals("GTI photos.zip", uri.lastPathSegment)
-        return ZipInputStream(checkNotNull(app.contentResolver.openInputStream(uri))).use { zip ->
-            generateSequence { zip.nextEntry }.map { it.name to zip.readBytes().decodeToString() }.toList()
-        }
+    @Test
+    fun aWalkWithTooFewPhotosCannotBeBuilt() {
+        runBlocking { repeat(FEWEST_WALK_PHOTOS - 1) { folder.keep(gti.id, walkShot(slot = it), ::takeAPhoto) } }
+        open()
+        compose.onNodeWithText("Make the 3D car").assertIsNotEnabled()
     }
 
     @Test
@@ -240,6 +230,7 @@ class CarWalkRouteTest {
         tap("Delete")
         sees("Start")
         assertEquals(null, runBlocking { folder.read(gti.id) })
+        assertEquals(listOf(gti.id), dropped)
     }
 
     @Test
@@ -295,7 +286,7 @@ class CarWalkRouteTest {
     @Test
     fun aFullPhoneSaysSoBeforeTheWalk() {
         allowTheCamera()
-        room = CarWalkFolder.WALK_AND_ZIP_BYTES - 1
+        room = CarWalkFolder.WALK_BYTES - 1
         open()
         tap("Start")
         sees(NO_ROOM)

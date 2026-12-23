@@ -133,6 +133,7 @@ def main() -> int:
         )] == ["3", "3", "score_by_code score_by_car learn_repairs", "2006", "BMW", "330I", "3.0", "145000", "P0301", "ignition_coil", "spark_plugs", "", "ignition_coil", "gold",
                "18500", "P0301", "P0301", "-4.0", "99.0", "P0301", "1"])
         check("codes that were read and empty are not blank", [full["codes_back"], full["before_pending"], full["after_stored"]] == ["none"] * 3)
+        check("a case names the version that guessed only when it allows check_guesses", [(row["guess_version"], "check_guesses" in row["allowed_uses"]) for row in (full, repairs[WAITING])] == [("", False), ("0.8.0", True)])
         check("codes that were not read are blank", full["before_permanent"] == "" and repairs[WITHOUT_EVIDENCE]["codes_back"] == "" and repairs[WITHOUT_EVIDENCE]["before_stored"] == "")
         check("a case with a symptom has no codes, five guesses, and no car", [repairs[SYMPTOM][name] for name in ("codes", "symptom", "guess_5", "make", "days_to_result")] == ["none", "leak", "drain_plug", "", "0"])
         check("a case that waits has no repair", [repairs[WAITING][name] for name in ("result", "repair", "proof", "grade", "days_to_result")] == ["open", "", "", "", ""])

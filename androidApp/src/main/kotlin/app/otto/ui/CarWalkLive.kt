@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import app.otto.R
 import app.otto.garage.walk.CarWalk
 import app.otto.garage.walk.SLOTS
+import app.otto.garage.walk.WalkPhase
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -49,7 +50,7 @@ class CarWalkActions(
     val onInFront: () -> Unit,
     val onStartLap: () -> Unit,
     val onFinish: () -> Unit,
-    val onSend: () -> Unit,
+    val onBuild: () -> Unit,
     val onStartOver: () -> Unit,
     val onAppSettings: () -> Unit,
     val onBack: () -> Unit,

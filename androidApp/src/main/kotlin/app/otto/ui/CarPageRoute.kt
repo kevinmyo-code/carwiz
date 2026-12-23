@@ -15,9 +15,9 @@ import app.otto.garage.entry
 import app.otto.garage.entryName
 import app.otto.garage.fixProblems
 import app.otto.garage.guide.checkedRepairGuides
-import app.otto.model.ServiceInterval
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 
@@ -88,7 +88,17 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
         is Route.CarWalk -> if (car3d == null) {
             LaunchedEffect(page) { back() }
         } else {
-            CarWalkRoute(car, car3d.walk, car3d.gear, onBack = back, modifier = modifier)
+            CarWalkRoute(
+                car,
+                car3d.walk,
+                car3d.gear,
+                onBuild = {
+                    car3d.models.build(car.id)
+                    onGo(Route.Car3d(car.id))
+                },
+                onBack = back,
+                modifier = modifier,
+            )
         }
         is Route.ShareScan -> ShareScanScreen(car, units, rememberScanPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {

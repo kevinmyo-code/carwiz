@@ -3,6 +3,7 @@ package app.otto
 import android.app.Application
 import app.otto.backend.AccountLink
 import app.otto.backend.GoogleIdentityTokens
+import app.otto.backend.OkHttpCalls
 import app.otto.backend.PrefsAccountStore
 import app.otto.backend.ShownActivity
 import app.otto.backend.WantedBuildsSource
@@ -15,7 +16,6 @@ import app.otto.background.createRecallChannel
 import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
-import app.otto.backend.OkHttpCalls
 import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
@@ -28,6 +28,11 @@ import app.otto.garage.CarHandovers
 import app.otto.garage.CarLeftover
 import app.otto.garage.PendingLog
 import app.otto.garage.SealedReports
+import app.otto.garage.model3d.Car3dFolder
+import app.otto.garage.model3d.Car3dShelf
+import app.otto.garage.model3d.CarBuilds
+import app.otto.garage.walk.CarWalkFolder
+import app.otto.garage.walk.CarWalking
 import app.otto.graph.AppUpdates
 import app.otto.graph.BackendPorts
 import app.otto.graph.DataDeletion
@@ -51,24 +56,24 @@ import app.otto.privacy.androidFiles
 import app.otto.push.fetchPushToken
 import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
+import app.otto.settings.SavedCarAlerts
 import app.otto.settings.SavedDeclinedBuild
 import app.otto.settings.SavedHelpImprove
-import app.otto.settings.SavedCarAlerts
 import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
 import app.otto.settings.SavedTrialLock
 import app.otto.settings.VoiceSettings
 import app.otto.settings.unitsFor
 import app.otto.setup.AndroidPhoneSetup
-import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
-import app.otto.storage.CarWalkFolder
 import app.otto.storage.DriveFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
-import app.otto.storage.sharedWalks
+import app.otto.storage.car3dFolder
+import app.otto.storage.carBuildFolder
+import app.otto.storage.carWalkFolder
 import app.otto.sync.AesGcmCipher
 import app.otto.sync.SyncServer
 import app.otto.ui.OwnCarCheckPages
@@ -160,9 +165,17 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val carPhotos: CarPhotoFolder by lazy { CarPhotoFolder(filesDir) }
 
-    val car3d: Car3dFolder by lazy { Car3dFolder(filesDir) }
+    val car3d: Car3dFolder by lazy { car3dFolder(filesDir) }
 
-    val carWalks: CarWalkFolder by lazy { CarWalkFolder(filesDir, sharedWalks(cacheDir)) }
+    val carWalks: CarWalkFolder by lazy { carWalkFolder(filesDir) }
+
+    val carBuilds: CarBuilds by lazy {
+        CarBuilds(vendorWiring.carBuilds(this, debugLog), vendorWiring.builderDesk(debugLog), carBuildFolder(filesDir, carWalks, car3d), scope)
+    }
+
+    val car3dShelf: Car3dShelf by lazy { Car3dShelf(car3d, carBuilds, scope) }
+
+    val carWalking: CarWalking by lazy { CarWalking(carWalks, scope, carBuilds::forget) }
 
     open val walkGear: WalkGear by lazy { WalkGear(CameraXWalkCamera(this), SensorWalkMotion(this)) }
 
@@ -205,7 +218,7 @@ open class OttoApplication : Application(), BackgroundHost {
             ::units,
             { mode, car, parts -> phoneCall(this, vendorWiring, parts, clips.decoded(), turnModels, debugLog, mode, car) },
             cameraShot(this)::delete,
-            mapOf(CarLeftover.Photo to { carPhotos.remove(it) }, CarLeftover.Model3d to { car3d.remove(it) }, CarLeftover.Walk to { carWalks.remove(it) }),
+            mapOf(CarLeftover.Photo to { carPhotos.remove(it) }, CarLeftover.Model3d to { car3d.remove(it) }, CarLeftover.Walk to { car -> carBuilds.forget(car).also { carWalks.remove(car) } }),
             debugLog,
             pendingLog,
             log,
@@ -258,7 +271,7 @@ open class OttoApplication : Application(), BackgroundHost {
     val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher())) }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3d, carWalks, dongleCompanion, debugLog)
+        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3d, carWalks, carBuilds, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), phoneSync, own, Dispatchers.IO)
     }
 

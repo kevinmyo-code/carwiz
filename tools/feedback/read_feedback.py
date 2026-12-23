@@ -64,7 +64,7 @@ def safe(backend: str) -> bool:
 
 def refusal(status: int) -> str:
     if status == 404:
-        return "the key is wrong, FEEDBACK_READ_KEY is not set on the server, or the server is older than this tool and gets the route with its next deploy"
+        return "the key is wrong, FEEDBACK_READ_KEY is not set on the server, the server is older than this tool and gets the route with its next deploy, or what you asked for was deleted"
     if 300 <= status < 400:
         return "it redirected, and this reader does not follow redirects"
     return "see the backend log"
