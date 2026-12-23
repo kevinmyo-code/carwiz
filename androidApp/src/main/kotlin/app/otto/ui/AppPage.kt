@@ -143,6 +143,7 @@ private fun HomeOrFirstRun(view: AppView, actions: AppActions, models: AppModels
             onChat = actions.onChat,
             onAddCar = { go(Route.AddCar) },
             onSettings = { go(Route.Settings) },
+            onShown = actions.onHomeShown,
             modifier = modifier,
         )
     } else {

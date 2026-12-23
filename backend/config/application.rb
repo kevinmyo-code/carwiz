@@ -1,4 +1,5 @@
 require_relative "boot"
+require_relative "../lib/anthropic_phone_sign_in"
 require_relative "../lib/app_check_enforced_from"
 require_relative "../lib/app_versions"
 require_relative "../lib/apple_sign_in_key"
@@ -55,6 +56,7 @@ module Backend
     config.x.bedrock_token_secret_access_key = ENV["BEDROCK_TOKEN_SECRET_ACCESS_KEY"].presence
     config.x.anthropic_url = "https://api.anthropic.com"
     config.x.anthropic_consult_api_key = ENV["ANTHROPIC_CONSULT_API_KEY"].presence
+    config.x.anthropic_phone_sign_in = AnthropicPhoneSignIn.parse(ENV["ANTHROPIC_PHONE_SIGN_IN"])
     config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
     config.x.monthly_spend_cap_cents = MonthlySpendCap.parse(ENV.fetch("MONTHLY_SPEND_CAP_CENTS", MonthlySpendCap::DEFAULT))
     config.x.sign_in_providers = SignInProvider.table(ENV)
