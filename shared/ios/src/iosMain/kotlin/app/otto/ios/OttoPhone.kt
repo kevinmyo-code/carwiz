@@ -397,6 +397,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private fun newCall(mode: AudioMode, car: CallCar, parts: CallParts): OttoCall {
         val callLog = CallLog(log)
         val vendors = vendors(callLog)
+        setCategoryBeforeCall(mode, callLog)
         val audioGraph = CallAudioGraph(callLog)
         val routing = AvAudioRouting(audioGraph, callLog)
         val decoded = clips.decoded()

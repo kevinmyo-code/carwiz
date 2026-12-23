@@ -14,13 +14,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import platform.AVFAudio.AVAudioSession
-import platform.AVFAudio.AVAudioSessionCategoryOptionAllowBluetooth
-import platform.AVFAudio.AVAudioSessionCategoryPlayAndRecord
 import platform.AVFAudio.AVAudioSessionInterruptionNotification
 import platform.AVFAudio.AVAudioSessionInterruptionTypeBegan
 import platform.AVFAudio.AVAudioSessionInterruptionTypeEnded
 import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
-import platform.AVFAudio.AVAudioSessionModeVoiceChat
 import platform.AVFAudio.AVAudioSessionPortOverrideNone
 import platform.AVFAudio.AVAudioSessionPortOverrideSpeaker
 import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
@@ -54,9 +51,7 @@ internal class AvAudioRouting(private val graph: CallAudioGraph, private val log
         val audio = AVAudioSession.sharedInstance()
         val port = if (mode == AudioMode.Speaker) AVAudioSessionPortOverrideSpeaker else AVAudioSessionPortOverrideNone
         try {
-            tried("setting the call audio category") {
-                audio.setCategory(AVAudioSessionCategoryPlayAndRecord, mode = AVAudioSessionModeVoiceChat, options = AVAudioSessionCategoryOptionAllowBluetooth, error = it)
-            }
+            setCallAudioCategory()
             tried("choosing the call audio output") { audio.overrideOutputAudioPort(port, it) }
             tried("starting the call audio") { audio.setActive(true, it) }
             log.write("route mode=${mode.name}")

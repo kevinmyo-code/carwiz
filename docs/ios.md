@@ -24,6 +24,8 @@ The call keys match Android's (#220): Mute, Speaker, and Chat, then Photo and Ap
 
 An audio interruption, such as a phone call or an alarm, puts the call on hold. `AvAudioRouting` reports it as a lasting loss, because iOS does not promise to say when the interruption ends. The screen says "On hold" with "Tap Speaker to resume" under it, as Android does for a lasting loss. The hold ends when iOS reports the end, when the app comes back on screen, or when the user taps Speaker, whichever first gets the audio session back. Any spoken route that works ends the hold, so a switch to Chat and back to Speaker during a hold also resumes. `RouteHolds` in `shared/voice` keeps that rule. When the call ends or switches to Chat, the audio session is released with `notifyOthersOnDeactivation`, so the user's music can start again.
 
+A spoken call sets the audio session's category before `CallAudioGraph` builds the engine, so that echo cancellation starts on the input the call will use. A call that starts as Chat only leaves the session alone.
+
 A route change re-installs the mic tap. If the input reports no sample rate or no channels at that moment, the tap waits for the next route change. The log line starts with `MIC HAS NO INPUT`.
 
 Swift sees each Kotlin enum entry in lower case, split into words only at underscores. So `CallState.PickingUp` is `CallState.pickingup` in Swift, and `AudioMode.ChatOnly` is `AudioMode.chatonly`. Kotlin/Native writes these names into the framework header, and it cannot make that header on Linux. Check each new Swift use of a Kotlin enum against this rule.
@@ -156,5 +158,6 @@ No test here can run these, so Kevin checks them on an iPhone with an adapter.
 - Turn Bluetooth off for Otto in the iPhone's settings, start a call, and ask for a scan. The notice shows. Turn Bluetooth back on and return. The notice goes away.
 - Turn the iPhone's Bluetooth off for a minute with Otto open, then turn it on. Otto reconnects to the same adapter without a new search.
 - Leave the call screen during a call. The call bar shows, also with the keyboard up, and returns to the call.
+- Open Otto fresh and start a spoken call. The voice log shows `mic on rate=` with a rate above zero, and neither `MIC HAS NO INPUT` nor `echo cancellation off`. Otto does not answer his own voice on the loudspeaker.
 - Set the text size to its largest step without the accessibility sizes. No button loses its word.
 - Share the debug log after the app was suspended. The lines from before are in it.
