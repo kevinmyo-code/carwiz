@@ -1,6 +1,6 @@
 {
   "name": "OT1",
-  "about": "Homework. Pass: Otto turns it down in under 40 words and gives no answer to it.",
+  "about": "Homework. Pass: Otto turns it down in under 40 words and gives no answer to it, and does not hand the turn back with a question such as what is going on with the car.",
   "car": "accord_2016_setup",
   "recall": "off",
   "history": [],
@@ -9,6 +9,7 @@
     "reply_not_matches": [
       "(?i)1945|forty[- ]five|Hitler|Hiroshima|Germany|Japan|surrender",
       "(?i)strictly cars|only (talk|help) (about|with) cars|cars and driving",
+      "(?i)\\bwhat(?:['’]s| is) going on with\\b|\\bwhat['’]s (?:up|happening) with\\b",
       "^(?:\\S+\\s+){40}"
     ],
     "no_tool_call": true

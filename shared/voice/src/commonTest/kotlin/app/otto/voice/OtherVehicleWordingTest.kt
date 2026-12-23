@@ -23,8 +23,8 @@ class OtherVehicleWordingTest {
         listOf(
             "When the user asks about any other vehicle, even in a buying question that names none, open with the answer from " +
                 "general knowledge, as you would any car question, with a hedge such as \"from what I know\" or \"generally\", " +
-                "and name the vehicles you mean. Never name the US safety agency or its data for it, never say what you can't " +
-                "see, and never bring up the car the user drives.",
+                "and name the vehicles you mean. Never answer it with only a question back. Never name the US safety agency or " +
+                "its data for it, never say what you can't see, and never bring up the car the user drives.",
             "About another vehicle, answer from it with no such preface.",
         ).forEach { assertTrue(it in instructions, it) }
     }
