@@ -61,6 +61,12 @@ class Splats:
     def only(self, chosen: np.ndarray) -> "Splats":
         return Splats(self.at[chosen], self.size[chosen], self.turn[chosen], self.colour[chosen], self.opacity[chosen])
 
+    def spread_along(self, direction: np.ndarray) -> np.ndarray:
+        w, axis = self.turn[:, :1], self.turn[:, 1:]
+        across = np.cross(axis, direction)
+        in_own_axes = direction + 2 * (np.cross(axis, across) - w * across)
+        return np.linalg.norm(in_own_axes * self.size, axis=1)
+
 
 @dataclass(frozen=True)
 class Ground:

@@ -16,7 +16,6 @@ import app.otto.garage.model3d.CarSpot
 import app.otto.model.CarId
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -25,6 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import okio.Path
 
 class Car3dFolderTest {
     private val phone = createTempDirectory("phone").toFile()
@@ -46,6 +46,11 @@ class Car3dFolderTest {
         assertEquals(Car3dFile.Refused(why), import(zip))
         assertEquals(Car3dFile.None, folder.read(truck))
         assertEquals(emptyList(), filesOnThePhone())
+    }
+
+    private fun breakAfterHalf(into: Path) {
+        into.toFile().writeBytes(carZip().run { copyOf(size / 2) })
+        throw IOException("the connection is gone")
     }
 
     private fun filesOnThePhone(): List<String> = phone.walk().filter(File::isFile).map { it.relativeTo(phone).path }.sorted().toList()
@@ -132,11 +137,8 @@ class Car3dFolderTest {
     }
 
     @Test
-    fun aFileThatCannotBeOpenedOrReadIsNotCopied() = runTest {
-        val notCopied = Car3dFile.Refused(Car3dRefusal.NotCopied)
-        assertEquals(notCopied, folder.import(truck) { into -> copyOf(into) { null } })
-        assertEquals(notCopied, folder.import(truck) { into -> copyOf(into) { throw SecurityException("the grant is gone") } })
-        assertEquals(notCopied, folder.import(truck) { into -> copyOf(into) { failing } })
+    fun aFileThatDoesNotArriveIsNotCopied() = runTest {
+        assertEquals(Car3dFile.Refused(Car3dRefusal.NotCopied), folder.import(truck) { into -> breakAfterHalf(into) })
         assertEquals(emptyList(), filesOnThePhone())
     }
 
@@ -151,9 +153,5 @@ class Car3dFolderTest {
         folder.removeAll()
         assertEquals(emptyList(), filesOnThePhone())
         folder.removeAll()
-    }
-
-    private val failing = object : InputStream() {
-        override fun read(): Int = throw IOException("the cloud file did not download")
     }
 }

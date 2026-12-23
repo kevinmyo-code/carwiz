@@ -50,7 +50,7 @@ class PhoneCar3d internal constructor(private val parts: Phone3dParts, private v
 
 class PartHistoryView internal constructor(val due: List<ServiceDueView>, val noRecord: List<String>, val done: List<ServiceEntryView>)
 
-class Car3dView internal constructor(val loading: Boolean, val model: Car3dModelView?, val build: CarBuildView?)
+class Car3dView internal constructor(val loading: Boolean, val damaged: Boolean, val model: Car3dModelView?, val build: CarBuildView?)
 
 class Car3dModelView internal constructor(private val model: Car3dModel, val due: List<String>) {
     val json: String get() = model.json.toString()
@@ -71,6 +71,7 @@ class BuildStoppedView internal constructor(val reason: String, val triesAgain: 
 
 private fun car3dView(state: Car3dState, build: CarBuildProgress?, due: Set<CarSpot>) = Car3dView(
     loading = state == Car3dState.Loading,
+    damaged = state is Car3dState.Empty && state.damaged,
     model = (state as? Car3dState.Shown)?.model?.let { model -> Car3dModelView(model, due.map { it.id }) },
     build = build?.let(::carBuildView),
 )

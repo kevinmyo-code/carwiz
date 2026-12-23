@@ -3,7 +3,9 @@ require "test_helper"
 class ConsultsTest < ServerTestCase
   include ConsultRequests
 
-  test "a consult sends the car's facts to Claude Opus on Bedrock at low effort, signed with the IAM key, and answers without its reasoning" do
+  KEY = "test-anthropic-consult-key".freeze
+
+  test "a consult sends the car's facts to Claude Opus 5.6 at Anthropic at low effort, with the consult key, and answers without its thinking" do
     token = register
     opus_answers
 
@@ -14,18 +16,18 @@ class ConsultsTest < ServerTestCase
     request = opus_requests.sole
     assert_equal [ "POST", OPUS_PATH ], [ request.method, request.target ]
     sent = JSON.parse(request.body)
-    assert_equal "low", sent.dig("additionalModelRequestFields", "output_config", "effort")
-    assert_operator sent.dig("inferenceConfig", "maxTokens"), :>=, 8_192
-    assert_includes sent.dig("system", 0, "text"), "master automotive technician"
-    assert_equal "user", sent.dig("messages", 0, "role")
-    text = sent.dig("messages", 0, "content", 0, "text")
+    assert_equal "claude-opus-5-6", sent["model"]
+    assert_equal({ "effort" => "low" }, sent["output_config"])
+    assert_equal "default", sent["fallbacks"]
+    assert_operator sent["max_tokens"], :>=, 8_192
+    assert_includes sent["system"], "master automotive technician"
+    assert_equal [ "user" ], sent["messages"].pluck("role")
+    text = sent.dig("messages", 0, "content")
     assert_includes text, "Freeze frame: idle, cold engine."
     assert_includes text, "Why does it shake at idle?"
-    authorization = request.headers["authorization"]
-    assert_match(%r{\AAWS4-HMAC-SHA256 Credential=AKIDCONSULTEXAMPLE/\d{8}/us-east-2/bedrock/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, }, authorization)
-    assert_equal OpenSSL::Digest::SHA256.hexdigest(request.body), request.headers["x-amz-content-sha256"]
-    assert_equal signed_again(request), authorization
-    [ request.headers.to_s, response.body ].each { assert_not_includes it, "test-bedrock-consult-secret" }
+    headers = { "content-type" => "application/json", "x-api-key" => KEY, "anthropic-version" => "2026-10-21", "anthropic-beta" => "server-side-fallback-2026-07-01" }
+    assert_equal headers, request.headers.slice(*headers.keys)
+    assert_not_includes [ response.to_hash, response.body ].to_s, KEY
   end
 
   test "the same codes on the same car reuse the saved answer without calling the model or using a consult" do
@@ -200,11 +202,11 @@ class ConsultsTest < ServerTestCase
   test "a reply that holds no whole answer is a failure that counts, since it was paid for" do
     {
       "an answer cut off at the output cap" => -> { opus_answers("It is most likely the", stop: "max_tokens") },
-      "an answer that ends for another reason than end_turn" => -> { opus_answers(stop: "content_filtered") },
+      "an answer that ends for another reason than end_turn" => -> { opus_answers(stop: "pause_turn") },
       "a reply with only reasoning" => -> { opus_answers(nil) },
       "a blank answer" => -> { opus_answers("  \n") },
-      "a reply that is not JSON" => -> { bedrock_replies("<html>busy</html>") },
-      "JSON that is not an object" => -> { bedrock_replies("[1, 2]") },
+      "a reply that is not JSON" => -> { vendor_replies("<html>busy</html>") },
+      "JSON that is not an object" => -> { vendor_replies("[1, 2]") },
       "a garbled status line" => -> { @gemini.reply { |out| out.head("garbled", "application/json"); out.finish } }
     }.each do |reply, queue|
       token = Install.register.last
@@ -213,6 +215,18 @@ class ConsultsTest < ServerTestCase
       assert_equal "502", consult(token).code, reply
       assert_equal 1, Install.authenticate(token).consults.count, reply
     end
+  end
+
+  test "a refusal by Claude Opus and by the Claude that Anthropic reruns it on is a failure that counts" do
+    token = register
+    vendor_replies({ type: "message", role: "assistant", model: "claude-opus-4-8", content: [], stop_reason: "refusal", usage: { input_tokens: 812, output_tokens: 0 } }.to_json)
+
+    response = consult(token)
+
+    assert_equal "502", response.code
+    assert_equal({ "error" => "the consult model gave no answer" }, json(response))
+    assert_equal [ OPUS_PATH ], opus_requests.map(&:target)
+    assert_equal [ 1, 1 ], [ Install.authenticate(token).consults.count, ConsultDay.used_on(Date.current) ]
   end
 
   test "three failed consults use up the day, and the fourth never reaches the model" do
@@ -235,7 +249,7 @@ class ConsultsTest < ServerTestCase
     assert_equal [ 1, 1 ], [ Consult.where(failed: true).count, Consult.answered.count ]
   end
 
-  test "Bedrock dropping the connection is a timeout that counts" do
+  test "Anthropic dropping the connection is a timeout that counts" do
     token = register
     @gemini.reply(&:cut)
 
@@ -245,13 +259,13 @@ class ConsultsTest < ServerTestCase
     assert_equal "504", response.code
     assert_equal({ "error" => "the consult model did not answer" }, json(response))
     assert_equal 1, Install.authenticate(token).consults.count
-    assert_match(/bedrock_consult model=us.anthropic.claude-opus-5-5 status=none total_ms=\d+ failed=EOFError/, log)
+    assert_match(/anthropic_consult model=claude-opus-5-6 status=none total_ms=\d+ failed=EOFError/, log)
   end
 
-  test "a consult that never reached Bedrock is given back" do
+  test "a consult that never reached Anthropic is given back" do
     token = register
     closed = TCPServer.new("127.0.0.1", 0).then { |server| server.addr[1].tap { server.close } }
-    Rails.configuration.x.bedrock_runtime_url = "http://127.0.0.1:#{closed}"
+    Rails.configuration.x.anthropic_url = "http://127.0.0.1:#{closed}"
 
     assert_equal "504", consult(token).code
     assert_equal [ 0, 0 ], [ Install.authenticate(token).consults.count, ConsultDay.used_on(Date.current) ]
@@ -350,32 +364,41 @@ class ConsultsTest < ServerTestCase
     assert_equal "401", consult(nil).code
   end
 
-  test "each consult logs why it ran and how it ended, with no key, signature, car, facts, or answer" do
+  test "each consult logs why it ran and how it ended, with no key, car, facts, or answer" do
     token = register
     opus_answers
 
     log = capture_log { consult(token) }
 
     assert_match(/consult why=offer_after_codes outcome=reserved status=201/, log)
-    [ "test-bedrock-consult-secret", "AWS4-HMAC-SHA256", "Civic", "Freeze frame", "shake at idle", ANSWER ].each { assert_not_includes log, it }
+    [ KEY, "Civic", "Freeze frame", "shake at idle", ANSWER ].each { assert_not_includes log, it }
   end
 
   test "each consult logs the tokens Claude Opus used" do
     token = register
-    opus_answers(usage: { inputTokens: 812, outputTokens: 64, totalTokens: 876, cacheReadInputTokens: 512 })
+    opus_answers(usage: { input_tokens: 812, output_tokens: 64, cache_read_input_tokens: 512 })
 
     log = capture_log { consult(token) }
 
-    assert_match(/bedrock_consult model=us.anthropic.claude-opus-5-5 status=200 total_ms=\d+ input_tokens=812 output_tokens=64 cache_read_tokens=512/, log)
+    assert_match(/anthropic_consult model=claude-opus-5-6 status=200 total_ms=\d+ input_tokens=812 output_tokens=64 cache_read_tokens=512/, log)
+  end
+
+  test "the log names the Claude that answered when Anthropic ran the consult again on another one" do
+    token = register
+    opus_answers(model: "claude-opus-5-5")
+
+    log = capture_log { consult(token) }
+
+    assert_match(/anthropic_consult model=claude-opus-5-5 status=200/, log)
   end
 
   test "a count Claude Opus left out of its usage logs as zero" do
     token = register
-    opus_answers(usage: { inputTokens: 812, outputTokens: 64 })
+    opus_answers(usage: { input_tokens: 812, output_tokens: 64 })
 
     log = capture_log { consult(token) }
 
-    assert_match(/bedrock_consult .*input_tokens=812 output_tokens=64 cache_read_tokens=0/, log)
+    assert_match(/anthropic_consult .*input_tokens=812 output_tokens=64 cache_read_tokens=0/, log)
   end
 
   test "a consult answer with no usage logs its tokens as none" do
@@ -384,7 +407,7 @@ class ConsultsTest < ServerTestCase
 
     log = capture_log { consult(token) }
 
-    assert_match(/bedrock_consult .*input_tokens=none output_tokens=none cache_read_tokens=none/, log)
+    assert_match(/anthropic_consult .*input_tokens=none output_tokens=none cache_read_tokens=none/, log)
   end
 
   test "deleting the install deletes its consults" do
