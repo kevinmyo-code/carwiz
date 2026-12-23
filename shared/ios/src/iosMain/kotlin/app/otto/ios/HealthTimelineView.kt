@@ -55,6 +55,8 @@ class AllClearNoteView internal constructor(atSeconds: Double) : HealthNoteView(
 
 class StillCheckingNoteView internal constructor(atSeconds: Double, val ready: Int, val supported: Int) : HealthNoteView(atSeconds)
 
+class NoMonitorsNoteView internal constructor(atSeconds: Double) : HealthNoteView(atSeconds)
+
 class CodesFoundNoteView internal constructor(atSeconds: Double) : HealthNoteView(atSeconds)
 
 class EngineLightNoteView internal constructor(atSeconds: Double) : HealthNoteView(atSeconds)
@@ -139,6 +141,7 @@ private fun noteView(note: HealthNote): HealthNoteView {
     return when (note) {
         is HealthNote.AllClear -> AllClearNoteView(at)
         is HealthNote.StillChecking -> StillCheckingNoteView(at, note.monitors.complete, note.monitors.supported)
+        is HealthNote.NoMonitors -> NoMonitorsNoteView(at)
         is HealthNote.CodesFound -> CodesFoundNoteView(at)
         is HealthNote.EngineLightNoCodes -> EngineLightNoteView(at)
         is HealthNote.NotAllRead -> NotAllReadNoteView(at)

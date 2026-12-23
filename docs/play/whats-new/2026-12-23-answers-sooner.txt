@@ -1,0 +1,1 @@
+Otto starts his answers sooner, and has a backup when the service that writes them is down.

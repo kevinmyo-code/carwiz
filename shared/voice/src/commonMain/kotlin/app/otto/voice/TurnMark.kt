@@ -13,6 +13,10 @@ sealed interface TurnMark {
 
     data class TurnEndCheckFailed(val cause: String) : TurnMark
 
+    data class TurnListenerFailed(val cause: String) : TurnMark
+
+    data class TurnOver(val score: Float, val silence: Duration, val took: Duration) : TurnMark
+
     data class EndOfTurn(val reason: TurnEndReason, val afterLastWord: Duration) : TurnMark
 
     data class SpeechToTextSetUpWait(val took: Duration) : TurnMark
@@ -61,7 +65,7 @@ sealed interface TurnMark {
 
     data class TtsFirstText(val afterLastWord: Duration) : TurnMark
 
-    data class FirstAudio(val afterLastWord: Duration) : TurnMark
+    data class FirstAudio(val afterLastWord: Duration, val behindSound: Duration) : TurnMark
 
     data class BargeInStop(val took: Duration) : TurnMark
 
@@ -82,7 +86,9 @@ sealed interface TurnMark {
 
     data class EchoTailSpeech(val spoke: Duration, val at: Duration, val peak: Int, val floor: Int) : TurnMark
 
-    data class TurnLetGo(val why: WordsMissing) : TurnMark
+    data class TurnLetGo(val why: WhyLetGo) : TurnMark
+
+    data class NodWaited(val took: Duration) : TurnMark
 
     data class TurnDropped(val wait: VendorWait, val missing: WordsMissing) : TurnMark
 

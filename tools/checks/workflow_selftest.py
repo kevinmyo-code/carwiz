@@ -1,12 +1,13 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 from ci_paths import decide
-from workflow_jobs import finish, holds, needed, read_jobs, read_workflow
+from workflow_jobs import WORKFLOWS, finish, holds, needed, read_jobs, read_workflow
 
 SHIPS = {"android": "success", "tag": "success"}
 HOLDS = {"android": "skipped", "tag": "skipped"}
@@ -35,6 +36,23 @@ esac
 PLAY_CALLS = {"a new edit": "*/edits", "the track": "*/tracks/*", "the commit": "*:commit"}
 RELEASED = {"released": True, "says why": False}
 REFUSED = {"released": False, "says why": True}
+VAULT = """#!/bin/bash
+[ "$1 $2" = "ssm put-parameter" ] || exit 252
+file=${4#file://}
+if ! [ -f "$file" ]; then
+	echo "An error occurred (ParamValidation): the real command reads its input twice, so it needs a file, not a pipe" >&2
+	exit 252
+fi
+request=$(cat "$file")
+if [[ "$(jq -r .Name <<< "$request")" == $REFUSED_ENTRY ]]; then
+	echo "An error occurred (ValidationException) when calling the PutParameter operation: Not a valid value: $(jq -r .Value <<< "$request")" >&2
+	exit 254
+fi
+echo "$request" >> "$VAULT_FILE"
+"""
+SAVE_KEYS = "Save a copy of every key in AWS Parameter Store"
+KEYS = {"MODEL_KEY": "sk-invented", "STORE_KEY": "-----BEGIN-----\ninvented\n-----END-----\n", "LONGEST_WHOLE_KEY": "w" * 4096}
+KEYSTORE = "first" * 1000 + "second" * 600
 
 
 def ended(result, outputs=None):
@@ -69,6 +87,54 @@ def play_release(track, refused_call):
 	ran = run_step(read_jobs(workflow)[job], step, env, {"curl": PLAY, "release-notes.txt": "- A note."})
 	errors = [line for line in ran.stdout.splitlines() if line.startswith("::error::")]
 	return {"released": ran.returncode == 0, "says why": any(PLAY_REASON in line for line in errors)}
+
+
+def keys_not_saved():
+	saved = next(step["env"] for step in read_jobs("save-keys.yml")["save"]["steps"] if step.get("name") == SAVE_KEYS)
+	read = {name for workflow in WORKFLOWS.glob("*.yml") for name in re.findall(r"secrets\.(\w+)", workflow.read_text())}
+	return {name for name in read if saved.get(f"KEY_{name}") != f"${{{{ secrets.{name} }}}}"}
+
+
+def save_keys(keys, refused_entry=""):
+	with tempfile.TemporaryDirectory() as folder:
+		vault = Path(folder) / "vault"
+		vault.touch()
+		env = {"VAULT_FILE": str(vault), "REFUSED_ENTRY": refused_entry, **{f"KEY_{name}": key for name, key in keys.items()}}
+		ran = run_step(read_jobs("save-keys.yml")["save"], SAVE_KEYS, env, {"aws": VAULT})
+		return ran, [json.loads(line) for line in vault.read_text().splitlines()]
+
+
+def saved_entries(keys):
+	ran, entries = save_keys(keys)
+	return {"green": ran.returncode == 0, "entries": {entry["Name"]: entry for entry in entries}}
+
+
+def vault_entry(name, value):
+	return {"Name": f"/otto/keys/{name}", "Value": value, "Type": "SecureString", "Tier": "Standard", "Overwrite": True}
+
+
+def saved_in_parts(key):
+	_, entries = save_keys({"KEYSTORE": key})
+	return {
+		"names": [entry["Name"] for entry in entries],
+		"each fits": all(len(entry["Value"]) <= 4096 for entry in entries),
+		"joined": "".join(entry["Value"] for entry in entries),
+	}
+
+
+def refused_key(name):
+	ran, entries = save_keys(KEYS, f"/otto/keys/{name}")
+	errors = [line for line in ran.stdout.splitlines() if line.startswith("::error::")]
+	return {
+		"green": ran.returncode == 0,
+		"names it": any(f"/otto/keys/{name} (ValidationException)" in line for line in errors),
+		"saved": {entry["Name"].removeprefix("/otto/keys/") for entry in entries},
+	}
+
+
+def shows_a_key(refused_entry):
+	ran, _ = save_keys({**KEYS, "KEYSTORE": KEYSTORE}, refused_entry)
+	return any(text in ran.stdout for text in ("invented", "wwww", "firstfirst", "secondsecond"))
 
 
 def checks_for(changed):
@@ -109,6 +175,12 @@ CASES = [
 	*((f"a build that Google Play takes reaches {track}", play_release(track, "nothing"), RELEASED) for track in PLAY_STEPS),
 	*((f"a release to {track} says why Google Play refused {call}", play_release(track, pattern), REFUSED) for track in PLAY_STEPS for call, pattern in PLAY_CALLS.items()),
 	("a release to internal testing says why Google Play refused the bundle", play_release("internal testing", "*/bundles[?]*"), REFUSED),
+	("each release saves every key that a workflow reads", keys_not_saved(), set()),
+	("each key that is set is saved under its own name, encrypted, in the free tier", saved_entries({**KEYS, "KEY_NOT_SET": ""}), {"green": True, "entries": {f"/otto/keys/{name}": vault_entry(name, key) for name, key in KEYS.items()}}),
+	("a key too long for one entry is saved in parts that join to the key", saved_in_parts(KEYSTORE), {"names": [f"/otto/keys/KEYSTORE-part-{part}-of-3" for part in (1, 2, 3)], "each fits": True, "joined": KEYSTORE}),
+	*((f"when the store refuses {name}, the run fails and names it, and the others are saved", refused_key(name), {"green": False, "names it": True, "saved": KEYS.keys() - {name}}) for name in KEYS),
+	("the public run shows no key when all are saved", shows_a_key("nothing"), False),
+	("the public run shows no key when AWS's error quotes it", shows_a_key("*"), False),
 	("a change to the docs builds nothing", checks_for("docs/release.md"), set()),
 	("a change to the server tests the server", checks_for("backend/app/models/install.rb"), {"backend"}),
 	("a change to the Android app tests Android", checks_for("androidApp/src/main/AndroidManifest.xml"), {"gradle-build"}),

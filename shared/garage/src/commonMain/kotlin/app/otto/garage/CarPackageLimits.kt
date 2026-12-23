@@ -28,7 +28,7 @@ internal object CarPackageLimits {
 
     fun couldHaveHappened(piece: CarPiece, sentAt: Instant): Boolean = when (piece) {
         is CarPiece.Told -> piece.details.year.let { it == null || it in YEARS }
-        is CarPiece.OdometerTold -> piece.reading.at.isBefore(sentAt) && piece.reading.miles.isPlausible()
+        is CarPiece.OdometerTold -> listOfNotNull(piece.reading, piece.beforeService?.told).all { it.at.isBefore(sentAt) && it.miles.isPlausible() }
         is CarPiece.OdometerRead -> piece.reading.at.isBefore(sentAt) && piece.reading.miles.isPlausible()
         is CarPiece.Logged -> piece.entry.done.isBefore(sentAt) && piece.entry.mileage.isPlausible()
         is CarPiece.Scanned -> piece.scan.at.isBefore(sentAt)

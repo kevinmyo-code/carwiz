@@ -16,7 +16,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class CartesiaTextToSpeech(private val sockets: CartesiaSockets, private val tokens: CartesiaTokens, private val log: VoiceLog) : TextToSpeech {
+class CartesiaTextToSpeech(
+    private val sockets: CartesiaSockets,
+    private val tokens: CartesiaTokens,
+    private val log: VoiceLog,
+    private val speaker: () -> SonicSpeaker,
+) : TextToSpeech {
     private val opening = Mutex()
     private var socket: SonicSocket? = null
 
@@ -31,14 +36,15 @@ class CartesiaTextToSpeech(private val sockets: CartesiaSockets, private val tok
     override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = flow {
         val socket = open()
         val (context, replies) = socket.open()
+        val speaker = speaker()
         coroutineScope {
             val writing = launch {
                 sentences.collectIndexed { index, sentence ->
                     val first = index == 0
-                    socket.write(context, SonicWire.words(context, if (first) sentence else " $sentence", tone, first))
-                    socket.write(context, SonicWire.flush(context, tone))
+                    socket.write(context, SonicWire.words(context, if (first) sentence else " $sentence", tone, speaker, first))
+                    socket.write(context, SonicWire.flush(context, tone, speaker))
                 }
-                socket.write(context, SonicWire.end(context, tone))
+                socket.write(context, SonicWire.end(context, tone, speaker))
             }
             try {
                 soundOf(socket, context, replies)

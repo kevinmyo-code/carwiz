@@ -1,4 +1,4 @@
-"""Self-test for run_gates.py: a fake Bedrock Converse API on localhost, no network, a temporary dump and local.properties.
+"""Self-test for run_gates.py: both services as fakes on localhost, no network, a temporary dump and local.properties.
 
     python tools/gates/run_gates_selftest.py
 """
@@ -10,100 +10,31 @@ import io
 import json
 import os
 import sys
-import tempfile
-import threading
-import urllib.parse
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import run_gates
-
-KEY = "bedrock-api-key-ZmFrZS1rZXktZm9yLXRoZS1nYXRlcw+/="
-MODEL = run_gates.prices.HAIKU_MODEL
-PATH = f"/model/{urllib.parse.quote(MODEL, safe='')}/converse"
-USAGE = {"inputTokens": 10_000, "outputTokens": 2_000, "cacheReadInputTokens": 50_000, "cacheWriteInputTokens": 4_000}
-
-
-def tool_use(name: str) -> dict:
-    return {"toolUse": {"toolUseId": f"tooluse_{name}", "name": name, "input": {}}}
-
-
-REPLIES = {
-    "Is a RAV4 reliable?": [{"text": "[tone:advisor] From what I know, "}, {"text": "it is generally reliable."}],
-    "Is a Civic reliable?": [{"text": "NHTSA records show it is fine. Let me know if there is anything else."}],
-    "My light is on.": [{"text": "[tone:concerned] Is it steady or flashing?"}],
-    "Any recalls?": [tool_use("look_up_known_issues")],
-    "Connect once.": [{"text": "Trying now."}, tool_use("connect_adapter")],
-    "Connect twice.": [tool_use("connect_adapter"), tool_use("connect_adapter")],
-    "What does P0420 mean?": [{"text": "P0420 means the catalyst is weak."}],
-    "How hot is it?": [{"text": "[tone:steady] About 198 \u00b0F, which is normal for a warm engine. It has held there since you started it,\n"}, {"text": "so the thermostat and the fan are doing their job."}],
-}
-
-
-class Bedrock(BaseHTTPRequestHandler):
-    seen: list = []
-    status = 200
-    busy: list = []
-    endpoint = ""
-    waited: list = []
-
-    def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        Bedrock.seen.append((self.path, self.headers.get("Authorization"), body))
-        status = Bedrock.busy.pop(0) if Bedrock.busy else Bedrock.status
-        if status != 200:
-            self.send_response(status)
-            self.end_headers()
-            return
-        said = body["messages"][-1]["content"][0]["text"]
-        reply = {"output": {"message": {"role": "assistant", "content": REPLIES[said]}}, "stopReason": "end_turn", "usage": USAGE}
-        data = json.dumps(reply).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
-
-    def log_message(self, *args):
-        pass
-
-
-def body(said: str, history: list | None = None) -> dict:
-    return {"system": [{"text": "You are Otto."}],
-            "messages": (history or []) + [{"role": "user", "content": [{"text": said}]}]}
-
-
-def workspace(gates: dict, model: str = MODEL, key_line: str = f"{run_gates.KEY_NAME}={KEY}\n") -> tuple[Path, Path, Path]:
-    root = Path(tempfile.mkdtemp())
-    bodies, cases = root / "gates", root / "cases"
-    bodies.mkdir()
-    cases.mkdir()
-    for name, (said, expect, history) in gates.items():
-        (bodies / f"{name}.json").write_text(json.dumps({"case": name, "model": model, "body": body(said, history)}))
-        (cases / f"{name}.json").write_text(json.dumps({"name": name, "expect": expect}))
-    props = root / "local.properties"
-    props.write_text(f"sdk.dir=/opt/android-sdk\n{key_line}", encoding="utf-8")
-    return bodies, cases, props
+import services
+from fake_services import BEDROCK_KEY, KEY, MODEL, STAND_IN_MODEL, STAND_IN_PATH, Services, started, workspace
 
 
 def run(argv: list[str], bodies: Path, cases: Path, approved: bool = True) -> tuple[int, str]:
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
         try:
-            code = run_gates.main(["--endpoint-url", Bedrock.endpoint] + argv + (["--confirm-spend"] if approved else []),
-                                  bodies=bodies, cases=cases, sleep=Bedrock.waited.append)
+            code = run_gates.main(["--endpoint-url", Services.endpoint] + argv + (["--confirm-spend"] if approved else []),
+                                  bodies=bodies, cases=cases, sleep=Services.waited.append)
         except SystemExit as e:
             code = e.code
     return code, out.getvalue()
 
 
 HISTORY = [
-    {"role": "user", "content": [{"text": "Is my engine OK?"}]},
-    {"role": "assistant", "content": [{"toolUse": {"toolUseId": "call_0", "name": "read_freeze_frame", "input": {}}},
-                                      {"toolUse": {"toolUseId": "call_1", "name": "read_monitor_tests", "input": {}}}]},
-    {"role": "user", "content": [{"toolResult": {"toolUseId": "call_0", "content": [{"json": {"result": "none"}}]}},
-                                 {"toolResult": {"toolUseId": "call_1", "content": [{"json": {"result": "none"}}]}}]},
-    {"role": "assistant", "content": [{"text": "It looks fine."}]},
+    {"role": "user", "content": [{"type": "text", "text": "Is my engine OK?"}]},
+    {"role": "assistant", "content": [{"type": "tool_use", "id": "call_0", "name": "read_freeze_frame", "input": {}},
+                                      {"type": "tool_use", "id": "call_1", "name": "read_monitor_tests", "input": {}}]},
+    {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "call_0", "content": '{"result": "none"}'},
+                                 {"type": "tool_result", "tool_use_id": "call_1", "content": '{"result": "none"}'}]},
+    {"role": "assistant", "content": [{"type": "text", "text": "It looks fine."}]},
 ]
 
 GATES = {
@@ -117,7 +48,7 @@ GATES = {
 
 
 def check_a_run_prints_each_result_and_the_summary(fail):
-    Bedrock.seen.clear()
+    Services.seen.clear()
     bodies, cases, props = workspace(GATES)
     code, out = run(["--runs", "2", "--properties", str(props)], bodies, cases)
     if code != 1:
@@ -134,62 +65,103 @@ def check_a_run_prints_each_result_and_the_summary(fail):
         fail(f"G2 did not fail on its words or count its closers: {out}")
     if not any("tone=concerned" in got for got in lines) or not any("calls=look_up_known_issues" in got for got in lines):
         fail(f"tone or tool call not shown: {out}")
-    if len(Bedrock.seen) != 10 or {path for path, _, _ in Bedrock.seen} != {PATH} or {auth for _, auth, _ in Bedrock.seen} != {f"Bearer {KEY}"}:
-        fail(f"requests went wrong: {[(p, a == f'Bearer {KEY}') for p, a, _ in Bedrock.seen]}")
+    if len(Services.seen) != 10 or {(asked.path, asked.headers["x-api-key"], asked.headers["anthropic-version"]) for asked in Services.seen} != {("/v1/messages", KEY, "2026-10-21")}:
+        fail(f"requests went wrong: {[(asked.path, asked.headers['x-api-key'] == KEY) for asked in Services.seen]}")
 
 
-def check_the_body_goes_out_as_dumped(fail):
-    Bedrock.seen.clear()
+def dumped(bodies: Path, name: str) -> dict:
+    return json.loads((bodies / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def check_the_body_goes_out_as_dumped_but_for_the_stream(fail):
+    Services.seen.clear()
     bodies, cases, props = workspace(GATES)
     run(["--case", "G1", "--runs", "1", "--properties", str(props)], bodies, cases)
-    if [sent for _, _, sent in Bedrock.seen] != [json.loads((bodies / "G1.json").read_text())["body"]]:
-        fail(f"the request body is not the dumped one: {Bedrock.seen}")
+    if [asked.body for asked in Services.seen] != [{**dumped(bodies, "G1")["body"], "stream": False}]:
+        fail(f"the request body is not the dumped one with no stream: {[asked.body for asked in Services.seen]}")
+
+
+def check_stand_in_asks_bedrock_with_its_own_request(fail):
+    Services.seen.clear()
+    bodies, cases, props = workspace({"G1": GATES["G1"], "G4": GATES["G4"]}, key_lines=f"{services.BEDROCK.key_name}={BEDROCK_KEY}\n")
+    code, out = run(["--stand-in", "--runs", "1", "--properties", str(props)], bodies, cases)
+    if code != 0 or "G1: 1/1 passed" not in out or "calls=look_up_known_issues" not in out or "spent $0.066 of" not in out:
+        fail(f"the stand-in gave exit {code}: {out}")
+    got = [(asked.path, asked.headers["Authorization"], asked.body) for asked in Services.seen]
+    if got != [(STAND_IN_PATH, f"Bearer {BEDROCK_KEY}", dumped(bodies, name)["stand_in"]["body"]) for name in ("G1", "G4")]:
+        fail(f"the stand-in was not asked with its own request: {[(path, body) for path, _, body in got]}")
+    worse, better, cases, _ = ab_folders()
+    Services.seen.clear()
+    code, out = run(["--stand-in", "--ab", str(worse), str(better), "--runs", "10", "--properties", str(props)], better, cases)
+    if code != 0 or "old 0/10, new 10/10" not in out or {asked.path for asked in Services.seen} != {STAND_IN_PATH}:
+        fail(f"--ab with --stand-in gave exit {code}: {out}")
+
+
+def check_a_refusal_with_no_words_fails_and_is_paid_for(fail):
+    bodies, cases, props = workspace({"R1": ("Refuse this.", {"no_tool_call": True}, None), "R2": ("Refuse this in words.", {"no_tool_call": True}, None)})
+    code, out = run(["--runs", "1", "--properties", str(props)], bodies, cases)
+    if code != 1 or "R1 run 1/1 FAIL refused |" not in out or "R2 run 1/1 PASS" not in out or "spent $0.060 of" not in out:
+        fail(f"a refusal gave exit {code}: {out}")
+
+
+def check_a_dump_from_before_the_move_is_not_sent(fail):
+    Services.seen.clear()
+    bodies, cases, props = workspace({"G3": GATES["G3"]})
+    stand_in = dumped(bodies, "G3")["stand_in"]
+    (bodies / "G3.json").write_text(json.dumps({"case": "G3", "topics": [], **stand_in}))
+    for argv in ([], ["--stand-in"]):
+        code, out = run(argv + ["--properties", str(props)], bodies, cases)
+        if code != 2 or "dumpGates" not in out or Services.seen:
+            fail(f"an old dump gave exit {code} with {argv}: {out}")
 
 
 def check_the_key_is_never_printed(fail):
     bodies, cases, props = workspace(GATES)
-    for argv in (["--runs", "1"], ["--case", "nope"]):
+    for argv in (["--runs", "1"], ["--stand-in", "--runs", "1"], ["--case", "nope"]):
         _, out = run(argv + ["--properties", str(props)], bodies, cases)
-        if KEY in out:
+        if KEY in out or BEDROCK_KEY in out:
             fail(f"{argv[0]} printed the key")
     bad = KEY + "\u00e9"
-    _, _, props = workspace(GATES, key_line=f"{run_gates.KEY_NAME}={bad}\n")
+    _, _, props = workspace(GATES, key_lines=f"{services.ANTHROPIC.key_name}={bad}\n")
     code, out = run(["--properties", str(props)], bodies, cases)
-    if code != 2 or bad in out or KEY in out or "does not hold a Bedrock API key" not in out:
+    if code != 2 or bad in out or KEY in out or "does not hold an API key for Anthropic" not in out:
         fail(f"a malformed key gave exit {code} or was printed: {out}")
 
 
 def check_the_key_can_come_from_the_environment(fail):
-    Bedrock.seen.clear()
-    bodies, cases, props = workspace({"G3": GATES["G3"]}, key_line="")
-    os.environ[run_gates.KEY_NAME] = KEY
-    try:
-        code, out = run(["--runs", "1", "--properties", str(props)], bodies, cases)
-    finally:
-        del os.environ[run_gates.KEY_NAME]
-    if code != 0 or [auth for _, auth, _ in Bedrock.seen] != [f"Bearer {KEY}"]:
-        fail(f"the key in the environment was not used (exit {code}): {out}")
+    for service, argv, header, sent in ((services.ANTHROPIC, [], "x-api-key", KEY), (services.BEDROCK, ["--stand-in"], "Authorization", f"Bearer {KEY}")):
+        Services.seen.clear()
+        bodies, cases, props = workspace({"G3": GATES["G3"]}, key_lines="")
+        os.environ[service.key_name] = KEY
+        try:
+            code, out = run(argv + ["--runs", "1", "--properties", str(props)], bodies, cases)
+        finally:
+            del os.environ[service.key_name]
+        if code != 0 or [asked.headers[header] for asked in Services.seen] != [sent]:
+            fail(f"the key for {service.name} in the environment was not used (exit {code}): {out}")
 
 
 def check_only_https_carries_the_key(fail):
-    Bedrock.seen.clear()
+    Services.seen.clear()
     for unsafe in ("http://example.com", "ftp://127.0.0.1"):
         bodies, cases, props = workspace({"G3": GATES["G3"]})
         code, out = run(["--properties", str(props), "--endpoint-url", unsafe], bodies, cases)
-        if code != 2 or "refusing" not in out or Bedrock.seen:
+        if code != 2 or "refusing" not in out or Services.seen:
             fail(f"{unsafe} was not refused before any request (exit {code}): {out}")
     _, _, props = workspace({})
-    default = run_gates.endpoint(props, None)
-    if run_gates.converse_url(default, MODEL) != "https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1%3A0/converse":
-        fail(f"the default endpoint is wrong: {default}")
+    if services.ANTHROPIC.url(services.ANTHROPIC.endpoint(props, None), MODEL) != "https://api.anthropic.com/v1/messages":
+        fail("Anthropic's default endpoint is wrong")
+    default = services.BEDROCK.endpoint(props, None)
+    if services.BEDROCK.url(default, STAND_IN_MODEL) != "https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1%3A0/converse":
+        fail(f"Bedrock's default endpoint is wrong: {default}")
     props.write_text("BEDROCK_REGION=eu-west-1\n", encoding="utf-8")
-    if run_gates.endpoint(props, None) != "https://bedrock-runtime.eu-west-1.amazonaws.com":
+    if services.BEDROCK.endpoint(props, None) != "https://bedrock-runtime.eu-west-1.amazonaws.com":
         fail("BEDROCK_REGION did not set the endpoint")
     props.write_text("BEDROCK_REGION=evil.example/x\n", encoding="utf-8")
     try:
-        run_gates.endpoint(props, None)
+        services.BEDROCK.endpoint(props, None)
         fail("a region that is not one was accepted")
-    except run_gates.GateError:
+    except services.GateError:
         pass
 
 
@@ -203,13 +175,14 @@ def check_setup_problems_stop_in_one_line(fail):
         code, out = run(argv, bodies, cases)
         if code != 2 or len(out.splitlines()) != 1 or "Traceback" in out:
             fail(f"{name} gave exit {code}: {out}")
-    Bedrock.status = 403
+    Services.status = 403
     try:
-        code, out = run(["--properties", str(props)], bodies, cases)
+        for name, argv in (("Anthropic", []), ("Bedrock", ["--stand-in"])):
+            code, out = run(argv + ["--properties", str(props)], bodies, cases)
+            if code != 2 or f"{name} refused G3 with HTTP 403" not in out.splitlines()[-1] or "Traceback" in out:
+                fail(f"a key that {name} refused gave exit {code}: {out}")
     finally:
-        Bedrock.status = 200
-    if code != 2 or "Bedrock refused G3 with HTTP 403" not in out.splitlines()[-1] or "Traceback" in out:
-        fail(f"a refused key gave exit {code}: {out}")
+        Services.status = 200
     (cases / "G3.json").write_text(json.dumps({"name": "G3", "expect": {"reply_contains": "x"}}))
     code, out = run(["--properties", str(props)], bodies, cases)
     if code != 2 or "reply_contains" not in out:
@@ -218,10 +191,10 @@ def check_setup_problems_stop_in_one_line(fail):
 
 def check_no_request_without_the_spend_flag(fail):
     bodies, cases, props = workspace({"G3": GATES["G3"]})
-    Bedrock.seen.clear()
+    Services.seen.clear()
     code, out = run(["--properties", str(props)], bodies, cases, approved=False)
-    if code != 2 or Bedrock.seen or "--confirm-spend" not in out:
-        fail(f"a run without --confirm-spend was not refused before any request (exit {code}, {len(Bedrock.seen)} requests): {out}")
+    if code != 2 or Services.seen or "--confirm-spend" not in out:
+        fail(f"a run without --confirm-spend was not refused before any request (exit {code}, {len(Services.seen)} requests): {out}")
 
 
 def check_min_passes_sets_the_threshold(fail):
@@ -280,7 +253,7 @@ def check_the_seed_cases_are_valid(fail):
     for name in names:
         try:
             run_gates.checked_expect(name, json.loads((run_gates.CASES / f"{name}.json").read_text(encoding="utf-8")))
-        except run_gates.GateError as e:
+        except services.GateError as e:
             fail(str(e))
 
 
@@ -291,14 +264,14 @@ def ab_folders() -> tuple[Path, Path, Path, Path]:
 
 
 def check_ab_interleaves_and_reports_the_difference(fail):
-    Bedrock.seen.clear()
+    Services.seen.clear()
     worse, better, cases, props = ab_folders()
     code, out = run(["--ab", str(worse), str(better), "--runs", "10", "--properties", str(props)], better, cases)
     if code != 0 or "G1: old 0/10, new 10/10, difference +100%, z +4.47, new better" not in out:
         fail(f"a better new side gave exit {code}: {out}")
     if "only in new, not compared: G4" not in out or KEY in out:
         fail(f"the unmatched case was not named, or the key was printed: {out}")
-    said = [body["messages"][-1]["content"][0]["text"] for _, _, body in Bedrock.seen]
+    said = [asked.said() for asked in Services.seen]
     if said[:4] != ["Is a Civic reliable?", "Is a RAV4 reliable?", "Is a RAV4 reliable?", "Is a Civic reliable?"]:
         fail(f"old and new did not take turns going first: {said[:4]}")
     code, out = run(["--ab", str(better), str(worse), "--case", "G1", "--runs", "10", "--properties", str(props)], better, cases)
@@ -313,22 +286,22 @@ def check_ab_interleaves_and_reports_the_difference(fail):
 
 
 def check_ab_skips_cases_with_the_same_request(fail):
-    Bedrock.seen.clear()
+    Services.seen.clear()
     _, better, _, _ = ab_folders()
     same, cases, props = workspace({"G1": GATES["G1"], "G4": GATES["G4"]})
     code, out = run(["--ab", str(same), str(better), "--runs", "2", "--properties", str(props)], better, cases)
-    if code != 0 or "same request on both sides, skipped: G1, G4" not in out or Bedrock.seen:
-        fail(f"identical requests were sent or not named (exit {code}, {len(Bedrock.seen)} requests): {out}")
+    if code != 0 or "same request on both sides, skipped: G1, G4" not in out or Services.seen:
+        fail(f"identical requests were sent or not named (exit {code}, {len(Services.seen)} requests): {out}")
 
 
 def check_the_cap_stops_the_run(fail):
-    Bedrock.seen.clear()
+    Services.seen.clear()
     bodies, cases, props = workspace({"G3": GATES["G3"]})
     code, out = run(["--runs", "5", "--cap", "0.05", "--properties", str(props)], bodies, cases)
-    if code != 2 or len(Bedrock.seen) != 2 or "stopped: spent $0.066 of the $0.05 cap" not in out:
-        fail(f"the cap did not stop the run after the request that crossed it (exit {code}, {len(Bedrock.seen)} requests): {out}")
+    if code != 2 or len(Services.seen) != 2 or "stopped: spent $0.060 of the $0.05 cap" not in out:
+        fail(f"the cap did not stop the run after the request that crossed it (exit {code}, {len(Services.seen)} requests): {out}")
     code, out = run(["--runs", "1", "--cap", "5", "--properties", str(props)], bodies, cases)
-    if code != 0 or "spent $0.033 of the $5.00 cap" not in out:
+    if code != 0 or "spent $0.030 of the $5.00 cap" not in out:
         fail(f"a run under the cap did not report its spend (exit {code}): {out}")
     code, out = run(["--runs", "1", "--properties", str(props)], *workspace({"G3": GATES["G3"]}, model="us.anthropic.claude-test")[:2])
     if code != 2 or "no price" not in out:
@@ -364,10 +337,10 @@ def check_out_is_written_as_each_run_ends(fail):
 
     def watching(url, key, body):
         on_disk.append(len(kept(out_file)))
-        return run_gates.ask(url, key, body)
+        return services.ANTHROPIC.ask(url, key, body)
 
     with contextlib.redirect_stdout(io.StringIO()):
-        run_gates.main(["--endpoint-url", Bedrock.endpoint, "--confirm-spend", "--runs", "3", "--properties", str(props),
+        run_gates.main(["--endpoint-url", Services.endpoint, "--confirm-spend", "--runs", "3", "--properties", str(props),
                         "--out", str(out_file)], bodies=bodies, cases=cases, send=watching)
     if on_disk != [0, 1, 2]:
         fail(f"lines on disk before each request were {on_disk}, not one more after each run")
@@ -378,13 +351,13 @@ def check_out_is_written_as_each_run_ends(fail):
 
 
 def check_out_never_overwrites_a_file(fail):
-    Bedrock.seen.clear()
-    bodies, cases, props = workspace({"G3": GATES["G3"]}, key_line="")
+    Services.seen.clear()
+    bodies, cases, props = workspace({"G3": GATES["G3"]}, key_lines="")
     out_file = props.parent / "replies.jsonl"
     out_file.write_text("paid for earlier\n", encoding="utf-8")
     for argv in ([], ["--ab", str(bodies), str(bodies)]):
         code, out = run(argv + ["--properties", str(props), "--out", str(out_file)], bodies, cases)
-        if code != 2 or "exists" not in out or run_gates.KEY_NAME in out or Bedrock.seen:
+        if code != 2 or "exists" not in out or services.ANTHROPIC.key_name in out or Services.seen:
             fail(f"an existing --out was not refused before the key was read {argv} (exit {code}): {out}")
     if out_file.read_text(encoding="utf-8") != "paid for earlier\n":
         fail("an existing --out was changed")
@@ -410,39 +383,38 @@ def check_ab_lines_say_which_side(fail):
 def check_a_busy_answer_is_asked_again(fail):
     bodies, cases, props = workspace({"G3": GATES["G3"]})
     out_file = props.parent / "replies.jsonl"
-    Bedrock.seen.clear()
-    Bedrock.waited.clear()
-    Bedrock.busy = [429, 500, 529]
+    Services.seen.clear()
+    Services.waited.clear()
+    Services.busy = [429, 500, 529]
     code, out = run(["--runs", "1", "--properties", str(props), "--out", str(out_file)], bodies, cases)
-    if code != 0 or len(Bedrock.seen) != 4 or Bedrock.waited != [2, 4, 8] or "spent $0.033 of" not in out:
-        fail(f"a busy answer was not asked again (exit {code}, {len(Bedrock.seen)} requests, waited {Bedrock.waited}): {out}")
+    if code != 0 or len(Services.seen) != 4 or Services.waited != [2, 4, 8] or "spent $0.030 of" not in out:
+        fail(f"a busy answer was not asked again (exit {code}, {len(Services.seen)} requests, waited {Services.waited}): {out}")
     if [(line["passed"], line["reply"]) for line in kept(out_file)] != [(True, "Is it steady or flashing?")]:
         fail(f"the run was not kept once, with its reply: {kept(out_file)}")
-    Bedrock.seen.clear()
-    Bedrock.waited.clear()
-    Bedrock.busy = [503] * 5
+    Services.seen.clear()
+    Services.waited.clear()
+    Services.busy = [503] * 5
     code, out = run(["--runs", "1", "--properties", str(props)], bodies, cases)
-    if code != 1 or len(Bedrock.seen) != 5 or Bedrock.waited != [2, 4, 8, 16] or "G3 run 1/1 FAIL HTTP 503" not in out:
-        fail(f"a run did not fail after 4 more tries (exit {code}, {len(Bedrock.seen)} requests, waited {Bedrock.waited}): {out}")
-    Bedrock.seen.clear()
-    Bedrock.waited.clear()
-    Bedrock.status = 403
+    if code != 1 or len(Services.seen) != 5 or Services.waited != [2, 4, 8, 16] or "G3 run 1/1 FAIL HTTP 503" not in out:
+        fail(f"a run did not fail after 4 more tries (exit {code}, {len(Services.seen)} requests, waited {Services.waited}): {out}")
+    Services.seen.clear()
+    Services.waited.clear()
+    Services.status = 403
     try:
         run(["--runs", "1", "--properties", str(props)], bodies, cases)
     finally:
-        Bedrock.status = 200
-    if len(Bedrock.seen) != 1 or Bedrock.waited:
-        fail(f"a refused request was asked again ({len(Bedrock.seen)} requests, waited {Bedrock.waited})")
+        Services.status = 200
+    if len(Services.seen) != 1 or Services.waited:
+        fail(f"a refused request was asked again ({len(Services.seen)} requests, waited {Services.waited})")
 
 
 def main() -> int:
-    for name in (run_gates.KEY_NAME, run_gates.REGION_NAME):
+    for name in (services.ANTHROPIC.key_name, services.BEDROCK.key_name, services.REGION_NAME):
         os.environ.pop(name, None)
-    server = HTTPServer(("127.0.0.1", 0), Bedrock)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    Bedrock.endpoint = f"http://127.0.0.1:{server.server_port}"
+    server = started()
     failures = []
-    checks = [check_a_run_prints_each_result_and_the_summary, check_the_body_goes_out_as_dumped,
+    checks = [check_a_run_prints_each_result_and_the_summary, check_the_body_goes_out_as_dumped_but_for_the_stream,
+              check_stand_in_asks_bedrock_with_its_own_request, check_a_refusal_with_no_words_fails_and_is_paid_for, check_a_dump_from_before_the_move_is_not_sent,
               check_the_key_is_never_printed, check_the_key_can_come_from_the_environment, check_only_https_carries_the_key,
               check_setup_problems_stop_in_one_line, check_no_request_without_the_spend_flag, check_min_passes_sets_the_threshold, check_tool_call_count_wants_the_exact_number_of_calls,
               check_max_words_counts_the_words_after_the_tone_tag, check_the_seed_cases_are_valid, check_ab_interleaves_and_reports_the_difference,

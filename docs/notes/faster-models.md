@@ -1,8 +1,8 @@
 # Language models that might answer sooner
 
-Kevin asked on 2026-12-23 for a priced test of faster models against Claude Haiku 4.5 on Amazon Bedrock, the model that answers Otto's calls. This note holds the result, and what the public pages said that day. Read [where a reply's delay goes](reply-delay.md) first.
+Kevin asked on 2026-12-23 for a priced test of faster models against Claude Haiku 4.5 on Amazon Bedrock, the model that answered Otto's calls until then. This note holds the result, the checks before he switched to Claude Haiku 5.5, and what the public pages said that day. Read [where a reply's delay goes](reply-delay.md) first.
 
-**Claude Haiku 5.5, straight from Anthropic, had its first sentence ready about 0.15 s sooner, for about an eighth of the price.** It passed about as many of the model gates. But its replies were longer, and in 2 of 77 it talked about "the user" to the user. Nobody has timed it on a phone. Whether to switch is Kevin's decision, and he has not made it yet.
+**Claude Haiku 5.5, straight from Anthropic, had its first sentence ready about 0.15 s sooner, for about an eighth of the price.** It passed about as many of the model gates. But its replies were longer, and in 2 of 77 it talked about "the user" to the user. Kevin picked it the same day, once its wording was fixed. It then passed [72 of 73 gates](#the-checks-before-the-switch), and [every call](../direct-voice.md) asks it first. Nobody has timed it on a phone yet.
 
 ## What the test found
 
@@ -31,13 +31,27 @@ Six gates failed only with Haiku 5.5, and three only with Haiku 4.5. Each gate r
 - **M7 is a real miss of Haiku 4.5.** It tried to connect the adapter when the user only asked about an earlier call.
 - **A10 passes, but the user would notice it.** Haiku 5.5 began with "The user asked about midsize trucks, not their Accord".
 
-### Before a switch
+## The checks before the switch
 
-1. Tell Haiku 5.5 to speak to the user as "you", and to keep its replies short. The brief asks for about 20 words, and neither model keeps to that.
-2. Let the seven checks accept those good answers, and run the gates again. One run of all 57 on Haiku 5.5 costs about $0.02.
-3. Give the phone a key for Anthropic. See [whether a phone can call it](#whether-a-phone-can-call-it).
-4. Name Anthropic as the company that gets the call's text, in the privacy policy and on the screens where users agree. They name Amazon Bedrock now.
-5. Time it on a phone.
+Kevin approved up to $0.25 to fix the wording of Haiku 5.5 first, and to switch only if it then passed as many gates as Haiku 4.5. The checks ran on 2026-12-23 and cost $0.24. There were 73 gates by then, because the brief had changed too.
+
+| Wording | Effort | Runs of each gate | Gates passed |
+| --- | --- | --- | --- |
+| Haiku 4.5, with the brief of a few hours earlier | It has no such setting | 3 | 67 |
+| Haiku 5.5, with the brief and four extra lines | Medium | 1 | 67 |
+| The same | Low | 1 | 68 |
+| Haiku 5.5, with the brief and `HaikuLines` as they ship | Low | 3 | 72 |
+
+- **A gate passes when it passes 2 of its 3 runs.** Of the last check's 218 replies, 215 passed. Only DA2 failed: one driving alert had 45 words, where the limit is 40, and one of its three requests got no answer, because the connection broke.
+- **Low effort is not worse.** Medium is the default of Haiku 5.5. Eight questions about cars and off-topic requests ran five times each in the first check: low passed 36 of 40, and medium 33.
+- **It starts sooner.** At low effort its first word came after 481 ms, its first sentence after 544 ms, and its whole reply after 686 ms, all medians from Kevin's laptop.
+- **The comparison is not exact.** After the run of Haiku 4.5, the brief got a few more edits, and two gates were fixed because they refused a good answer.
+
+What Haiku 5.5 still gets wrong now and then:
+
+- It said the word "playbook" to the user in 2 of 3 runs of C3.
+- It gave a 2015 F-150 the 10-speed transmission that came two years later, in 1 of 3 runs of A4. No gate checks that fact.
+- It sometimes hedges twice in one answer, such as "from what I know" and "I can't say for sure".
 
 ## Compare the first sentence, not the first token
 
@@ -69,14 +83,16 @@ The phone calls the model itself, with a key that runs out. A server in between 
 
 | Host | Key for a phone |
 | --- | --- |
-| Bedrock | Yes. This is what Otto does today, and the key works for one model only. |
-| Anthropic | Yes. A backend can trade its own signed token for [an access token](https://platform.claude.com/docs/en/manage-claude/wif-reference) that lasts 1 minute to 24 hours and can only ask models. It works for every model in its workspace, so set low limits for the other models there. |
+| Bedrock | Yes. Otto's [stand-in](../direct-voice.md#when-anthropic-is-away) works this way, and the key works for one model only. |
+| Anthropic | Yes. This is what Otto does today. The backend trades its own signed token for [an access token](https://platform.claude.com/docs/en/manage-claude/wif-reference) that can last 1 minute to 24 hours and can only ask models. It works for every model in its workspace, so [the workspace](../direct-voice.md#claude-haiku-55-on-anthropic) allows only Haiku 5.5. |
 | Claude Platform on AWS | Yes, for up to 12 hours. It is sold through AWS Marketplace, and an AWS account on the Free plan [cannot use some Marketplace offers](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html). |
 | Cloudflare Workers AI | Yes. The API makes [tokens with an end date](https://developers.cloudflare.com/api/resources/accounts/subresources/tokens/methods/create/). |
 | Cerebras | No. Its [keys](https://inference-docs.cerebras.ai/console/api-keys.md) do not run out, and it says to keep them out of mobile apps. |
 | Groq | No. It says to keep keys on a server. |
 
-The Anthropic and Cloudflare pages do not mention phones. Ask before Otto ships with either one, and name the new company in the privacy policy.
+Anthropic's pages describe this sign-in for servers and say nothing about phones. For iPhones they have [a sign-in of their own](https://platform.claude.com/docs/en/manage-claude/app-attest), which gives a genuine copy of an app a token for 1 hour. It needs a Swift package in beta and the beta of iOS 27, and there is none for Android. So both apps get their token from Otto's backend.
+
+The Cloudflare pages do not mention phones at all. Ask before Otto ships with it, and name the new company in the privacy policy.
 
 ## Price and mistakes
 

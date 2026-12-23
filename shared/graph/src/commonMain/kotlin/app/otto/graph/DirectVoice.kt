@@ -1,5 +1,9 @@
 package app.otto.graph
 
+import app.otto.anthropic.AnthropicLanguageModel
+import app.otto.anthropic.AnthropicRoute
+import app.otto.anthropic.AnthropicTokens
+import app.otto.anthropic.MessagesRequest
 import app.otto.backend.AppCheck
 import app.otto.backend.AppProver
 import app.otto.backend.BackendAlertLedger
@@ -15,18 +19,21 @@ import app.otto.bedrock.BedrockKeys
 import app.otto.bedrock.BedrockLanguageModel
 import app.otto.bedrock.BedrockRoute
 import app.otto.bedrock.ConverseRequest
-import app.otto.bedrock.ConverseStream
 import app.otto.cartesia.CartesiaSockets
 import app.otto.cartesia.CartesiaSpeechToText
 import app.otto.cartesia.CartesiaTextToSpeech
 import app.otto.cartesia.CartesiaTokens
 import app.otto.cartesia.CartesiaWire
 import app.otto.cartesia.InkWire
+import app.otto.cartesia.SonicSpeaker
 import app.otto.cartesia.SonicWire
 import app.otto.voice.AlertCap
 import app.otto.voice.CallDistiller
 import app.otto.voice.FeedbackBox
 import app.otto.voice.LanguageModel
+import app.otto.voice.ModelLink
+import app.otto.voice.ModelWithStandIn
+import app.otto.voice.OttoVoice
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
 import app.otto.voice.VoiceLog
@@ -34,12 +41,13 @@ import app.otto.voice.VoiceVendors
 import app.otto.voice.turn.SileroVoiceActivity
 import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
+import app.otto.voice.turn.TurnOneListener
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 
 class AppBuild(val version: String, val platform: Platform)
 
-class VendorLinks(val converse: ConverseStream, val cartesia: (what: String, log: VoiceLog) -> CartesiaSockets)
+class VendorLinks(val model: ModelLink, val cartesia: (what: String, log: VoiceLog) -> CartesiaSockets)
 
 class DirectVoice(
     private val backend: Http,
@@ -52,6 +60,7 @@ class DirectVoice(
 ) {
     private val keys = BackendVoiceKeys(backend, backendUrl, AppCheck(backend, backendUrl, app.platform, prover, work, appLog), work)
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
+    private val anthropic = AnthropicTokens { keys.current().anthropicToken }
     private val bedrock = object : BedrockKeys {
         override suspend fun current(): BedrockKey = keys.bedrock().let { BedrockKey(it.key, it.region) }
 
@@ -61,38 +70,46 @@ class DirectVoice(
 
     val feedback: FeedbackBox = BackendFeedbackBox(backend, backendUrl, app.version, app.platform)
 
-    fun vendors(turn: TurnModels, log: VoiceLog): VoiceVendors {
-        log.write(VENDORS)
+    fun vendors(turn: TurnModels, voice: () -> OttoVoice, log: VoiceLog): VoiceVendors {
+        log.write("$VENDORS voice=${voice().key}")
         return VoiceVendors(
             speechToText = CartesiaSpeechToText(links.cartesia(CartesiaWire.SPEECH_TO_TEXT, log), cartesia, work, log),
             model = model(log),
-            textToSpeech = CartesiaTextToSpeech(links.cartesia(CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log),
+            textToSpeech = CartesiaTextToSpeech(links.cartesia(CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log) { speakerOf(voice()) },
             voiceActivity = SileroVoiceActivity(turn.silero),
             turnEndModel = SmartTurnEnd(turn.smartTurn),
             consultant = BackendConsultant(backend, backendUrl),
             feedback = feedback,
             talkLedger = BackendTalkLedger(backend, backendUrl, work, log),
             alertCap = alertCap,
+            turnListener = TurnOneListener(turn.turnOne),
+            voice = voice,
         )
     }
 
     fun preconnect(agreedToAi: () -> Boolean): SpeechPreconnect = SpeechPreconnect {
-        val bedrockRegion = keys.regionWithoutAKey()
+        val hosts = keys.modelHosts()
         if (agreedToAi()) {
-            links.converse.preconnect(BedrockRoute.host(bedrockRegion))
+            links.model.preconnect(if (hosts.anthropicReady) AnthropicRoute.HOST else BedrockRoute.host(hosts.bedrockRegion))
             Preconnect.Warmed
         } else {
             Preconnect.Skipped(NO_AI_CONSENT)
         }
     }
 
-    fun distiller(log: VoiceLog): CallDistiller = BedrockCallDistiller(links.converse, bedrock, log)
+    fun distiller(log: VoiceLog): CallDistiller = BedrockCallDistiller(links.model, bedrock, log)
 
-    private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(links.converse, bedrock, TimeSource.Monotonic, log)
+    private fun speakerOf(voice: OttoVoice): SonicSpeaker = checkNotNull(SonicSpeaker.of(voice)) { "the ${voice.key} voice has no Cartesia voice yet" }
+
+    private fun model(log: VoiceLog): LanguageModel = ModelWithStandIn(
+        first = AnthropicLanguageModel(links.model, anthropic, TimeSource.Monotonic, log),
+        standIn = BedrockLanguageModel(links.model, bedrock, TimeSource.Monotonic, log),
+        log,
+    )
 
     private companion object {
         const val NO_AI_CONSENT = "no_ai_consent"
         val VENDORS =
-            "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct"
+            "voice vendors stt=${InkWire.MODEL} model=${MessagesRequest.MODEL} model_route=anthropic stand_in=${ConverseRequest.MODEL} stand_in_route=bedrock tts=${SonicWire.MODEL} route=direct"
     }
 }

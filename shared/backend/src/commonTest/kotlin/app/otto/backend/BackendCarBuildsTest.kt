@@ -62,6 +62,17 @@ class BackendCarBuildsTest {
     }
 
     @Test
+    fun aBuildIsGivenUpOnceTheServerAnswers() = runTest {
+        listOf(204 to true, 404 to true, 503 to false).forEach { (status, heard) ->
+            http.answer(status)
+            assertEquals(heard, builds.giveUp("b"), "$status")
+        }
+        assertEquals(HttpMethod.Delete to "https://otto.test/car_builds/b", http.sent.first().let { it.method to it.url })
+        http.unreachable = true
+        assertEquals(false, builds.giveUp("b"))
+    }
+
+    @Test
     fun anAnswerThatCannotBeReadIsNoAnswer() = runTest {
         listOf("<html>", "[]", """{"state":"ready"}""", """{"state":"new"}""").forEach { body ->
             http.answer(200, body)

@@ -42,7 +42,6 @@ import app.otto.backend.PushRegistrations
 import app.otto.backend.Registration
 import app.otto.backend.TestLabCheck
 import app.otto.backend.WantedBuildsSource
-import app.otto.bedrock.OkHttpConverseStream
 import app.otto.cartesia.OkHttpCartesiaSockets
 import app.otto.garage.CarTransferServer
 import app.otto.garage.LogUploads
@@ -63,6 +62,7 @@ import app.otto.voice.demo.SilentTextToSpeech
 import app.otto.voice.turn.SileroVoiceActivity
 import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
+import app.otto.voice.turn.TurnOneListener
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -175,7 +175,7 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
         direct ?: DirectVoice(
             OkHttpCalls(backendClient(context)),
             backend,
-            VendorLinks(OkHttpConverseStream(http)) { what, log -> OkHttpCartesiaSockets(sockets, what, log) },
+            VendorLinks(OkHttpModelLink(http)) { what, log -> OkHttpCartesiaSockets(sockets, what, log) },
             AppBuild(BuildConfig.VERSION_NAME, Platform.Android),
             CoroutineScope(SupervisorJob() + Dispatchers.Default),
             PlayIntegrityProver { IntegrityManagerFactory.create(context.applicationContext) },
@@ -187,14 +187,14 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 
-    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels): VoiceVendors {
-        log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")
+    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels, voice: () -> OttoVoice): VoiceVendors {
+        log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN} turn_over=${TurnModels.TURN_ONE}")
         if (backend == null) {
             log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
-            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox)
+            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox, turnListener = TurnOneListener(turnModels.turnOne))
         }
         log.write("voice route=backend url=$backend")
-        return directVoice(context, backend).vendors(turnModels, log)
+        return directVoice(context, backend).vendors(turnModels, voice, log)
     }
 
     fun callDistiller(context: Context, log: VoiceLog): CallDistiller =

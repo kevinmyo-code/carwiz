@@ -23,7 +23,14 @@ internal sealed interface HeardService {
 }
 
 internal sealed interface HeardEdit {
-    data class Change(val number: Int, val work: ServiceWork?, val done: DoneWhen?, val mileage: SaidDistance?, val details: EntryDetails) : HeardEdit
+    data class Change(
+        val number: Int,
+        val work: ServiceWork?,
+        val done: DoneWhen?,
+        val mileage: SaidDistance?,
+        val details: EntryDetails,
+        val confirmed: Boolean,
+    ) : HeardEdit
 
     data class NotUnderstood(val parts: List<String>) : HeardEdit
 }
@@ -76,7 +83,7 @@ internal object ServiceArguments {
         ToolParameter(mileage(units), ParameterType.Integer, "What the odometer showed when the work was done, in ${units.distance.spoken}, if the user knows.", required = false),
         *detailParameters("if the user said"),
         ToolParameter(NOT_KNOWN, ParameterType.YesNo, "True when the user does not know when it was last done, or wants to skip it.", required = false),
-        ToolParameter(CONFIRMED, ParameterType.YesNo, "True only when this tool asked you to read the entry back and the user said it is right.", required = false),
+        confirmedParameter(),
     )
 
     fun editParameters(units: Units) = listOf(
@@ -87,7 +94,11 @@ internal object ServiceArguments {
         ToolParameter(MONTHS_AGO, ParameterType.Integer, "About how many months ago the work was done, when the user corrects the time but gives no date.", required = false),
         ToolParameter(mileage(units), ParameterType.Integer, "What the odometer showed, in ${units.distance.spoken}, only when the user corrects the mileage.", required = false),
         *detailParameters("only when the user adds or corrects it"),
+        confirmedParameter(),
     )
+
+    private fun confirmedParameter() =
+        ToolParameter(CONFIRMED, ParameterType.YesNo, "True only when this tool asked you to read the entry back and the user said it is right.", required = false)
 
     private fun detailParameters(whenToSend: String) = arrayOf(
         ToolParameter(COST, ParameterType.Number, "What it cost, as a plain number such as 89.50, $whenToSend.", required = false),
@@ -112,7 +123,7 @@ internal object ServiceArguments {
         val done = given.done(now, zone)
         val said = given.distance(units)
         val details = given.details()
-        val confirmed = given.read(CONFIRMED, "send true or false") { it.toBooleanStrictOrNull() } ?: false
+        val confirmed = given.confirmed()
         if (given.notUnderstood.isNotEmpty() || work == null) return HeardService.NotUnderstood(given.notUnderstood)
         return done?.let { HeardService.Done(work, it, said, details, confirmed) } ?: notTimed(work, notKnown)
     }
@@ -125,11 +136,12 @@ internal object ServiceArguments {
         val done = given.done(now, zone)
         val said = given.distance(units)
         val details = given.details()
+        val confirmed = given.confirmed()
         if (given.notUnderstood.isNotEmpty() || number == null) return HeardEdit.NotUnderstood(given.notUnderstood)
         if (work == null && done == null && said == null && details == EntryDetails()) {
             return HeardEdit.NotUnderstood(listOf("nothing to change (send $ITEM, $DONE_ON, $MONTHS_AGO, ${mileage(units)}, $COST, $DONE_BY, or $NOTE)"))
         }
-        return HeardEdit.Change(number, work, done, said, details)
+        return HeardEdit.Change(number, work, done, said, details, confirmed)
     }
 
     fun interval(arguments: Map<String, String>, units: Units): HeardInterval {
@@ -159,6 +171,8 @@ internal object ServiceArguments {
             parse(text) ?: null.also { notUnderstood += "$name \"$text\" ($hint)" }
         }
     }
+
+    private fun Given.confirmed(): Boolean = read(CONFIRMED, "send true or false") { it.toBooleanStrictOrNull() } ?: false
 
     private fun itemHint() = "send one of ${items.joinToString()}"
 

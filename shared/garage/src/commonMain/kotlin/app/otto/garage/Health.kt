@@ -12,6 +12,7 @@ import kotlin.time.Instant
 sealed interface Health {
     data object NotScanned : Health
     data class Clear(val at: Instant) : Health
+    data class NoMonitors(val at: Instant) : Health
     data class StillChecking(val at: Instant, val monitors: MonitorCount) : Health
     data class Trouble(val at: Instant, val engineLightOn: Boolean, val activeCodes: Int) : Health
     data class Incomplete(val at: Instant) : Health
@@ -39,6 +40,7 @@ fun SavedCar.health(): Health {
     return when {
         active > 0 || engineLightOn -> Health.Trouble(last.at, engineLightOn, active)
         reads.stored !is Reading.Read || reads.pending !is Reading.Read || monitors == null -> Health.Incomplete(last.at)
+        monitors.supported == 0 -> Health.NoMonitors(last.at)
         monitors.enoughToJudge -> Health.Clear(last.at)
         else -> Health.StillChecking(last.at, monitors)
     }

@@ -1,0 +1,1 @@
+Otto no longer says a repair failed because of a code from before you did it.

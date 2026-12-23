@@ -10,4 +10,6 @@ object NoCarBuilds : CarBuildServer {
     override suspend fun ask(build: String, photos: Int) = none
 
     override suspend fun state(build: String) = none
+
+    override suspend fun giveUp(build: String) = true
 }

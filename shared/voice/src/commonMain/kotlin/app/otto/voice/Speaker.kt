@@ -11,5 +11,7 @@ interface Speaker {
 
     fun play(audio: ReplyAudio)
 
+    fun volume(share: Float)
+
     fun stop()
 }

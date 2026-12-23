@@ -36,6 +36,13 @@ class BackendCarBuilds(private val http: Http, backend: String, private val log:
         }
     }
 
+    override suspend fun giveUp(build: String): Boolean = try {
+        http.send(HttpRequest(HttpMethod.Delete, "$builds/$build", answer = AnswerUse.StatusOnly)).status < SERVER_FAILED
+    } catch (unreachable: TransportException) {
+        log.write(LogTopic.Garage, "a 3D car build was not given up: ${unreachable.message.orEmpty()}")
+        false
+    }
+
     private suspend fun <T> asked(step: String, request: HttpRequest, read: (JsonObject) -> T): BuildAnswer<T> {
         val answer = try {
             http.send(request)
@@ -72,6 +79,7 @@ class BackendCarBuilds(private val http: Http, backend: String, private val log:
 
     private companion object {
         val OK = 200..299
+        const val SERVER_FAILED = 500
         val REFUSED_BY_NAME = mapOf(
             "app_check" to BuildRefusal.AppCheck,
             "one_at_a_time" to BuildRefusal.OneAtATime,

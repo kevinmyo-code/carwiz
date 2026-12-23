@@ -34,7 +34,7 @@ import kotlinx.datetime.toJavaLocalDate
 fun healthWord(health: Health): String = when (health) {
     Health.NotScanned -> stringResource(R.string.health_not_scanned)
     is Health.Clear -> stringResource(R.string.health_word_clear)
-    is Health.StillChecking -> stringResource(R.string.health_word_still_checking)
+    is Health.NoMonitors, is Health.StillChecking -> stringResource(R.string.health_word_still_checking)
     is Health.Incomplete -> stringResource(R.string.health_word_incomplete)
     is Health.Trouble -> if (health.engineLightOn) {
         stringResource(R.string.health_engine_light)
@@ -47,6 +47,7 @@ fun healthWord(health: Health): String = when (health) {
 fun scanLine(health: Health): String? = when (health) {
     Health.NotScanned -> null
     is Health.Clear -> stringResource(R.string.home_clear_scanned, whenText(health.at))
+    is Health.NoMonitors -> stringResource(R.string.home_clear_scanned, whenText(health.at))
     is Health.StillChecking -> stringResource(R.string.health_still_checking, whenText(health.at), health.monitors.complete, health.monitors.supported)
     is Health.Incomplete -> stringResource(R.string.health_incomplete)
     is Health.Trouble -> pluralStringResource(R.plurals.home_codes_scanned, health.activeCodes, health.activeCodes, whenText(health.at))

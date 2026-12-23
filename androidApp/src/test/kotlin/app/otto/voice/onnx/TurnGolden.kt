@@ -29,6 +29,8 @@ object TurnGolden {
 
     fun sileroShort(): List<Float> = meta.getValue("silero_short").jsonArray.map { it.jsonPrimitive.content.toFloat() }
 
+    fun turnOne(name: String): List<Float> = meta.getValue("turn_one").jsonObject.getValue(name).jsonArray.map { it.jsonPrimitive.content.toFloat() }
+
     fun asset(path: String): ByteArray = File("src/main/assets/$path").readBytes()
 
     fun session(path: String, threads: Int): OrtSession = onnxSession(asset(path), threads)

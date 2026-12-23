@@ -24,6 +24,7 @@ struct CheckShown {
         case readFailed(problem: String)
         case noneNamed
         case notFinished
+        case lastInOwnCar(name: String)
         case readOwnCar(id: String, name: String)
     }
 

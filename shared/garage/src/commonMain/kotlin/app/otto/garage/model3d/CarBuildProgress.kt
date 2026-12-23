@@ -28,3 +28,5 @@ val BuildStop.triesAgain: Boolean
         BuildStop.NotSaved, is BuildStop.Refused -> true
         is BuildStop.Failed -> why == BuildFailure.BuilderBroke
     }
+
+val CarBuildProgress.needsNewPhotos: Boolean get() = this is CarBuildProgress.Stopped && !why.triesAgain

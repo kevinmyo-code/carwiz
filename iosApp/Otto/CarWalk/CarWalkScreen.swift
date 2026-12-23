@@ -21,6 +21,7 @@ enum CarWalkAsk {
 struct CarWalkScreen<Picture: View>: View {
     let car: String
     let shown: CarWalkShown
+    var badPhotos: Car3dShown.Build?
     let place: WalkPlace
     let actions: CarWalkActions
     var startsAsking: CarWalkAsk?
@@ -63,7 +64,7 @@ struct CarWalkScreen<Picture: View>: View {
             if shown.photos == 0 {
                 WalkIntro(trouble: trouble, actions: actions)
             } else {
-                WalkReport(shown: shown, trouble: trouble, actions: actions, onAsk: { asking = $0 })
+                WalkReport(shown: shown, badPhotos: badPhotos, trouble: trouble, actions: actions, onAsk: { asking = $0 })
             }
         }
     }

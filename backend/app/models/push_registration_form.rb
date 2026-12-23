@@ -20,12 +20,15 @@ module PushRegistrationForm
 
   def cars(value)
     raise Invalid, "cars must be a list of at most #{MAX_CARS} cars" unless value.is_a?(Array) && value.size <= MAX_CARS
-    value.map { car(it) }.uniq { |car| [ car[:make].downcase, car[:model].downcase, car[:model_year] ] }
+    value.filter_map { watchable_car(it) }.uniq { |car| [ car[:make].downcase, car[:model].downcase, car[:model_year] ] }
   end
 
-  def car(value)
+  def watchable_car(value)
     raise Invalid, "each car must be an object with make, model, and model_year" unless value.is_a?(Hash)
     { make: CarFields.name(value["make"], :make), model: CarFields.name(value["model"], :model), model_year: CarFields.model_year(value["model_year"]) }
+  rescue CarFields::Invalid => error
+    Rails.logger.info("push_registration car_skipped why=#{error.message.inspect}")
+    nil
   end
 
   def time_zone?(value)

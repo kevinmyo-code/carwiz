@@ -31,6 +31,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun turnEndCheckFailed(cause: String) = marks.mark(TurnMark.TurnEndCheckFailed(cause))
 
+    fun turnListenerFailed(cause: String) = marks.mark(TurnMark.TurnListenerFailed(cause))
+
+    fun turnOver(score: Float, silence: Duration, took: Duration) = marks.mark(TurnMark.TurnOver(score, silence, took))
+
     fun userPaused(silence: Duration) {
         pausedLastWord = clock.markNow() - silence
     }
@@ -45,16 +49,12 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     }
 
     fun typedTurnStarted() {
-        turnEnd = null
-        lastWord = null
-        textDueFrom = null
+        answerDueFrom(null)
         marks.mark(TurnMark.TypedTurn)
     }
 
     fun appTurnStarted() {
-        turnEnd = null
-        lastWord = null
-        textDueFrom = null
+        answerDueFrom(null)
         marks.mark(TurnMark.AppTurn)
     }
 
@@ -119,10 +119,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         marks.mark(TurnMark.TtsFirstText(word.elapsedNow()))
     }
 
-    fun answerAudioHanded() {
+    fun answerAudioHanded(behindSound: Duration) {
         val word = lastWord ?: return
         lastWord = null
-        marks.mark(TurnMark.FirstAudio(word.elapsedNow()))
+        marks.mark(TurnMark.FirstAudio(word.elapsedNow(), behindSound))
     }
 
     fun timedOut(wait: VendorWait, since: TimeMark) = marks.mark(TurnMark.TimedOut(wait, since.elapsedNow()))
@@ -137,6 +137,16 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     fun echoTailSpeech(spoke: Duration, at: Duration, peak: Int, floor: Int) = marks.mark(TurnMark.EchoTailSpeech(spoke, at, peak, floor))
 
     fun turnLetGo(why: WordsMissing) = marks.mark(TurnMark.TurnLetGo(why))
+
+    fun nodWentBy() {
+        answerDueFrom(null)
+        marks.mark(TurnMark.TurnLetGo(WhyLetGo.OnlyANod))
+    }
+
+    fun nodWaited(since: TimeMark) {
+        answerDueFrom(clock.markNow())
+        marks.mark(TurnMark.NodWaited(since.elapsedNow()))
+    }
 
     fun turnDropped(missed: VendorTrouble) = marks.mark(TurnMark.TurnDropped(missed.wait, WordsMissing.of(missed)))
 
@@ -186,6 +196,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         bargeIn = clock.markNow()
     }
 
+    fun bargeInOver() {
+        bargeIn = null
+    }
+
     fun speechStopped() {
         val heard = bargeIn ?: return
         bargeIn = null
@@ -193,4 +207,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     }
 
     fun bargeInSwitched(on: Boolean, floor: Int) = marks.mark(TurnMark.BargeInSwitched(on, floor))
+
+    private fun answerDueFrom(moment: TimeMark?) {
+        turnEnd = moment
+        lastWord = moment
+        textDueFrom = moment
+    }
 }

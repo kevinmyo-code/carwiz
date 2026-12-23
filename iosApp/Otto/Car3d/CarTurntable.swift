@@ -5,12 +5,14 @@ struct CarTurntable: View {
     let car: String
     let due: [String]
     let onOpen: () -> Void
+    let onStop: () -> Void
     @StateObject private var stage: Car3dStage
 
-    init(car: String, files: Car3dFiles, due: [String], onOpen: @escaping () -> Void) {
+    init(car: String, files: Car3dFiles, due: [String], onOpen: @escaping () -> Void, onStop: @escaping () -> Void) {
         self.car = car
         self.due = due
         self.onOpen = onOpen
+        self.onStop = onStop
         _stage = StateObject(wrappedValue: Car3dStage(files: files))
     }
 
@@ -31,9 +33,15 @@ struct CarTurntable: View {
             }
         }
         .onChange(of: stage.phase) {
-            guard stage.phase == .ready else { return }
-            stage.rest()
-            stage.markDue(due)
+            switch stage.phase {
+            case .loading:
+                break
+            case .ready:
+                stage.rest()
+                stage.markDue(due)
+            case .failed:
+                onStop()
+            }
         }
         .onChange(of: due) {
             if stage.phase == .ready {

@@ -4,10 +4,13 @@ class PlainRowSealingTest < ActiveSupport::TestCase
   include CapturedLog
   include SealSwitch
 
+  self.use_transactional_tests = false
+
   EMAIL = "sam@example.com".freeze
   TURNS = [ { "who" => "user", "at_ms" => 1, "text" => "It hisses.", "photo" => false } ].freeze
   LONG_AGO = Time.utc(2026, 12, 1, 9)
   LOOKS_ALMOST_SEALED = %({"p":"x","h":{}}).freeze
+  STORED_PLAIN = [ EMAIL, "Sam Lee", "cuts out", "The coil", "It hisses" ].freeze
 
   setup do
     @install = Install.register.first
@@ -19,6 +22,8 @@ class PlainRowSealingTest < ActiveSupport::TestCase
       OlderServer.takes_tester_request(email: EMAIL, asked_at: LONG_AGO)
     end
   end
+
+  teardown { [ Install, User, TesterRequest ].each(&:delete_all) }
 
   def report(said, sealed: false)
     with_seal(sealed) do
@@ -33,6 +38,31 @@ class PlainRowSealingTest < ActiveSupport::TestCase
   def rows = PlainRowSealing::MODELS.call.to_h { |model| [ model, model.order(:id).map(&:attributes) ] }
 
   def everything_stored = PlainRowSealing::MODELS.call.map { |model| OlderServer.run("SELECT json_agg(kept)::text FROM #{model.table_name} kept") }.join
+
+  def places_on_disk_with(text)
+    OlderServer.run("CHECKPOINT")
+    OlderServer.run(<<~SQL, text:)
+      SELECT string_agg(relname, ' ' ORDER BY relname) FROM pg_class
+      WHERE relnamespace IN ('public'::regnamespace, 'pg_toast'::regnamespace) AND relkind IN ('r', 't', 'i')
+        AND position(convert_to(:text, 'UTF8') IN pg_read_binary_file(pg_relation_filepath(oid))) > 0
+    SQL
+  end
+
+  def beside_an_older_transaction
+    opened, finished = Queue.new, Queue.new
+    older = Thread.new do
+      ApplicationRecord.transaction(isolation: :repeatable_read) { opened.push(OlderServer.run("SELECT 1")) && finished.pop }
+    end
+    opened.pop
+    yield
+  ensure
+    finished.push(true)
+    older.join
+  end
+
+  def query_planner_samples
+    OlderServer.run("SELECT string_agg(concat(most_common_vals, histogram_bounds), ' ') FROM pg_stats WHERE schemaname = 'public'")
+  end
 
   test "with the switch off, nothing changes" do
     stored = everything_stored
@@ -52,6 +82,24 @@ class PlainRowSealingTest < ActiveSupport::TestCase
     [ "hisses", "call start", "cuts out", "coil", "Sam Lee", EMAIL ].each { |text| [ everything_stored, log ].each { refute_includes it, text } }
     added = { CallTranscript => { "turn_count" => 3, "log_lines" => 1, "tool_answer_count" => 0 }, TesterRequest => { "email_digest" => TesterRequest.digest(EMAIL) } }
     assert_equal before.to_h { |model, kept| [ model, kept.map { it.merge(added.fetch(model, {})) } ] }, rows
+  end
+
+  test "the plain text is gone from the disk too, and from the samples that Postgres keeps to plan its queries" do
+    OlderServer.takes_tester_request(name: "Kim Lee", email: "kim@example.com", asked_at: LONG_AGO)
+    OlderServer.run("ANALYZE tester_requests")
+    STORED_PLAIN.each { assert places_on_disk_with(it), it }
+    assert_includes query_planner_samples, EMAIL
+
+    seal_all
+
+    STORED_PLAIN.each { assert_nil places_on_disk_with(it), it }
+    refute_includes query_planner_samples, EMAIL
+  end
+
+  test "a transaction that was open before the run does not keep the plain text on the disk" do
+    beside_an_older_transaction { seal_all }
+
+    STORED_PLAIN.each { assert_nil places_on_disk_with(it), it }
   end
 
   test "a second run finds nothing to do" do

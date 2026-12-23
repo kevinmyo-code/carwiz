@@ -81,8 +81,13 @@ class Desk:
         missing = self.shelf.start(build_id)
         if missing:
             return Answer.saying(409, error="photos_missing", missing=missing)
-        self.save()
-        self.hire(build_id)
+        try:
+            self.save()
+            self.hire(build_id)
+        except Exception:
+            self.shelf.unstart(build_id)
+            self.save()
+            raise
         return Answer(202)
 
     def hand_over(self, build_id: str) -> Answer:

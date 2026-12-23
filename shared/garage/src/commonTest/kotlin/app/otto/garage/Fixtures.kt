@@ -28,12 +28,14 @@ fun codes(vararg text: String): Reading<List<DtcCode>> = Reading.Read(text.map {
 fun readiness(engineLight: Boolean = false, vararg monitors: Pair<Monitor, MonitorState>): Reading<Readiness> =
     Reading.Read(Readiness(engineLight, 0, monitors.toMap()))
 
+private val mostlyFinished = readiness(engineLight = false, Monitor.Misfire to MonitorState.Complete, Monitor.Catalyst to MonitorState.Incomplete)
+
 fun carScan(
     vin: Vin? = null,
     stored: Reading<List<DtcCode>> = codes(),
     pending: Reading<List<DtcCode>> = codes(),
     permanent: Reading<List<DtcCode>> = codes(),
-    readiness: Reading<Readiness> = readiness(),
+    readiness: Reading<Readiness> = mostlyFinished,
     odometer: Reading<CarOdometer>? = Reading.Read(CarOdometer.NotSupported),
 ) = CarScan(vin?.let { Reading.Read(it) } ?: Reading.NotRead.NoData, stored, pending, permanent, readiness, odometer)
 
@@ -58,5 +60,7 @@ private val whenLogged = at(1_800_000_000)
 fun Garage.logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null): Garage = logService(id, entry, fix, whenLogged, TimeZone.UTC)
 
 fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, whenLogged, TimeZone.UTC)
+
+fun Garage.deleteService(id: CarId, was: ServiceEntry): Garage = deleteService(id, was, whenLogged, TimeZone.UTC)
 
 fun Garage.dueAs(id: String): Garage = decideOutcomes(send = true, undecidedWindows().associateWith { null }) { id }

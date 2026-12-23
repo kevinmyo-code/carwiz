@@ -14,6 +14,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.garage.SavedCar
+import app.otto.garage.model3d.Car3dShelf
+import app.otto.garage.model3d.needsNewPhotos
 import app.otto.garage.walk.CarWalking
 import app.otto.garage.walk.WalkPhase
 import app.otto.garage.walk.WalkTrouble
@@ -21,9 +23,10 @@ import app.otto.walk.WalkGear
 import kotlinx.coroutines.launch
 
 @Composable
-fun CarWalkRoute(car: SavedCar, viewModel: CarWalking, gear: WalkGear, onBuild: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun CarWalkRoute(car: SavedCar, viewModel: CarWalking, models: Car3dShelf, gear: WalkGear, onBuild: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val phase by viewModel.phase.collectAsStateWithLifecycle()
     val walk by viewModel.walk.collectAsStateWithLifecycle()
+    val builds by models.progress.collectAsStateWithLifecycle()
     val bearing = viewModel.bearing.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val askForCamera = rememberLauncherForActivityResult(RequestPermission()) { granted ->
@@ -35,6 +38,7 @@ fun CarWalkRoute(car: SavedCar, viewModel: CarWalking, gear: WalkGear, onBuild: 
         car.name,
         phase,
         walk,
+        badPhotos = builds[car.id]?.takeIf { it.needsNewPhotos },
         bearing = { bearing.value },
         picture = { gear.camera.Picture(it) },
         actions = CarWalkActions(

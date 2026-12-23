@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TestTimeSource
 
@@ -50,11 +51,11 @@ class TurnTimerTest {
     fun theFirstAnswerAudioIsTimedFromTheUsersLastWordOncePerTurn() {
         timer.turnEnded(TurnEndReason.Early, 320.milliseconds)
         clock += 900.milliseconds
-        timer.answerAudioHanded()
+        timer.answerAudioHanded(behindSound = 250.milliseconds)
         clock += 400.milliseconds
-        timer.answerAudioHanded()
+        timer.answerAudioHanded(behindSound = Duration.ZERO)
         assertEquals(
-            listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds), TurnMark.FirstAudio(1_220.milliseconds)),
+            listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds), TurnMark.FirstAudio(1_220.milliseconds, behindSound = 250.milliseconds)),
             recorded.marks,
         )
     }
@@ -92,7 +93,7 @@ class TurnTimerTest {
         clock += 8_000.milliseconds
         timer.typedTurnStarted()
         timer.modelRequested()
-        timer.answerAudioHanded()
+        timer.answerAudioHanded(Duration.ZERO)
         assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds), TurnMark.TypedTurn), recorded.marks)
     }
 
@@ -128,6 +129,36 @@ class TurnTimerTest {
         timer.speechStopped()
         timer.speechStopped()
         assertEquals(listOf<TurnMark>(TurnMark.BargeInStop(15.milliseconds)), recorded.marks)
+    }
+
+    @Test
+    fun aStopAfterABargeInIsOverIsNotTimedFromIt() {
+        timer.bargeInHeard()
+        timer.bargeInOver()
+        clock += 4_000.milliseconds
+        timer.speechStopped()
+        assertEquals(emptyList(), recorded.marks)
+    }
+
+    @Test
+    fun onceANodWentByNothingLaterIsTimedAsItsAnswer() {
+        timer.turnEnded(TurnEndReason.Finished, 352.milliseconds)
+        timer.nodWentBy()
+        timer.modelRequested()
+        timer.answerTextHanded()
+        timer.answerAudioHanded(behindSound = Duration.ZERO)
+        assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Finished, 352.milliseconds), TurnMark.TurnLetGo(WhyLetGo.OnlyANod)), recorded.marks)
+    }
+
+    @Test
+    fun theAnswerToANodThatWaitedIsTimedFromTheEndOfOttosSentence() {
+        timer.turnEnded(TurnEndReason.Finished, 352.milliseconds)
+        val known = timer.stopwatch()
+        clock += 1_500.milliseconds
+        timer.nodWaited(known)
+        clock += 700.milliseconds
+        timer.answerAudioHanded(behindSound = Duration.ZERO)
+        assertEquals(listOf(TurnMark.NodWaited(1_500.milliseconds), TurnMark.FirstAudio(700.milliseconds, Duration.ZERO)), recorded.marks.drop(1))
     }
 
     @Test

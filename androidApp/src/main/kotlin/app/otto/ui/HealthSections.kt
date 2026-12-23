@@ -36,7 +36,7 @@ private fun buyersNote(note: HealthNote, window: HealthWindow): String {
         is HealthNote.StillChecking -> stringResource(R.string.share_health_checking, day, note.monitors.complete, note.monitors.supported)
         is HealthNote.NotAllRead -> stringResource(R.string.share_health_not_read, day)
         is HealthNote.Cleared -> stringResource(if (note.confirmed) R.string.share_health_cleared else R.string.share_health_not_cleared, day)
-        is HealthNote.AllClear, is HealthNote.CodesFound, is HealthNote.EngineLightNoCodes -> noteText(note, window)
+        is HealthNote.AllClear, is HealthNote.NoMonitors, is HealthNote.CodesFound, is HealthNote.EngineLightNoCodes -> noteText(note, window)
     }
 }
 

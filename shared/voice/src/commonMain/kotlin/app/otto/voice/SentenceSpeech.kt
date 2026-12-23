@@ -1,9 +1,7 @@
 package app.otto.voice
 
 import kotlin.time.Duration
-import kotlin.time.TimeMark
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +11,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -23,7 +22,7 @@ class SentenceSpeech(
     private val timer: TurnTimer,
 ) : SpeechOut {
     private val playingOrQueued = mutableListOf<SpokenSentence>()
-    private val acks = AckChoice(clips.random)
+    private var lowered = false
     override val playing: Boolean get() = speaker.playing
 
     override fun ring() = when (val ring = clips.ring()) {
@@ -54,34 +53,25 @@ class SentenceSpeech(
         guard: ToneGuard,
         asker: TurnAsker,
         heard: Deferred<String>?,
+        userDone: suspend () -> Unit,
         onAudio: () -> Unit,
     ): Unit = coroutineScope {
-        val started = timer.stopwatch()
-        var filler = if (asker.filler) Filler.Due else Filler.Skipped
-        val ackDue = launch {
-            val said = heard?.await() ?: return@launch
-            if (filler == Filler.Due) acks.kindFor(said)?.takeIf(clips::has)?.let { filler = playAck(it) }
-        }
-        val fillerDue = launch {
-            if (filler == Filler.Skipped) return@launch
-            delay(FILLER_AFTER_TURN_END_MS)
-            filler = when (filler) {
-                Filler.TextCame -> skipFiller(FillerSkip.FirstText)
-                Filler.Acked -> skipFiller(FillerSkip.Acked)
-                else -> playFiller(started)
-            }
-        }
-        val answer = reply.onEach { if (it.words.isNotBlank() && filler == Filler.Due) filler = Filler.TextCame }
+        val sounds = if (asker.filler) SoundsBeforeAnswer(speaker, clips, timer) else null
+        val soundsDue = launch { sounds?.play(heard, userDone) }
+        val answer = reply.onEach { sounds?.answerWritten(it.words) }.onCompletion { sounds?.answerEnded() }
         try {
-            spokenAudio(answer, guard, onSpoken, onText = timer::answerTextHanded).collectIndexed { index, audio ->
-                if (index == 0) giveWay(ackDue, fillerDue, filler)
+            spokenAudio(answer, guard, onSpoken, leftToSay = { sounds?.leftToSay(it) ?: it }, onText = timer::answerTextHanded).collectIndexed { index, audio ->
+                if (index == 0) {
+                    soundsDue.cancel()
+                    sounds?.answerAudioCame()
+                }
+                val behindSound = speaker.untilQuiet
                 speaker.play(audio)
-                timer.answerAudioHanded()
+                timer.answerAudioHanded(behindSound)
                 onAudio()
             }
         } finally {
-            ackDue.cancel()
-            fillerDue.cancel()
+            soundsDue.cancel()
         }
     }
 
@@ -92,6 +82,12 @@ class SentenceSpeech(
     override fun goodbye(goodbye: Goodbye): List<OttoLine> = clips.goodbye(goodbye)
 
     override suspend fun finishPlaying() = delay(speaker.untilQuiet)
+
+    override fun lower(on: Boolean) {
+        if (on == lowered) return
+        lowered = on
+        speaker.volume(if (on) LOWERED else FULL)
+    }
 
     override fun stop() {
         speaker.stop()
@@ -115,11 +111,12 @@ class SentenceSpeech(
         reply: Flow<ReplyText>,
         guard: ToneGuard,
         onSpoken: (SpokenSentence) -> Unit,
+        leftToSay: (String) -> String = { it },
         onText: () -> Unit = {},
     ): Flow<ReplyAudio> = flow {
         coroutineScope {
             var countedTo = 0
-            for (run in ReplySentences(guard, timer::toneGuarded).of(this, reply)) countedTo = speakRun(run, countedTo, onSpoken, onText)
+            for (run in ReplySentences(guard, leftToSay, timer::toneGuarded).of(this, reply)) countedTo = speakRun(run, countedTo, onSpoken, onText)
         }
     }
 
@@ -170,36 +167,8 @@ class SentenceSpeech(
         return sentence
     }
 
-    private fun playFiller(started: TimeMark): Filler {
-        speaker.play(clips.next(ClipKind.Filler))
-        timer.fillerPlayed(started)
-        return Filler.Played
-    }
-
-    private fun playAck(kind: ClipKind): Filler {
-        speaker.play(clips.next(kind))
-        timer.ackPlayed(kind)
-        return Filler.Acked
-    }
-
-    private fun skipFiller(reason: FillerSkip): Filler {
-        timer.fillerSkipped(reason)
-        return Filler.Skipped
-    }
-
-    private fun giveWay(ackDue: Job, fillerDue: Job, filler: Filler) {
-        ackDue.cancel()
-        fillerDue.cancel()
-        when (filler) {
-            Filler.Due, Filler.TextCame -> skipFiller(FillerSkip.FirstAudio)
-            Filler.Played -> speaker.stop()
-            Filler.Acked, Filler.Skipped -> Unit
-        }
-    }
-
-    private enum class Filler { Due, TextCame, Acked, Played, Skipped }
-
-    companion object {
-        const val FILLER_AFTER_TURN_END_MS = 1_500L
+    private companion object {
+        const val FULL = 1f
+        const val LOWERED = 0.5f
     }
 }

@@ -1,10 +1,10 @@
 # Google Play data safety answers
 
-This page holds the answers that Otto gives in the Data safety form of Play Console. They follow [the privacy policy draft](../privacy-policy.md) and the code on `dev` on 2026-12-18, with the app check of 2026-12-21 and the accounts of 2026-12-22. Kevin reviews them before the closed test goes to review. When the app changes what it sends off the phone, change this page, the privacy policy, and the form together.
+This page holds the answers that Otto gives in the Data safety form of Play Console. They follow [the privacy policy draft](../privacy-policy.md) and the code on `dev` on 2026-12-18, with the app check of 2026-12-21, the accounts of 2026-12-22, and calls at Anthropic since 2026-12-23. Kevin reviews them before the closed test goes to review. When the app changes what it sends off the phone, change this page, the privacy policy, and the form together.
 
 Google's definitions decide each answer:
 
-- Data is **collected** when it leaves the phone, even when no server keeps it. Data that only goes to a service provider that works for Otto, such as Gemini, Cartesia, or Amazon Bedrock, is **not shared**.
+- Data is **collected** when it leaves the phone, even when no server keeps it. Data that only goes to a service provider that works for Otto, such as Cartesia, Anthropic, Amazon Bedrock, or Gemini, is **not shared**.
 - Data that no longer points to anybody is **not shared** either, by [Play's guide to the form](https://support.google.com/googleplay/android-developer/answer/10787469). So the counts that Otto may give other owners from [repair cases](../privacy-policy.md#repair-cases) change no answer.
 - Data is **processed ephemerally** when it is kept only in memory and only for as long as one request needs it.
 
@@ -64,6 +64,5 @@ Sign-in is not switched on as of 2026-12-22. Save these answers in Play Console 
 
 ## Open questions for Kevin
 
-- The privacy policy draft names Gemini as the only voice service. Every call sends audio to Cartesia and text to Amazon Bedrock. The policy needs both before it is published.
 - **Help improve Otto** is on for a new install. Play counts that call text as optional because the user can turn it off.
 - The diagnostic log names the user's adapter and, on Android, its Bluetooth address. Does that address make **Device or other IDs** cover more than the install id? Play's definition names device identifiers of the phone itself, and the address belongs to the adapter, so this page leaves that row as it is. Kevin decides.

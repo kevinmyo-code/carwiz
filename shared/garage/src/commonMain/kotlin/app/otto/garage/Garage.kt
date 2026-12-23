@@ -61,8 +61,9 @@ data class SavedCar(
         return carReading(read.odometer, at)?.let(::readOdometer) ?: this
     }
 
-    internal fun readOdometer(reading: OdometerReading): SavedCar =
-        copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
+    internal fun readOdometer(reading: OdometerReading): SavedCar = withOdometers(odometers + reading)
+
+    internal fun withOdometers(known: OdometerReadings): SavedCar = copy(odometers = known, notKnown = notKnown - CriticalDetail.Odometer)
 
     internal fun withVin(new: Vin?): SavedCar = if (new == vin) this else copy(
         vin = new,
@@ -147,8 +148,9 @@ data class Garage(
     fun refresh(scan: Scan, onAdapter: CarId?, ask: RefreshAsk = RefreshAsk.Timer): Garage {
         if (scan.reads.stored !is Reading.Read) return this
         val saved = receive(scan, refreshTarget(scan.vin, onAdapter, ask)) as? Received.Saved ?: return this
-        val keepsLastScan = ask == RefreshAsk.Timer &&
-            car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
+        val before = car(saved.car)
+        val keepsLastScan = ask == RefreshAsk.Timer && before?.awaitsFirstScanAfterAFix() == false &&
+            before.scans.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
         val filed = if (keepsLastScan) change(saved.car) { it.readFromCar(scan).judged(scan) } else saved.garage
         return filed.copy(selected = selected)
     }

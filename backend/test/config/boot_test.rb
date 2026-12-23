@@ -181,6 +181,20 @@ class BootTest < ActiveSupport::TestCase
     @apple_key_settings ||= { "APPLE_SIGN_IN_KEY_ID" => "KEY1234567", "APPLE_SIGN_IN_KEY" => pem(OpenSSL::PKey::EC.generate("prime256v1")), "APPLE_TEAM_ID" => "ABCDE12345" }
   end
 
+  test "production reads the anthropic phone sign-in from ANTHROPIC_PHONE_SIGN_IN" do
+    secret = { organization_id: "6b1f0c1e-52a4-4c0b-9a55-0d6f6c1f3a7e", federation_rule_id: "fdrl_01Test", private_key: pem(OpenSSL::PKey::EC.generate("prime256v1")) }.to_json
+    { secret => "fdrl_01Test", nil => "" }.each do |value, read|
+      out, err, status = boot(PRODUCTION.merge("ANTHROPIC_PHONE_SIGN_IN" => value), "print Rails.configuration.x.anthropic_phone_sign_in&.federation_rule_id")
+
+      assert status.success?, err
+      assert_equal read, out
+    end
+  end
+
+  test "a malformed anthropic phone sign-in refuses to boot and is not printed" do
+    assert_refuses_to_boot({ "ANTHROPIC_PHONE_SIGN_IN" => { private_key: "sentinel" }.to_json }, naming: "ANTHROPIC_PHONE_SIGN_IN", hiding: [ "sentinel" ])
+  end
+
   test "production reads the feedback issue target from FEEDBACK_ISSUES_TOKEN and FEEDBACK_ISSUES_REPO, and boots without both" do
     { [ "test-issues-token", "owner/reports" ] => "owner/reports", [ nil, nil ] => "" }.each do |(token, repo), read|
       out, err, status = boot(PRODUCTION.merge("FEEDBACK_ISSUES_TOKEN" => token, "FEEDBACK_ISSUES_REPO" => repo), "print Rails.configuration.x.feedback_issues&.repo.to_s")

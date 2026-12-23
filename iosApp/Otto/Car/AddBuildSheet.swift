@@ -27,7 +27,7 @@ struct AddBuildSheet: View {
 
     private var giving: some View {
         Sheet(title: Words.sheetAdd, onDismiss: onDismiss) {
-            PhotoPickButtons(take: Words.sheetPhoto, choose: Words.sheetGallery, onPick: read)
+            PhotoPickButtons(take: Words.sheetPhoto, choose: Words.sheetGallery, onPick: read, onRefused: { end(.cameraRefused) })
                 .disabled(step.isReading)
             if let line = step.line {
                 OttoText(line, .body)
@@ -73,6 +73,7 @@ private enum SheetStep {
     case reading
     case nothingFound
     case unreadable
+    case cameraRefused
     case reviewing(ReadSheetView)
 
     static func of(_ lines: [String]) -> SheetStep {
@@ -93,6 +94,7 @@ private enum SheetStep {
         case .reading: return Words.sheetReading
         case .nothingFound: return Words.sheetNone
         case .unreadable: return Words.callPhotoUnreadable
+        case .cameraRefused: return Words.callPhotoCameraRefused
         }
     }
 }

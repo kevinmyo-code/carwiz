@@ -1,3 +1,4 @@
+import OttoShared
 import SwiftUI
 
 enum FixedScreen {
@@ -30,6 +31,9 @@ enum FixedScreen {
                     accountActions: .ignored,
                     appearance: .light,
                     onChoose: { _ in },
+                    voice: OttoVoice.standard,
+                    voices: [],
+                    onChooseVoice: { _ in },
                     lastCall: "Yesterday · Daily driver · 4 min",
                     onPastCalls: {},
                     helpImprove: true,
@@ -71,11 +75,18 @@ enum FixedScreen {
             return AnyView(UpdateScreen(onUpdate: {}))
         }
         if name == "update-recommended" {
-            return AnyView(ZStack {
-                OttoColors.page.ignoresSafeArea()
-                UpdateSheet(onUpdate: {}, onNotNow: {})
-            })
+            return overEmptyPage(UpdateSheet(onUpdate: {}, onNotNow: {}))
+        }
+        if name == "agree" {
+            return overEmptyPage(AiConsentSheet(onAgree: {}, onNotNow: {}))
         }
         return nil
+    }
+
+    private static func overEmptyPage(_ sheet: some View) -> AnyView {
+        AnyView(ZStack {
+            OttoColors.page.ignoresSafeArea()
+            sheet
+        })
     }
 }

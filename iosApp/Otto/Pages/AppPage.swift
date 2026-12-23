@@ -24,6 +24,7 @@ struct AppPage: View {
     @EnvironmentObject private var account: AccountModel
     @EnvironmentObject private var push: PushModel
     @EnvironmentObject private var handover: HandoverModel
+    @EnvironmentObject private var ottoVoice: OttoVoiceModel
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
 
     var body: some View {
@@ -158,6 +159,9 @@ struct AppPage: View {
                 accountActions: account.actions,
                 appearance: Appearance(rawValue: appearanceKey) ?? .light,
                 onChoose: { appearanceKey = $0.rawValue },
+                voice: ottoVoice.voice,
+                voices: ottoVoice.offered,
+                onChooseVoice: ottoVoice.choose,
                 lastCall: pastCalls.shown.lastLine,
                 onPastCalls: { onGo(.pastCalls) },
                 helpImprove: helpImprove.on,
@@ -274,7 +278,7 @@ struct AppPage: View {
 
     private func carActions(_ car: GarageShown.Car) -> CarActions {
         CarActions(
-            photo: CarPhotoActions(onPick: { garage.savePhoto($0, for: car) }, onRemove: { garage.removePhoto(car) }),
+            photo: CarPhotoActions(onPick: { garage.savePhoto($0, for: car) }, onRemove: { garage.removePhoto(car) }, onCameraRefused: garage.photoCameraRefused),
             in3d: CarIn3d(shown: cars3d.car(car.id), onShow: { cars3d.show(car.id) }, onOpen: { onGo(.car3d(car.id)) }),
             scan: scanActions(for: car),
             vinCheck: { garage.vinCheck($0, for: car) },

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_000300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000100) do
     t.check_constraint "log_withheld >= 0", name: "log_withheld_is_not_negative"
     t.check_constraint "tool_answers_withheld >= 0", name: "tool_answers_withheld_is_not_negative"
     t.check_constraint "turns_withheld >= 0", name: "withheld_is_not_negative"
+  end
+
+  create_table "car_build_days", primary_key: "day", id: :date, force: :cascade do |t|
+    t.integer "started", null: false
+    t.check_constraint "started > 0", name: "started_is_positive"
   end
 
   create_table "car_builds", force: :cascade do |t|

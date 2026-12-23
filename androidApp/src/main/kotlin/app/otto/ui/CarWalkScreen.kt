@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.garage.model3d.CarBuildProgress
 import app.otto.garage.model3d.FEWEST_WALK_PHOTOS
 import app.otto.garage.walk.CarWalk
 import app.otto.garage.walk.WalkPhase
@@ -41,6 +42,7 @@ fun CarWalkScreen(
     carName: String,
     phase: WalkPhase,
     walk: CarWalk,
+    badPhotos: CarBuildProgress?,
     bearing: () -> Double?,
     picture: @Composable (Modifier) -> Unit,
     actions: CarWalkActions,
@@ -56,7 +58,7 @@ fun CarWalkScreen(
         when (phase) {
             WalkPhase.Loading -> Unit
             WalkPhase.Unreadable -> Unreadable(actions.onStartOver)
-            is WalkPhase.Resting -> if (walk.photos == 0) Intro(phase.trouble, actions) else Report(walk, phase.trouble, actions)
+            is WalkPhase.Resting -> if (walk.photos == 0) Intro(phase.trouble, actions) else Report(walk, badPhotos, phase.trouble, actions)
             is WalkPhase.CameraOn -> Unit
         }
     }
@@ -97,15 +99,18 @@ private fun Intro(trouble: WalkTrouble?, actions: CarWalkActions) {
 }
 
 @Composable
-private fun Report(walk: CarWalk, trouble: WalkTrouble?, actions: CarWalkActions) {
+private fun Report(walk: CarWalk, badPhotos: CarBuildProgress?, trouble: WalkTrouble?, actions: CarWalkActions) {
     var ask by rememberSaveable { mutableStateOf<WalkAsk?>(null) }
     val gaps = WalkRing.entries.filterNot(walk::isRound)
+    val startOver = stringResource(R.string.walk_start_over)
+    val onStartOver = { ask = WalkAsk.StartOver }
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = OttoSpace.row),
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
             Trouble(trouble, actions.onAppSettings)
+            badPhotos?.let { CarBuildStatus(it) }
             StatusBlock(
                 StatusTone.Plain,
                 stringResource(if (gaps.isEmpty()) R.string.walk_all_done else R.string.walk_missing),
@@ -123,16 +128,18 @@ private fun Report(walk: CarWalk, trouble: WalkTrouble?, actions: CarWalkActions
                     }
                 }
             }
-            QuietButton(stringResource(R.string.walk_start_over), { ask = WalkAsk.StartOver })
+            if (badPhotos == null || gaps.isNotEmpty()) QuietButton(startOver, onStartOver)
         }
         BigFoot {
             val build = stringResource(R.string.walk_build)
             val onBuild = { ask = WalkAsk.Build }
-            if (gaps.isEmpty()) {
-                MainButton(build, onBuild, Modifier.fillMaxWidth())
-            } else {
-                SecondButton(build, onBuild, Modifier.fillMaxWidth(), enabled = walk.photos >= FEWEST_WALK_PHOTOS)
-                MainButton(stringResource(R.string.walk_fill_gaps), actions.onStart, Modifier.fillMaxWidth())
+            when {
+                gaps.isNotEmpty() -> {
+                    if (badPhotos == null) SecondButton(build, onBuild, Modifier.fillMaxWidth(), enabled = walk.photos >= FEWEST_WALK_PHOTOS)
+                    MainButton(stringResource(R.string.walk_fill_gaps), actions.onStart, Modifier.fillMaxWidth())
+                }
+                badPhotos != null -> MainButton(startOver, onStartOver, Modifier.fillMaxWidth())
+                else -> MainButton(build, onBuild, Modifier.fillMaxWidth())
             }
         }
     }
@@ -178,6 +185,7 @@ private fun CarWalkPreview() {
             carName = "Daily driver",
             phase = WalkPhase.Resting(trouble = null),
             walk = CarWalk(),
+            badPhotos = null,
             bearing = { null },
             picture = {},
             actions = CarWalkActions({}, {}, {}, {}, {}, {}, {}, {}),

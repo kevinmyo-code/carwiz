@@ -2,7 +2,7 @@
 
 A call simulation runs a whole typed call over a simulated car and the app's own garage. Each simulation is a journey: a call of 12 or more turns that crosses many features, the way a real owner's call does. It checks Otto's reply, tool calls, and tool answers on each turn, and then checks what the garage saved: the codes in the scan, the maintenance log, the car's details, and the feedback sent to the team.
 
-Every journey runs free in CI against a scripted model. The same journeys run against Claude Haiku 4.5 on Amazon Bedrock, the model that Otto's calls use, but only on a laptop and only after the owner approves the cost.
+Every journey runs free in CI against a scripted model. The same journeys run against Claude Haiku 5.5 on Anthropic's API, the model that Otto's calls use, but only on a laptop and only after the owner approves the cost.
 
 The model gates in `tools/gates` check one reply to one scripted request. A journey runs the real parts end to end instead.
 
@@ -45,28 +45,28 @@ CI runs these tests when a pull request changes `androidApp/`, `shared/`, `tools
 python tools/sims/coverage.py
 ```
 
-## Run them against Bedrock
+## Run them against the real model
 
-A Bedrock run bills the owner's key. Ask the owner before every run and give the estimated cost, as [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run) says. A 10-turn call measured about $0.02, so 6 journeys at 3 runs each come to roughly $0.50 to $1. That figure is an estimate, so measure the first approved run and update it here. The task fails at once unless you pass `-Potto.confirmSpend`.
+A paid run bills the owner's Anthropic key. Ask the owner before every run and give the estimated cost, as [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run) says. A 10-turn call measured about $0.02 on Claude Haiku 4.5, and Haiku 5.5 costs about an eighth as much. So 6 journeys at 3 runs each come to roughly $0.06 to $0.13. That figure is an estimate, so measure the first approved run and update it here. The task fails at once unless you pass `-Potto.confirmSpend`.
 
-Set a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, as a line of `local.properties` or an environment variable. [The gates readme](../gates/README.md#get-a-bedrock-key) says how to get one. `BEDROCK_REGION` sets the region the same way, and it is `us-east-2` by default.
+Set an Anthropic API key in `ANTHROPIC_API_KEY`, as a line of `local.properties` or an environment variable. The model gates read the same key. A run never asks the stand-in, so it shows how Haiku 5.5 does by itself.
 
 ```
 ./gradlew :androidApp:simulateCalls -Potto.confirmSpend                                   # every journey, 3 runs each
 ./gradlew :androidApp:simulateCalls -Potto.confirmSpend -Potto.sims.only=light_on_bmw -Potto.sims.runs=10
 ```
 
-A Bedrock run ignores `scripted`, because the model writes its own turns.
+A paid run ignores `scripted`, because the model writes its own turns.
 
 - `otto.sims.only` takes journey names separated by commas.
-- `otto.sims.parallel` sets how many runs talk to Bedrock at once. It is 4 by default.
+- `otto.sims.parallel` sets how many runs talk to Anthropic at once. It is 4 by default.
 - `otto.sims.dir` runs the cases in another folder instead of `tools/sims/journeys`, such as the real-call cases in a checkout of the private otto-evals repository. A relative folder is read from the repository root. [The evals readme](../evals/README.md) says how to make those cases and compare two builds on them.
 
 ```
 ./gradlew :androidApp:simulateCalls -Potto.confirmSpend -Potto.sims.dir=../otto-evals/cases
 ```
 
-The task prints one line for each run, with PASS or FAIL and the reasons, the tools that each turn called, and the start of Otto's last reply. At the end it prints the model's Bedrock ID and a table of passes per journey, and writes both to `build/sims/report.md`. Each run's transcript, with every reply, tool call, tool answer, and failure, is in `build/sims/<journey>-<run>.json`. The task fails when a journey passes fewer runs than it needs.
+The task prints one line for each run, with PASS or FAIL and the reasons, the tools that each turn called, and the start of Otto's last reply. At the end it prints the model's ID and a table of passes per journey, and writes both to `build/sims/report.md`. Each run's transcript, with every reply, tool call, tool answer, and failure, is in `build/sims/<journey>-<run>.json`. The task fails when a journey passes fewer runs than it needs.
 
 ## Add a journey
 
@@ -126,7 +126,7 @@ Each turn holds the user's typed words in `user`, or a photo in `photo`, a path 
 - `car_does` lists the steps the car plays before the turn is sent. Each step has `for_s`, its length in seconds, and `live`, the values that change during the step. The other values keep the car's `live` values, and the car goes back to them when the last step ends. A step can only change a value that the car's `live` holds, because the app samples only the values that the car reports when it connects. A step's `adapter` moves the adapter to `unplugged`, `plugged_in` for the user's car, or `in_guest_car`, and the move closes any open link.
 - `interrupt_after_chars` cuts Otto off after that many characters of the reply, as a barge-in does in a call. On the next turn, the run fails if the model is told any words after the cut.
 - `after_lookup` makes the run wait up to 30 seconds for a background lookup to come back before it sends the turn.
-- `scripted` lists the model rounds that CI plays for the turn. Each round is a list of `{"say": "words"}` and `{"call": "tool", "args": {"name": "value"}}`. The run ends each round with a stop. A turn that the app answers on its own, such as the yes after the clear warning, has `"scripted": []`. Script every turn or none. A case with no `scripted` runs only against Bedrock.
+- `scripted` lists the model rounds that CI plays for the turn. Each round is a list of `{"say": "words"}` and `{"call": "tool", "args": {"name": "value"}}`. The run ends each round with a stop. A turn that the app answers on its own, such as the yes after the clear warning, has `"scripted": []`. Script every turn or none. A case with no `scripted` runs only against the real model.
 
 ```json
 "car_does": [
@@ -157,4 +157,4 @@ Each turn holds the user's typed words in `user`, or a photo in `photo`, a path 
 - `fix_linked` holds a `code` and a `kind`, and checks that a diagnosis with that code has a fix of that kind linked to it.
 - `feedback_sent` is the exact number of feedback messages the team got.
 
-`min_passes` sets how many Bedrock runs must pass, as it does for the gates. Without it, every run must pass.
+`min_passes` sets how many paid runs must pass, as it does for the gates. Without it, every run must pass.

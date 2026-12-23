@@ -30,7 +30,7 @@ class CallCarTools(
             CarPick.OwnCar -> CallCar.Garage
             CarPick.AnotherCar -> CallCar.Guest(guests.guest)
         }
-    private var adapterOnGuest = true
+    private var adapterOnGuest = (start as? CallCar.Guest)?.car?.scan?.let(guestReads::isStillIn) == true
     private var guestNumber = if (start is CallCar.Guest) 1 else 0
     private val ownCarsVisited = setOfNotNull(startedOnId).toMutableSet()
 
@@ -93,6 +93,8 @@ class CallCarTools(
             is ToolRoute.Task -> if (guest == null) garage.run(call, issues) else forGuest(route.task, call, guest, issues)
         }
     }
+
+    override fun confirmInGuest(): Boolean = chosen is CallCar.Guest && guestReads.confirmInGuest()
 
     override suspend fun quickCheckOffered() {
         if (chosen == CallCar.Garage) garage.quickCheckOffered()
@@ -196,6 +198,7 @@ class CallCarTools(
         is GuestRead.OwnCar ->
             "This is the user's own ${read.car}; offer to switch with ${OttoTool.UseGarageCar.toolName}. Its VIN matches, so the read is " +
                 "saved on the ${read.car} as usual. ${SetupReport.codeWords(read.codes)}"
+        is GuestRead.LastInOwnCar -> GuestReadWords.lastInOwnCar(read.car)
         is GuestRead.StillTrying -> SetupReport.of(SetupResult.StillTrying(read.stage))
         is GuestRead.Stopped -> SetupReport.guestStopped(read.reason)
     }

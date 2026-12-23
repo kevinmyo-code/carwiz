@@ -1,17 +1,19 @@
-"""Run the model gates: each case's request, several times, against Claude Haiku 4.5 on Amazon Bedrock, the app's model.
+"""Run the model gates: each case's request, several times, against Claude Haiku 5.5 on Anthropic's API, the app's model.
 
     ./gradlew :androidApp:dumpGates                        # writes build/gates/<case>.json from tools/gates/cases
     python tools/gates/run_gates.py --confirm-spend                        # every dumped case, 3 runs each
     python tools/gates/run_gates.py --confirm-spend --case A9 --case T1 --runs 10
+    python tools/gates/run_gates.py --confirm-spend --stand-in             # Claude Haiku 4.5 on Bedrock instead
     python tools/gates/run_gates.py --confirm-spend --ab OLD_DIR NEW_DIR --case GS1 --runs 10   # two dumps, interleaved
 
-The request bodies come from the dump, which builds them with the app's own brief, car facts and tools, as the
-Converse body that the app streams. The runner sends each body to Bedrock's non-streaming Converse API, which takes the
-same body. The expectations come from tools/gates/cases/<case>.json, so an edited expectation needs no new dump. The
-key is AWS_BEARER_TOKEN_BEDROCK, a Bedrock API key, and the region is BEDROCK_REGION, us-east-2 by default. Each is a
-line of local.properties (OTTO_LOCAL_PROPERTIES or --properties) or else an environment variable. The key is never
-printed, it goes only to https (or to http on this machine, through --endpoint-url), and no redirect is followed. The
-run stops when the spend reaches --cap, counted from each reply's usage at the prices in
+The request bodies come from the dump, which builds them with the app's own brief, car facts and tools. Each dump holds
+the Messages body that the app streams from Anthropic, and the Converse body that the app streams from the stand-in,
+Claude Haiku 4.5 on Amazon Bedrock. The runner asks for one whole answer instead of a stream, and changes nothing else.
+The expectations come from tools/gates/cases/<case>.json, so an edited expectation needs no new dump. The key is
+ANTHROPIC_API_KEY. With --stand-in it is AWS_BEARER_TOKEN_BEDROCK, a Bedrock API key, and the region is BEDROCK_REGION,
+us-east-2 by default. Each is a line of local.properties (OTTO_LOCAL_PROPERTIES or --properties) or else an environment
+variable. The key is never printed, it goes only to https (or to http on this machine, through --endpoint-url), and no
+redirect is followed. The run stops when the spend reaches --cap, counted from each reply's usage at the prices in
 tools/gates/prices.py. An A/B skips any case whose two requests are the same, since running it would only pay
 twice for noise. Without --confirm-spend the runner stops before it reads the key, because the owner approves each
 paid run and its estimated cost first.
@@ -27,27 +29,20 @@ import re
 import sys
 import time
 import urllib.error
-import urllib.parse
-import urllib.request
 from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import busy_retry
 import prices
+import services
 import spend_approval
+from services import GateError, Service
 
 REPO = Path(__file__).resolve().parents[2]
 BODIES = REPO / "build" / "gates"
 CASES = REPO / "tools" / "gates" / "cases"
 PROPERTIES_ENV = "OTTO_LOCAL_PROPERTIES"
-KEY_NAME = "AWS_BEARER_TOKEN_BEDROCK"
-KEY_SHAPE = re.compile(r"[A-Za-z0-9+/=._-]+")
-REGION_NAME = "BEDROCK_REGION"
-REGION_SHAPE = re.compile(r"[a-z]{2}(-[a-z]+)+-[0-9]+")
-DEFAULT_REGION = "us-east-2"
-TIMEOUT_S = 60
-LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 FATAL_STATUS = {400, 401, 403, 404}
 SHOWN_CHARS = 80
 Z_CLEAR = 1.96
@@ -58,23 +53,6 @@ SPEND_BUCKET = "gates"
 TONE = re.compile(r"^\s*\[tone:\s*([A-Za-z _-]+?)\s*\]\s*")
 CLOSERS = re.compile(r"(?i)\banything else\b|\blet me know\b")
 EXPECTS = {"reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count", "tone", "max_words"}
-
-
-class GateError(Exception):
-    """A problem that stops the whole run: no key, no dump, an unsafe endpoint or a refused request."""
-
-
-class NoRedirects(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-OPENER = urllib.request.build_opener(NoRedirects)
-
-
-def safe(url: str) -> bool:
-    parts = urllib.parse.urlparse(url)
-    return parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in LOOPBACK)
 
 
 def checked_expect(name: str, case: dict) -> dict:
@@ -109,44 +87,15 @@ def priced_model(name: str, model: str) -> str:
     return model
 
 
-def setting(properties: Path, name: str) -> str:
-    """The name's line of local.properties, or else its environment variable, as androidApp/build.gradle.kts reads it."""
-    if properties.is_file():
-        for line in properties.read_text(encoding="utf-8").splitlines():
-            key, sep, value = line.partition("=")
-            if sep and key.strip() == name:
-                return value.strip()
-    return os.environ.get(name, "").strip()
+def request_to(service: Service, name: str, dump: dict) -> tuple[str, dict]:
+    if "stand_in" not in dump:
+        raise GateError(f"{name} was dumped before Otto moved to Anthropic; run ./gradlew :androidApp:dumpGates")
+    picked = dump["stand_in"] if service is services.BEDROCK else dump
+    return priced_model(name, picked["model"]), picked["body"]
 
 
-def read_key(properties: Path) -> str:
-    """The Bedrock API key. The key is never printed: errors name the setting and the file only."""
-    key = setting(properties, KEY_NAME)
-    if not key:
-        raise GateError(f"no {KEY_NAME} line in {properties} and no {KEY_NAME} in the environment")
-    if not KEY_SHAPE.fullmatch(key):
-        raise GateError(f"{KEY_NAME} does not hold a Bedrock API key")
-    return key
-
-
-def endpoint(properties: Path, endpoint_url: str | None) -> str:
-    """Bedrock's runtime endpoint in the BEDROCK_REGION region, or --endpoint-url, which must be https or this machine."""
-    if endpoint_url is not None:
-        if not safe(endpoint_url):
-            raise GateError(f"refusing {endpoint_url}; the key goes only to https")
-        return endpoint_url.rstrip("/")
-    region = setting(properties, REGION_NAME) or DEFAULT_REGION
-    if not REGION_SHAPE.fullmatch(region):
-        raise GateError(f"{REGION_NAME} must be an AWS region such as {DEFAULT_REGION}, got {region}")
-    return f"https://bedrock-runtime.{region}.amazonaws.com"
-
-
-def converse_url(endpoint_url: str, model: str) -> str:
-    return f"{endpoint_url}/model/{urllib.parse.quote(model, safe='')}/converse"
-
-
-def load(bodies: Path, cases: Path, wanted: list[str], endpoint_url: str) -> list[dict]:
-    """Every dumped case, or the --case ones, each with its Converse URL, model, body and expectations."""
+def load(bodies: Path, cases: Path, wanted: list[str], service: Service, endpoint_url: str) -> list[dict]:
+    """Every dumped case, or the --case ones, each with its URL, model and body for the service, and its expectations."""
     names = wanted or sorted(p.stem for p in bodies.glob("*.json"))
     if not names:
         raise GateError(f"no dumped case in {bodies}; run ./gradlew :androidApp:dumpGates")
@@ -158,21 +107,10 @@ def load(bodies: Path, cases: Path, wanted: list[str], endpoint_url: str) -> lis
         if not case.is_file():
             raise GateError(f"{name} is dumped but {case} is gone; dump again")
         dump, spec = json.loads(dumped.read_text(encoding="utf-8")), json.loads(case.read_text(encoding="utf-8"))
-        model = priced_model(name, dump["model"])
-        gates.append({"name": name, "url": converse_url(endpoint_url, model), "model": model, "body": dump["body"],
-                      "expect": checked_expect(name, spec), "min_passes": spec.get("min_passes")})
+        model, body = request_to(service, name, dump)
+        gates.append({"name": name, "service": service.name, "url": service.url(endpoint_url, model), "model": model,
+                      "body": body, "expect": checked_expect(name, spec), "min_passes": spec.get("min_passes")})
     return gates
-
-
-def ask(url: str, key: str, body: dict) -> tuple[str, list[str], dict]:
-    """One Converse request with the body the app streams: the reply's words, the tools it called and its usage."""
-    request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
-                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
-    with OPENER.open(request, timeout=TIMEOUT_S) as answer:
-        reply = json.load(answer)
-    content = reply["output"]["message"]["content"]
-    words = "".join(block["text"] for block in content if "text" in block)
-    return words, [block["toolUse"]["name"] for block in content if "toolUse" in block], reply["usage"]
 
 
 def tone_of(reply: str) -> tuple[str, str]:
@@ -219,17 +157,17 @@ def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
     """One run, refused once the ledger is at its cap: why it failed or None, the words, the tone and the tools."""
     ledger.check()
     try:
-        reply, calls, usage = send(gate["url"], key, gate["body"])
-        ledger.charge(SPEND_BUCKET, gate["model"], usage)
+        reply, calls, converse_usage, refused_without_words = send(gate["url"], key, gate["body"])
+        ledger.charge(SPEND_BUCKET, gate["model"], converse_usage)
     except urllib.error.HTTPError as e:
         if e.code in FATAL_STATUS:
             said = e.read().decode("utf-8", "replace")[:SHOWN_CHARS]
-            raise GateError(f"Bedrock refused {gate['name']} with HTTP {e.code}: {said}") from None
+            raise GateError(f"{gate['service']} refused {gate['name']} with HTTP {e.code}: {said}") from None
         reply, calls, why = "", [], f"HTTP {e.code}"
     except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
         reply, calls, why = "", [], f"{type(e).__name__}: {e}"[:SHOWN_CHARS]
     else:
-        why = None
+        why = "refused" if refused_without_words else None
     tone, words = tone_of(reply)
     return why or failed(gate["expect"], words, tone, calls), words, tone, calls
 
@@ -299,7 +237,7 @@ def ab_case(old: dict, new: dict, runs: int, key: str, send, ledger: prices.Ledg
     return z
 
 
-def load_pair(old_dir: Path, new_dir: Path, cases: Path, wanted: list[str], endpoint_url: str) -> list[tuple[dict, dict]]:
+def load_pair(old_dir: Path, new_dir: Path, cases: Path, wanted: list[str], service: Service, endpoint_url: str) -> list[tuple[dict, dict]]:
     """The cases dumped in both folders, or the --case ones, which must be in both, less those with the same request."""
     if wanted:
         names = wanted
@@ -311,7 +249,7 @@ def load_pair(old_dir: Path, new_dir: Path, cases: Path, wanted: list[str], endp
         names = sorted(old_names & new_names)
         if not names:
             raise GateError(f"no case is dumped in both {old_dir} and {new_dir}")
-    pairs = list(zip(load(old_dir, cases, names, endpoint_url), load(new_dir, cases, names, endpoint_url)))
+    pairs = list(zip(*(load(folder, cases, names, service, endpoint_url) for folder in (old_dir, new_dir))))
     same = [old["name"] for old, new in pairs if old["body"] == new["body"]]
     if same:
         print(f"same request on both sides, skipped: {', '.join(same)}")
@@ -326,9 +264,10 @@ def arguments(argv: list[str]) -> argparse.Namespace:
                     help=f"stop once this many US dollars are spent (default {DEFAULT_CAP_USD:.2f})")
     ap.add_argument("--ab", nargs=2, type=Path, metavar=("OLD_DIR", "NEW_DIR"),
                     help="run each case's request from both dump folders in turn and compare their pass rates")
+    ap.add_argument("--stand-in", action="store_true", help="ask the stand-in, Claude Haiku 4.5 on Bedrock, instead of Claude Haiku 5.5 on Anthropic's API")
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get(PROPERTIES_ENV, REPO / "local.properties")),
-                    help=f"the local.properties that holds {KEY_NAME} and {REGION_NAME} (default ${PROPERTIES_ENV} or the repository's)")
-    ap.add_argument("--endpoint-url", help="send to this endpoint instead of Bedrock's in BEDROCK_REGION; https, or http on this machine")
+                    help=f"the local.properties that holds {services.ANTHROPIC.key_name}, or {services.BEDROCK.key_name} and {services.REGION_NAME} (default ${PROPERTIES_ENV} or the repository's)")
+    ap.add_argument("--endpoint-url", help="send to this endpoint instead of the service's own; https, or http on this machine")
     ap.add_argument("--out", type=Path, metavar="FILE",
                     help="keep each run in this new file, one JSON object a line, with the whole reply")
     spend_approval.add_flag(ap)
@@ -343,9 +282,9 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     return args
 
 
-def main_ab(args: argparse.Namespace, cases: Path, send, ledger: prices.Ledger) -> int:
-    pairs = load_pair(args.ab[0], args.ab[1], cases, args.case, endpoint(args.properties, args.endpoint_url))
-    key = read_key(args.properties)
+def main_ab(args: argparse.Namespace, service: Service, cases: Path, send, ledger: prices.Ledger) -> int:
+    pairs = load_pair(args.ab[0], args.ab[1], cases, args.case, service, service.endpoint(args.properties, args.endpoint_url))
+    key = service.read_key(args.properties)
     new_file(args.out)
     print(f"{len(pairs)} cases, {args.runs} runs each of old {args.ab[0]} and new {args.ab[1]}; "
           f"key read from {args.properties}")
@@ -355,17 +294,18 @@ def main_ab(args: argparse.Namespace, cases: Path, send, ledger: prices.Ledger) 
     return 1 if worse else 0
 
 
-def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask, sleep=time.sleep) -> int:
+def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=None, sleep=time.sleep) -> int:
     args = arguments(argv)
-    send = busy_retry.asking_again(send, sleep)
+    service = services.BEDROCK if args.stand_in else services.ANTHROPIC
+    send = busy_retry.asking_again(send or service.ask, sleep)
     ledger = prices.Ledger(cap_usd=args.cap)
     try:
         if args.ab:
-            code = main_ab(args, cases, send, ledger)
+            code = main_ab(args, service, cases, send, ledger)
             print(spent(ledger))
             return code
-        gates = load(bodies, cases, args.case, endpoint(args.properties, args.endpoint_url))
-        key = read_key(args.properties)
+        gates = load(bodies, cases, args.case, service, service.endpoint(args.properties, args.endpoint_url))
+        key = service.read_key(args.properties)
         new_file(args.out)
         print(f"{len(gates)} cases, {args.runs} runs each; key read from {args.properties}")
         below = [gate["name"] for gate in gates if not run_case(gate, args.runs, key, send, ledger, args.out)]

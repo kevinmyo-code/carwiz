@@ -1,0 +1,19 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Otto key vault: lets the GitHub role carwiz-github-deploy save a copy of each
+  GitHub secret under /otto/keys/ in Parameter Store, and never read one back.
+  Deploy in us-east-2. See docs/aws-setup.md#every-key-has-a-copy-in-aws.
+
+Resources:
+  SaveKeys:
+    Type: AWS::IAM::RolePolicy
+    Properties:
+      RoleName: carwiz-github-deploy
+      PolicyName: otto-key-vault
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: SaveKeys
+            Effect: Allow
+            Action: ssm:PutParameter
+            Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/otto/keys/*

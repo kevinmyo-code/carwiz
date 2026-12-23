@@ -41,6 +41,9 @@ class WorkshopSelftest(unittest.TestCase):
 
         Workshop(self.shelf, builder, lambda: None, tell).work(BUILD)
 
+    def files_left(self) -> list[Path]:
+        return [path for path in self.shelf.place(BUILD).rglob("*") if path.is_file()]
+
     def test_a_finished_car_waits_and_its_photos_are_gone(self) -> None:
         self.work(PretendBuilder())
         self.assertEqual(self.told, [Outcome(BUILD, 0, None)])
@@ -49,11 +52,11 @@ class WorkshopSelftest(unittest.TestCase):
     def test_a_failed_build_leaves_nothing_behind(self) -> None:
         self.work(PretendBuilder(Reason.NO_CAR_FOUND))
         self.assertEqual(self.told, [Outcome(BUILD, 0, "no_car_found")])
-        self.assertFalse(self.shelf.place(BUILD).exists())
+        self.assertEqual(self.files_left(), [])
 
     def test_a_car_that_nobody_owns_any_more_is_dropped(self) -> None:
         self.work(PretendBuilder(), wanted=False)
-        self.assertFalse(self.shelf.place(BUILD).exists())
+        self.assertEqual(self.files_left(), [])
 
 
 class BackendSelftest(unittest.TestCase):

@@ -120,6 +120,15 @@ class AudioModeSwitchTest {
     }
 
     @Test
+    fun theVolumeReachesTheSpeakerInEveryModeSoItIsRightWhenOttoTalksAgain() = runTest {
+        val parts = Parts(this)
+        parts.switch.speaker.volume(0.5f)
+        parts.switch.switchTo(AudioMode.ChatOnly)
+        parts.switch.speaker.volume(1f)
+        assertEquals(listOf(0.5f, 1f), parts.speaker.volumes.map { it.share })
+    }
+
+    @Test
     fun switchingToChatOnlyWhileOttoSpeaksSilencesHim() = runTest {
         val parts = Parts(this)
         parts.switch.speaker.play(clip("pickup_1"))

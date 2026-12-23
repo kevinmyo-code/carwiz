@@ -13,6 +13,7 @@ import app.otto.voice.Clip
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
+import app.otto.voice.GuestScan
 import app.otto.voice.demo.NoOwnCars
 import app.otto.voice.GuestVin
 import app.otto.voice.id
@@ -43,6 +44,8 @@ class RecordingSpeaker : Speaker {
 
     override fun play(audio: ReplyAudio) = Unit
 
+    override fun volume(share: Float) = Unit
+
     override fun stop() = Unit
 }
 
@@ -68,6 +71,8 @@ class BrokenSpeaker : Speaker {
 
     override fun play(audio: ReplyAudio) = error("the speaker failed")
 
+    override fun volume(share: Float) = Unit
+
     override fun stop() = Unit
 }
 
@@ -75,6 +80,10 @@ val noGuestReads = object : GuestReads {
     override suspend fun lookUp(vin: Vin): GuestVin = error("this test looks up no VIN")
 
     override suspend fun read(checklist: GuestChecklist): GuestRead = error("this test reads no guest car")
+
+    override fun isStillIn(car: GuestScan) = false
+
+    override fun confirmInGuest() = false
 
     override suspend fun movedToGuest() = Unit
 

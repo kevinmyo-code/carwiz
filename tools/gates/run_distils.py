@@ -6,7 +6,7 @@
 
 The request bodies come from the dump, which builds them with the app's own DistilRequest, as the Converse body that
 the app sends. The expectations come from tools/gates/distil_cases/<case>.json, so an edited expectation needs no new
-dump. The key, the region, the endpoint and the spend cap work as in run_gates.py: AWS_BEARER_TOKEN_BEDROCK and
+dump. The key, the region, the endpoint and the spend cap work as in run_gates.py --stand-in: AWS_BEARER_TOKEN_BEDROCK and
 BEDROCK_REGION from local.properties or the environment, sent only to https (or to http on this machine) with no
 redirect followed. Without --confirm-spend the runner stops before it reads the key.
 """
@@ -19,11 +19,11 @@ import os
 import re
 import sys
 import urllib.error
-import urllib.request
 from pathlib import Path
 
 import run_gates
-from run_gates import GateError, prices, spend_approval
+from run_gates import prices, spend_approval
+from services import BEDROCK, REGION_NAME, GateError, converse
 
 BODIES = run_gates.REPO / "build" / "distils"
 CASES = run_gates.REPO / "tools" / "gates" / "distil_cases"
@@ -90,17 +90,14 @@ def load(bodies: Path, cases: Path, wanted: list[str], endpoint_url: str) -> lis
             raise GateError(f"{name} is dumped but {case} is gone; dump again")
         dump, spec = json.loads(dumped.read_text(encoding="utf-8")), json.loads(case.read_text(encoding="utf-8"))
         model = run_gates.priced_model(name, dump["model"])
-        loaded.append({"name": name, "url": run_gates.converse_url(endpoint_url, model), "model": model,
+        loaded.append({"name": name, "url": BEDROCK.url(endpoint_url, model), "model": model,
                        "body": dump["body"], "expect": checked_expect(name, spec), "repaired": repaired_in(spec), "min_passes": spec.get("min_passes")})
     return loaded
 
 
 def ask(url: str, key: str, body: dict) -> tuple[dict, dict]:
     """One Converse request, as the app sends it: the remember_call tool's input and the reply's usage."""
-    request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
-                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
-    with run_gates.OPENER.open(request, timeout=run_gates.TIMEOUT_S) as answer:
-        reply = json.load(answer)
+    reply = converse(url, key, body)
     if reply.get("stopReason") == "max_tokens":
         raise ValueError("the answer was cut off at max_tokens")
     used = [block["toolUse"] for block in reply["output"]["message"]["content"] if "toolUse" in block]
@@ -234,7 +231,7 @@ def arguments(argv: list[str]) -> argparse.Namespace:
                     help=f"stop once this many US dollars are spent (default {DEFAULT_CAP_USD:.2f})")
     ap.add_argument("--properties", type=Path,
                     default=Path(os.environ.get(run_gates.PROPERTIES_ENV, run_gates.REPO / "local.properties")),
-                    help=f"the local.properties that holds {run_gates.KEY_NAME} and {run_gates.REGION_NAME} "
+                    help=f"the local.properties that holds {BEDROCK.key_name} and {REGION_NAME} "
                          f"(default ${run_gates.PROPERTIES_ENV} or the repository's)")
     ap.add_argument("--endpoint-url", help="send to this endpoint instead of Bedrock's in BEDROCK_REGION; https, or http on this machine")
     spend_approval.add_flag(ap)
@@ -251,8 +248,8 @@ def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask) 
     args = arguments(argv)
     ledger = prices.Ledger(cap_usd=args.cap)
     try:
-        loaded = load(bodies, cases, args.case, run_gates.endpoint(args.properties, args.endpoint_url))
-        key = run_gates.read_key(args.properties)
+        loaded = load(bodies, cases, args.case, BEDROCK.endpoint(args.properties, args.endpoint_url))
+        key = BEDROCK.read_key(args.properties)
         print(f"{len(loaded)} cases, {args.runs} runs each; key read from {args.properties}")
         below = [case["name"] for case in loaded if not run_case(case, args.runs, key, send, ledger)]
     except prices.OverBudget as e:

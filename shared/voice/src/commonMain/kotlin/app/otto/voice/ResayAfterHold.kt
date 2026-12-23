@@ -42,6 +42,6 @@ internal class ResayAfterHold(
         }
         saying.invokeOnCompletion { if (it != null) talk.stop() }
         talk.handOver()
-        return OttoTalk(saying, again, talk.asker, { reason, _, spoken, heard -> talk.cutAt(reason, spoken, heard) }, canResume = true, silence = { speaking?.cancel() }, floor = floor, tellHeard = talk.tellHeard)
+        return OttoTalk(saying, again, talk.asker, { reason, _, spoken, heard -> talk.cutAt(reason, spoken, heard) }, canResume = true, silence = { speaking?.cancel() }, floor = floor, tellHeard = talk.tellHeard, answering = talk.answering)
     }
 }

@@ -13,10 +13,11 @@ from dataclasses import dataclass
 
 import aws_login
 import prices
+import services
 
 REGION = "us-east-2"
-ANTHROPIC_VERSION = "2026-10-21"
 CACHED = {"cache_control": {"type": "ephemeral"}}
+NO_THINKING = {"thinking": {"type": "disabled"}}
 
 
 @dataclass(frozen=True)
@@ -98,7 +99,7 @@ def anthropic_post(extra: dict) -> Callable[[str, dict, dict], Post]:
             "stream": True,
             **extra,
         }
-        headers = {"x-api-key": settings["ANTHROPIC_API_KEY"], "anthropic-version": ANTHROPIC_VERSION}
+        headers = {"x-api-key": settings["ANTHROPIC_API_KEY"], "anthropic-version": services.ANTHROPIC_VERSION}
         return Post("/v1/messages", headers, json.dumps(body).encode())
 
     return post
@@ -155,10 +156,6 @@ def server_sent(chunks: Iterator[bytes]) -> Iterator[dict]:
                 yield json.loads(data)
 
 
-def converse_usage(fresh: int, written: int, read: int, output: int) -> dict:
-    return {"inputTokens": fresh, "cacheWriteInputTokens": written, "cacheReadInputTokens": read, "outputTokens": output}
-
-
 def anthropic_events(chunks: Iterator[bytes]) -> Iterator[Words | Called | Spent]:
     asked, output = {}, 0
     for event in server_sent(chunks):
@@ -175,7 +172,7 @@ def anthropic_events(chunks: Iterator[bytes]) -> Iterator[Words | Called | Spent
                 output = event["usage"]["output_tokens"]
             case "error":
                 raise Broken(event["error"]["type"])
-    yield Spent(converse_usage(asked["input_tokens"], asked.get("cache_creation_input_tokens") or 0, asked.get("cache_read_input_tokens") or 0, output))
+    yield Spent(prices.as_converse_usage({**asked, "output_tokens": output}))
 
 
 def chat_events(chunks: Iterator[bytes]) -> Iterator[Words | Called | Spent]:
@@ -192,7 +189,7 @@ def chat_events(chunks: Iterator[bytes]) -> Iterator[Words | Called | Spent]:
                 if (call.get("function") or {}).get("name"):
                     yield Called(call["function"]["name"])
     cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
-    yield Spent(converse_usage(usage["prompt_tokens"] - cached, 0, cached, usage["completion_tokens"]))
+    yield Spent({"inputTokens": usage["prompt_tokens"] - cached, "cacheReadInputTokens": cached, "outputTokens": usage["completion_tokens"]})
 
 
 def aws_frames(chunks: Iterator[bytes]) -> Iterator[tuple[dict[str, str], dict]]:
@@ -225,11 +222,12 @@ def bedrock_events(chunks: Iterator[bytes]) -> Iterator[Words | Called | Spent]:
                 yield Spent(event["usage"], event["metrics"]["latencyMs"])
 
 
-TODAY = "haiku-4.5-amazon"
-ANTHROPIC = "https://api.anthropic.com"
+CONTROL = "haiku-4.5-amazon"
 MODELS = {model.name: model for model in (
-    Model(TODAY, f"https://bedrock-runtime.{REGION}.amazonaws.com", prices.HAIKU_MODEL, ("AWS_LOGIN",), bedrock_post, bedrock_events),
-    Model("haiku-4.5-anthropic", ANTHROPIC, "claude-haiku-4-5", ("ANTHROPIC_API_KEY",), anthropic_post({}), anthropic_events),
-    Model("haiku-5.5-anthropic", ANTHROPIC, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",), anthropic_post({"thinking": {"type": "disabled"}}), anthropic_events),
+    Model(CONTROL, f"https://bedrock-runtime.{REGION}.amazonaws.com", prices.HAIKU_MODEL, ("AWS_LOGIN",), bedrock_post, bedrock_events),
+    Model("haiku-4.5-anthropic", services.ANTHROPIC_HOST, "claude-haiku-4-5", ("ANTHROPIC_API_KEY",), anthropic_post({}), anthropic_events),
+    Model("haiku-5.5-anthropic", services.ANTHROPIC_HOST, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",), anthropic_post(NO_THINKING), anthropic_events),
+    *(Model(f"haiku-5.5-{effort}", services.ANTHROPIC_HOST, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",),
+            anthropic_post({**NO_THINKING, "output_config": {"effort": effort}}), anthropic_events) for effort in ("low", "high")),
     Model("phonellm-mini", "https://api.cloudflare.com", "@cf/daily-co/phonellm-mini-alpha-2", ("CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"), cloudflare_post, chat_events),
 )}

@@ -41,7 +41,7 @@ internal fun CarPiece.body(): JsonElement = when (this) {
     is CarPiece.Named -> body(NameRecord.serializer(), NameRecord(name, byOtto))
     is CarPiece.Told -> body(ToldRecord.serializer(), ToldRecord.of(details))
     is CarPiece.Noted -> body(NotedRecord.serializer(), NotedRecord(at.toEpochMilliseconds()))
-    is CarPiece.OdometerTold -> body(OdometerRecord.serializer(), OdometerRecord.of(reading))
+    is CarPiece.OdometerTold -> body(ToldOdometerRecord.serializer(), ToldOdometerRecord.of(reading, beforeService))
     is CarPiece.OdometerRead -> body(OdometerReadRecord.serializer(), OdometerReadRecord.of(this))
     is CarPiece.Interval -> body(IntervalRecord.serializer(), IntervalRecord.of(interval))
     is CarPiece.Logged -> body(LoggedRecord.serializer(), LoggedRecord(ServiceEntryRecord.of(entry), copies))

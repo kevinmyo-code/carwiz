@@ -26,12 +26,12 @@ internal class BargeInGate(private val timesUserSpoke: () -> Int = { 0 }) {
         learned = 0
         span = 0
         replyOpen = true
-        onReplyResumed()
+        judgeLastFire()
+        armed = true
     }
 
     fun onReplyResumed() {
-        lastFire?.let(::judge)
-        lastFire = null
+        if (!armed) judgeLastFire()
         armed = true
     }
 
@@ -51,16 +51,17 @@ internal class BargeInGate(private val timesUserSpoke: () -> Int = { 0 }) {
 
     fun threshold(): Int = maxOf(MIN_LEVEL, (echoFloor() * ECHO_MARGIN).toInt())
 
-    fun firesOn(prob: Float, level: Int, playing: Boolean, inEchoTail: Boolean = false): Boolean {
+    fun firesOn(prob: Float, level: Int, playing: Boolean, turnOpen: Boolean, inEchoTail: Boolean = false): Boolean {
         if (userGuardLeft > 0) userGuardLeft--
         val audible = playing || inEchoTail
         val warmingUp = warmUpLeft > 0
         if (warmingUp && audible) warmUpLeft--
-        if (lastFire?.speechFollows(prob) == true) userGuardLeft = USER_GUARD_WINDOWS
-        return armed && audible && listen(prob, level, mayFire = !warmingUp && !disabled, judged = playing)
+        if (lastFire?.speechFollows(prob, overEcho = !playing || level >= threshold()) == true) userGuardLeft = USER_GUARD_WINDOWS
+        val listens = armed && if (turnOpen) playing else audible
+        return listens && listen(prob, level, turnOpen, warmingUp, judged = playing)
     }
 
-    private fun listen(prob: Float, level: Int, mayFire: Boolean, judged: Boolean): Boolean {
+    private fun listen(prob: Float, level: Int, turnOpen: Boolean, warmingUp: Boolean, judged: Boolean): Boolean {
         val threshold = threshold()
         val qualifies = prob >= PROB && level >= threshold
         span = ((span shl 1) or (if (qualifies) 1 else 0)) and SPAN_MASK
@@ -69,13 +70,16 @@ internal class BargeInGate(private val timesUserSpoke: () -> Int = { 0 }) {
         if (judged && !qualifies && (userGuardLeft == 0 || prob < SPEECH_PROB)) learn(level)
         if (judged) forgetOnceOttoHasTalkedOn()
         if (span.countOneBits() < SUSTAIN_WINDOWS) return false
-        if (mayFire) {
+        if (!turnOpen) judgeLastFire()
+        val fires = !warmingUp && !disabled
+        if (fires) {
             fire(spanPeakLevel(), threshold, judged)
+            armed = !turnOpen
         } else if (judged) {
             playedSinceSelfInterrupt = 0
         }
         span = 0
-        return mayFire
+        return fires
     }
 
     private fun spanPeakLevel(): Int {
@@ -89,11 +93,12 @@ internal class BargeInGate(private val timesUserSpoke: () -> Int = { 0 }) {
 
     private fun fire(maxLevel: Int, threshold: Int, judged: Boolean) {
         lastFire = if (judged) Fire(clearlyUser = maxLevel >= threshold * CLEARLY_USER_FACTOR, timesUserSpoke()) else null
-        armed = false
         userGuardLeft = USER_GUARD_WINDOWS
     }
 
-    private fun judge(fire: Fire) {
+    private fun judgeLastFire() {
+        val fire = lastFire ?: return
+        lastFire = null
         if (fire.byUser(timesUserSpoke())) return
         playedSinceSelfInterrupt = 0
         if (++selfInterrupts >= MAX_SELF_INTERRUPTS) disabled = true
@@ -118,10 +123,10 @@ internal class BargeInGate(private val timesUserSpoke: () -> Int = { 0 }) {
         private var windowsLeft = VERDICT_MS / AudioWindow.MS
         private var speechAfterMs = 0
 
-        fun speechFollows(prob: Float): Boolean {
+        fun speechFollows(prob: Float, overEcho: Boolean): Boolean {
             if (windowsLeft == 0) return false
             windowsLeft--
-            if (prob < SPEECH_PROB) return false
+            if (prob < SPEECH_PROB || !overEcho) return false
             speechAfterMs += AudioWindow.MS
             return true
         }

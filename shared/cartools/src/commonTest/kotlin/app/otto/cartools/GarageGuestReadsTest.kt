@@ -100,6 +100,8 @@ class GarageGuestReadsTest {
         { _, ask -> step().also { asked += ask } },
         {},
         {},
+        { false },
+        { false },
         decoder,
     )
 

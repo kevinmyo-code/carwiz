@@ -95,12 +95,60 @@ class CarBuildsTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test "a build that the phone gives up leaves room for another, and still counts for the day" do
+    %w[a b c].each do |name|
+      ask(name)
+      assert_response :created
+      2.times { give_up(name) }
+      assert_response :no_content
+    end
+
+    assert_equal [ "failed", "given_up" ], seen("a").values_at("state", "reason")
+    ask("d")
+    assert_equal [ 429, "daily_limit" ], refused
+  end
+
+  test "the builder drops the car of a build that the phone gave up" do
+    ask("a")
+    give_up("a")
+    outcome("a", state: "ready")
+
+    assert_response :gone
+    assert_equal "failed", seen("a")["state"]
+  end
+
+  test "a ready car stays ready when its build is given up, and a stranger gives up nothing" do
+    ask("a")
+    give_up("a", as: register)
+    assert_equal [ 404, "no_build" ], refused
+    outcome("a", state: "ready")
+    give_up("a")
+
+    assert_equal "ready", seen("a")["state"]
+  end
+
   test "all installs together have a daily limit" do
-    other = Install.authenticate(register)
-    CarBuild::ALL_INSTALLS_DAILY_LIMIT.times { |n| other.car_builds.create!(build_id: id("x#{n}-"), photos: 30, state: :ready, finished_at: NOON) }
+    CarBuildDay.take(Date.current) until CarBuildDay.used_up?(Date.current)
 
     ask("a")
     assert_equal [ 429, "all_installs_limit" ], refused
+  end
+
+  test "the builds of a day stay counted when their install is deleted" do
+    ask("a")
+    delete "/install", headers: bearer(@phone)
+
+    assert_empty CarBuild.all
+    assert_equal 1, CarBuildDay.used_on(Date.current)
+  end
+
+  test "a refused build is not counted for the day" do
+    ask("a")
+    ask("b")
+    ask("a", as: register)
+
+    assert_equal [ 400, "build_id is not free" ], refused
+    assert_equal 1, CarBuildDay.used_on(Date.current)
   end
 
   test "the finished cars of an account count on each of its phones" do
@@ -154,13 +202,6 @@ class CarBuildsTest < ActionDispatch::IntegrationTest
     assert_response :gone
   end
 
-  test "deleting the install deletes its builds" do
-    ask("a")
-    delete "/install", headers: bearer(@phone)
-
-    assert_empty CarBuild.all
-  end
-
   test "without a builder every build answers 503, and no outcome is believed" do
     Rails.configuration.x.car_builder = nil
     ask("a")
@@ -182,6 +223,8 @@ class CarBuildsTest < ActionDispatch::IntegrationTest
   def id(name) = name.ljust(22, "0")
 
   def ask(name, as: @phone) = post("/car_builds", params: { build_id: id(name), photos: 84 }, headers: bearer(as), as: :json)
+
+  def give_up(name, as: @phone) = delete("/car_builds/#{id(name)}", headers: bearer(as))
 
   def seen(name, as: @phone)
     get "/car_builds/#{id(name)}", headers: bearer(as)

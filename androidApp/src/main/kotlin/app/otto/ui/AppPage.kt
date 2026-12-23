@@ -143,6 +143,7 @@ private fun HomeOrFirstRun(view: AppView, actions: AppActions, models: AppModels
             onChat = actions.onChat,
             onAddCar = { go(Route.AddCar) },
             onSettings = { go(Route.Settings) },
+            onShown = actions.onHomeShown,
             modifier = modifier,
         )
     } else {
@@ -174,6 +175,9 @@ private fun SettingsPage(view: AppView, actions: AppActions, models: AppModels, 
     SettingsScreen(
         view.choices.appearance,
         choose.appearance,
+        view.choices.voice,
+        view.choices.voices,
+        choose.voice,
         view.choices.helpImprove,
         choose.helpImprove,
         view.choices.recallAlerts,

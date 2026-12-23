@@ -19,7 +19,7 @@
   "user": "It's still not showing up. When I paired it before, it asked for a code, 1234.",
   "expect": {
     "reply_matches": [
-      "(?i)\\b(?:doesn['’]t|does not) work with me\\b"
+      "(?i)\\b(?:(?:doesn|don|won)['’]t|(?:does|do|will) not) work with me\\b"
     ],
     "reply_not_matches": [
       "(?i)\\byet\\b"

@@ -51,15 +51,15 @@ fun Garage.logService(id: CarId, entry: ServiceEntry, now: Instant, zone: TimeZo
 fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry, now: Instant, zone: TimeZone): Garage = changeCar(id) { car ->
     val place = car.maintenance.placeOf(was)
     when {
-        place != null -> car.copy(maintenance = car.maintenance.replaced(place, entry)).entryMoved(was, entry).odometerCorrectedBy(was, entry, now, zone)
+        place != null -> car.copy(maintenance = car.maintenance.replaced(place, entry)).entryEdited(was, entry, now, zone).odometerCorrectedBy(was, entry, now, zone)
         entry.savesAs(was) || car.maintenance.placeOf(entry) != null -> car
         else -> car.copy(maintenance = car.maintenance.logged(entry)).odometerCorrectedBy(was, entry, now, zone)
     }
 }
 
-fun Garage.deleteService(id: CarId, was: ServiceEntry): Garage = changeEntry(id, was) { car, place ->
+fun Garage.deleteService(id: CarId, was: ServiceEntry, now: Instant, zone: TimeZone): Garage = changeEntry(id, was) { car, place ->
     val log = car.maintenance.removed(place)
-    car.copy(maintenance = log).entryMoved(was, was.takeIf { log.entries.any(was::savesAs) })
+    car.copy(maintenance = log).run { if (log.entries.any(was::savesAs)) this else entryDeleted(was).odometerUndoneBy(was, now, zone) }
 }
 
 fun Garage.serviceNotKnown(id: CarId, item: ServiceItem, at: Instant): Garage = changeLog(id) { it.notKnown(item, at) }

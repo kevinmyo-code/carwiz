@@ -22,8 +22,9 @@ class WhenAYesCountsTest {
 
     private val askToClear = 1_000L..2_000L to "Clear the light."
     private val noiseOverTheQuestion = 5_000L..5_300L to ""
+    private val asTheQuestionBegins = QUESTION_BEGINS_MS + 400..QUESTION_BEGINS_MS + 600
 
-    private suspend fun TestScope.clearsAfter(vararg heard: Pair<LongRange, String>, alertAtMs: Long? = null): Int {
+    private suspend fun TestScope.clearsAfter(vararg heard: Pair<LongRange, String>, alertAtMs: Long? = null, yesTakesMs: Long = 200): Int {
         val clock = TestClock(testScheduler.timeSource)
         val timer = TurnTimer(testScheduler.timeSource, RecordedMarks())
         val tools = ClearingCarTools()
@@ -31,7 +32,7 @@ class WhenAYesCountsTest {
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(CALL_MS.toInt())),
             OnsetTurns(heard.map { it.first }, endsAtMs = CALL_MS),
-            FakeSpeechToText(clock, heard = heard.map { it.second }),
+            FakeSpeechToText(clock, heard = heard.map { it.second }, finalTextMs = listOf(200, yesTakesMs)),
             ModelAndTools(
                 model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer, unusedConsultant, {},
                 SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC },
@@ -76,6 +77,37 @@ class WhenAYesCountsTest {
     }
 
     @Test
+    fun aYesOverASentenceBeforeTheQuestionGoesByAndALaterYesStillClears() = runTest {
+        assertEquals(1, clearsAfter(askToClear, 5_000L..5_200L to "Yes.", 20_000L..20_600L to "Yes."))
+    }
+
+    @Test
+    fun aYesOverTheQuestionItselfClearsNothing() = runTest {
+        assertEquals(0, clearsAfter(askToClear, QUESTION_BEGINS_MS + 1_000..QUESTION_BEGINS_MS + 1_200 to "Yes."))
+    }
+
+    @Test
+    fun aYesAsTheQuestionBeginsClearsNothing() = runTest {
+        assertEquals(0, clearsAfter(askToClear, QUESTION_BEGINS_MS + 100..QUESTION_BEGINS_MS + 300 to "Yes."))
+    }
+
+    @Test
+    fun aYesAfterTheQuestionClearsEvenWhenAnEarlierYesCameAsItBegan() = runTest {
+        assertEquals(1, clearsAfter(askToClear, asTheQuestionBegins to "Yes.", QUESTION_BEGINS_MS + 3_700..QUESTION_BEGINS_MS + 4_200 to "Yes."))
+    }
+
+    @Test
+    fun aYesBegunDuringTheQuestionClearsNothingWhenItsWordsComeAfterIt() = runTest {
+        assertEquals(0, clearsAfter(askToClear, asTheQuestionBegins to "Yes please.", yesTakesMs = 2_800))
+    }
+
+    @Test
+    fun aYesBegunDuringTheQuestionClearsNothingWhenANoiseFollowsTheQuestion() = runTest {
+        val rightAfterTheQuestion = QUESTION_BEGINS_MS + 3_100..QUESTION_BEGINS_MS + 3_300
+        assertEquals(0, clearsAfter(askToClear, asTheQuestionBegins to "Yes.", rightAfterTheQuestion to "", yesTakesMs = 2_800))
+    }
+
+    @Test
     fun aYesRightAfterANoiseBeforeOttoTalksAgainClearsNothing() = runTest {
         assertEquals(0, clearsAfter(askToClear, noiseOverTheQuestion, 5_400L..6_000L to "Yes."))
     }
@@ -92,5 +124,6 @@ class WhenAYesCountsTest {
 
     private companion object {
         const val CALL_MS = 60_000L
+        const val QUESTION_BEGINS_MS = 12_000L
     }
 }

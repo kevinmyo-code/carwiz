@@ -11,12 +11,17 @@ class OnsetTurns(private val speech: List<LongRange>, private val endsAtMs: Long
         var nowMs = 0L
         for (said in speech.sortedBy { it.first }) {
             delay(said.first - nowMs)
-            if (playing()) send(TurnEvent.BargeIn)
-            send(TurnEvent.UserStarted())
-            delay(said.last - said.first)
+            send(TurnEvent.UserStarted(via = if (playing()) TurnStartVia.Gate else TurnStartVia.Vad))
+            delay(minOf(TALKED_OVER_MS, said.last - said.first))
+            if (playing() && said.last - said.first >= TALKED_OVER_MS) send(TurnEvent.BargeIn)
+            delay(maxOf(0, said.last - said.first - TALKED_OVER_MS))
             send(TurnEvent.UserFinished(TurnEndReason.Early))
             nowMs = said.last
         }
         delay(endsAtMs - nowMs)
+    }
+
+    companion object {
+        const val TALKED_OVER_MS = BargeInGate.SUSTAIN_MS.toLong()
     }
 }

@@ -64,7 +64,7 @@ At most 4,000 characters. This is the Play description with the iPhone's differe
 > GOOD TO KNOW
 > • Otto can be wrong. Ask a mechanic before any repair that affects safety, such as brakes or steering.
 > • Keep your eyes on the road. Park before you look at the screen or run a test.
-> • During a call, your voice goes to Cartesia to become text, and the words go to Anthropic's Claude on Amazon Bedrock for an answer. Otto asks for your permission first and keeps no recordings.
+> • During a call, your voice goes to Cartesia to become text, and the words go to Anthropic's Claude for an answer, or to Claude on Amazon Bedrock when Anthropic is down. Otto asks for your permission first and keeps no recordings.
 > • While Help improve Otto is on, a copy of each call's text also goes to Otto's server. You can turn that off in Settings.
 
 ## Keywords

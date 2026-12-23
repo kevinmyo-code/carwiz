@@ -56,6 +56,44 @@ class SpeechToTextFeedTest {
     }
 
     @Test
+    fun whileTheUserPausesOverOttoHisEchoIsHeldBackThenSentOnceTheUserTalksOn() = runTest {
+        feed.userStarted(BargeInGate.PRE_ROLL_WINDOWS)
+        feed.userPaused(ottoTalks = true)
+        assertEquals(1, speechToText.flushes)
+        val held = windows(5)
+        held.forEach { feed.heard(it) }
+        assertEquals(emptyList(), speechToText.sent)
+        feed.userKeptTalking()
+        assertEquals(1, speechToText.moreHeard)
+        val live = windows(1).single()
+        feed.heard(live)
+        assertEquals(held + live, speechToText.sent)
+    }
+
+    @Test
+    fun whileTheUserPausesAndOttoIsQuietTheMicStaysOpen() = runTest {
+        feed.userStarted(BargeInGate.PRE_ROLL_WINDOWS)
+        feed.userPaused(ottoTalks = false)
+        val live = windows(5)
+        live.forEach { feed.heard(it) }
+        assertEquals(live, speechToText.sent)
+    }
+
+    @Test
+    fun windowsHeldBackWhenTheTurnEndsAreOnlyTheLeadInOfTheNextTurn() = runTest {
+        feed.userStarted(BargeInGate.PRE_ROLL_WINDOWS)
+        feed.userPaused(ottoTalks = true)
+        val held = windows(20)
+        held.forEach { feed.heard(it) }
+        feed.userFinished()
+        assertEquals(emptyList(), speechToText.sent)
+        feed.userStarted(BargeInGate.PRE_ROLL_WINDOWS)
+        val live = windows(1).single()
+        feed.heard(live)
+        assertEquals(held.takeLast(BargeInGate.PRE_ROLL_WINDOWS) + live, speechToText.sent)
+    }
+
+    @Test
     fun speechToTextStepsAreTimedFromTheEndOfTheTurn() = runTest {
         val marks = RecordedMarks()
         val timer = TurnTimer(testScheduler.timeSource, marks)

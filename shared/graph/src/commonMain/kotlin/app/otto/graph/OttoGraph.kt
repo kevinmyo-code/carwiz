@@ -78,6 +78,7 @@ import app.otto.voice.TranscriptUploads
 import app.otto.voice.TypedReports
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
+import app.otto.voice.VoiceSetting
 import app.otto.voice.check.CarChecker
 import app.otto.voice.demo.NoCallMemory
 import kotlin.time.Clock
@@ -200,7 +201,7 @@ class OttoGraph(
     val setupRetry = SetupRetry(adapterSetup)
 
     private val guestReads: GuestReads =
-        GarageGuestReads(adapterSetup, { garage.garage.value }, units, carWatch.guided::readGuest, carWatch::callOnGuest, carWatch::callOnOwnCar, vinDecoder)
+        GarageGuestReads(adapterSetup, { garage.garage.value }, units, carWatch.guided::readGuest, carWatch::callOnGuest, carWatch::callOnOwnCar, carWatch::confirmInGuest, carWatch::isInGuest, vinDecoder)
 
     val carChecker = CarChecker(scopes.screen, guestReads, backend.knowledge, voiceLog)
 
@@ -295,5 +296,6 @@ class UserSwitches(
     val helpImprove: StateFlow<Boolean>,
     val recallAlerts: StateFlow<Boolean>,
     val carAlerts: StateFlow<Boolean>,
+    val voice: VoiceSetting,
     val choose: (SettingChange) -> Unit,
 )

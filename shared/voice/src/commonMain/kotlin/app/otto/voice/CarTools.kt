@@ -29,6 +29,8 @@ interface CarTools {
 
     suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer
 
+    fun confirmInGuest(): Boolean = false
+
     suspend fun quickCheckOffered()
 
     fun setupDue(trigger: SetupTrigger): Boolean = false

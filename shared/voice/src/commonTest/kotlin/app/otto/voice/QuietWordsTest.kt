@@ -41,14 +41,14 @@ class QuietWordsTest {
         }
     }
 
-    private class Call(scope: TestScope, overOtto: List<String>) {
+    private class Call(scope: TestScope, overOtto: List<String>, answer: String = ANSWER) {
         private val clock = TestClock(scope.testScheduler.timeSource)
         private val marks = RecordedMarks()
         private val timer = TurnTimer(scope.testScheduler.timeSource, marks)
         private val speaker = FakeSpeaker(clock, audioMs = REPLY_AUDIO_MS)
         private val room = SoundsOverOtto(speaker, overOtto.size)
         private val words = WordsSoFar()
-        val answerer = FakeAnswerer(clock, listOf(ANSWER))
+        val answerer = FakeAnswerer(clock, listOf(answer))
         val stops get() = marks.all<TurnMark.BargeInStop>().size
         val switches get() = marks.all<TurnMark.BargeInSwitched>()
         val coordinator = CallCoordinator(
@@ -73,6 +73,15 @@ class QuietWordsTest {
     }
 
     @Test
+    fun aShortNodNeverStopsOttoHoweverManyCameBefore() = runTest {
+        val call = Call(this, listOf("Yeah.", "Mm-hm.", "Okay.", "Got it.", "I see."), answer = "$ANSWER The tires can wait.")
+        call.coordinator.call()
+        assertEquals(0, call.stops)
+        assertEquals(listOf(QUESTION), call.answerer.asked)
+        assertEquals(emptyList(), call.switches)
+    }
+
+    @Test
     fun ottosOwnWordsHeardBackStopHimTwiceAtMost() = runTest {
         val call = Call(this, List(5) { "tree is fine and" })
         call.coordinator.call()
@@ -80,10 +89,10 @@ class QuietWordsTest {
     }
 
     @Test
-    fun aNoiseThatKeepsComingStopsOttoTwiceAtMost() = runTest {
+    fun aShortNoiseThatKeepsComingNeverStopsOttoAndTurnsBargeInOff() = runTest {
         val call = Call(this, List(5) { "" })
         call.coordinator.call()
-        assertEquals(2, call.stops)
+        assertEquals(0, call.stops)
         assertEquals(listOf(TurnMark.BargeInSwitched(on = false, floor = CANCELLED_ECHO.level)), call.switches)
     }
 

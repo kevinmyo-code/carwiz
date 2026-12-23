@@ -5,6 +5,7 @@ import app.otto.garage.CodeClear
 import app.otto.garage.DiagnosisState
 import app.otto.garage.FilingTarget
 import app.otto.garage.Fix
+import app.otto.garage.FixFor
 import app.otto.garage.FixSource
 import app.otto.garage.Garage
 import app.otto.garage.Received
@@ -16,6 +17,7 @@ import app.otto.garage.deleteService
 import app.otto.garage.diagnosed
 import app.otto.garage.editService
 import app.otto.garage.fixed
+import app.otto.garage.fixedBy
 import app.otto.garage.logService
 import app.otto.garage.openCodedDiagnoses
 import app.otto.garage.repairAnswered
@@ -49,6 +51,7 @@ import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -108,11 +111,12 @@ class FieldEditsTest {
 
     @Test
     fun aLoggedFixOutlivesANewDiagnosisOfTheSameCodeOnTheOtherPhone() = runTest {
-        val fix = Fix(FixSource.Logged(oilChange), RepairKind.VacuumLeak)
+        val oilChangeDay = Instant.parse("2026-09-21T00:00:00Z")
+        val fix = Fix(FixSource.Logged(oilChange, oilChangeDay), RepairKind.VacuumLeak)
         val car = afterBothPhonesEdit(
             before = { it.diagnosed(gti, now - 30.days, setOf(lean), fixesForLean) },
             atHome = { it.diagnosed(gti, now - 2.days, setOf(lean), fixesForLean) },
-            aDayLaterInTheCar = { it.logService(gti, oilChange).fixed(gti, lean, fix) },
+            aDayLaterInTheCar = { it.logService(gti, oilChange).fixedBy(gti, oilChange, FixFor(lean, RepairKind.VacuumLeak), now, TimeZone.UTC) },
         )
         assertEquals(listOf(now - 30.days to DiagnosisState.Fixed(fix), now - 2.days to DiagnosisState.Open), car.diagnoses.map { it.call to it.state })
     }
@@ -242,7 +246,7 @@ class FieldEditsTest {
         val car = afterBothPhonesEdit(
             before = {
                 it.diagnosed(gti, now - 41.days, setOf(lean), fixesForLean).logService(gti, repair)
-                    .fixed(gti, lean, Fix(FixSource.Logged(repair), RepairKind.VacuumLeak)).cleared(gti, CodeClear(now - 38.days, listOf(lean), ClearEnd.Cleared, null))
+                    .fixedBy(gti, repair, FixFor(lean, RepairKind.VacuumLeak), now, TimeZone.UTC).cleared(gti, CodeClear(now - 38.days, listOf(lean), ClearEnd.Cleared, null))
             },
             atHome = { it.scanned(gti, now - 10.days, listOf(lean)) },
             aDayLaterInTheCar = { it.scanned(gti, now - 1.days, emptyList()) },
@@ -255,7 +259,7 @@ class FieldEditsTest {
         val repair = oilChange.copy(done = DoneWhen.On((now - 4.days).toLocalDateTime(TimeZone.UTC).date))
         val answer = DriverAnswer(RepairWorked.NotSure, now - 1.days, AnsweredBy.Tap)
         val car = afterBothPhonesEdit(
-            before = { it.diagnosed(gti, now - 5.days, setOf(lean), fixesForLean).logService(gti, repair).fixed(gti, lean, Fix(FixSource.Logged(repair), RepairKind.VacuumLeak)) },
+            before = { it.diagnosed(gti, now - 5.days, setOf(lean), fixesForLean).logService(gti, repair).fixedBy(gti, repair, FixFor(lean, RepairKind.VacuumLeak), now, TimeZone.UTC) },
             atHome = { it.repairAnswered(gti, now - 5.days, RepairKind.VacuumLeak, answer) },
             aDayLaterInTheCar = { it.repairAsked(gti, now - 5.days, now - 2.days) },
         )

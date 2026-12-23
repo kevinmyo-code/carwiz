@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.BeforeService
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
@@ -22,7 +23,7 @@ internal sealed interface CarPiece {
 
     data class Told(val field: ToldField, val details: CarDetails) : CarPiece
 
-    data class OdometerTold(val reading: OdometerReading) : CarPiece
+    data class OdometerTold(val reading: OdometerReading, val beforeService: BeforeService?) : CarPiece
 
     data class OdometerRead(val reading: OdometerReading, val conflictConfirmed: Boolean) : CarPiece
 

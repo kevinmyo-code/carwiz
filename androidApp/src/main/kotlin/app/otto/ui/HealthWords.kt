@@ -41,6 +41,7 @@ fun noteText(note: HealthNote, window: HealthWindow): String {
     return when (note) {
         is HealthNote.AllClear -> stringResource(R.string.health_note_clear, day)
         is HealthNote.StillChecking -> stringResource(R.string.health_note_still_checking, day, note.monitors.complete, note.monitors.supported)
+        is HealthNote.NoMonitors -> stringResource(R.string.health_note_no_monitors, day)
         is HealthNote.CodesFound -> stringResource(R.string.health_note_codes, day)
         is HealthNote.EngineLightNoCodes -> stringResource(R.string.health_note_light, day)
         is HealthNote.NotAllRead -> stringResource(R.string.health_note_not_read, day)

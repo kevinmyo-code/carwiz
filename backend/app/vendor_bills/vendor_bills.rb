@@ -2,12 +2,15 @@ module VendorBills
   KEPT_FOR = { cartesia: 10.minutes, aws: 6.hours }.freeze
   READERS = { cartesia: -> { CartesiaCredits.configured }, aws: -> { AwsMonthCost.configured } }.freeze
   FAILURES = [ CartesiaCredits::Unreadable, AwsMonthCost::Unreadable ].freeze
-  GEMINI_SPEND_URL = "https://aistudio.google.com/spend"
+  LINKED = {
+    anthropic: { status: "not_set_up", spend_url: "https://platform.claude.com/spending/cost" },
+    gemini: { status: "no_api", spend_url: "https://aistudio.google.com/spend" }
+  }.freeze
 
   module_function
 
   def read(today: Date.current)
-    READERS.to_h { |vendor, reader| [ vendor, bill(vendor, reader.call, today) ] }.merge(gemini: { status: "no_api", spend_url: GEMINI_SPEND_URL })
+    READERS.to_h { |vendor, reader| [ vendor, bill(vendor, reader.call, today) ] }.merge(LINKED)
   end
 
   def bill(vendor, reader, today)

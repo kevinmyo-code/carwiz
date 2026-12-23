@@ -12,6 +12,7 @@ import app.otto.model.EntrySource
 import app.otto.model.FactoryOption
 import app.otto.model.Miles
 import app.otto.model.OdometerReadings
+import app.otto.model.RepairKind
 import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
@@ -125,6 +126,15 @@ class PartJsonTest {
         assertEquals(
             """{"call":1700000300000,"codes":["P0302"],"kinds":["ignition_coil"],"state":"Confirmed","fix":$WIPERS,"fixKind":"vacuum_leak","endedAt":6,"proof":"Scan"}""",
             jsonOf(car)[carKey("bare", "diagnosis", "1700000300000")],
+        )
+    }
+
+    @Test
+    fun aChangeToTheTextOfTheMomentARepairCountsFromBreaksPhonesWithAnotherVersion() = runTest {
+        val counted = DiagnosisState.Fixed(Fix(FixSource.Logged(wipersAWhileAgo, ms(7)), RepairKind.VacuumLeak))
+        assertEquals(
+            """{"call":1700000300000,"codes":["P0302"],"kinds":["ignition_coil"],"state":"Fixed","fix":$WIPERS,"fixKind":"vacuum_leak","fixCountedFrom":7}""",
+            jsonOf(bareCar.copy(diagnoses = listOf(openDiagnosis.copy(state = counted))))[carKey("bare", "diagnosis", "1700000300000")],
         )
     }
 

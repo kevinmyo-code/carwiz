@@ -20,9 +20,7 @@ class ForgetTool(private val desk: ForgetDesk, private val zone: () -> TimeZone,
         }
     }
 
-    private data class Asked(val step: Step, val turn: Int)
-
-    private var asked: Asked? = null
+    private val questions = OpenQuestions<Step>()
     private var notes: List<SavedNote> = emptyList()
     private var calls: List<SavedCall> = emptyList()
     private var forgotten: Forgotten? = null
@@ -42,9 +40,7 @@ class ForgetTool(private val desk: ForgetDesk, private val zone: () -> TimeZone,
     }
 
     fun interrupted() {
-        if (asked == null) return
-        asked = null
-        log.write("forget voided")
+        if (questions.voided().isNotEmpty()) log.write("forget voided")
     }
 
     private suspend fun listNotes(): String {
@@ -95,8 +91,7 @@ class ForgetTool(private val desk: ForgetDesk, private val zone: () -> TimeZone,
     }
 
     private fun agreed(step: Step, turn: Int, userSaid: String?): Boolean {
-        val yes = asked == Asked(step, turn - 1) && step.yes.heard(userSaid)
-        asked = if (yes) null else Asked(step, turn)
+        val yes = questions.agreed(step, turn, step.yes.heard(userSaid))
         log.write("forget ${step::class.simpleName} ${if (yes) "agreed" else "asked"}")
         return yes
     }

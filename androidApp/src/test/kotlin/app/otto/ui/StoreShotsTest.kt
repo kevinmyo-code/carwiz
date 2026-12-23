@@ -6,10 +6,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import app.otto.cartools.CodeFactsShown
 import app.otto.cartools.GarageLeakMaps
 import app.otto.cartools.frameFor
@@ -82,6 +87,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+private const val PAST_THE_ENGINE_LIGHT_PX = 760f
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w412dp-h880dp-420dpi")
@@ -130,13 +137,14 @@ class StoreShotsTest {
 
     private fun trims(run: TestRun) = CallCard.GuidedTest("P0171", GuidedTest("fuel trims at idle and at a parked rpm hold", listOf(warm, idle, hold), run))
 
-    private fun shot(name: String, scrolledTo: String? = null, screen: @Composable () -> Unit) {
+    private fun shot(name: String, scroll: (SemanticsNodeInteraction.() -> Unit)? = null, screen: @Composable () -> Unit) {
         compose.setContent {
             OttoTheme(false) {
                 CompositionLocalProvider(LocalReducedMotion provides true) { screen() }
             }
         }
-        scrolledTo?.let { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(it)) }
+        scroll?.invoke(compose.onNode(hasScrollToNodeAction()))
+        compose.waitForIdle()
         compose.activity.screen("store-$name").assertShows(OttoColors.Light.card)
     }
 
@@ -239,11 +247,16 @@ class StoreShotsTest {
         Call(CallState.Speaking, "2:10", code, CallCard.LeakHunt(GarageLeakMaps.of(details)))
     }
 
-    @Test fun carWithOttosTake() = shot("car-take") {
-        OwnCarShown(car = cherokee, modifier = page)
-    }
+    @Test fun carWithOttosTake() = shot("car-take", scroll = { performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, PAST_THE_ENGINE_LIGHT_PX) } }) { Home(cherokee) }
 
-    @Test fun freezeFrame() = shot("freeze-frame", scrolledTo = "Engine speed") {
+    @Test @Config(qualifiers = "w412dp-h864dp-420dpi")
+    fun freezeFrame() = shot(
+        "freeze-frame",
+        scroll = {
+            performScrollToNode(hasText("Intake air temperature"))
+            performTouchInput { swipeUp() }
+        },
+    ) {
         TroubleCodeScreen(leanCode, details.make, setOf(CodeKind.Stored), CodeFactsShown.Shown(checkedFacts(leanCode, details)), cherokee.frameFor(leanCode, Units.UsCustomary), null, onDeeperLook = {}, onBack = {}, page)
     }
 

@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.rounded
 import kotlin.time.Duration
 
 class TurnMarkLog private constructor(private val args: ToolArgsShown, private val log: VoiceLog) : TurnMarks {
@@ -11,6 +12,8 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.GreetingHeard -> "greeting_heard after_call_start_ms=${mark.afterCallStart.inWholeMilliseconds}"
             is TurnMark.OpeningSkipped -> "opening_skipped wait=${mark.wait.wire}"
             is TurnMark.TurnEndCheckFailed -> "turn_end_check_failed cause=${mark.cause}"
+            is TurnMark.TurnListenerFailed -> "turn_listener_failed cause=${mark.cause}"
+            is TurnMark.TurnOver -> "turn_over score=${mark.score.toDouble().rounded(2)} silence_ms=${mark.silence.inWholeMilliseconds} took_ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.EndOfTurn -> "end_of_turn reason=${mark.reason.wire} after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
             is TurnMark.SpeechToTextSetUpWait -> "stt_set_up_wait ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.SpeechToTextTail -> tail(mark.step, mark.afterTurnEnd.inWholeMilliseconds)
@@ -35,7 +38,7 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             TurnMark.AppTurn -> "app_turn"
             is TurnMark.QuickCheckOfferNotSaved -> "quick_check offer_not_saved cause=${mark.cause}"
             is TurnMark.TtsFirstText -> "tts_first_text after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
-            is TurnMark.FirstAudio -> "first_audio after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
+            is TurnMark.FirstAudio -> "first_audio after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds} behind_sound_ms=${mark.behindSound.inWholeMilliseconds}"
             is TurnMark.BargeInStop -> "barge_in_stop ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.BargeInSwitched -> "barge_in ${if (mark.on) "on" else "off"} floor=${mark.floor}"
             is TurnMark.TimedOut -> "timed_out wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds}"
@@ -44,6 +47,7 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.TurnStart -> "turn_start state=${mark.state.wire} via=${mark.via.wire}" + quiet(mark.quiet) + fromEchoTail(mark.fromEchoTail)
             is TurnMark.EchoTailSpeech -> "echo_tail_speech ms=${mark.spoke.inWholeMilliseconds} at_ms=${mark.at.inWholeMilliseconds} peak=${mark.peak} floor=${mark.floor}"
             is TurnMark.TurnLetGo -> "turn_let_go why=${mark.why.wire}"
+            is TurnMark.NodWaited -> "nod_waited ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.TurnDropped -> "turn_dropped why=no_words wait=${mark.wait.wire} missing=${mark.missing.wire}"
             is TurnMark.FinalFromInterim -> "stt_final_from_interim chars=${mark.chars} why=${mark.why.wire}"
             is TurnMark.ReplyCut -> "reply_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"

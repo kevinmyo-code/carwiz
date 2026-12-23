@@ -58,8 +58,9 @@ class RecentTurnMarksTest {
         marks.mark(start())
         marks.mark(TurnMark.VendorFailed(VendorWait.ModelFirstToken, 240.milliseconds, "UnknownHostException: Unable to resolve host \"api.example.com\""))
         marks.mark(TurnMark.TurnEndCheckFailed("IOException: failed to connect to api.example.com/10.0.0.1"))
+        marks.mark(TurnMark.TurnListenerFailed("OrtException: no file at /data/user/0/turn"))
         assertEquals(
-            listOf("turn_start state=listening via=vad", "vendor_failed wait=model_first_token ms=240 cause=UnknownHostException", "turn_end_check_failed cause=IOException"),
+            listOf("turn_start state=listening via=vad", "vendor_failed wait=model_first_token ms=240 cause=UnknownHostException", "turn_end_check_failed cause=IOException", "turn_listener_failed cause=OrtException"),
             marks.lastTurns().single(),
         )
     }

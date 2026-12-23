@@ -14,6 +14,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import app.otto.garage.CarSide
+import app.otto.garage.model3d.BuildFailure
+import app.otto.garage.model3d.BuildStop
+import app.otto.garage.model3d.CarBuildProgress
 import app.otto.garage.walk.CarWalk
 import app.otto.garage.walk.WalkHint
 import app.otto.garage.walk.WalkPhase
@@ -44,18 +47,18 @@ class CarWalkShotsTest {
     private val allRound = WalkRing.entries.fold(CarWalk()) { walk, ring -> walkOf(ring, 0..35, walk) }
     private val someMissing = walkOf(WalkRing.Low, 0..35, walkOf(WalkRing.Eye, 0..23))
 
-    private fun shot(name: String, phase: WalkPhase, walk: CarWalk = CarWalk(), bearing: Double? = null, dark: Boolean = false): Bitmap {
+    private fun shot(name: String, phase: WalkPhase, walk: CarWalk = CarWalk(), badPhotos: CarBuildProgress? = null, bearing: Double? = null, dark: Boolean = false): Bitmap {
         compose.setContent {
             OttoTheme(dark) {
-                CompositionLocalProvider(LocalReducedMotion provides true) { Page(phase, walk, bearing) }
+                CompositionLocalProvider(LocalReducedMotion provides true) { Page(phase, walk, badPhotos, bearing) }
             }
         }
         return compose.activity.screen(name)
     }
 
     @Composable
-    private fun Page(phase: WalkPhase, walk: CarWalk, bearing: Double?) = Box(Modifier.fillMaxSize().background(OttoTheme.colors.page)) {
-        CarWalkScreen("Daily driver", phase, walk, { bearing }, { FakeWalkCamera().Picture(it) }, CarWalkActions({}, {}, {}, {}, {}, {}, {}, {}), Modifier.fillMaxSize())
+    private fun Page(phase: WalkPhase, walk: CarWalk, badPhotos: CarBuildProgress?, bearing: Double?) = Box(Modifier.fillMaxSize().background(OttoTheme.colors.page)) {
+        CarWalkScreen("Daily driver", phase, walk, badPhotos, { bearing }, { FakeWalkCamera().Picture(it) }, CarWalkActions({}, {}, {}, {}, {}, {}, {}, {}), Modifier.fillMaxSize())
     }
 
     private fun assertTheWalkFits(hint: String) {
@@ -113,6 +116,13 @@ class CarWalkShotsTest {
 
     @Test
     fun theReportOfAWholeWalk() = shot("walk-all-light", WalkPhase.Resting(trouble = null), allRound).assertCorner(OttoColors.Light.page)
+
+    @Test
+    fun theReportOfAWalkThatMadeNoCar() {
+        shot("walk-bad-photos-light", WalkPhase.Resting(trouble = null), allRound, badPhotos = CarBuildProgress.Stopped(BuildStop.Failed(BuildFailure.TooFewPhotosPlaced)))
+        compose.onNodeWithText("The photos didn't fit together. Walk again, slower or in better light.").assertIsDisplayed()
+        compose.onNodeWithText("Start over").assertIsDisplayed()
+    }
 
     @Test
     fun theReportWithGaps() = shot("walk-gaps-dark", WalkPhase.Resting(trouble = null), someMissing, dark = true).assertCorner(OttoColors.Dark.page)

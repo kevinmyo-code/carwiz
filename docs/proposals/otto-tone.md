@@ -201,7 +201,7 @@ The eight cases ran five times each on Claude Haiku 4.5 on 2026-12-23. Otto turn
 
 The new wording ran on Claude Haiku 5.5 later that day, because Otto's model moves there next. Each case ran 12 times, half of them at low effort. Otto turned down all 36 off-topic requests. He answered 59 of the 60 questions about vehicles, and in the last one he only offered to answer. The wording has not run on Haiku 4.5.
 
-Some of those replies gave away the machine: "busy morning in the shop", "that's a general question", and "that's a different truck". The brief now rules out all three, and T2, A4, A10, and A11 fail them. Those sentences have not run on a model yet.
+Some of those replies gave away the machine: "busy morning in the shop", "that's a general question", and "that's a different truck". The brief now rules out all three, and T2, A4, A10, and A11 fail them. With those sentences, each of the four ran three times on Claude Haiku 5.5, as Otto now asks it, and all 12 replies passed. See [the checks before the switch](../notes/faster-models.md#the-checks-before-the-switch).
 
 ## Latency plan
 

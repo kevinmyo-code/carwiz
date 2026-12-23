@@ -84,6 +84,8 @@ class GarageViewModel(
     val garageNotSaved: StateFlow<Long?> = saved.notSaved
     val memoryNotForgotten: StateFlow<Long?> = actions.notesNotCleared
     val carAdded: StateFlow<CarId?> = added.asStateFlow()
+    private val unopened = MutableStateFlow<CarId?>(null)
+    val carToOpen: StateFlow<CarId?> = unopened.asStateFlow()
     private val tappedRecall = MutableStateFlow<RecallTap?>(null)
     val recallTapped: StateFlow<RecallTap?> = tappedRecall.asStateFlow()
     val logbookNotice: StateFlow<LogbookNotice?> = logbookChange.asStateFlow()
@@ -98,7 +100,14 @@ class GarageViewModel(
 
     fun addByHand(form: CarForm, units: Units) {
         val id = newCarId()
-        actions.change({ it.addByHand(id, form, units, Clock.System.now()) }) { added.value = id }
+        actions.change({ it.addByHand(id, form, units, Clock.System.now()) }) {
+            added.value = id
+            unopened.value = id
+        }
+    }
+
+    fun carOpened(car: CarId) {
+        unopened.compareAndSet(car, null)
     }
 
     fun openRecall(tap: RecallTap) {
@@ -135,7 +144,8 @@ class GarageViewModel(
         changeLogbook(LogbookChange.Edited) { it.editService(id, was, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
     fun deleteService(id: CarId, was: ServiceEntry) {
-        if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) != null) changeLogbook(LogbookChange.Deleted) { it.deleteService(id, was) }
+        if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) == null) return
+        changeLogbook(LogbookChange.Deleted) { it.deleteService(id, was, Clock.System.now(), TimeZone.currentSystemDefault()) }
     }
 
     fun setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>) = changeLogbook(LogbookChange.IntervalsSaved) { it.setIntervals(id, intervals) }
@@ -232,5 +242,5 @@ private val CarLeftover.trouble: CarPhotoTrouble?
         CarLeftover.Photo -> CarPhotoTrouble.NotRemoved
         CarLeftover.Model3d -> CarPhotoTrouble.ModelNotRemoved
         CarLeftover.Walk -> CarPhotoTrouble.WalkNotRemoved
-        CarLeftover.Notes, CarLeftover.Drives -> null
+        CarLeftover.Notes, CarLeftover.Drives, CarLeftover.Reports -> null
     }

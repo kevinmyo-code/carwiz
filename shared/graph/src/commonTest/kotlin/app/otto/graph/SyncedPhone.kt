@@ -17,6 +17,7 @@ import app.otto.garage.Received
 import app.otto.garage.RecordedDrive
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
+import app.otto.garage.deleteService
 import app.otto.garage.editService
 import app.otto.garage.logService
 import app.otto.model.CarId
@@ -203,6 +204,8 @@ internal fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = logServ
 
 internal fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, now, TimeZone.UTC)
 
+internal fun Garage.deleteService(id: CarId, was: ServiceEntry): Garage = deleteService(id, was, now, TimeZone.UTC)
+
 internal fun Garage.scanned(id: CarId, at: Instant, found: List<DtcCode>, monitors: Map<Monitor, MonitorState> = emptyMap()): Garage {
     val readiness = Reading.Read(Readiness(found.isNotEmpty(), found.size, monitors))
     val scan = CarScan(Reading.NotRead.NoData, Reading.Read(found), Reading.Read(emptyList()), Reading.Read(emptyList()), readiness, Reading.Read(CarOdometer.NotSupported))
@@ -223,7 +226,7 @@ internal fun TestScope.meet(phones: List<SyncedPhone>) = repeat(3) {
     aWhilePasses()
 }
 
-private class SavedAccount : AccountStore {
+internal class SavedAccount : AccountStore {
     private var saved: String? = null
 
     override fun read(): String? = saved
@@ -237,7 +240,7 @@ private class SavedAccount : AccountStore {
     }
 }
 
-private class SavedToken : TokenStore {
+internal class SavedToken : TokenStore {
     private var saved: String? = null
 
     override fun read(): String? = saved

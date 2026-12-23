@@ -25,6 +25,8 @@ The merge to `master` starts the `release` workflow, which runs these jobs in or
 3. `android` runs only when the deploy succeeded or there was nothing to deploy. It waits for the `release-aab` run of that `dev` commit, then moves its version code to the closed test, which sends it to Google's review. The bundle is the one that Kevin already has from internal testing. Its "What's new" text lists the notes for users added since the last release.
 4. `tag` tags the merge commit `v<version name>`, such as `v0.1.312`, and publishes a GitHub release with notes that GitHub writes from the merged pull requests.
 
+The same merge starts `save-keys`, which [saves a copy of every key in AWS](aws-setup.md#every-key-has-a-copy-in-aws). It runs on its own, so the release goes on when it fails.
+
 A deploy that fails, runs out of time, or is cancelled stops the release before the app. GitHub keeps one waiting deploy. When you start a deploy by hand while another one runs, GitHub cancels the release's waiting deploy. Fix the cause, then run the rest of the release:
 
 ```
@@ -66,7 +68,7 @@ keytool -genkeypair -v -keystore otto-upload.jks -storetype PKCS12 -alias upload
 
 A PKCS12 keystore uses the keystore password for the key too. So `ANDROID_UPLOAD_KEY_PASSWORD` gets the same value as `ANDROID_UPLOAD_KEYSTORE_PASSWORD`.
 
-Keep `otto-upload.jks` in your password manager as a file attachment. GitHub secrets cannot be read back, so the GitHub copy is not a backup.
+Keep `otto-upload.jks` in your password manager as a file attachment. GitHub secrets cannot be read back, so the GitHub copy is not a backup. [Each release also saves a copy in AWS](aws-setup.md#every-key-has-a-copy-in-aws).
 
 ## Add the secrets
 

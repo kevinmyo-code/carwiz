@@ -13,6 +13,8 @@ class OttoTalk(
     private val silence: () -> Unit = {},
     private val floor: Int = 0,
     val tellHeard: (spokenChars: Int, heardChars: Int) -> Unit = { _, _ -> },
+    val answering: () -> ModelMessage.FromUser? = { null },
+    private val silentHold: SilentHold? = null,
 ) {
     private var pausedAt: TimeMark? = null
     var cut = false
@@ -22,6 +24,7 @@ class OttoTalk(
     val paused: Boolean get() = pausedAt != null
     val pausedFor: Duration get() = pausedAt?.elapsedNow() ?: Duration.ZERO
     val spokenChars: Int get() = maxOf(floor, count.spokenChars)
+    val hasAsked: Boolean get() = '?' in count.takenIn
 
     fun cancel(reason: CutReason) {
         if (job.isActive || paused) onCut(reason, count.shownChars, spokenChars, count.heardChars)
@@ -38,6 +41,12 @@ class OttoTalk(
 
     fun handOver() {
         pausedAt = null
+    }
+
+    fun holdSilent(): Boolean = silentHold?.hold() == true
+
+    fun letGo() {
+        silentHold?.letGo()
     }
 
     fun cutAt(reason: CutReason, spokenChars: Int, heardChars: Int) = onCut(reason, count.shownChars, spokenChars, heardChars)

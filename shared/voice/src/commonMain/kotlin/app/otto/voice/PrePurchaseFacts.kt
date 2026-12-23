@@ -58,8 +58,11 @@ internal object PrePurchaseFacts {
         read.warmUpsSinceCleared.words("warm-ups") { warmUps(it.roundToInt()) },
     ).joinToString(" and ") + " since the codes were cleared, and " + monitorWords(read.monitors)
 
-    fun monitorWords(tally: MonitorTally?): String =
-        tally?.let { "${it.incomplete} of ${it.supported} readiness monitors not complete" } ?: "the readiness monitors not read"
+    fun monitorWords(tally: MonitorTally?): String = when {
+        tally == null -> "the readiness monitors not read"
+        tally.supported == 0 -> "no readiness monitors reported by the car"
+        else -> "${tally.incomplete} of ${tally.supported} readiness monitors not complete"
+    }
 
     private fun warmUps(count: Int): String = if (count == 1) "1 warm-up" else "$count warm-ups"
 

@@ -1,33 +1,28 @@
 package app.otto.voice
 
-import kotlin.random.Random
+internal enum class AckChoice(private vararg val sounds: ClipKind, val filler: Boolean = true, private val fits: SaidTurn.() -> Boolean) {
+    SaidNothingYet(fits = { onlyHesitates }),
+    SomeoneIsHurtOrGone(filler = false, fits = { someoneIsHurtOrGone }),
+    CallsOut(fits = { isSmallTalk }),
+    WantsItAgain(fits = { UserCues.asksToRepeat(words) }),
+    WantsTheAllClear(ClipKind.QuestionAck, fits = { wantsTheAllClear }),
+    NamesADanger(ClipKind.NotedAck, fits = { namesADanger }),
+    AsksOttoToDoSomething(ClipKind.NotedAck, fits = { asksForAnAction }),
+    AsksAQuestion(ClipKind.QuestionAck, fits = { asksAQuestion }),
+    ThanksOrLeaves(fits = { thanksOrLeaves }),
+    HasMoreToSay(ClipKind.Ack, fits = { trailsOff }),
+    FedUpWithOtto(ClipKind.NotedAck, fits = { UserCues.FrustratedWords.namedIn(words) }),
+    HasBadNews(ClipKind.UpsetAck, fits = { hasBadNews && !speaksOfOtto }),
+    SaysNoOrLittle(ClipKind.NotedAck, fits = { saysNo || isAWordOrTwo }),
+    TellsOttoSomething(ClipKind.Ack, ClipKind.NotedAck, fits = { true }),
+    ;
 
-class AckChoice(private val random: Random) {
-    private var ackedLastTurn = false
-
-    fun kindFor(said: String): ClipKind? {
-        val words = WORD.findAll(said.lowercase()).map { it.value }.toList()
-        val kind = when {
-            words.size < MIN_WORDS -> null
-            words.any { it in CLOSING_WORDS } -> null
-            ackedLastTurn && random.nextFloat() < SKIP_AFTER_ACK -> null
-            asks(said, words) -> ClipKind.QuestionAck
-            else -> ClipKind.Ack
-        }
-        ackedLastTurn = kind != null
-        return kind
-    }
-
-    private fun asks(said: String, words: List<String>): Boolean = said.trimEnd().endsWith('?') || words.first() in QUESTION_OPENERS
+    val kinds: List<ClipKind> get() = sounds.toList()
 
     companion object {
-        const val MIN_WORDS = 3
-        const val SKIP_AFTER_ACK = 0.5f
-        private val WORD = Regex("[a-z0-9']+")
-        private val CLOSING_WORDS = setOf("bye", "goodbye", "thanks", "thank")
-        private val QUESTION_OPENERS = setOf(
-            "what", "what's", "whats", "why", "how", "how's", "when", "where", "which", "who",
-            "is", "are", "can", "could", "should", "would", "will", "does", "do", "did", "am", "was",
-        )
+        fun of(said: String): AckChoice {
+            val turn = SaidTurn(said)
+            return entries.first { it.fits(turn) }
+        }
     }
 }
