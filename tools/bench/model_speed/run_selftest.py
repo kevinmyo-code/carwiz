@@ -206,6 +206,12 @@ def main() -> int:
     told, rows = ran()
     check("a refused key drops its models and the others go on", "HTTP 401: no such key: <ANTHROPIC_API_KEY>" in told and "ant-key" not in told
           and {row["model"] for row in rows if "failed" not in row} == {run.TODAY, "phonellm-mini"})
+    Service.refusals = [(401, b"{}")]
+    try:
+        ran("--answers", "haiku-5.5-anthropic")
+        check("the run stops when only today's model answers", False)
+    except SystemExit as stopped:
+        check("the run says that it has nothing to compare", "nothing to compare" in str(stopped))
     server.shutdown()
 
     pairs = [{"model": name, "item": str(item), "sentence_ms": ms + item} for name, ms in ((run.TODAY, 500), ("fast", 380)) for item in range(9)]

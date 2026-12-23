@@ -87,10 +87,11 @@ class Bench:
         print(f"{line.model.name} failed on {item!r}: {why}", flush=True)
         self.rows.append({"model": line.model.name, "item": item, "failed": f"{type(why).__name__}: {why}"})
         given_up = isinstance(why, Refused) or sum("failed" in row for row in self.rows if row["model"] == line.model.name) >= MOST_FAILED
-        if given_up and line.model.name == TODAY:
-            raise SystemExit("today's model does not answer, so there is nothing to compare with")
         if given_up:
             self.lines.remove(line)
+            left = {other.model.name for other in self.lines}
+            if TODAY not in left or left == {TODAY}:
+                raise SystemExit("too few models answer, so there is nothing to compare")
 
     def questions(self, converse: dict, asked: list[str]) -> None:
         for line in list(self.lines):
