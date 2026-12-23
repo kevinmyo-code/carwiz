@@ -4,16 +4,19 @@
     ./gradlew :androidApp:dumpGates
     python tools/bench/model_speed/run.py --confirm-spend
     python tools/bench/model_speed/run.py --confirm-spend --models haiku-5.5-anthropic --answers --cap 0.50
+    python tools/bench/model_speed/run.py --confirm-spend --models haiku-5.5-anthropic --alone --answers --brief lines.txt
 
 The first run asks every model the questions of questions.json, one after another, inside the same dumped call about a
 made-up car. Each question goes to each model in turn, and another model goes first each time. Each service keeps one
 connection open, as a call does. The run prints when the first word and the first whole sentence came. Otto's voice
 starts on a whole sentence, so the first sentence is the time to compare. The second run sends the model gates once, and
-checks each answer with the gate's own expectations. With --models, only today's model and the ones named take part.
+checks each answer with the gate's own expectations. With --models, only today's model and the ones named take part. The
+third run tries a wording: it leaves today's model out, and adds the lines of a file to the end of the brief.
 
 Today's model signs in with the AWS CLI's login. The other services need the settings that models.py names, each a line
-of --properties or an environment variable. A model with no settings is left out. The questions cost about $0.11 for the
-four models. The gates cost about $0.21 on today's model when the prompt cache holds, and up to $0.71 when it does not.
+of --properties or an environment variable. A model with no settings is left out. The questions cost about $0.12 for the
+five models. The gates cost about $0.21 on today's model when the prompt cache holds, and up to $0.71 when it does not.
+On Haiku 5.5 they cost about $0.02.
 A run stops when its spend reaches --cap, and prints what it has.
 """
 
@@ -65,6 +68,16 @@ def asking(converse: dict, question: str) -> dict:
     return {**converse, "messages": [*before, {"role": "user", "content": [{"text": text.replace(ASKED_IN_CALL, question)}]}]}
 
 
+def with_brief(converse: dict, lines: str) -> dict:
+    """The same request with more lines at the end of the brief, inside the part that the prompt cache keeps."""
+    *brief, mark = converse["system"]
+    return {**converse, "system": [*brief, {"text": lines}, mark]}
+
+
+def repeated(gates: list[dict], runs: int) -> list[dict]:
+    return gates if runs == 1 else [{**gate, "name": f"{gate['name']} #{run}"} for run in range(1, runs + 1) for gate in gates]
+
+
 def in_turn(lines: list[Line], number: int) -> list[Line]:
     first = number % len(lines)
     return lines[first:] + lines[:first]
@@ -75,6 +88,7 @@ class Bench:
         self.lines, self.ledger = lines, ledger
         self.rows: list[dict] = []
         self.passed: dict[str, dict[str, bool]] = {line.model.name: {} for line in lines}
+        self.has_today = TODAY in self.passed
 
     def ask(self, line: Line, item: str, converse: dict) -> Timed:
         self.ledger.check()
@@ -90,7 +104,7 @@ class Bench:
         if given_up:
             self.lines.remove(line)
             left = {other.model.name for other in self.lines}
-            if TODAY not in left or left == {TODAY}:
+            if not left or self.has_today and (TODAY not in left or left == {TODAY}):
                 raise SystemExit("too few models answer, so there is nothing to compare")
 
     def questions(self, converse: dict, asked: list[str]) -> None:
@@ -156,10 +170,15 @@ def report(rows: list[dict], trips: dict[str, int], ledger: prices.Ledger) -> li
                      f"{middle([row['total_ms'] for row in said]):>6} {middle([sum(each.values()) - each['output'] for each in usage]):>6} "
                      f"{middle([each['cache_read'] for each in usage]):>6} {middle([each['output'] for each in usage]):>4} {ledger.spent.get(name, 0):>7.4f}")
     served = [row["server_ms"] for row in timed if row.get("server_ms")]
+    if TODAY not in trips:
+        return lines
     return [*lines, f"Amazon's own time for a whole reply: {middle(served)} ms", *(against_today(timed, name) for name in trips if name != TODAY)]
 
 
 def compared(passed: dict[str, dict[str, bool]]) -> list[str]:
+    if TODAY not in passed:
+        return [f"{name}: {sum(cases.values())} of {len(cases)} cases passed. Failed: {', '.join(case for case, ok in cases.items() if not ok) or 'none'}"
+                for name, cases in passed.items() if cases]
     today, lines = passed[TODAY], []
     for name, theirs in passed.items():
         both = today.keys() & theirs.keys()
@@ -172,18 +191,18 @@ def compared(passed: dict[str, dict[str, bool]]) -> list[str]:
     return lines
 
 
-def chosen(found: dict, named: list[str], models: dict[str, Model]) -> list[Model]:
+def chosen(found: dict, named: list[str], alone: bool, models: dict[str, Model]) -> list[Model]:
     ready = []
     for model in models.values():
         missing = [name for name in model.needs if name not in found]
-        if named and model.name not in (TODAY, *named):
+        if model.name == TODAY and alone or model.name != TODAY and named and model.name not in named:
             continue
         if missing:
             print(f"left out {model.name}: no {' and no '.join(missing)}")
         else:
             ready.append(model)
-    if len(ready) < 2:
-        raise SystemExit("no other model to compare with")
+    if not ready or not alone and len(ready) < 2:
+        raise SystemExit("no model to ask" if alone else "no other model to compare with")
     return ready
 
 
@@ -191,7 +210,12 @@ def main(argv: list[str], models: dict[str, Model] = MODELS) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--models", nargs="+", metavar="MODEL", default=[], choices=[name for name in models if name != TODAY],
                         help=f"compare only these with {TODAY}: {', '.join(name for name in models if name != TODAY)}")
+    parser.add_argument("--alone", action="store_true", help=f"leave {TODAY} out")
     parser.add_argument("--answers", action="store_true", help="check the answers to the model gates instead of timing the questions")
+    parser.add_argument("--case", action="append", default=[], help="with --answers, check only this gate; repeat for more")
+    parser.add_argument("--runs", type=int, default=1, help="with --answers, how often each gate is asked (default 1)")
+    parser.add_argument("--brief", type=Path, help="a text file whose lines are added to the end of the brief")
+    parser.add_argument("--questions", type=Path, default=QUESTIONS, help="a JSON list of other questions to ask inside the same call")
     parser.add_argument("--cap", type=float, default=DEFAULT_CAP_USD, help=f"stop at this many US dollars (default {DEFAULT_CAP_USD:.2f})")
     parser.add_argument("--properties", type=Path, default=REPO / "local.properties")
     parser.add_argument("--aws-profile", default="carwiz")
@@ -201,15 +225,18 @@ def main(argv: list[str], models: dict[str, Model] = MODELS) -> int:
     spend_approval.require(parser, args)
 
     kind = ANSWERS if args.answers else SPEED
-    gates = run_gates.load(run_gates.BODIES, run_gates.CASES, [] if args.answers else [CALL], "")
+    gates = run_gates.load(run_gates.BODIES, run_gates.CASES, args.case if args.answers else [CALL], "")
+    if args.brief:
+        lines = args.brief.read_text(encoding="utf-8-sig").strip()
+        gates = [{**gate, "body": with_brief(gate["body"], lines)} for gate in gates]
     found = settings(args.properties, args.aws_profile)
-    bench = Bench([Line(model, found) for model in chosen(found, args.models, models)], prices.Ledger(cap_usd=args.cap))
+    bench = Bench([Line(model, found) for model in chosen(found, args.models, args.alone, models)], prices.Ledger(cap_usd=args.cap))
     trips = {line.model.name: line.trip_ms() for line in bench.lines}
     try:
         if args.answers:
-            bench.gates(gates)
+            bench.gates(repeated(gates, args.runs))
         else:
-            bench.questions(gates[0]["body"], json.loads(QUESTIONS.read_text(encoding="utf-8")))
+            bench.questions(gates[0]["body"], json.loads(args.questions.read_text(encoding="utf-8-sig")))
     except prices.OverBudget as e:
         print(f"stopped: {e}")
     finally:

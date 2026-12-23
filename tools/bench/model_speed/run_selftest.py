@@ -143,6 +143,9 @@ def main() -> int:
           asked["system"] == [{"type": "text", "text": "You are Otto.", **cached}] and cached.items() <= asked["tools"][-1].items() and cached.items() <= asked["messages"][3]["content"][0].items())
     check("Anthropic gets a look-up and its result", asked["messages"][1]["content"][0] == {"type": "tool_use", "id": "call_0", "name": "look_up_known_issues", "input": {"part": "airbag"}}
           and asked["messages"][2]["content"] == [{"type": "tool_result", "tool_use_id": "call_0", "content": '{"result": "none"}'}, {"type": "text", "text": "Answer now."}])
+    for effort in ("low", "high"):
+        at = json.loads(models.MODELS[f"haiku-5.5-{effort}"].post("m", CONVERSE, {"ANTHROPIC_API_KEY": "k"}).body)
+        check(f"one Haiku 5.5 runs at {effort} effort", at["output_config"] == {"effort": effort} and at["thinking"] == {"type": "disabled"} and "output_config" not in asked)
     check("only Haiku 5.5 is told not to think", asked["thinking"] == {"type": "disabled"} and "thinking" not in json.loads(models.MODELS["haiku-4.5-anthropic"].post("m", CONVERSE, {"ANTHROPIC_API_KEY": "k"}).body))
 
     chat = json.loads(models.MODELS["phonellm-mini"].post("m", CONVERSE, {"CLOUDFLARE_ACCOUNT_ID": "a", "CLOUDFLARE_API_TOKEN": "t", "SESSION": "s"}).body)["messages"]
@@ -198,13 +201,27 @@ def main() -> int:
     _, rows = ran("--models", "haiku-5.5-anthropic")
     check("only the named model is timed against today's", {row["model"] for row in rows} == {run.TODAY, "haiku-5.5-anthropic"})
 
+    Service.seen.clear()
+    with tempfile.TemporaryDirectory() as folder:
+        brief = Path(folder, "lines.txt")
+        brief.write_text("Say you.\n", encoding="utf-8-sig")
+        told, rows = ran("--answers", "--models", "haiku-5.5-anthropic", "--alone", "--runs", "2", "--brief", str(brief))
+    check("a model can be checked alone, more than once", [row["item"] for row in rows] == [f"{run.CALL} #1", f"{run.CALL} #2"] and "haiku-5.5-anthropic: 2 of 2 cases passed. Failed: none" in told)
+    check("new wording goes at the end of the brief, inside what the cache keeps", all(body["system"] == [{"type": "text", "text": "You are Otto."}, {"type": "text", "text": "Say you.", **cached}] for _, body in Service.seen))
+
+    with tempfile.TemporaryDirectory() as folder:
+        asked = Path(folder, "asked.json")
+        asked.write_text(json.dumps(["Belt or chain?"]), encoding="utf-8-sig")
+        _, rows = ran("--models", "haiku-5.5-anthropic", "--alone", "--questions", str(asked))
+    check("other questions can be asked in the same call", [row["item"] for row in rows] == ["warm up", "Belt or chain?"])
+
     told, rows = ran("--cap", "0.002")
     check("the run stops at its cap", "stopped: spent" in told and sum(row["usd"] for row in rows) < 0.01)
 
     Service.refusals = [(429, b"{}")]
     _, rows = ran("--answers", "--models", "haiku-5.5-anthropic")
     check("a busy service is asked again", not any("failed" in row for row in rows))
-    Service.refusals = [(401, b"no such key: ant-key")] * 2
+    Service.refusals = [(401, b"no such key: ant-key")] * sum("ANTHROPIC_API_KEY" in model.needs for model in here.values())
     told, rows = ran()
     check("a refused key drops its models and the others go on", "HTTP 401: no such key: <ANTHROPIC_API_KEY>" in told and "ant-key" not in told
           and {row["model"] for row in rows if "failed" not in row} == {run.TODAY, "phonellm-mini"})

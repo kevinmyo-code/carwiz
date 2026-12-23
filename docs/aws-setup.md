@@ -455,6 +455,7 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | Sync key secret, from `openssl rand -hex 32` | Backend | Secret `SYNC_KEY_SECRET`. Optional for the deploy, but [account sync](account-sync.md#set-it-up) needs it. |
 | Cartesia API key | [Direct voice](direct-voice.md#set-it-up) | Secret `CARTESIA_API_KEY`. Optional for the deploy, but every call needs it. |
 | The access key of the `otto-voice-keys` IAM user, for Claude Haiku 4.5 on Bedrock, which every call uses | [Direct voice](direct-voice.md#amazon-bedrock) | Secrets `BEDROCK_TOKEN_ACCESS_KEY_ID` and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`. Optional for the deploy. |
+| The key with which the backend signs in to Anthropic, for the Claude Haiku 5.5 tokens of phones | [Direct voice](direct-voice.md#claude-haiku-55-on-anthropic) | Secret `ANTHROPIC_PHONE_SIGN_IN`, which `tools/setup/anthropic_sign_in.py` saves. Optional for the deploy. |
 | Direct voice talk minutes for each install each day, 30 when unset | [Direct voice limits](direct-voice.md#limits), approved by Kevin on 2026-12-18 | Variable `DAILY_TALK_MINUTES`. Optional. |
 | Estimated spend for each install each month, in cents, 300 when unset | [Direct voice limits](direct-voice.md#limits) | Variable `MONTHLY_SPEND_CAP_CENTS`. Optional. |
 | The builds that phones must or should update to | [Make people update](release.md#make-people-update) | Variables `ANDROID_MINIMUM_BUILD`, `ANDROID_RECOMMENDED_BUILD`, `IOS_MINIMUM_BUILD`, `IOS_RECOMMENDED_BUILD`, and `IOS_STORE_URL`. Optional. |
