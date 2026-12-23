@@ -21,7 +21,7 @@
 {"row": 7018, "id": "AMI_ES2004d_H02_MEE014_0182963_0183503", "kind": "sentence", "text": "YEAH I THINK I THINK WE PROBABLY WOULDA USED THE OUTER EMAIL SYSTEM MORE HAD WE ACTUALLY", "marks": {"quiet": [188], "listener": [184]}},
 {"row": 373, "id": "AMI_EN2002a_H02_FEO072_0172851_0172894", "kind": "answer", "text": "NO", "marks": {"quiet": [33], "listener": [33]}},
 {"row": 691, "id": "AMI_EN2002a_H02_FEO072_0067627_0067774", "kind": "answer", "text": "NO", "marks": {"quiet": [44], "listener": [40]}},
-{"row": 991, "id": "AMI_EN2002a_H01_FEO070_0058194_0058260", "kind": "answer", "text": "NO", "marks": {"quiet": [40], "listener": [41]}},
+{"row": 991, "id": "AMI_EN2002a_H01_FEO070_0058194_0058260", "kind": "answer", "text": "NO", "marks": {"quiet": [40], "listener": [40]}},
 {"row": 1207, "id": "AMI_EN2002a_H03_MEE071_0051126_0051364", "kind": "answer", "text": "NO", "marks": {"quiet": [65, 93], "listener": [65]}},
 {"row": 3018, "id": "AMI_EN2002c_H02_MEE071_0147622_0147717", "kind": "answer", "text": "NO", "marks": {"quiet": [26, 48], "listener": [26, 48]}},
 {"row": 4, "id": "AMI_EN2002a_H01_FEO070_0087278_0087307", "kind": "answer", "text": "YEAH", "marks": {"quiet": [29], "listener": [25]}},
