@@ -1,6 +1,6 @@
 # The 3D car builder
 
-`car_builder` turns the photos from a walk around a car into the 3D car that the app shows. A folder of photos goes in, and one zip comes out. The package has no web server and no storage in it. Only `on_modal.py` knows the cloud provider.
+`car_builder` turns the photos from a walk around a car into the 3D car that the app shows. A folder of photos goes in, and one zip comes out. `machine.py`, `on_modal.py`, and `service.py` are the only files that know the cloud provider.
 
 It has not run on a graphics card yet, and Brush has never run behind it. See [what is not proven](#what-is-not-proven).
 
@@ -20,7 +20,7 @@ The first run downloads the model weights. `CAR_BUILDER_WEIGHTS` names the folde
 
 ## Run it on Modal
 
-Kevin picked [Modal](https://modal.com) on 2026-12-23 to run the builder. Modal rents graphics cards by the second, and nothing runs between two cars. `on_modal.py` holds the machine image with the weights in it, the card, and the limits of one build.
+Kevin picked [Modal](https://modal.com) on 2026-12-23 to run the builder. Modal rents graphics cards by the second, and nothing runs between two cars. `machine.py` holds the machine image with the weights in it, the card, and the limits of one build.
 
 The `car-builder-practice` workflow builds one car from public photos of a truck, so it needs no user's photos. It checks that Brush reaches the graphics card, builds the truck, prints the seconds of each stage and the estimated cost, and keeps the zip for 7 days. It costs up to $1.06 of Kevin's Modal credit, so it stops unless `confirm_spend` is on. See [ask before any paid run](../docs/cloud-agents.md#ask-before-any-paid-run).
 
@@ -29,6 +29,36 @@ gh api -X POST repos/kevinmyo-code/carwiz/actions/workflows/car-builder-practice
 ```
 
 It reads the repository secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`. The zip is public, because the repository is, so never run a user's car through this workflow. The photos are from [Tanks and Temples](https://www.tanksandtemples.org/), CC BY 4.0.
+
+## How the app reaches it
+
+`service.py` puts three functions on Modal: `desk`, the web address that the phone uploads to, `build_car`, which builds one car on a graphics card, and `sweep`, which runs once a day. Photos never pass through Otto's own backend. The backend says who may build a car, and it signs a pass that the desk checks.
+
+1. The phone asks the backend with `POST /car_builds`, and gets the desk's address for this build and a pass. See [the backend's side](../backend/README.md#build-a-3d-car).
+2. It sends each photo and `walk.json` to the desk, then `start`.
+3. `workshop.py` builds the car, deletes the photos, and tells the backend `ready`, or `failed` with the reason.
+4. The phone asks the backend how it went, gets a second pass, takes the car, and tells the desk to delete it.
+
+| Request to the desk | Pass | What it does |
+| --- | --- | --- |
+| `PUT /builds/:id/photos/:file` | `photos` | Keeps one photo, or `walk.json`, of at most 6 MB. `409` once the build started. |
+| `POST /builds/:id/start` | `photos` | Starts the build and answers `202`. `409` with `photos_missing` names the files to send again. `409` with `already_started` means that a build is running or done. |
+| `GET /builds/:id` | `car` | Answers the zip. |
+| `DELETE /builds/:id` | `car` | Deletes the zip. |
+
+- A pass is `<expiry>.<signature>`, sent as `Authorization: Bearer`. It opens one build for one purpose.
+- The photos are deleted when the build ends, also when it fails. The sweep deletes photos of a build that never ended after 1 day, and a car that no phone took after 7 days.
+- The log holds stages, reasons, and seconds. It holds no build id and no photo.
+
+## Put it online
+
+Do this once, in this order. Until step 3, the backend answers `503` to `POST /car_builds`.
+
+1. Make the secret that the backend and the builder share. `openssl rand -hex 32 | gh secret set CAR_BUILDER_SECRET --repo kevinmyo-code/carwiz`
+2. Run the `deploy-car-builder` workflow. It prints the address of `desk`.
+3. Save that address, without a slash at the end, as the repository variable `CAR_BUILDER_URL`. Then deploy the backend.
+
+After a change to this package, run `deploy-car-builder` again. Nothing deploys it by itself.
 
 ## Stages
 
