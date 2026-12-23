@@ -31,6 +31,8 @@ UPLOAD = {
         {"at_ms": 2500, "line": "bedrock_call model=us.anthropic.claude-haiku status=ok first_chunk_ms=860 total_ms=1142 output_tokens=101"},
         {"at_ms": 2550, "line": "anthropic_call model=claude-haiku-5-5 status=529 first_chunk_ms=none first_text_ms=none total_ms=40 output_tokens=none"},
         {"at_ms": 2600, "line": f"reply_cut reason={SECRETS[0]} shown_chars=644 spoken_chars=145"},
+        {"at_ms": 2700, "line": "turn_let_go why=nod"},
+        {"at_ms": 2800, "line": "nod_waited ms=1240"},
         {"at_ms": 3000, "line": "speaker on rate=24000 speed=1.05"},
         {"at_ms": 9000, "line": "mic off"},
     ],
@@ -44,6 +46,8 @@ EXPECTED = [
     "2500 bedrock_call status=ok first_chunk_ms=860 total_ms=1142 output_tokens=101",
     "2550 anthropic_call status=529 first_chunk_ms=none total_ms=40 output_tokens=none",
     "2600 reply_cut shown_chars=644 spoken_chars=145",
+    "2700 turn_let_go why=nod",
+    "2800 nod_waited ms=1240",
     "3000 speaker on",
     "9000 mic off",
 ]
