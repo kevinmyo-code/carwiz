@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,11 +37,21 @@ fun CallBar(look: CallLook, callTime: () -> String?, onReturn: () -> Unit, modif
         horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),
     ) {
         Lamp(onCall)
-        Text(stringResource(R.string.call_bar), Modifier.weight(1f), style = OttoTheme.type.strong, color = onCall)
-        Text(
-            listOfNotNull(stringResource(look.word), callTime()).joinToString(" "),
-            style = OttoTheme.type.small,
-            color = onCall,
-        )
+        if (pairsFit()) {
+            WayBack(Modifier.weight(1f))
+            StateAndTime(look, callTime)
+        } else {
+            Column(Modifier.weight(1f)) {
+                WayBack()
+                StateAndTime(look, callTime)
+            }
+        }
     }
 }
+
+@Composable
+private fun WayBack(modifier: Modifier = Modifier) = Text(stringResource(R.string.call_bar), modifier, style = OttoTheme.type.strong, color = OttoTheme.colors.onCall)
+
+@Composable
+private fun StateAndTime(look: CallLook, callTime: () -> String?) =
+    Text(listOfNotNull(stringResource(look.word), callTime()).joinToString(" "), style = OttoTheme.type.small, color = OttoTheme.colors.onCall)

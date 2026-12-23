@@ -32,6 +32,9 @@ val Route.scansFor: CarId?
         else -> null
     }
 
+val Route.showsScan: Boolean
+    get() = this == Route.Home || this is Route.Car || this == Route.AddCar || this == Route.Adapter
+
 val Route.place: String
     get() = if (this is Route.Car) Route.saved(Route.Home) else Route.saved(this)
 

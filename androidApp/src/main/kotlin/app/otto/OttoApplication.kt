@@ -25,10 +25,12 @@ import app.otto.cartesia.SonicSpeaker
 import app.otto.cartools.GarageNameBook
 import app.otto.crash.CrashCollection
 import app.otto.crash.FirebaseCrashCollection
+import app.otto.garage.AdapterRadio
 import app.otto.garage.CarHandovers
 import app.otto.garage.CarLeftover
 import app.otto.garage.PendingLog
 import app.otto.garage.SealedReports
+import app.otto.garage.VinDecoder
 import app.otto.garage.model3d.Car3dFolder
 import app.otto.garage.model3d.Car3dShelf
 import app.otto.garage.model3d.CarBuilds
@@ -54,6 +56,7 @@ import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.privacy.androidFiles
+import app.otto.privacy.deleteFolder
 import app.otto.push.fetchPushToken
 import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
@@ -185,6 +188,10 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private val linkGate = LinkGate()
 
+    protected open val radio: AdapterRadio get() = BleRadio(this, debugLog)
+
+    protected open val vinDecoder: VinDecoder get() = VpicVinDecoder(OkHttpCalls(OkHttpClient()))
+
     protected open val pastCallsWork: CoroutineDispatcher get() = Dispatchers.IO
 
     protected open val memoryWork: CoroutineDispatcher get() = Dispatchers.IO
@@ -198,10 +205,10 @@ open class OttoApplication : Application(), BackgroundHost {
         OttoGraph(
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
-            BleRadio(this, debugLog),
+            radio,
             AndroidPhoneSetup(this) { appUpdates.waiting },
             BuildConfig.VERSION_NAME,
-            VpicVinDecoder(OkHttpCalls(OkHttpClient())),
+            vinDecoder,
             BackendPorts(
                 vendorWiring.uploadsTranscripts,
                 vendorWiring.transcriptUploads(this),
@@ -224,7 +231,12 @@ open class OttoApplication : Application(), BackgroundHost {
             ::units,
             { mode, car, parts -> phoneCall(this, vendorWiring, parts, clips.decoded(), turnModels, debugLog, mode, car, voiceSetting.voice::value) },
             cameraShot(this)::delete,
-            mapOf(CarLeftover.Photo to { carPhotos.remove(it) }, CarLeftover.Model3d to { car3dShelf.remove(it) }, CarLeftover.Walk to { car -> carBuilds.forget(car).also { carWalks.remove(car) } }),
+            mapOf(
+                CarLeftover.Photo to { carPhotos.remove(it) },
+                CarLeftover.Model3d to { car3dShelf.remove(it) },
+                CarLeftover.Walk to { car -> carBuilds.forget(car).also { carWalks.remove(car) } },
+                CarLeftover.Reports to { deleteFolder(sharedPdfs(this)) },
+            ),
             debugLog,
             pendingLog,
             log,
