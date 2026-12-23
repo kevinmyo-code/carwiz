@@ -82,7 +82,7 @@ fun OttoApp(
     val link by viewModel.link.collectAsStateWithLifecycle()
     val held by viewModel.held.collectAsStateWithLifecycle()
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
-    val carAdded by viewModel.carAdded.collectAsStateWithLifecycle()
+    val carToOpen by viewModel.carToOpen.collectAsStateWithLifecycle()
     val recallTapped by viewModel.recallTapped.collectAsStateWithLifecycle()
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
@@ -123,8 +123,10 @@ fun OttoApp(
         if (route.showsScan) go(Route.Car(found.car))
         viewModel.dismissScan()
     }
-    LaunchedEffect(carAdded) {
-        carAdded?.let { go(Route.Car(it)) }
+    LaunchedEffect(carToOpen) {
+        val added = carToOpen ?: return@LaunchedEffect
+        go(Route.Car(added))
+        viewModel.carOpened(added)
     }
     LaunchedEffect(taking) {
         val added = taking as? Taking.Added ?: return@LaunchedEffect

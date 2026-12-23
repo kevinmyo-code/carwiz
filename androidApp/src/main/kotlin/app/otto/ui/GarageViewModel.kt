@@ -84,6 +84,8 @@ class GarageViewModel(
     val garageNotSaved: StateFlow<Long?> = saved.notSaved
     val memoryNotForgotten: StateFlow<Long?> = actions.notesNotCleared
     val carAdded: StateFlow<CarId?> = added.asStateFlow()
+    private val unopened = MutableStateFlow<CarId?>(null)
+    val carToOpen: StateFlow<CarId?> = unopened.asStateFlow()
     private val tappedRecall = MutableStateFlow<RecallTap?>(null)
     val recallTapped: StateFlow<RecallTap?> = tappedRecall.asStateFlow()
     val logbookNotice: StateFlow<LogbookNotice?> = logbookChange.asStateFlow()
@@ -98,7 +100,14 @@ class GarageViewModel(
 
     fun addByHand(form: CarForm, units: Units) {
         val id = newCarId()
-        actions.change({ it.addByHand(id, form, units, Clock.System.now()) }) { added.value = id }
+        actions.change({ it.addByHand(id, form, units, Clock.System.now()) }) {
+            added.value = id
+            unopened.value = id
+        }
+    }
+
+    fun carOpened(car: CarId) {
+        unopened.compareAndSet(car, null)
     }
 
     fun openRecall(tap: RecallTap) {
