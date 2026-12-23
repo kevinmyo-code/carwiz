@@ -10,6 +10,8 @@ class ColumnSealTest < ActiveSupport::TestCase
   ].freeze
   OPENS_NOWHERE = %({"p":"eA==","h":{"iv":"#{"A" * 16}","at":"#{"A" * 22}=="}}).freeze
   TURNS = [ { "who" => "user", "at_ms" => 1, "text" => "José says it hisses. " * 20, "photo" => false } ].freeze
+  SECRET_OF_THE_SAMPLE = ("only-for-this-test-" * 4).freeze
+  SEALED_BY_V0_1_200 = %({"p":"NISARM8Ny77uBobD40GLJqdsGyybIH24lD0mpkf9qurETMXxtq4=","h":{"iv":"HGeYY00B4ZgqezD3","at":"O5iH5rrlZmOYIZd06wTg6w==","c":true}}).freeze
 
   setup { @install = Install.register.first }
 
@@ -107,8 +109,14 @@ class ColumnSealTest < ActiveSupport::TestCase
   test "a value that was copied out of the database opens by hand" do
     report, call = with_seal(true) { [ said("It hisses."), transcript ] }
 
-    assert_equal "It hisses.", Feedback.type_for_attribute(:user_said).deserialize(stored(report, :user_said))
-    assert_equal TURNS, CallTranscript.type_for_attribute(:turns).deserialize(stored(call, :turns))
+    assert_equal "It hisses.", ColumnSeal.new.decrypt(stored(report, :user_said), key_provider: ColumnSeal::Keys)
+    assert_equal TURNS, JSON.parse(ColumnSeal.new.decrypt(stored(call, :turns), key_provider: ColumnSeal::Keys))
+  end
+
+  test "text that release v0.1.200 sealed still opens" do
+    with_secret_key_base(SECRET_OF_THE_SAMPLE) do
+      assert_equal "It hisses when it is cold. " * 8, ColumnSeal.new.decrypt(SEALED_BY_V0_1_200, key_provider: ColumnSeal::Keys)
+    end
   end
 
   test "after the secret changes, the old key opens the old rows until they are sealed again with the new one" do
