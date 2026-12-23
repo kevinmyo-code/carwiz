@@ -2,6 +2,9 @@ package app.otto.bedrock
 
 import app.otto.voice.CallDistiller
 import app.otto.voice.Distilled
+import app.otto.voice.ModelLink
+import app.otto.voice.ModelLinkRefused
+import app.otto.voice.ModelUsage
 import app.otto.voice.PastCall
 import app.otto.voice.ProfileAnswer
 import app.otto.voice.Remembered
@@ -19,7 +22,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 class BedrockCallDistiller(
-    private val converse: ConverseStream,
+    private val link: ModelLink,
     private val keys: BedrockKeys,
     private val log: VoiceLog,
     private val wait: Duration = WAIT,
@@ -39,7 +42,7 @@ class BedrockCallDistiller(
             withTimeoutOrNull(wait) { answerText(key, body, reply) } ?: return Distilled.Failed(TIMED_OUT)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: ConverseRefused) {
+        } catch (e: ModelLinkRefused) {
             return Distilled.Failed(REFUSED)
         } catch (e: Exception) {
             return if (reply.started) Distilled.Failed(CUT) else Distilled.Retry(NOT_SENT)
@@ -49,7 +52,7 @@ class BedrockCallDistiller(
 
     private suspend fun answerText(key: BedrockKey, body: String, reply: Reply): String {
         var bytes = ByteArray(0)
-        converse.chunks(BedrockRoute.converseUrl(key.region), BedrockRoute.headers(key), body).collect { chunk ->
+        link.chunks(BedrockRoute.converseUrl(key.region), BedrockRoute.headers(key), body).collect { chunk ->
             reply.started = true
             bytes += chunk
         }
@@ -63,7 +66,7 @@ class BedrockCallDistiller(
             null
         } ?: return Distilled.Failed(UNREADABLE)
         val stop = (answer["stopReason"] as? JsonPrimitive)?.contentOrNull
-        log.write("distil answered stop=${stop ?: "none"} ${ConverseUsage.fields((answer["usage"] as? JsonObject)?.let(ConverseUsage::of))}")
+        log.write("distil answered stop=${stop ?: "none"} ${ModelUsage.fields((answer["usage"] as? JsonObject)?.let(BedrockUsage::of))}")
         if (stop == MAX_TOKENS) return Distilled.Failed(CUT)
         return toolInput(answer)?.let { DistilAnswer.of(it, cases) } ?: Distilled.Failed(UNREADABLE)
     }

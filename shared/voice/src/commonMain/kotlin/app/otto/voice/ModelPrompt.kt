@@ -8,7 +8,10 @@ sealed interface PromptTurn {
 
 object ModelPrompt {
     const val MAX_OUTPUT_TOKENS = 800
+    const val PRIMER_OUTPUT_TOKENS = 1
     const val ANSWER_WITHOUT_TOOLS = "Answer in words now. Do not call a tool in this reply."
+
+    val PRIMER: List<PromptTurn> = listOf(PromptTurn.Said(ModelMessage.UserSaid("Hi")))
 
     fun turns(request: ModelRequest): List<PromptTurn> {
         val conversation = request.conversation.map(PromptTurn::Said)

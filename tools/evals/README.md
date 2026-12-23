@@ -52,13 +52,15 @@ Work through the notes file's to-do list before you commit a case.
 
 ## Run the cases
 
-Every run below bills the owner's Bedrock key. Ask Kevin first, with the estimated cost. Never run them for each pull request. See [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run).
+Every run below bills the owner's Anthropic key. Ask Kevin first, with the estimated cost. Never run them for each pull request. See [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run).
 
 | Run | Estimated cost |
 | --- | --- |
-| One 10-turn case, once | about $0.02, measured |
-| 40 cases, once each | about $0.50 to $1 |
-| An A/B over 40 cases at 3 runs a side | about $3 to $5 |
+| One 10-turn case, once | about $0.003 |
+| 40 cases, once each | about $0.06 to $0.13 |
+| An A/B over 40 cases at 3 runs a side | about $0.40 to $0.65 |
+
+The costs are for Claude Haiku 5.5, at an eighth of what Claude Haiku 4.5 cost. A 10-turn case measured $0.02 there.
 
 Run the cases once on this checkout with the sims task. A relative folder is read from the repository root.
 
@@ -68,7 +70,7 @@ Run the cases once on this checkout with the sims task. A relative folder is rea
 
 ## Compare two builds
 
-Check out the build to compare against in a second folder, such as a worktree of `dev`. Both checkouts need the `otto.sims.dir` property, so both must hold this change.
+Check out the build to compare against in a second folder, such as a worktree of `dev`. Both checkouts need the `otto.sims.dir` property, so both must hold this change. A checkout from before 2026-12-23 runs Claude Haiku 4.5 on the Bedrock key, so an A/B against one compares two models, not only two builds.
 
 ```
 git worktree add ../otto-old dev
@@ -149,7 +151,8 @@ python tools/evals/reply_latency.py ../otto-evals-uploads/124.json --timeline
 - The five stages add up to `audio`, the time until the user hears the first audio of the answer. When the answer waits for a quick sound to end, `voice` includes that wait. The script's help says what each stage covers.
 - `ack` is the time to the short clip that plays while the answer is on its way. The summary counts the turns whose first sound came in under 800 ms, and separately the turns whose answer did.
 - `cached` shows the prompt tokens that the model read from its cache, and the whole prompt. `cached=0` means that the turn found no cached prompt, which costs more and takes about 0.05 s longer.
-- `connection` is the part of the model request that Bedrock did not count as its own, so the phone's connection took it. It shows `-` for a call whose app did not log `server_ms` yet.
+- `connection` is the part of the model request that the model's service did not count as its own, so the phone's connection took it. It shows `-` for a call whose app did not log `server_ms` yet.
+- `by=stand_in` marks an answer from the stand-in, Claude Haiku 4.5 on Bedrock, because Claude Haiku 5.5 was away. The summary counts these answers. When the turn's first request got no answer, `model` counts from that request, so it holds the wait for the stand-in.
 - `ahead` names the look-ups that the app ran before it asked the model. `tools` names the look-ups that the model asked for before Otto spoke, which cost a second model request.
 - `--timeline` prints every timing line of a call instead.
 

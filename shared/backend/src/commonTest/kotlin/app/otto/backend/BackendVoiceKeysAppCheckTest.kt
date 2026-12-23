@@ -60,7 +60,7 @@ class BackendVoiceKeysAppCheckTest {
         http.answer(200, """{"outcome":"passed"}""")
         http.answer(201, keysWith())
 
-        assertEquals("us-east-2", voiceKeys.regionWithoutAKey())
+        assertEquals("us-east-2", voiceKeys.modelHosts().bedrockRegion)
         val call = async { voiceKeys.current() }
         runCurrent()
         proof.complete(token)
@@ -76,7 +76,7 @@ class BackendVoiceKeysAppCheckTest {
         for (extra in unreadable.map { ""","app_check":$it""" } + "") {
             http.answer(201, keysWith(extra))
 
-            assertEquals(VoiceKeys("c", BedrockGrant("b", "us-east-2")), voiceKeys().current(), extra)
+            assertEquals(VoiceKeys("c", BedrockGrant("b", "us-east-2"), anthropicToken = null), voiceKeys().current(), extra)
             runCurrent()
         }
         assertEquals(emptyList(), prover.nonces)

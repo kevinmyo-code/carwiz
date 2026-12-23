@@ -40,7 +40,7 @@ KEPT: dict[str, tuple[str, ...]] = {
     "turn_let_go": ("why",),
     "turn_dropped": ("why", "wait", "missing"),
     "model_first_token": ("round", "ms"),
-    "bedrock_call": ("status", "first_chunk_ms", "total_ms", "output_tokens"),
+    **dict.fromkeys(("anthropic_call", "bedrock_call"), ("status", "first_chunk_ms", "total_ms", "output_tokens")),
     "tts_first_text": ("after_last_word_ms",),
     "first_audio": ("after_last_word_ms",),
     "reply_cut": ("reason", "shown_chars", "spoken_chars"),

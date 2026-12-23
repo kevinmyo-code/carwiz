@@ -1,25 +1,34 @@
 # Direct voice
 
-Direct voice is how Otto hears, thinks, and speaks in every call. The phone calls each vendor itself, with keys that Otto's backend hands out, so no Rails relay sits in a voice turn. Kevin picked it as a test on 2026-12-18. Later that day he ruled that calls keep only Cartesia and Gemma, so the earlier stack picker, the Gemini stacks, and the Settings switch are gone. Then he switched the model from Gemma 4 to Claude Haiku 4.5 with prompt caching, on both apps.
+Direct voice is how Otto hears, thinks, and speaks in every call. The phone calls each vendor itself, with keys that Otto's backend hands out, so no Rails relay sits in a voice turn. Kevin picked it as a test on 2026-12-18. Later that day he ruled that calls keep only Cartesia and Gemma, so the earlier stack picker, the Gemini stacks, and the Settings switch are gone. Then he switched the model from Gemma 4 to Claude Haiku 4.5 with prompt caching, on both apps. On 2026-12-23 he moved it to Claude Haiku 5.5, straight from Anthropic, which starts its first sentence about 0.15 s sooner and costs about an eighth as much. Haiku 4.5 on Amazon Bedrock is now the stand-in for the moments [when Anthropic is away](#when-anthropic-is-away). See [the tests behind the switch](notes/faster-models.md).
 
 | Step | Vendor | Model | Code |
 | --- | --- | --- | --- |
 | Speech to text | Cartesia | Ink-2, on the `/stt/websocket` socket | `CartesiaSpeechToText` in `shared/cartesia` |
-| Language model | Amazon Bedrock, `us-east-2` | Claude Haiku 4.5, through the `us.anthropic.claude-haiku-4-5-20251001-v1:0` inference profile, on the `bedrock-runtime` ConverseStream API | `BedrockLanguageModel` in `shared/bedrock` |
+| Language model | Anthropic | Claude Haiku 5.5, `claude-haiku-5-5`, on the Messages API | `AnthropicLanguageModel` in `shared/anthropic` |
+| Stand-in for the language model | Amazon Bedrock, `us-east-2` | Claude Haiku 4.5, through the `us.anthropic.claude-haiku-4-5-20251001-v1:0` inference profile, on the `bedrock-runtime` ConverseStream API | `BedrockLanguageModel` in `shared/bedrock` |
 | Text to speech | Cartesia | Sonic 3.6, on the `/tts/websocket` socket | `CartesiaTextToSpeech` in `shared/cartesia` |
 
-Every build with an `OTTO_BACKEND_URL` uses direct voice, on Android and on the iPhone. `DirectVoice` in `shared/graph` wires the three vendors, and the backend's consult and feedback, for both apps. Each app gives it its own HTTP and socket clients. A build with no `OTTO_BACKEND_URL` uses the demo vendors. Since 2026-12-20 no app build calls Gemini. See the call assembly row in [the architecture](architecture.md).
+Every build with an `OTTO_BACKEND_URL` uses direct voice, on Android and on the iPhone. `DirectVoice` in `shared/graph` wires the three vendors, the stand-in, and the backend's consult and feedback, for both apps. Each app gives it its own HTTP and socket clients. A build with no `OTTO_BACKEND_URL` uses the demo vendors. Since 2026-12-20 no app build calls Gemini. See the call assembly row in [the architecture](architecture.md).
 
-When the backend has no key for Cartesia or Bedrock, the call fails at its warm-up with `BackendRefused`, and Otto apologises. The voice log names the missing secrets in a `vendor_failed` line. The phone has no fallback. The backend removed the Gemini relay on 2026-12-21.
+When the backend lacks a secret for Cartesia or Bedrock, it hands out no keys at all. The call then fails at its warm-up with `BackendRefused`, and Otto apologises. The voice log names the missing secrets in a `vendor_failed` line. Speech has no fallback. The backend removed the Gemini relay on 2026-12-21.
 
 ## How a call runs
 
-1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term key with its region. For an install that has not passed the [app check](app-check.md), the answer can also hold a challenge, which the phone answers in the background. A deploy that lacks the Cartesia key or the Bedrock secrets answers `503` and names them. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
+1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token, a Bedrock short-term key with its region, and an Anthropic access token when Anthropic gave one. For an install that has not passed the [app check](app-check.md), the answer can also hold a challenge, which the phone answers in the background. A deploy that lacks the Cartesia key or the Bedrock secrets answers `503` and names them. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
 2. `BackendVoiceKeys` in `shared/backend` holds the keys. Every call and every turn uses the same keys while they have more than 5 minutes left. Under 5 minutes, the next request for a key starts a renewal and still gets the held keys, so no turn waits for the backend. Under 1 minute, the request waits for the new keys.
 3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. The phone also sends `finalize` at each pause of 192 ms, or after 64 ms when the turn-1-mini model on the phone hears that the turn is likely over. So the words so far come back final while Otto still waits on the end of turn, and the model can start on them. A pause that the user talks past just adds more words. When the turn ends within 320 ms of audio after that `finalize`, and the user has not spoken since, the pause's `finalize` already covers every word. So the text is final when Cartesia answers its `flush_done`, and the phone sends no second one. Otherwise the phone sends `finalize` again at the end of the turn, and the text is final when Cartesia answers that one. It also sends a second one when the pause's answer held no words, or when a partial came after it. `InkTurn` holds the rule, and 320 ms is `WINDOWS_TOO_SHORT_FOR_A_WORD`. A fresh socket opens for the next turn as soon as the last one finishes.
-4. The model request goes to `https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse-stream`, with the Bedrock key as a bearer token. `ConverseRequest` builds the body. The answer comes back as AWS event-stream frames, which `EventStreamDecoder` reads and checks, and `ConverseReply` turns into text and tool calls.
+4. The model request goes to `https://api.anthropic.com/v1/messages`, with the Anthropic token as a bearer token. `MessagesRequest` builds the body from the messages that `ChatMessages` in `shared/voice` makes of the call. The answer comes back as server-sent events, which `ServerSentEvents` puts together and `MessagesReply` turns into text and tool calls. `LoggedModelCall` in `shared/voice` writes one log line for each request. When Anthropic is away, `ModelWithStandIn` in `shared/voice` sends the same question to [the stand-in](#when-anthropic-is-away).
 
-	The body has two cache points: one after the brief in `system`, and one after the last tool in `toolConfig.tools`. Haiku 4.5 caches only a prefix of 4,096 tokens or more, and the brief alone is about 3,200 tokens. With the tools, Kevin's test on 2026-12-18 cached about 5,800 tokens. A round that may not use tools still declares them, so that it reads the same cached prefix as every other round. Such a round is the last of three rounds, a turn the app starts while the car drives, or a turn that tells a background tool's result. `ToolUse.Withheld` marks it. Converse has no tool choice that forbids a call, so the request carries one line after the tool answers that tells the model to answer in words, `ModelPrompt.ANSWER_WITHOUT_TOOLS`, and the phone never runs a tool the model calls anyway. On 2026-12-18, before that line existed, Haiku called `connect_adapter` in such a round. When the model calls a tool and says nothing, `ModelAndTools` asks once more with `ToolUse.Undeclared`, a request with no `toolConfig`. Converse rejects `toolUse` and `toolResult` blocks without a `toolConfig`, so that request tells the earlier tool rounds as text in the same roles: the call as assistant text, such as `(called read_freeze_frame)`, and the result as user text, such as `(read_freeze_frame returned) No freeze frame.` It misses the cache, because the brief alone is under the 4,096 token minimum. When the model spoke before the call, its words stand and the call is dropped. Both cases log `model_tool_refused`. Until 2026-12-21 every such round declared no tools and missed the cache. The cache numbers of a withheld round have not been read on a live call yet.
+	The body turns thinking off and asks for low effort, because Otto must start talking at once. In [the checks of 2026-12-23](notes/faster-models.md#the-checks-before-the-switch), low effort passed as many questions as medium, which is the default. Haiku 5.5 refuses a request that sets a temperature, so the body has none.
+
+	Haiku 5.5 gets the same brief and tools as the stand-in, and `HaikuLines.TEXT` after the brief. Those lines hold what only Haiku 5.5 needs to hear, such as to say "you" and never "the user". A change to them needs a paid run of [the model gates](../tools/gates/README.md) first, because the checks picked their wording.
+
+	The body has three cache marks: after the last tool, after the last part of `system`, and after the last message before the user's newest words. Haiku 5.5 caches a prefix of 512 tokens or more, and Haiku 4.5 one of 4,096 or more. The stand-in's body has the same three marks.
+
+	A round that may not use tools still declares them, so that it reads the same cached prefix as every other round. Such a round is the last of three rounds, a turn the app starts while the car drives, or a turn that tells a background tool's result. `ToolUse.Withheld` marks it. Bedrock has no tool choice that forbids a call. Anthropic has one, but a changed choice [drops the cached messages](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache). So both bodies carry one line after the tool answers that tells the model to answer in words, `ModelPrompt.ANSWER_WITHOUT_TOOLS`, and the phone never runs a tool the model calls anyway. On 2026-12-18, before that line existed, Haiku 4.5 called `connect_adapter` in such a round.
+
+	When the model calls a tool in such a round and says nothing, `ModelAndTools` asks once more with `ToolUse.Undeclared`, a request that declares no tools. It tells the earlier tool rounds as text in the same roles: the call as assistant text, such as `(called read_freeze_frame)`, and the result as user text, such as `(read_freeze_frame returned) No freeze frame.` It misses the cache, because the tools come first in the cached prefix. When the model spoke before the call, its words stand and the call is dropped. Both cases log `model_tool_refused`. Until 2026-12-21 every such round declared no tools and missed the cache. The cache numbers of a withheld round have not been read on a live call yet.
 
 	Each request that answers the user ends with one line that says how long the answer is. `ReplyLength` picks it from the conversation alone: `Short`, `Told` after a tool or the app answered or the user showed a photo, or `Full` when the user asked for more or said yes to Otto's offer to tell more. The app never cuts an answer short. Some answers get no such line, because the app has already told Otto what to say: a turn the app starts, a save that the app read back to the user, a tool that still runs in the background, and a claim that the app corrected.
 5. Text to speech keeps one Cartesia socket for the call. An answer in one tone is one Cartesia context, so Sonic reads each sentence as the next part of the same speech. Until 2026-12-22 each sentence was its own context, and the voice started over at every full stop.
@@ -45,6 +54,28 @@ What changes:
 - The fixed clips, such as the pickup, the acknowledgements, and the fillers, are in Sonic's Wade voice, in `androidApp/src/main/assets/fixed_clips`, so the voice does not change between a clip and a reply. They say the lines in `fixed_clips/lines.json`. A kind with no rendered clip falls back: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
 
 - The backend counts no voice turn on this path, because no turn passes through it. The [limits](#limits) below apply instead.
+
+## When Anthropic is away
+
+Each call has a stand-in for the times when Anthropic turns a request down, fails, or stays silent: Claude Haiku 4.5 on Amazon Bedrock, which answered every call until 2026-12-23. `ModelWithStandIn` in `shared/voice` holds the rule, and `AnthropicAway` in `shared/anthropic` says which failures count.
+
+| What happened | `why` in the log | The stand-in answers |
+| --- | --- | --- |
+| The backend gave no Anthropic token. | `no_token` | The rest of the call |
+| Anthropic turned the request down with HTTP 400 to 499, such as when the month's spend limit is used up. | `status_` and the number | The rest of the call |
+| Anthropic sent no word and no tool call within 3 seconds. | `slow` | The rest of the call |
+| Anthropic answered with another status, such as 500 or 529. | `status_` and the number | This reply |
+| Anthropic sent an error before the reply began. | The error's type, such as `overloaded_error` | This reply |
+| The model refused and said nothing. | `refusal` | This reply |
+| The connection broke, or the answer could not be read, before the reply began. | `broken` | This reply |
+
+- The stand-in gets the same question, brief, and tools, and the user hears the same voice. Only the wait is longer, by at most 3 seconds.
+- The stand-in keeps the rest of the call only once it has worked itself. If it fails too, the next reply asks Anthropic again.
+- Once Anthropic's reply has begun, nobody else is asked, because the user may have heard part of it. A failure then costs the turn, as with any vendor.
+- The warm-up of a call follows the same table: Anthropic's host has 3 seconds to answer. They start when the phone holds its token, because a slow token says nothing about Anthropic. Without this limit, a network that drops the packets to Anthropic would hold up the whole call.
+- [The cache primer](#warm-connections) asks the model that holds the call. When it fails, nobody else is asked, because that costs the call nothing.
+- A refusal that is about the user, such as [the daily talk limit](#limits), is no failure of Anthropic, and it ends the call as before.
+- Each reply that turns to the stand-in writes a `model_stand_in` line to [the call's log](#read-a-calls-log). The next call asks Anthropic first again.
 
 ## Otto's voices
 
@@ -85,10 +116,10 @@ Otto has a place for two voices. The standard voice is Wade. The Singaporean voi
 
 ## The memory distil
 
-After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedrock` sends the call's text to the same Haiku model with the same key, to pick what Otto remembers. It sends one request to the non-streaming Converse API, `/model/<profile>/converse`, and forces the `remember_call` tool, so the answer comes back as that tool's input. `DistilRequest` holds the prompt and the 16,000-character transcript cap. `DistilAnswer` holds the answer's schema and its parser, so it is the one place that defines the answer.
+After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedrock` sends the call's text to Claude Haiku 4.5 on Bedrock, the model of [the stand-in](#when-anthropic-is-away), with the same Bedrock key, to pick what Otto remembers. Kevin moved only the calls to Haiku 5.5. It sends one request to the non-streaming Converse API, `/model/<profile>/converse`, and forces the `remember_call` tool, so the answer comes back as that tool's input. `DistilRequest` holds the prompt and the 16,000-character transcript cap. `DistilAnswer` holds the answer's schema and its parser, so it is the one place that defines the answer.
 
 - The distil asks `BackendVoiceKeys` for its key, as a call does, so right after a call it reuses the call's key. When the backend refuses a key, such as after the day's talk minutes, the distil returns `Retry`, and the call waits to be distilled.
-- No server counts distils. The key is the guard. The backend hands one out only while the day's talk minutes last, and at most 48 times a day. Each key lasts 10 minutes and can call only Haiku.
+- No server counts distils. The key is the guard. The backend hands one out only while the day's talk minutes last, and at most 48 times a day. Each key lasts 10 minutes and can call only Haiku 4.5.
 - A distil is a request of about 1,500 to 8,000 input tokens and at most 800 output tokens, so it costs from about $0.003 to about $0.013, estimated at the prices in `tools/gates/prices.py`. It logs its tokens in a `distil answered` line.
 - A build with no `OTTO_BACKEND_URL` has no Bedrock key, so its calls wait to be distilled.
 - When Otto discussed a trouble code and named its likely causes, the answer also holds a `diagnosis`: the codes, and up to 5 `RepairKind` wire names in Otto's order. `DistilAnswer` drops an unknown kind and a code that is not a trouble code, and leaves the diagnosis out when no code or no kind is left. The prompt lists the wire names from `RepairKind` in `shared/model`. The diagnosis adds about 550 input tokens and 40 output tokens, so about $0.0008, to each distil. This is an estimate from the characters added.
@@ -97,12 +128,12 @@ After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedroc
 
 ## Warm connections
 
-The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670 ms before the first text, and a warm one costs 245 ms for Gemma. So the phone keeps the model's connection open and warm. The prompt cache is about cost more than speed: in 39 recorded calls, Haiku's first chunk took a median 566 ms both with the cached prompt and without it. See [where a reply's delay goes](notes/reply-delay.md).
+The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670 ms before the first text, and a warm one costs 245 ms for Gemma. So the phone keeps the model's connection open and warm. The prompt cache is about cost more than speed: in 39 recorded calls, Haiku 4.5's first chunk took a median 566 ms both with the cached prompt and without it. See [where a reply's delay goes](notes/reply-delay.md).
 
 - Each app has one HTTP client for every model request: `VendorWiring.http` on Android, which uses OkHttp's shared pool and HTTP/2, and `FoundationHttp` on the iPhone, which keeps one `URLSession` for requests. OkHttp keeps an idle connection for 5 minutes.
-- When the Home screen shows, and at most once in 30 seconds, `HomeWarmUp` asks `GET /voice_tokens` in which region the next key will work, and sends a `HEAD` to the Bedrock host there. It takes no key, because all installs share [500 keys a day](#limits). Until the user agrees to the AI services, it asks the backend but leaves Bedrock alone. Both apps run this warm-up.
+- When the Home screen shows, and at most once in 30 seconds, `HomeWarmUp` asks `GET /voice_tokens` whether the next keys will hold an Anthropic token, and sends a `HEAD` to Anthropic's host. When they will not, it sends one to the Bedrock host of the region that the answer names. It takes no key, because all installs share [500 keys a day](#limits). Until the user agrees to the AI services, it asks the backend but leaves both hosts alone. Both apps run this warm-up.
 - At call start, the phone fetches its keys, which takes about 0.2 s. Then it warms the model again, opens the speech to text socket for the first turn, and opens the Sonic socket for the call. The 1.6 s ring and the recorded greeting play meanwhile. A call that opens with a typed question has neither, so its first answer waits for the keys.
-- Then, while the greeting plays, `ModelPrimer` in `shared/voice` sends one request that fills Bedrock's prompt cache, so the user's first turn reads it, about 0.05 s sooner. The request holds the brief and the tools exactly as the first turn sends them, the message "Hi", and `maxTokens` 1. The phone drops the answer. A failure costs the call nothing, and the first turn fills the cache itself, as before. A call that opens with a typed question skips it, because that question fills the cache. It adds about $0.0008 to a call, and about $0.0095 to a call in which the user says nothing. Both are estimates from the token counts and the prices in `tools/gates/prices.py`.
+- Then, while the greeting plays, `ModelPrimer` in `shared/voice` sends one request that fills the model's prompt cache, so the user's first turn reads it, about 0.05 s sooner with Haiku 4.5. The request holds the brief and the tools exactly as the first turn sends them, the message "Hi", and a limit of 1 token. The phone drops the answer. A failure costs the call nothing, and the first turn fills the cache itself, as before. A call that opens with a typed question skips it, because that question fills the cache. It adds about $0.0001 to a call, and about $0.0013 to a call in which the user says nothing. With the stand-in, those are $0.0008 and $0.0095. All four are estimates from the token counts and the prices in `tools/gates/prices.py`.
 - When the user starts a turn 30 seconds or more after the last turn, `ModelRewarm` in `shared/voice` warms the model and text to speech again while the user talks. This covers a hold, a mute, or a long pause, after which the server may have closed the idle connection. For Cartesia, the warm-up opens a new Sonic socket if the old one closed. The log line is `model_rewarm quiet_ms=… ms=…`.
 - Cartesia's sockets are WebSockets, so they do not share the HTTP connection. Speech to text opens the next turn's socket as soon as a turn ends. Android pings both sockets every 20 seconds.
 
@@ -165,6 +196,8 @@ The dry run lists the stale clips and their cost, and the cost if every clip nee
 
 On 2026-12-18 the Cartesia account ran out of credits mid-call. Every turn failed, and Otto apologised on each one. Now a refusal that means the account itself cannot serve calls ends the call at once. Otto says nothing more, plays no apology, and the call screen on both apps shows "Otto can't talk right now" with a line that names the service and the fix.
 
+Anthropic is not in the table. When its account is out of credit, or its workspace is at the monthly limit, [the stand-in](#when-anthropic-is-away) takes the call. The Bedrock rows count only while the stand-in answers.
+
 | Vendor | Refusal | Stop | Screen line |
 | --- | --- | --- | --- |
 | Cartesia | HTTP 402, `quota_exceeded`, "ran out of credits", "credits limit reached", or "credits but you have" | `CartesiaCredits` | "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai." |
@@ -210,11 +243,11 @@ A variable that was never set makes its delete fail, which is harmless. `GEMINI_
 
 ### Amazon Bedrock
 
-Every call needs this section. Without the two Bedrock secrets, `POST /voice_tokens` answers `503`, and every call fails at its warm-up.
+Every call needs this section, although Anthropic answers first, because the backend hands out no keys without [the stand-in's](#when-anthropic-is-away). Without the two Bedrock secrets, `POST /voice_tokens` answers `503`, and every call fails at its warm-up.
 
-`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month before credits, with email alerts at 50%, 80%, and 100%. AWS bills each Claude model as a service of its own, such as `Claude Haiku 4.5 (Amazon Bedrock Edition)`, so the budget's filter names every model that the template allows. `repo_check.py` fails when one is missing. The key that the backend makes carries this user's permissions, so a phone can call Claude Haiku 4.5 and nothing else. The secret costs about $0.40 a month.
+`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month before credits, with email alerts at 50%, 80%, and 100%. AWS bills each Claude model as a service of its own, such as `Claude Haiku 4.5 (Amazon Bedrock Edition)`, so the budget's filter names every model that the template allows. `repo_check.py` fails when one is missing. The key that the backend makes carries this user's permissions, so a phone can call Claude Haiku 4.5 on Bedrock and nothing else there. The secret costs about $0.40 a month.
 
-The backend's key needs no change for Haiku. `BedrockShortTermKey` signs a call to the `bedrock` service, the way `aws-bedrock-token-generator` does, so the same key works on `bedrock-runtime` and on `bedrock-mantle`. The IAM policy decides what it may call.
+`BedrockShortTermKey` signs a call to the `bedrock` service, the way `aws-bedrock-token-generator` does, so the same key works on `bedrock-runtime` and on `bedrock-mantle`. The IAM policy decides what it may call.
 
 1. In the Bedrock console, switch to **US East (Ohio)**, `us-east-2`. Open the model catalog and check that **Claude Haiku 4.5** is available. The account must have run an Anthropic model once, which Kevin's laptop did on 2026-12-18.
 2. Deploy the template from the laptop. Use the email that should get the budget alerts, then open the confirmation link that AWS sends to it.
@@ -259,9 +292,9 @@ The update keeps the IAM user `otto-voice-keys` and its access key, so the GitHu
 
 ### Claude Haiku 5.5 on Anthropic
 
-Kevin chose Claude Haiku 5.5, straight from Anthropic, as the call's model on 2026-12-23. The apps do not ask for it yet, so this section changes no call until they do. See [faster models](notes/faster-models.md).
+Kevin chose Claude Haiku 5.5, straight from Anthropic, as the call's model on 2026-12-23. Without this section, every call runs on [the stand-in](#when-anthropic-is-away). An app from before that day ignores the Anthropic token and stays on Haiku 4.5.
 
-The phone will call Anthropic itself, as it calls Bedrock, so it needs a key that ends soon. The backend gets one through Anthropic's [Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation). The backend holds a private key, and Anthropic holds the public half. For each `POST /voice_tokens`, the backend signs a short note and trades it for a token that lasts 10 minutes. The token can make model requests in one workspace, and nothing else. Without this setup, or when Anthropic refuses, the answer has no Anthropic token, and the call uses Claude Haiku 4.5 on Bedrock.
+The phone calls Anthropic itself, so it needs a key that ends soon. The backend gets one through Anthropic's [Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation). The backend holds a private key, and Anthropic holds the public half. For each `POST /voice_tokens`, the backend signs a short note and trades it for a token that lasts 10 minutes. The token can make model requests in one workspace, and nothing else. When Anthropic refuses, the answer has no Anthropic token, and the call uses the stand-in.
 
 You need the admin role in the Anthropic organization. Run the commands in Git Bash, at the root of the repository.
 
@@ -319,7 +352,7 @@ A secret that was never set makes its delete fail, which is harmless. Then deplo
 
 ### Deploy it
 
-1. Run the **Deploy backend** workflow. The direct voice secrets are optional for the deploy, so a deploy without them still works. `POST /voice_tokens` needs `CARTESIA_API_KEY` and the secrets of at least one model. Without them, it answers `503` with the names of the missing ones. A call also needs the Bedrock secrets, `BEDROCK_TOKEN_ACCESS_KEY_ID` and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`, because the phone asks only for Haiku.
+1. Run the **Deploy backend** workflow. The direct voice secrets are optional for the deploy, so a deploy without them still works. `POST /voice_tokens` needs `CARTESIA_API_KEY`, `BEDROCK_TOKEN_ACCESS_KEY_ID`, and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`. Without them, it answers `503` with the names of the missing ones. Without `ANTHROPIC_PHONE_SIGN_IN`, every call runs on the stand-in.
 2. Install a build that has the change.
 3. Make a call.
 
@@ -336,20 +369,22 @@ To check a change to Otto's turn detector for free, `--replay-only` replays Otto
 
 ## Read a call's log
 
-The voice log of a direct voice call starts with a line that names the vendors and the [voice](#ottos-voices) that the call starts in:
+The voice log of a direct voice call starts with a line that names the vendors, the model's stand-in, and the [voice](#ottos-voices) that the call starts in:
 
 ```
-voice vendors stt=ink-2 model=us.anthropic.claude-haiku-4-5-20251001-v1:0 model_route=bedrock tts=sonic-3.6 route=direct voice=standard
+voice vendors stt=ink-2 model=claude-haiku-5-5 model_route=anthropic stand_in=us.anthropic.claude-haiku-4-5-20251001-v1:0 stand_in_route=bedrock tts=sonic-3.6 route=direct voice=standard
 ```
 
 These lines are new on this path:
 
 | Line | Meaning |
 | --- | --- |
-| `bedrock_call model=… status=… first_chunk_ms=… first_text_ms=… total_ms=… server_ms=… prompt_tokens=… cached_tokens=… cache_write_tokens=… output_tokens=…` | One model request to Haiku on Bedrock. The first message holds no text, so `first_text_ms` comes later than `first_chunk_ms`. `server_ms` is Bedrock's own count of the whole request, so `total_ms` minus `server_ms` is the time that the phone's connection took. `prompt_tokens` counts every input token, cached or not. `cached_tokens` were read from the cache, and `cache_write_tokens` were written to it. |
+| `anthropic_call model=… status=… first_chunk_ms=… first_text_ms=… total_ms=… server_ms=none prompt_tokens=… cached_tokens=… cache_write_tokens=… output_tokens=…` | One model request to Haiku 5.5 at Anthropic. The first message holds no text, so `first_text_ms` comes later than `first_chunk_ms`. `status` is `ok`, `cut` when the phone stopped the request, `failed`, or the HTTP status of a refusal. `prompt_tokens` counts every input token, cached or not. `cached_tokens` were read from the cache, and `cache_write_tokens` were written to it. |
+| `bedrock_call model=… status=… … server_ms=… …` | One model request to the stand-in, Haiku 4.5 on Bedrock, with the same fields. `server_ms` is Bedrock's own count of the whole request, so `total_ms` minus `server_ms` is the time that the phone's connection took. Anthropic sends no such count. |
+| `model_stand_in why=… for=<reply\|call>` | Anthropic was away, so the stand-in was asked for this reply or for the rest of the call. See [when Anthropic is away](#when-anthropic-is-away). |
 | `model_prime ms=…`, `model_prime failed cause=…` | The call start filled the model's prompt cache, or could not. |
-| `bedrock_prime model=… status=… cache_write_tokens=…` | The request behind `model_prime`, with the same fields as `bedrock_call`. The next `bedrock_call` of the call should show its `cache_write_tokens` as `cached_tokens`. |
-| `model_tool_refused tool=… round=…` | The model called a tool in a round that withheld tools. The phone did not run it. With no words in that round, the next `bedrock_call` is the same round asked again with no tools declared. |
+| `anthropic_prime model=… status=… cache_write_tokens=…`, `bedrock_prime …` | The request behind `model_prime`, with the same fields as `anthropic_call` or `bedrock_call`. The next call to that model should show its `cache_write_tokens` as `cached_tokens`. |
+| `model_tool_refused tool=… round=…` | The model called a tool in a round that withheld tools. The phone did not run it. With no words in that round, the next model request is the same round asked again with no tools declared. |
 | `model_rewarm quiet_ms=… ms=…`, `model_rewarm failed quiet_ms=… cause=…` | A turn started after 30 seconds or more of quiet, so the phone warmed the model's connection again. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |
 | `turn_over score=… silence_ms=… took_ms=…` | The user paused. `score` is how likely turn-1-mini thought it, from 0 to 1, that the turn was over, `silence_ms` is the quiet before the pause was marked, and `took_ms` is how long the model took. No line means that turn-1-mini was not listening. |

@@ -4,9 +4,13 @@ import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
+import app.otto.voice.ModelLink
+import app.otto.voice.ModelLinkRefused
 import app.otto.voice.ModelMessage
 import app.otto.voice.PromptStart
 import app.otto.voice.VoiceLog
+import app.otto.voicetest.FakeModelLink
+import app.otto.voicetest.asked
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -30,49 +34,49 @@ class BedrockLanguageModelTest {
         EventFrames.event("metadata", """{"usage":{"inputTokens":40,"outputTokens":9,"totalTokens":5949,"cacheReadInputTokens":5800,"cacheWriteInputTokens":100},"metrics":{"latencyMs":300}}"""),
     )
 
-    private fun model(converse: ConverseStream) = BedrockLanguageModel(converse, { key }, clock, VoiceLog { logged += it })
+    private fun model(link: ModelLink) = BedrockLanguageModel(link, { key }, clock, VoiceLog { logged += it })
 
     private suspend fun events(vararg frames: ByteArray): List<ModelEvent> =
-        model(FakeConverseStream(listOf(frames.fold(ByteArray(0)) { all, frame -> all + frame }))).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
+        model(FakeModelLink(listOf(frames.fold(ByteArray(0)) { all, frame -> all + frame }))).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
 
     @Test
     fun aTurnPostsToTheConverseStreamRouteOfTheKeysRegionWithTheKeyAsBearer() = runTest {
-        val converse = FakeConverseStream(said)
+        val link = FakeModelLink(said)
 
-        val events = model(converse).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
+        val events = model(link).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
 
         assertEquals(listOf(ModelEvent.Text("One code, "), ModelEvent.Text("P0420."), ModelEvent.Finished(ModelFinish.Stop)), events)
-        val sent = converse.asked.single()
+        val sent = link.asked.single()
         assertEquals("https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse-stream", sent.url)
         assertEquals(mapOf("Authorization" to "Bearer bedrock-api-key-abc", "Content-Type" to "application/json"), sent.headers)
     }
 
     @Test
     fun warmingUpPreconnectsToTheRegionsRuntimeHost() = runTest {
-        val converse = FakeConverseStream(said)
+        val link = FakeModelLink(said)
 
-        model(converse).warmUp()
+        model(link).warmUp()
 
-        assertEquals(listOf("https://bedrock-runtime.us-east-2.amazonaws.com/"), converse.preconnected)
+        assertEquals(listOf("https://bedrock-runtime.us-east-2.amazonaws.com/"), link.preconnected)
     }
 
     @Test
     fun warmingUpAsksForTheRegionAndNeverForAKey() = runTest {
-        val converse = FakeConverseStream(said)
+        val link = FakeModelLink(said)
         val keys = object : BedrockKeys {
             override suspend fun current(): BedrockKey = error("a warm-up must not mint a key")
 
             override suspend fun region(): String = "us-west-2"
         }
 
-        BedrockLanguageModel(converse, keys, TestTimeSource(), VoiceLog {}).warmUp()
+        BedrockLanguageModel(link, keys, TestTimeSource(), VoiceLog {}).warmUp()
 
-        assertEquals(listOf("https://bedrock-runtime.us-west-2.amazonaws.com/"), converse.preconnected)
+        assertEquals(listOf("https://bedrock-runtime.us-west-2.amazonaws.com/"), link.preconnected)
     }
 
     @Test
     fun primingSendsTheStartOfThePromptAndLogsItOnItsOwnLineSoItNeverCountsAsAReply() = runTest {
-        val converse = FakeConverseStream(
+        val link = FakeModelLink(
             listOf(
                 EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"H"}}"""),
                 EventFrames.event("messageStop", """{"stopReason":"max_tokens"}"""),
@@ -81,9 +85,9 @@ class BedrockLanguageModelTest {
         )
         val start = asked(emptyList()).let { PromptStart(it.brief, it.tools, it.units) }
 
-        model(converse).prime(start)
+        model(link).prime(start)
 
-        assertEquals(ConverseRequest.primer(start).toString(), converse.asked.single().body)
+        assertEquals(ConverseRequest.primer(start).toString(), link.asked.single().body)
         assertEquals(
             "bedrock_prime model=us.anthropic.claude-haiku-4-5-20251001-v1:0 status=ok first_chunk_ms=0 first_text_ms=0 total_ms=0 server_ms=700 prompt_tokens=6877 cached_tokens=0 cache_write_tokens=6869 output_tokens=1",
             logged.single(),
@@ -92,7 +96,7 @@ class BedrockLanguageModelTest {
 
     @Test
     fun eachCallLogsItsStatusItsTimesAndItsTokensWithTheCacheReadsAndWrites() = runTest {
-        model(FakeConverseStream(said) { clock += 100.milliseconds }).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
+        model(FakeModelLink(said) { clock += 100.milliseconds }).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
 
         assertEquals(
             "bedrock_call model=us.anthropic.claude-haiku-4-5-20251001-v1:0 status=ok first_chunk_ms=100 first_text_ms=200 total_ms=600 server_ms=300 prompt_tokens=5940 cached_tokens=5800 cache_write_tokens=100 output_tokens=9",
@@ -128,7 +132,7 @@ class BedrockLanguageModelTest {
 
     @Test
     fun aToolCallIsToldAsSoonAsTheModelStartsItAndATextBlockIsNot() = runTest {
-        val callStillBeingWritten = FakeConverseStream(
+        val callStillBeingWritten = FakeModelLink(
             listOf(
                 EventFrames.event("contentBlockStart", """{"contentBlockIndex":0,"start":{}}"""),
                 EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"Let me look."}}"""),
@@ -172,6 +176,26 @@ class BedrockLanguageModelTest {
     }
 
     @Test
+    fun wordsThatArriveInTheSameReadAsAnExceptionAreStillSaid() = runTest {
+        val heard = mutableListOf<ModelEvent>()
+        val oneRead = EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"Hi"}}""") + EventFrames.exception("throttlingException", "Too many tokens")
+
+        assertFailsWith<BedrockFailed> { model(FakeModelLink(listOf(oneRead))).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).collect { heard += it } }
+
+        assertEquals(listOf<ModelEvent>(ModelEvent.Text("Hi")), heard)
+    }
+
+    @Test
+    fun theFirstChunkIsTimedWhenItsWholeFrameHasArrived() = runTest {
+        val bytes = said.reduce(ByteArray::plus)
+        val reads = listOf(bytes.copyOfRange(0, 20), bytes.copyOfRange(20, bytes.size))
+
+        model(FakeModelLink(reads) { clock += 100.milliseconds }).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
+
+        assertTrue(logged.single().contains("status=ok first_chunk_ms=200 first_text_ms=200 total_ms=200"), logged.single())
+    }
+
+    @Test
     fun aStreamThatEndsBeforeMessageStopFails() = runTest {
         val failed = assertFailsWith<BedrockFailed> { events(EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"Hi"}}""")) }
 
@@ -180,19 +204,19 @@ class BedrockLanguageModelTest {
 
     @Test
     fun aRefusedCallFailsWithItsStatusAndLogsIt() = runTest {
-        val converse = FakeConverseStream(said).apply { refusal = ConverseRefused(500, """{"message":"internal error"}""") }
+        val link = FakeModelLink(said).apply { failure = ModelLinkRefused(500, """{"message":"internal error"}""") }
 
-        val refused = assertFailsWith<ConverseRefused> { model(converse).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList() }
+        val refused = assertFailsWith<ModelLinkRefused> { model(link).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList() }
 
-        assertEquals("bedrock answered 500: {\"message\":\"internal error\"}", refused.message)
+        assertEquals("the model's server answered 500: {\"message\":\"internal error\"}", refused.message)
         assertTrue(logged.single().contains("status=500 first_chunk_ms=none first_text_ms=none total_ms=0 server_ms=none"))
     }
 
     @Test
     fun aCallTheKeyMayNotMakeFailsAsAnAccountStopAndLogsItsStatus() = runTest {
-        val converse = FakeConverseStream(said).apply { refusal = ConverseRefused(403, """{"message":"not authorized"}""") }
+        val link = FakeModelLink(said).apply { failure = ModelLinkRefused(403, """{"message":"not authorized"}""") }
 
-        val refused = assertFailsWith<AccountRefused> { model(converse).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList() }
+        val refused = assertFailsWith<AccountRefused> { model(link).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList() }
 
         assertEquals(AccountStop.BedrockAccess, refused.stop)
         assertTrue(logged.single().contains("status=403 first_chunk_ms=none"))

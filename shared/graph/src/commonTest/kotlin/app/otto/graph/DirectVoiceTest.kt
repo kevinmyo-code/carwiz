@@ -7,7 +7,7 @@ import app.otto.backend.HttpAnswer
 import app.otto.backend.HttpMethod
 import app.otto.backend.HttpRequest
 import app.otto.backend.Platform
-import app.otto.bedrock.ConverseStream
+import app.otto.bedrock.EventFrames
 import app.otto.cartesia.CartesiaSockets
 import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
@@ -17,6 +17,10 @@ import app.otto.voice.ConsultRequest
 import app.otto.voice.ConsultWhy
 import app.otto.voice.Feedback
 import app.otto.voice.FeedbackSent
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelFinish
+import app.otto.voice.ModelLink
+import app.otto.voice.ModelMessage
 import app.otto.voice.OttoVoice
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -27,6 +31,7 @@ import app.otto.voice.turn.TurnModelLoader
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.turn.TurnOneModel
 import app.otto.voice.turn.TurnOneStep
+import app.otto.voicetest.asked
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -36,7 +41,8 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -51,14 +57,28 @@ class DirectVoiceTest {
         sent += request
         answers.removeFirst()
     }
-    private val warmedRegions = mutableListOf<String>()
-    private val noBedrock = object : ConverseStream {
+    private val hostsWarmed = mutableListOf<String>()
+    private val hostsAsked = mutableListOf<String>()
+    private val hostsOutOfReach = mutableSetOf<String>()
+    private val models = object : ModelLink {
         override suspend fun preconnect(url: String) {
-            warmedRegions += url.substringAfter("bedrock-runtime.").substringBefore(".")
+            if (hostOf(url) in hostsOutOfReach) awaitCancellation()
+            hostsWarmed += url
         }
 
-        override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = emptyFlow()
+        override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> {
+            val host = hostOf(url)
+            hostsAsked += host
+            return flowOf(if (host == ANTHROPIC) anthropicAnswer else bedrockAnswer)
+        }
     }
+    private val anthropicAnswer = listOf(
+        """{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"From Anthropic."}}""",
+        """{"type":"message_delta","delta":{"stop_reason":"end_turn"}}""",
+        """{"type":"message_stop"}""",
+    ).joinToString("") { "data: $it\n\n" }.encodeToByteArray()
+    private val bedrockAnswer =
+        EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"From Bedrock."}}""") + EventFrames.event("messageStop", """{"stopReason":"end_turn"}""")
     private val quietModels = object : TurnModelLoader {
         override fun silero(path: String, threads: Int) = SileroModel { _, state -> SileroStep(0f, state) }
 
@@ -68,19 +88,15 @@ class DirectVoiceTest {
     }
     private val unasked = AppProver { error("the backend offered no check") }
 
+    private fun hostOf(url: String) = url.removePrefix("https://").substringBefore("/")
+
     private fun TestScope.direct(platform: Platform, prover: AppProver = unasked): DirectVoice {
-        val links = VendorLinks(noBedrock) { _, _ -> CartesiaSockets { _, _ -> error("this test opens no Cartesia socket") } }
+        val links = VendorLinks(models) { _, _ -> CartesiaSockets { _, _ -> error("this test opens no Cartesia socket") } }
         return DirectVoice(backend, "https://otto.test/", links, AppBuild("1.4.2", platform), backgroundScope, prover, VoiceLog {})
     }
 
     private fun TestScope.vendors(platform: Platform, prover: AppProver = unasked): VoiceVendors =
         direct(platform, prover).vendors(TurnModels(quietModels, backgroundScope), { OttoVoice.Standard }, VoiceLog(log::add))
-
-    @Test
-    fun theVendorsLineNamesTheVoice() = runTest {
-        vendors(Platform.Android)
-        assertContains(log.single(), "voice=standard")
-    }
 
     @Test
     fun theCallAsksForTheVoicePickedNow() = runTest {
@@ -151,7 +167,7 @@ class DirectVoiceTest {
 
         vendors.model.warmUp()
 
-        assertEquals(listOf("us-east-2"), warmedRegions)
+        assertEquals(listOf("https://bedrock-runtime.us-east-2.amazonaws.com/"), hostsWarmed)
         assertEquals(0, currentTime)
         runCurrent()
         assertEquals(listOf("the-nonce"), asked)
@@ -168,7 +184,68 @@ class DirectVoiceTest {
         assertEquals(0.4f, listener.overScore())
     }
 
+    @Test
+    fun anthropicAnswersWhenTheBackendGaveItsToken() = runTest {
+        answers += HttpAnswer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"},"anthropic":{"token":"a"}}""")
+        val model = vendors(Platform.Android).model
+
+        model.warmUp()
+
+        assertEquals(listOf(ModelEvent.Text("From Anthropic."), ModelEvent.Finished(ModelFinish.Stop)), model.stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList())
+        assertEquals(listOf("https://api.anthropic.com/"), hostsWarmed)
+        assertEquals(listOf(ANTHROPIC), hostsAsked)
+    }
+
+    @Test
+    fun bedrockAnswersTheSameTurnWhenTheBackendGaveNoAnthropicToken() = runTest {
+        answers += HttpAnswer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"}}""")
+
+        val heard = vendors(Platform.Android).model.stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
+
+        assertEquals(listOf(ModelEvent.Text("From Bedrock."), ModelEvent.Finished(ModelFinish.Stop)), heard)
+        assertEquals(listOf("bedrock-runtime.us-east-2.amazonaws.com"), hostsAsked)
+        assertContains(log, "model_stand_in why=no_token for=call")
+        assertEquals(1, sent.size)
+    }
+
+    @Test
+    fun aPhoneThatCannotReachAnthropicStartsTheCallOnBedrockAfterThreeSeconds() = runTest {
+        answers += HttpAnswer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"},"anthropic":{"token":"a"}}""")
+        hostsOutOfReach += ANTHROPIC
+        val model = vendors(Platform.Android).model
+
+        model.warmUp()
+
+        assertEquals(3_000L, currentTime)
+        assertEquals(listOf("https://bedrock-runtime.us-east-2.amazonaws.com/"), hostsWarmed)
+        assertEquals(listOf(ModelEvent.Text("From Bedrock."), ModelEvent.Finished(ModelFinish.Stop)), model.stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList())
+        assertEquals(listOf("bedrock-runtime.us-east-2.amazonaws.com"), hostsAsked)
+        assertContains(log, "model_stand_in why=slow for=call")
+    }
+
+    @Test
+    fun aCallNamesItsVendorsWhenItStarts() = runTest {
+        vendors(Platform.Android)
+
+        assertEquals(
+            "voice vendors stt=ink-2 model=claude-haiku-5-5 model_route=anthropic stand_in=us.anthropic.claude-haiku-4-5-20251001-v1:0 stand_in_route=bedrock tts=sonic-3.6 route=direct voice=standard",
+            log.single(),
+        )
+    }
+
+    @Test
+    fun homeWarmsAnthropicWhenTheBackendSaysItIsReadyAndBedrockOtherwise() = runTest {
+        answers += HttpAnswer(200, """{"bedrock":{"region":"eu-west-1"},"anthropic":{"ready":true}}""")
+        answers += HttpAnswer(200, """{"bedrock":{"region":"eu-west-1"}}""")
+        val home = direct(Platform.Android).preconnect { true }
+
+        repeat(2) { home.preconnect() }
+
+        assertEquals(listOf("https://api.anthropic.com/", "https://bedrock-runtime.eu-west-1.amazonaws.com/"), hostsWarmed)
+    }
+
     private companion object {
+        const val ANTHROPIC = "api.anthropic.com"
         const val OFFER = """"app_check":{"challenge":"the-challenge","nonce":"the-nonce"}"""
     }
 }

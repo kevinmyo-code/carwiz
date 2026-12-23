@@ -118,7 +118,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, calls, BackendRegistration(backendCalls, it, InstallDevice.Phone)) }
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val direct = install?.let {
-        val links = VendorLinks(FoundationConverseStream(http)) { what, log -> FoundationCartesiaSockets(http, what, log) }
+        val links = VendorLinks(FoundationModelLink(http)) { what, log -> FoundationCartesiaSockets(http, what, log) }
         DirectVoice(BearerCalls(backendCalls, it), backendUrl, links, AppBuild(AppBundle.version, Platform.Iphone), calls, AppAttestProver(DeviceCheckKeys()), log)
     }
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }

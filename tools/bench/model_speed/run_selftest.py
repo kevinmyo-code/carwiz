@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import datetime
+import http.client
 import io
 import json
 import struct
@@ -15,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
+from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -104,11 +105,24 @@ class Service(BaseHTTPRequestHandler):
         self.end_headers()
         for piece in reply(REPLY):
             self.wfile.write(f"{len(piece):x}\r\n".encode() + piece + b"\r\n")
-            time.sleep(PAUSE_S)
         self.wfile.write(b"0\r\n\r\n")
 
     def log_message(self, *args):
         pass
+
+
+class PieceClock:
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.read = line.pieces
+
+    def perf_counter(self) -> float:
+        return self.now
+
+    def pieces(self, answer: http.client.HTTPResponse) -> Iterator[bytes]:
+        for piece in self.read(answer):
+            yield piece
+            self.now += PAUSE_S
 
 
 def events(model: str, chunks: list[bytes]) -> list:
@@ -153,17 +167,17 @@ def main() -> int:
     check("Cloudflare gets a look-up's arguments as text", chat[2]["tool_calls"][0]["function"] == {"name": "look_up_known_issues", "arguments": '{"part": "airbag"}'})
 
     said = [models.Words(word) for word in REPLY]
-    for name, reply in ((run.TODAY, bedrock_reply), ("haiku-5.5-anthropic", anthropic_reply), ("phonellm-mini", chat_reply)):
+    for name, reply in ((run.CONTROL, bedrock_reply), ("haiku-5.5-anthropic", anthropic_reply), ("phonellm-mini", chat_reply)):
         whole = b"".join(reply(REPLY))
         got = events(name, [whole[at:at + 1] for at in range(len(whole))])
         check(f"{name}'s reply reads the same however the network cuts it", got[:-1] == said and got[-1].usage["cacheReadInputTokens"] == 5_000 and got[-1].usage["inputTokens"] == 1_000)
-    look_ups = ((run.TODAY, frame("contentBlockStart", {"start": {"toolUse": {"name": "consult", "toolUseId": "t"}}})),
+    look_ups = ((run.CONTROL, frame("contentBlockStart", {"start": {"toolUse": {"name": "consult", "toolUseId": "t"}}})),
                 ("haiku-5.5-anthropic", sent({"type": "content_block_start", "content_block": {"type": "tool_use", "name": "consult"}})),
                 ("phonellm-mini", sent({"choices": [{"delta": {"tool_calls": [{"index": 0, "function": {"name": "consult", "arguments": ""}}]}}]})))
     for name, piece in look_ups:
         check(f"{name}'s look-up is seen", next(models.MODELS[name].events(iter([piece]))) == models.Called("consult"))
     try:
-        events(run.TODAY, [frame("throttlingException", {"message": "slow down"}, "exception")])
+        events(run.CONTROL, [frame("throttlingException", {"message": "slow down"}, "exception")])
         check("an error in the middle of a reply is not taken for its end", False)
     except models.Broken as broken:
         check("an error in the middle of a reply says what it was", "throttlingException" in str(broken))
@@ -174,11 +188,18 @@ def main() -> int:
     server = ThreadingHTTPServer(("127.0.0.1", 0), Service)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     here = {name: dataclasses.replace(model, endpoint=f"http://127.0.0.1:{server.server_port}") for name, model in models.MODELS.items()}
-    gate = {"name": run.CALL, "body": CONVERSE, "expect": {"reply_matches": ["5,000"]}}
+    dump = {"case": run.CALL, "topics": [], "model": "claude-haiku-5-5", "body": {}, "stand_in": {"model": run.prices.HAIKU_MODEL, "body": CONVERSE}}
+    case = {"name": run.CALL, "expect": {"reply_matches": ["5,000"]}}
 
     def ran(*argv: str) -> tuple[str, list[dict]]:
+        clock = PieceClock()
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(run.aws_login, "credentials", return_value=LOGIN), \
-                mock.patch.object(run.run_gates, "load", return_value=[gate]), contextlib.redirect_stdout(io.StringIO()) as out:
+                mock.patch.object(run.run_gates, "BODIES", Path(folder, "gates")), mock.patch.object(run.run_gates, "CASES", Path(folder, "cases")), \
+                mock.patch.object(line.time, "perf_counter", clock.perf_counter), mock.patch.object(line, "pieces", clock.pieces), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            for kept, content in ((run.run_gates.BODIES, dump), (run.run_gates.CASES, case)):
+                kept.mkdir()
+                (kept / f"{run.CALL}.json").write_text(json.dumps(content), encoding="utf-8")
             keys = Path(folder, "keys.txt")
             keys.write_text(KEYS, encoding="utf-8-sig")
             run.main(["--confirm-spend", "--properties", str(keys), "--out", folder, *argv], here)
@@ -197,9 +218,9 @@ def main() -> int:
     check("no key is printed or saved", not any(key in told + json.dumps(rows) for key in ("ant-key", "cf-key", "not-a-secret")))
 
     told, rows = ran("--answers", "--models", "haiku-5.5-anthropic")
-    check("the answers of today's model and the named one are checked", {row["model"] for row in rows} == {run.TODAY, "haiku-5.5-anthropic"} and "1 of 1 cases passed, today's model 1" in told)
+    check("the answers of the control and the named one are checked", {row["model"] for row in rows} == {run.CONTROL, "haiku-5.5-anthropic"} and "1 of 1 cases passed, the control 1" in told)
     _, rows = ran("--models", "haiku-5.5-anthropic")
-    check("only the named model is timed against today's", {row["model"] for row in rows} == {run.TODAY, "haiku-5.5-anthropic"})
+    check("only the named model is timed against the control", {row["model"] for row in rows} == {run.CONTROL, "haiku-5.5-anthropic"})
 
     Service.seen.clear()
     with tempfile.TemporaryDirectory() as folder:
@@ -224,17 +245,17 @@ def main() -> int:
     Service.refusals = [(401, b"no such key: ant-key")] * sum("ANTHROPIC_API_KEY" in model.needs for model in here.values())
     told, rows = ran()
     check("a refused key drops its models and the others go on", "HTTP 401: no such key: <ANTHROPIC_API_KEY>" in told and "ant-key" not in told
-          and {row["model"] for row in rows if "failed" not in row} == {run.TODAY, "phonellm-mini"})
+          and {row["model"] for row in rows if "failed" not in row} == {run.CONTROL, "phonellm-mini"})
     Service.refusals = [(401, b"{}")]
     try:
         ran("--answers", "--models", "haiku-5.5-anthropic")
-        check("the run stops when only today's model answers", False)
+        check("the run stops when only the control answers", False)
     except SystemExit as stopped:
         check("the run says that it has nothing to compare", "nothing to compare" in str(stopped))
     server.shutdown()
 
-    pairs = [{"model": name, "item": str(item), "sentence_ms": ms + item} for name, ms in ((run.TODAY, 500), ("fast", 380)) for item in range(9)]
-    check("the gap is measured question by question", run.against_today(pairs, "fast") == "fast: first sentence against today's -120 ms (95% range -120 to -120, 9 pairs)")
+    pairs = [{"model": name, "item": str(item), "sentence_ms": ms + item} for name, ms in ((run.CONTROL, 500), ("fast", 380)) for item in range(9)]
+    check("the gap is measured question by question", run.against_control(pairs, "fast") == "fast: first sentence against the control's -120 ms (95% range -120 to -120, 9 pairs)")
     check("nine replies in ten beat the slow time", run.slow(list(range(1, 21))) == "18")
 
     for name in failures:

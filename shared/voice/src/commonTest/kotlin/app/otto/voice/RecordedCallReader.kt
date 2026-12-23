@@ -49,7 +49,7 @@ internal class RecordedCallReader {
             }
             "heard_no_words" -> current.finalMs = line.number("ms")
             "tts_first_text" -> current.firstTextAtMs = current.firstTextAtMs ?: atMs
-            "bedrock_call" -> if (line["status"] == "ok") writing()?.wrote(atMs, line.number("output_tokens").toInt())
+            "anthropic_call", "bedrock_call" -> if (line["status"] == "ok") writing()?.wrote(atMs, line.number("output_tokens").toInt())
             "reply_cut" -> {
                 replying(atMs).cutShownChars = line.number("shown_chars").toInt()
                 if (line["reason"] == CutReason.BargeIn.wire) wordsSoFar += atMs to TurnTags.said(current.tag, 1)

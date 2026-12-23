@@ -3,43 +3,46 @@ package app.otto.bedrock
 class EventStreamDecoder {
     private var carried = ByteArray(0)
 
-    fun feed(bytes: ByteArray): List<EventMessage> {
+    fun feed(bytes: ByteArray): List<ByteArray> {
         carried += bytes
-        val messages = mutableListOf<EventMessage>()
+        val frames = mutableListOf<ByteArray>()
         var start = 0
         while (carried.size - start >= PRELUDE_BYTES) {
             val total = carried.int(start)
             if (total < MIN_MESSAGE_BYTES || total > MAX_MESSAGE_BYTES) throw BedrockFailed("event stream frame has length $total")
             if (Crc32.of(carried, start, start + PRELUDE_LENGTHS_BYTES) != carried.int(start + PRELUDE_LENGTHS_BYTES)) throw BedrockFailed("event stream prelude failed its CRC")
             if (carried.size - start < total) break
-            messages += message(start, total)
+            frames += whole(start, start + total)
             start += total
         }
         carried = carried.copyOfRange(start, carried.size)
-        return messages
+        return frames
     }
 
     fun end() {
         if (carried.isNotEmpty()) throw BedrockFailed("event stream ended inside a frame, ${carried.size} bytes left")
     }
 
-    private fun message(start: Int, total: Int): EventMessage {
-        val end = start + total
+    private fun whole(start: Int, end: Int): ByteArray {
         if (Crc32.of(carried, start, end - CRC_BYTES) != carried.int(end - CRC_BYTES)) throw BedrockFailed("event stream message failed its CRC")
-        val headersLength = carried.int(start + INT_BYTES)
-        val headersStart = start + PRELUDE_BYTES
-        val payloadStart = headersStart + headersLength
-        if (headersLength < 0 || payloadStart > end - CRC_BYTES) throw BedrockFailed("event stream headers overrun the frame")
-        return EventMessage(EventHeaders.read(carried, headersStart, payloadStart), carried.copyOfRange(payloadStart, end - CRC_BYTES))
+        return carried.copyOfRange(start, end)
     }
 
-    private companion object {
-        const val INT_BYTES = 4
-        const val CRC_BYTES = 4
-        const val PRELUDE_LENGTHS_BYTES = 8
-        const val PRELUDE_BYTES = 12
-        const val MIN_MESSAGE_BYTES = 16
-        const val MAX_MESSAGE_BYTES = 16 * 1024 * 1024
+    companion object {
+        private const val INT_BYTES = 4
+        private const val CRC_BYTES = 4
+        private const val PRELUDE_LENGTHS_BYTES = 8
+        private const val PRELUDE_BYTES = 12
+        private const val MIN_MESSAGE_BYTES = 16
+        private const val MAX_MESSAGE_BYTES = 16 * 1024 * 1024
+
+        fun message(frame: ByteArray): EventMessage {
+            val headersLength = frame.int(INT_BYTES)
+            val payloadStart = PRELUDE_BYTES + headersLength
+            val payloadEnd = frame.size - CRC_BYTES
+            if (headersLength < 0 || payloadStart > payloadEnd) throw BedrockFailed("event stream headers overrun the frame")
+            return EventMessage(EventHeaders.read(frame, PRELUDE_BYTES, payloadStart), frame.copyOfRange(payloadStart, payloadEnd))
+        }
     }
 }
 

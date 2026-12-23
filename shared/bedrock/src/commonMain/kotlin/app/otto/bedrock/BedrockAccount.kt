@@ -2,6 +2,7 @@ package app.otto.bedrock
 
 import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
+import app.otto.voice.ModelLinkRefused
 
 object BedrockAccount {
     private const val PAYMENT_REQUIRED = 402
@@ -11,7 +12,7 @@ object BedrockAccount {
     private val OVER_QUOTA = listOf("serviceQuotaExceededException", "service quota", "per day")
 
     fun stop(failure: Exception): AccountStop? {
-        val status = (failure as? ConverseRefused)?.status
+        val status = (failure as? ModelLinkRefused)?.status
         val said = failure.message.orEmpty()
         return when {
             status == PAYMENT_REQUIRED -> AccountStop.BedrockCredits

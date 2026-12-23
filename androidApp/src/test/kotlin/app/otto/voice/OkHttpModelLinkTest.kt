@@ -1,4 +1,4 @@
-package app.otto.bedrock
+package app.otto.voice
 
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
@@ -13,9 +13,9 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
 
-class OkHttpConverseStreamTest {
+class OkHttpModelLinkTest {
     private val server = MockWebServer().apply { start() }
-    private val chat = OkHttpConverseStream(OkHttpClient())
+    private val link = OkHttpModelLink(OkHttpClient())
     private val host = server.url("/").toString()
 
     @AfterTest
@@ -26,8 +26,8 @@ class OkHttpConverseStreamTest {
         server.enqueue(MockResponse().setResponseCode(NOT_FOUND))
         server.enqueue(MockResponse().setBody(Buffer().write(FRAME_BYTES)))
 
-        chat.preconnect(host)
-        val bytes = chat.chunks("${host}model/m/converse-stream", mapOf("Authorization" to "Bearer k"), "{}").toList().reduce(ByteArray::plus)
+        link.preconnect(host)
+        val bytes = link.chunks("${host}model/m/converse-stream", mapOf("Authorization" to "Bearer k"), "{}").toList().reduce(ByteArray::plus)
 
         assertContentEquals(FRAME_BYTES, bytes)
         assertEquals(listOf("HEAD" to 0, "POST" to 1), List(2) { received().let { it.method to it.sequenceNumber } })
@@ -37,7 +37,7 @@ class OkHttpConverseStreamTest {
     fun aRefusalCarriesItsStatusAndBody() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(FORBIDDEN).setBody("""{"message":"denied"}"""))
 
-        val refused = assertFailsWith<ConverseRefused> { chat.chunks("${host}model/m/converse-stream", emptyMap(), "{}").toList() }
+        val refused = assertFailsWith<ModelLinkRefused> { link.chunks("${host}model/m/converse-stream", emptyMap(), "{}").toList() }
 
         assertEquals(FORBIDDEN, refused.status)
     }
@@ -46,7 +46,7 @@ class OkHttpConverseStreamTest {
     fun twoTurnsInARowShareOneConnection() = runBlocking {
         repeat(2) { server.enqueue(MockResponse().setBody(Buffer().write(FRAME_BYTES))) }
 
-        repeat(2) { chat.chunks("${host}model/m/converse-stream", emptyMap(), "{}").toList() }
+        repeat(2) { link.chunks("${host}model/m/converse-stream", emptyMap(), "{}").toList() }
 
         assertEquals(listOf(0, 1), List(2) { received().sequenceNumber })
     }

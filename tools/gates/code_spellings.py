@@ -7,7 +7,7 @@
 Each reply is searched for code mentions: a capital P, B, C or U followed by digits, the letter O, or number
 words, joined by spaces or hyphens. Each mention is reduced to a shape, with each digit as 9, "zero" and "oh" kept, and
 each other number word as its kind (one, teen, ten), so "P0420" and "P0300" share the shape P9999. The tally lists each shape, its count and examples.
-The key handling and the request are run_gates.py's own.
+The request goes to Claude Haiku 5.5 on Anthropic's API, the model that Otto uses, with run_gates.py's own key handling.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import run_gates
+import services
 from run_gates import spend_approval
 
 ONES = "zero one two three four five six seven eight nine".split()
@@ -83,20 +84,20 @@ def tally(gates: list[dict], runs: int, key: str, send) -> tuple[Counter, dict, 
     return shapes, examples, replies
 
 
-def main(argv: list[str], bodies: Path = run_gates.BODIES, cases: Path = run_gates.CASES, send=run_gates.ask) -> int:
+def main(argv: list[str], bodies: Path = run_gates.BODIES, cases: Path = run_gates.CASES, send=services.ANTHROPIC.ask) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--case", action="append", default=[], help="run only this case; repeat for more")
     ap.add_argument("--runs", type=int, default=DEFAULT_RUNS, help=f"runs per case (default {DEFAULT_RUNS})")
     ap.add_argument("--properties", type=Path, default=run_gates.REPO / "local.properties")
-    ap.add_argument("--endpoint-url", help="send to this endpoint instead of Bedrock's in BEDROCK_REGION; https, or http on this machine")
+    ap.add_argument("--endpoint-url", help="send to this endpoint instead of Anthropic's; https, or http on this machine")
     spend_approval.add_flag(ap)
     args = ap.parse_args(argv)
     spend_approval.require(ap, args)
     try:
-        endpoint = run_gates.endpoint(args.properties, args.endpoint_url)
-        gates = [g for g in run_gates.load(bodies, cases, args.case, endpoint) if args.case or names_a_code(g)]
-        key = run_gates.read_key(args.properties)
-    except (run_gates.GateError, OSError) as e:
+        endpoint = services.ANTHROPIC.endpoint(args.properties, args.endpoint_url)
+        gates = [g for g in run_gates.load(bodies, cases, args.case, services.ANTHROPIC, endpoint) if args.case or names_a_code(g)]
+        key = services.ANTHROPIC.read_key(args.properties)
+    except (services.GateError, OSError) as e:
         print(f"stopped: {e}")
         return 2
     print(f"{len(gates)} cases ({', '.join(g['name'] for g in gates)}), {args.runs} runs each")

@@ -19,7 +19,7 @@
     "link": "containers",
     "what": "Runs the Otto app. It hears the driver, decides when a turn ends, keeps the garage, and plays Otto's voice.",
     "why": "A voice turn has to answer in about a second, so turn detection, the car's data and playback stay on the phone.",
-    "talks": "The dongle over Bluetooth LE, Cartesia and Bedrock with keys from the backend, the backend over HTTPS, and NHTSA for VIN decoding.",
+    "talks": "The dongle over Bluetooth LE, Cartesia, Anthropic and Bedrock with keys from the backend, the backend over HTTPS, and NHTSA for VIN decoding.",
     "sub": "runs the Otto app"
    },
    {
@@ -53,12 +53,22 @@
     "sub": "speech in and out"
    },
    {
+    "id": "anthropic",
+    "name": "Anthropic",
+    "kind": "vendor",
+    "link": "anthropic",
+    "what": "Runs Claude Haiku 5.5, the model that writes Otto's replies and calls his tools.",
+    "why": "Every call with a backend asks it first for each reply.",
+    "talks": "The phone, through `AnthropicLanguageModel` on the Messages API, with a short-lived token from the backend.",
+    "sub": "Claude Haiku 5.5"
+   },
+   {
     "id": "bedrock",
     "name": "Amazon Bedrock",
     "kind": "vendor",
     "link": "bedrock",
-    "what": "Runs Claude Haiku 4.5, the model that writes Otto's replies and calls his tools.",
-    "why": "Every call with a backend asks it for each reply.",
+    "what": "Runs Claude Haiku 4.5, the model that stands in when Anthropic is away and writes the notes after a call.",
+    "why": "A call must not lose its voice when Anthropic says no or stays silent.",
     "talks": "The phone, through `BedrockLanguageModel` on the ConverseStream API and `BedrockCallDistiller` on the Converse API, with a short-term key from the backend.",
     "sub": "Claude Haiku 4.5"
    },
@@ -104,7 +114,8 @@
    {"from": "user", "to": "phone", "verb": "talks to Otto"},
    {"from": "phone", "to": "dongle", "verb": "sends OBD commands"},
    {"from": "phone", "to": "cartesia", "verb": "streams speech"},
-   {"from": "phone", "to": "bedrock", "verb": "asks for replies"},
+   {"from": "phone", "to": "anthropic", "verb": "asks for replies"},
+   {"from": "phone", "to": "bedrock", "verb": "asks when Anthropic is away"},
    {"from": "phone", "to": "backend", "verb": "gets keys, sends transcripts"},
    {"from": "backend", "to": "gemini", "verb": "asks for the deeper look"},
    {"from": "backend", "to": "nhtsa", "verb": "fetches recalls"},
@@ -113,12 +124,12 @@
    {"from": "ci", "to": "stores", "verb": "releases the bundle"},
    {"from": "stores", "to": "phone", "verb": "installs the app"}
   ],
-  "caption": "Otto is the phone app and its backend, drawn filled. The phone reads the car through the dongle, talks to Cartesia and Bedrock itself, and reaches Anthropic and Gemini through the backend."
+  "caption": "Otto is the phone app and its backend, drawn filled. The phone reads the car through the dongle, talks to Cartesia, Anthropic and Bedrock itself, and reaches the models for a deeper look through the backend."
  },
  "containers": {
   "title": "What runs where",
   "lede": "Two apps share one Kotlin core. The backend is a separate Rails app with its own database.",
-  "outside": ["dongle", "cartesia", "bedrock", "gemini", "nhtsa"],
+  "outside": ["dongle", "cartesia", "anthropic", "bedrock", "gemini", "nhtsa"],
   "boxes": [
    {
     "id": "android",
@@ -127,7 +138,7 @@
     "link": "androidApp",
     "what": "The screens, Bluetooth, the mic and speaker, ONNX Runtime for the two turn models, and the HTTP and socket clients.",
     "why": "It is the first platform. It wires the ports to their adapters in `OttoApplication` and `VendorWiring`.",
-    "talks": "Every shared module except `shared/ios`, the dongle, the backend, Cartesia and Bedrock.",
+    "talks": "Every shared module except `shared/ios`, the dongle, the backend, Cartesia, Anthropic and Bedrock.",
     "short": "Kotlin, Compose"
    },
    {
@@ -137,7 +148,7 @@
     "link": "iosApp",
     "what": "The screens in Swift: Home, the garage, a car, the call, past calls, memory and settings. `OttoPhone` in `shared/ios` builds the garage and the call.",
     "why": "Second platform. It reuses the shared core as one framework.",
-    "talks": "`shared/ios`, which pulls in the rest of the shared core. `CoreBluetoothRadio` reaches the dongle, and `DirectVoice` in `shared/graph` wires Cartesia and Bedrock.",
+    "talks": "`shared/ios`, which pulls in the rest of the shared core. `CoreBluetoothRadio` reaches the dongle, and `DirectVoice` in `shared/graph` wires Cartesia, Anthropic and Bedrock.",
     "short": "SwiftUI"
    },
    {
@@ -145,7 +156,7 @@
     "name": "Shared core",
     "tech": "Kotlin Multiplatform modules",
     "link": "modules",
-    "what": "The domain types, the OBD protocol, the garage, the call, the car tools, the adapters for Cartesia and Bedrock, and the backend clients.",
+    "what": "The domain types, the OBD protocol, the garage, the call, the car tools, the adapters for Cartesia, Anthropic and Bedrock, and the backend clients.",
     "why": "One copy of the logic for both phones, tested without a phone.",
     "talks": "The common code reaches the outside world only through ports. The Android app implements them, and `shared/ios` holds the iPhone side.",
     "short": "Kotlin Multiplatform"
@@ -189,13 +200,14 @@
    {"from": "android", "to": "backend", "verb": "calls the API"},
    {"from": "iphone", "to": "backend", "verb": "calls the API"},
    {"from": "shared", "to": "cartesia", "verb": "streams speech"},
-   {"from": "shared", "to": "bedrock", "verb": "asks for replies"},
+   {"from": "shared", "to": "anthropic", "verb": "asks for replies"},
+   {"from": "shared", "to": "bedrock", "verb": "asks when Anthropic is away"},
    {"from": "backend", "to": "database", "verb": "reads and writes"},
    {"from": "backend", "to": "gemini", "verb": "asks for the deeper look"},
    {"from": "backend", "to": "nhtsa", "verb": "fetches recalls"},
    {"from": "tools", "to": "backend", "verb": "tests and deploys"}
   ],
-  "caption": "Both apps run the same shared core and reach the dongle over Bluetooth LE. The shared adapters talk to Cartesia and Bedrock through each app's sockets, and Anthropic and Gemini sit behind the backend."
+  "caption": "Both apps run the same shared core and reach the dongle over Bluetooth LE. The shared adapters talk to Cartesia, Anthropic and Bedrock through each app's sockets, and the models for a deeper look sit behind the backend."
  },
  "modules": {
   "androidApp": {
@@ -209,14 +221,14 @@
    "talks": "Imports OttoShared only. `OrtModels` runs the two turn models with ONNX Runtime."
   },
   "voicetest": {
-   "what": "Test builders for voice types, such as `askedAbout` and `scannedWithNothingMissing`, that tests in more than one module share.",
-   "why": "A test source set cannot read another module's tests, so a shared builder needs its own module.",
+   "what": "Test builders for voice types, such as `askedAbout` and `scannedWithNothingMissing`, and fakes for its ports, such as `FakeModelLink`, that tests in more than one module share.",
+   "why": "A test source set cannot read another module's tests, so a shared builder or fake needs its own module.",
    "talks": "Imports voice and model. Only test source sets depend on it."
   },
   "ios": {
    "what": "iPhone glue in Kotlin: `OttoPhone`, `PhoneGarage`, Core Bluetooth, the AVAudio mic and speaker, and the Foundation HTTP and socket adapters.",
    "why": "Swift cannot build the call's Kotlin objects easily, so this module builds them and exports one framework, OttoShared.",
-   "talks": "Imports every other shared module. Exports `shared/backend`, `shared/model` and `shared/voice` to Swift."
+   "talks": "Imports the shared modules, but not anthropic and bedrock, which graph wires. Exports `shared/backend`, `shared/model` and `shared/voice` to Swift."
   },
   "cartools": {
    "what": "The car ports of the call, built from the garage: `GarageCarTools`, `GarageAdapterSetup`, `GarageGuestReads` and the books for details, maintenance, names and the introduction.",
@@ -226,12 +238,17 @@
   "graph": {
    "what": "`OttoGraph`, the object graph both apps share: the garage, the adapter link, the car tools, past calls, memory, the uploaders and the current call.",
    "why": "Each feature used to be wired twice, once per app. Each app now builds this graph with its own files, radio, scopes and call audio.",
-   "talks": "Imports cartools, garage, obd, voice and model, and backend, bedrock and cartesia for `DirectVoice`. androidApp and shared/ios import it."
+   "talks": "Imports cartools, garage, obd, voice and model, and backend, anthropic, bedrock and cartesia for `DirectVoice`. androidApp and shared/ios import it."
+  },
+  "anthropic": {
+   "what": "The language model that answers a call first: Claude Haiku 5.5 on Anthropic's Messages API, over its server-sent events.",
+   "why": "Kevin moved the call to Haiku 5.5 on 2026-12-23. It sits behind `LanguageModel`, so the call does not know the vendor.",
+   "talks": "Imports voice and model. Reaches the network only through the `ModelLink` port of voice, and gets its token through `AnthropicTokens`."
   },
   "bedrock": {
-   "what": "The call's language model and the memory distil: Claude Haiku 4.5 on Amazon Bedrock, over the ConverseStream API and its event-stream framing, and over the Converse API for the distil.",
-   "why": "Every call with a backend asks it for each reply, and every finished call asks it what to remember. It sits behind `LanguageModel` and `CallDistiller`, so the call does not know the vendor.",
-   "talks": "Imports voice and model. Reaches the network only through `ConverseStream`, and gets its key through `BedrockKeys`."
+   "what": "The stand-in for the call's language model, and the memory distil: Claude Haiku 4.5 on Amazon Bedrock, over the ConverseStream API and its event-stream framing, and over the Converse API for the distil.",
+   "why": "A call asks it for a reply when Anthropic is away, and every finished call asks it what to remember. It sits behind `LanguageModel` and `CallDistiller`, so the call does not know the vendor.",
+   "talks": "Imports voice and model. Reaches the network only through the `ModelLink` port of voice, and gets its key through `BedrockKeys`."
   },
   "cartesia": {
    "what": "The call's speech: Cartesia Ink for speech-to-text and Sonic for text-to-speech, each over a websocket.",
@@ -303,8 +320,10 @@
   "TextFile": "Reads and writes one text file. The garage is saved through it.",
   "DriveFiles": "Lists, reads, writes and deletes the small files in the drives folder, one per recorded drive.",
   "VinDecoder": "Turns a VIN into make, model, year and engine.",
+  "AnthropicTokens": "Gives the current Anthropic token, or none when the backend has no Anthropic sign-in.",
   "BedrockKeys": "Gives the current Bedrock short-term key and its region.",
-  "ConverseStream": "Sends one ConverseStream request and returns the raw bytes of its answer. It also warms the connection.",
+  "ModelReplyReader": "Turns the bytes of a language model's reply into events, and keeps the token counts it reported.",
+  "ModelLink": "Sends one request to a language model and returns the raw bytes of its answer. It also warms the connection.",
   "CartesiaSocket": "One open Cartesia websocket. Send text or audio, or close it.",
   "CartesiaSockets": "Opens a Cartesia websocket.",
   "CartesiaTokens": "Gives the current Cartesia access token.",
@@ -410,7 +429,7 @@
   "androidApp.AudioTrackSpeaker": "The Android `Speaker`. It plays audio on an AudioTrack at `Playback.SPEED` and reports when Otto's playback has truly ended.",
   "androidApp.AudioRecordMicrophone": "The Android `Microphone`. It reads 16 kHz windows from AudioRecord.",
   "androidApp.MicEffects": "Turns on the phone's echo canceller and noise suppressor for the mic, and logs `mic_effects`.",
-  "androidApp.OkHttpConverseStream": "The Android `ConverseStream`, on OkHttp.",
+  "androidApp.OkHttpModelLink": "The Android `ModelLink`, on OkHttp.",
   "androidApp.OkHttpCartesiaSockets": "The Android `CartesiaSockets`, on OkHttp websockets.",
   "androidApp.OkHttpCalls": "The Android `Http`, on OkHttp.",
   "androidApp.PrefsTokenStore": "The Android `TokenStore`. It keeps the install token sealed by `KeystoreCipher`.",
@@ -436,6 +455,8 @@
   "voice.OttoBrief": "Otto's fixed prompt and the car facts block.",
   "voice.CallCarTools": "Wraps the app's `CarTools` for one call. It tracks whether the call is on the garage car or a guest car.",
   "voice.ConsultTool": "Decides whether a deeper look may run, and runs it through `Consultant`.",
+  "voice.ChatMessages": "Turns the prompt of a call into chat messages: whose words join, where tool results go, and where the cache point sits. Each model adapter writes them as its own JSON.",
+  "voice.LoggedModelCall": "Runs one model request through a `ModelReplyReader`, and logs its status, times and tokens on one line.",
   "voice.VoiceLog": "Writes one line to the voice log. Nearly every voice part takes one.",
   "voice.AudioMode": "Speaker, handset or chat only.",
   "voice.Tone": "How a line sounds: advisor, concerned, steady, relaxed, glad, laughing, guessing, sorry or slower.",
@@ -480,8 +501,13 @@
   "garage.ScanProblem": "Why a scan failed, such as no car or link lost.",
   "garage.RefreshFiling": "Decides whether a background refresh is filed, kept out, or matches no car. `keepsRefreshOut` blocks it while the link reads a guest car.",
   "garage.ScanUse": "Whether a read is for the user's own car or a guest car.",
+  "anthropic.AnthropicLanguageModel": "The `LanguageModel` on Anthropic's Messages API. It throws `ModelAway` when it fails before the first event of a reply.",
+  "anthropic.MessagesRequest": "Builds the Messages body: the brief, the lines for Haiku 5.5, the tools, the conversation and the three cache points.",
+  "anthropic.HaikuLines": "The lines at the end of the brief that Haiku 5.5 needs and Haiku 4.5 does not get.",
+  "anthropic.ServerSentEvents": "Cuts the bytes of an answer into whole server-sent events.",
+  "anthropic.MessagesReply": "Turns the events into text, tool calls and token counts.",
   "bedrock.BedrockLanguageModel": "The `LanguageModel` on Bedrock. It sends each request with the key from `BedrockKeys` and streams Haiku's text and tool calls.",
-  "bedrock.ConverseRequest": "Builds the ConverseStream body: the brief, the tools, the conversation and the two cache points.",
+  "bedrock.ConverseRequest": "Builds the ConverseStream body: the brief, the tools, the conversation and the three cache points.",
   "bedrock.EventStreamDecoder": "Reads and checks the AWS event-stream frames of an answer.",
   "bedrock.ConverseReply": "Turns the decoded events into text and tool calls.",
   "bedrock.Crc32": "The checksum that each event-stream frame carries.",
@@ -499,7 +525,7 @@
   "backend.BackendTranscriptUploads": "The `TranscriptUploads`. It posts a finished call to `/call_transcripts`, sends its rating, and deletes uploads.",
   "backend.BackendVehicleKnowledge": "The `VehicleKnowledge`. It asks the backend for a car's recalls and complaint counts.",
   "backend.TransportException": "The error for a network call that did not reach the server.",
-  "graph.DirectVoice": "Wires Cartesia, Bedrock and the backend's consult, feedback and ledgers for a call on either phone, with keys from the backend.",
+  "graph.DirectVoice": "Wires Cartesia, Anthropic with Bedrock as its stand-in, and the backend's consult, feedback and ledgers for a call on either phone, with keys from the backend.",
   "graph.AppUpdates": "Asks the backend for the wanted builds each time the app opens, and holds the update prompt during a call or a drive.",
   "ios.OttoPhone": "The iPhone's wiring. It builds the garage and the `OttoCall`, and gives Swift a view of the call.",
   "ios.PhoneGarage": "The iPhone's garage: the saved cars, scans and the adapter link, for the Swift screens.",
@@ -567,7 +593,7 @@
   "GeminiUpstream": "The backend's connection to Gemini.",
   "NeonConsult": "Asks Gemini for a deeper look when Anthropic refuses or no Anthropic key is set.",
   "OpusConsult": "Asks Claude Opus 5.6 at Anthropic for a deeper look.",
-  "VoiceKeys": "Makes the short-lived voice keys: a Cartesia access token and a Bedrock short-term key.",
+  "VoiceKeys": "Makes the short-lived voice keys: a Cartesia access token, a Bedrock short-term key and an Anthropic access token.",
   "CartesiaAccessToken": "Asks Cartesia for an access token that lasts 10 minutes.",
   "BedrockShortTermKey": "Signs a Bedrock short-term key with the backend's AWS key.",
   "Install": "One app install and its token digest. It counts turns and talk, reserves consults, and owns every row an install made.",
@@ -633,7 +659,7 @@
   {"term": "Adapter", "plain": "A class that implements a port with a real platform or vendor. Example: `GattLink` implements `ByteLink`. The OBD dongle is also called an adapter in this code, so the page says dongle for the hardware."},
   {"term": "KMP", "plain": "Kotlin Multiplatform. One Kotlin codebase compiled for Android and for iPhone."},
   {"term": "commonMain", "plain": "The source folder of a KMP module that every platform compiles. It may not import Android or iOS code."},
-  {"term": "Direct voice", "plain": "How a call with a backend hears, thinks and speaks. The phone calls Cartesia and Bedrock itself, with short-lived keys from the backend's voice tokens route."},
+  {"term": "Direct voice", "plain": "How a call with a backend hears, thinks and speaks. The phone calls Cartesia, Anthropic and Bedrock itself, with short-lived keys from the backend's voice tokens route."},
   {"term": "Gate", "plain": "Three things use the word. A model gate in `tools/gates/run_gates.py` replays a request against a model and passes or fails the reply. `BargeInGate` decides whether speech over Otto is loud enough to interrupt him. `ConsultGate` decides whether a deeper look may run."},
   {"term": "Turn", "plain": "One go at talking. A user turn runs from `turn_start` to `end_of_turn`, and Otto's reply follows."}
  ]
