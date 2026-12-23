@@ -15,7 +15,7 @@ internal enum class SaveLine(val wordings: List<Wording>) {
     ),
     Details(
         listOf(
-            Wording("Got it", alone = { "$it, got it." }) { "$it." },
+            Wording("Got it", alone = { "$it, all saved." }) { "$it." },
             Wording("Okay") { "$it. That's saved." },
             Wording("Right") { "$it. I've got that down." },
         ),
@@ -29,7 +29,7 @@ internal enum class SaveLine(val wordings: List<Wording>) {
     ),
     ServiceLogged(
         listOf(
-            Wording("Got it", alone = { "$it, got it." }) { "$it." },
+            Wording("Got it", alone = { "$it, all logged." }) { "$it." },
             Wording("Okay") { "$it. It's in the log." },
             Wording("Nice") { "$it. That's in the log." },
         ),

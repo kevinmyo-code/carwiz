@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SaveLineTest {
-    private val saysItWasSaved = Regex("\\b(got it|got (that|your .+) down|saved|in the (garage|log))\\b", RegexOption.IGNORE_CASE)
+    private val saysItWasSaved = Regex("\\b(got it|got (that|your .+) down|saved|logged|in the (garage|log))\\b", RegexOption.IGNORE_CASE)
 
     private fun SaveLine.said(fill: String) = wordings.map { it.said(fill, opened = true) to it.said(fill, opened = false) }
 
@@ -18,7 +18,7 @@ class SaveLineTest {
     fun aSavedDetailIsReadBackAndThenSaidToBeSaved() {
         assertEquals(
             listOf(
-                "Got it, gasoline." to "Gasoline, got it.",
+                "Got it, gasoline." to "Gasoline, all saved.",
                 "Okay, gasoline. That's saved." to "Gasoline. That's saved.",
                 "Right, gasoline. I've got that down." to "Gasoline. I've got that down.",
             ),
@@ -30,7 +30,7 @@ class SaveLineTest {
     fun aLoggedServiceIsReadBackAndThenSaidToBeLogged() {
         assertEquals(
             listOf(
-                "Got it, oil change about 3 months ago." to "Oil change about 3 months ago, got it.",
+                "Got it, oil change about 3 months ago." to "Oil change about 3 months ago, all logged.",
                 "Okay, oil change about 3 months ago. It's in the log." to "Oil change about 3 months ago. It's in the log.",
                 "Nice, oil change about 3 months ago. That's in the log." to "Oil change about 3 months ago. That's in the log.",
             ),
