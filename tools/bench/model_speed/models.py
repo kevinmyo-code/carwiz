@@ -172,7 +172,7 @@ def anthropic_events(chunks: Iterator[bytes]) -> Iterator[Words | Called | Spent
                 output = event["usage"]["output_tokens"]
             case "error":
                 raise Broken(event["error"]["type"])
-    yield Spent(prices.anthropic_usage({**asked, "output_tokens": output}))
+    yield Spent(prices.as_converse_usage({**asked, "output_tokens": output}))
 
 
 def chat_events(chunks: Iterator[bytes]) -> Iterator[Words | Called | Spent]:
@@ -222,9 +222,9 @@ def bedrock_events(chunks: Iterator[bytes]) -> Iterator[Words | Called | Spent]:
                 yield Spent(event["usage"], event["metrics"]["latencyMs"])
 
 
-TODAY = "haiku-4.5-amazon"
+CONTROL = "haiku-4.5-amazon"
 MODELS = {model.name: model for model in (
-    Model(TODAY, f"https://bedrock-runtime.{REGION}.amazonaws.com", prices.HAIKU_MODEL, ("AWS_LOGIN",), bedrock_post, bedrock_events),
+    Model(CONTROL, f"https://bedrock-runtime.{REGION}.amazonaws.com", prices.HAIKU_MODEL, ("AWS_LOGIN",), bedrock_post, bedrock_events),
     Model("haiku-4.5-anthropic", services.ANTHROPIC_HOST, "claude-haiku-4-5", ("ANTHROPIC_API_KEY",), anthropic_post({}), anthropic_events),
     Model("haiku-5.5-anthropic", services.ANTHROPIC_HOST, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",), anthropic_post(NO_THINKING), anthropic_events),
     *(Model(f"haiku-5.5-{effort}", services.ANTHROPIC_HOST, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",),

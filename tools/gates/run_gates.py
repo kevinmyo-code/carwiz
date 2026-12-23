@@ -87,11 +87,11 @@ def priced_model(name: str, model: str) -> str:
     return model
 
 
-def request_to(service: Service, name: str, dump: dict) -> dict:
-    """The model and the body of the dumped request to the service."""
+def request_to(service: Service, name: str, dump: dict) -> tuple[str, dict]:
     if "stand_in" not in dump:
         raise GateError(f"{name} was dumped before Otto moved to Anthropic; run ./gradlew :androidApp:dumpGates")
-    return dump["stand_in"] if service is services.BEDROCK else dump
+    picked = dump["stand_in"] if service is services.BEDROCK else dump
+    return priced_model(name, picked["model"]), picked["body"]
 
 
 def load(bodies: Path, cases: Path, wanted: list[str], service: Service, endpoint_url: str) -> list[dict]:
@@ -107,10 +107,9 @@ def load(bodies: Path, cases: Path, wanted: list[str], service: Service, endpoin
         if not case.is_file():
             raise GateError(f"{name} is dumped but {case} is gone; dump again")
         dump, spec = json.loads(dumped.read_text(encoding="utf-8")), json.loads(case.read_text(encoding="utf-8"))
-        request = request_to(service, name, dump)
-        model = priced_model(name, request["model"])
+        model, body = request_to(service, name, dump)
         gates.append({"name": name, "service": service.name, "url": service.url(endpoint_url, model), "model": model,
-                      "body": request["body"], "expect": checked_expect(name, spec), "min_passes": spec.get("min_passes")})
+                      "body": body, "expect": checked_expect(name, spec), "min_passes": spec.get("min_passes")})
     return gates
 
 
@@ -158,8 +157,8 @@ def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
     """One run, refused once the ledger is at its cap: why it failed or None, the words, the tone and the tools."""
     ledger.check()
     try:
-        reply, calls, usage, refused = send(gate["url"], key, gate["body"])
-        ledger.charge(SPEND_BUCKET, gate["model"], usage)
+        reply, calls, converse_usage, refused_without_words = send(gate["url"], key, gate["body"])
+        ledger.charge(SPEND_BUCKET, gate["model"], converse_usage)
     except urllib.error.HTTPError as e:
         if e.code in FATAL_STATUS:
             said = e.read().decode("utf-8", "replace")[:SHOWN_CHARS]
@@ -168,7 +167,7 @@ def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
     except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
         reply, calls, why = "", [], f"{type(e).__name__}: {e}"[:SHOWN_CHARS]
     else:
-        why = "refused" if refused else None
+        why = "refused" if refused_without_words else None
     tone, words = tone_of(reply)
     return why or failed(gate["expect"], words, tone, calls), words, tone, calls
 

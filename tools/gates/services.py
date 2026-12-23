@@ -33,11 +33,10 @@ class GateError(Exception):
 
 
 class Reply(NamedTuple):
-    """The reply's words, the tools it called, its token counts as a Converse usage, and if the model refused to answer."""
     words: str
     calls: list[str]
-    usage: dict
-    refused: bool = False
+    converse_usage: dict
+    refused_without_words: bool = False
 
 
 class NoRedirects(urllib.request.HTTPRedirectHandler):
@@ -72,7 +71,6 @@ class Service:
     ask: Callable[[str, str, dict], Reply]
 
     def read_key(self, properties: Path) -> str:
-        """The API key. The key is never printed: errors name the setting and the file only."""
         key = setting(properties, self.key_name)
         if not key:
             raise GateError(f"no {self.key_name} line in {properties} and no {self.key_name} in the environment")
@@ -81,7 +79,6 @@ class Service:
         return key
 
     def endpoint(self, properties: Path, endpoint_url: str | None) -> str:
-        """The service's own endpoint, or --endpoint-url, which must be https or this machine."""
         if endpoint_url is None:
             return self.host(properties)
         if not safe(endpoint_url):
@@ -112,7 +109,6 @@ def converse(url: str, key: str, body: dict) -> dict:
 
 
 def ask_bedrock(url: str, key: str, body: dict) -> Reply:
-    """One Converse request with the body that the app streams."""
     reply = converse(url, key, body)
     content = reply["output"]["message"]["content"]
     words = "".join(block["text"] for block in content if "text" in block)
@@ -120,12 +116,11 @@ def ask_bedrock(url: str, key: str, body: dict) -> Reply:
 
 
 def ask_anthropic(url: str, key: str, body: dict) -> Reply:
-    """One Messages request with the body that the app streams, but answered in one piece."""
     reply = post(url, {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}, {**body, "stream": False})
     words = "".join(block["text"] for block in reply["content"] if block["type"] == "text")
     calls = [block["name"] for block in reply["content"] if block["type"] == "tool_use"]
-    refused = reply["stop_reason"] == "refusal" and not words.strip()
-    return Reply(words, calls, prices.anthropic_usage(reply["usage"]), refused)
+    refused_without_words = reply["stop_reason"] == "refusal" and not words.strip()
+    return Reply(words, calls, prices.as_converse_usage(reply["usage"]), refused_without_words)
 
 
 ANTHROPIC = Service("Anthropic", "ANTHROPIC_API_KEY", lambda properties: ANTHROPIC_HOST,

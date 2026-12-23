@@ -33,7 +33,7 @@ def converse_usage(usage: dict) -> dict:
             "cache_write": usage.get("cacheWriteInputTokens", 0), "cache_read": usage.get("cacheReadInputTokens", 0)}
 
 
-def anthropic_usage(usage: dict) -> dict:
+def as_converse_usage(usage: dict) -> dict:
     """An Anthropic Messages usage, written as a Converse usage. Its input_tokens leave out the cached tokens too."""
     return {"inputTokens": usage["input_tokens"], "outputTokens": usage["output_tokens"],
             "cacheWriteInputTokens": usage.get("cache_creation_input_tokens") or 0,

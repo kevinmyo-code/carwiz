@@ -145,11 +145,14 @@ def on_the_connection(call: Line) -> int | None:
     return None if server is None else call.ms("total_ms") - server
 
 
+def relieved(first: Asked, by: Asked) -> Asked:
+    return replace(by, at=first.at, first_chunk=by.at + by.first_chunk - first.at)
+
+
 def first_request(turn: Turn, asked: list[Asked]) -> Asked | None:
-    """The turn's first request. When the stand-in had to answer it, it lasts until the stand-in's first chunk."""
     match asked:
         case [first, relief, *_] if not first.finished and relief.stand_in and came_before_the_words(relief, turn):
-            return replace(relief, at=first.at, first_chunk=relief.at + relief.first_chunk - first.at)
+            return relieved(first, relief)
         case [first, *_]:
             return first
     return None

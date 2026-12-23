@@ -8,8 +8,9 @@ in each checkout, and swaps which checkout goes first on each run, as the gates'
 have the `otto.sims.dir` property. After each Gradle run it reads every case's `passed` from
 `build/sims/<case>-1.json`. A case below its pass threshold makes Gradle fail, so the exit code is not read. At
 the end it prints each case's old and new pass counts, their difference, and the gates' two-proportion z, and exits
-1 when the new checkout is clearly worse on any case. Every run bills the owner's Anthropic API key, so it stops unless
---confirm-spend is given. Ask him first, with the cost in tools/evals/README.md.
+1 when the new checkout is clearly worse on any case. Every run bills the owner's Anthropic API key, or his Bedrock key
+for a checkout from before 2026-12-23, so it stops unless --confirm-spend is given. Ask him first, with the cost in
+tools/evals/README.md.
 """
 
 from __future__ import annotations

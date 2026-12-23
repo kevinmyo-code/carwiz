@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time language models on Otto's own request, against Claude Haiku 4.5 on Amazon Bedrock, today's model here.
+"""Time language models on Otto's own request, against Claude Haiku 4.5 on Amazon Bedrock, the control.
 
     ./gradlew :androidApp:dumpGates
     python tools/bench/model_speed/run.py --confirm-spend
@@ -10,14 +10,14 @@ The first run asks every model the questions of questions.json, one after anothe
 made-up car. Each question goes to each model in turn, and another model goes first each time. Each service keeps one
 connection open, as a call does. The run prints when the first word and the first whole sentence came. Otto's voice
 starts on a whole sentence, so the first sentence is the time to compare. The second run sends the model gates once, and
-checks each answer with the gate's own expectations. With --models, only today's model and the ones named take part. The
-third run tries a wording: it leaves today's model out, and adds the lines of a file to the end of the brief.
+checks each answer with the gate's own expectations. With --models, only the control and the ones named take part. The
+third run tries a wording: it leaves the control out, and adds the lines of a file to the end of the brief.
 
-Today's model is Otto's stand-in since the calls moved to Claude Haiku 5.5. It stays the one to compare with, so that a
-new run compares with the past ones, and every model gets the stand-in's request from the dump. It signs in with the AWS
-CLI's login. The other services need the settings that models.py names, each a line of --properties or an environment
-variable. A model with no settings is left out. The questions cost about $0.12 for the six models. The gates cost about
-$0.21 on today's model when the prompt cache holds, and up to $0.71 when it does not. On Haiku 5.5 they cost about $0.02.
+The control was Otto's model until 2026-12-23 and is his stand-in now. It stays the control so that a new run compares
+with the past ones. Every model gets the stand-in's request from the dump. The control signs in with the AWS CLI's login.
+The other services need the settings that models.py names, each a line of --properties or an environment variable. A
+model with no settings is left out. The questions cost about $0.12 for the six models. The gates cost about $0.21 on the
+control when the prompt cache holds, and up to $0.71 when it does not. On Haiku 5.5 they cost about $0.02.
 A run stops when its spend reaches --cap, and prints what it has.
 """
 
@@ -41,7 +41,7 @@ import run_gates
 import services
 import spend_approval
 from line import Line, Refused, Timed
-from models import MODELS, TODAY, Model
+from models import CONTROL, MODELS, Model
 
 QUESTIONS = Path(__file__).with_name("questions.json")
 CALL = "M3"
@@ -90,7 +90,7 @@ class Bench:
         self.lines, self.ledger = lines, ledger
         self.rows: list[dict] = []
         self.passed: dict[str, dict[str, bool]] = {line.model.name: {} for line in lines}
-        self.has_today = TODAY in self.passed
+        self.has_control = CONTROL in self.passed
 
     def ask(self, line: Line, item: str, converse: dict) -> Timed:
         self.ledger.check()
@@ -106,7 +106,7 @@ class Bench:
         if given_up:
             self.lines.remove(line)
             left = {other.model.name for other in self.lines}
-            if not left or self.has_today and (TODAY not in left or left == {TODAY}):
+            if not left or self.has_control and (CONTROL not in left or left == {CONTROL}):
                 raise SystemExit("too few models answer, so there is nothing to compare")
 
     def questions(self, converse: dict, asked: list[str]) -> None:
@@ -147,16 +147,16 @@ def slow(values: list[float]) -> str:
     return f"{sorted(values)[max(0, -(-len(values) * 9 // 10) - 1)]:.0f}" if values else "-"
 
 
-def against_today(rows: list[dict], name: str) -> str:
-    """How much later the model's first sentence came than today's, over the items that both answered in words."""
-    theirs, today = ({row["item"]: row["sentence_ms"] for row in rows if row["model"] == model and row.get("sentence_ms")} for model in (name, TODAY))
-    gaps = [theirs[item] - today[item] for item in sorted(theirs.keys() & today.keys())]
+def against_control(rows: list[dict], name: str) -> str:
+    """How much later the model's first sentence came than the control's, over the items that both answered in words."""
+    theirs, control = ({row["item"]: row["sentence_ms"] for row in rows if row["model"] == model and row.get("sentence_ms")} for model in (name, CONTROL))
+    gaps = [theirs[item] - control[item] for item in sorted(theirs.keys() & control.keys())]
     if len(gaps) < 2:
         return f"{name}: too few replies to compare"
     chance = random.Random(0)
     medians = sorted(statistics.median(chance.choices(gaps, k=len(gaps))) for _ in range(RESAMPLES))
     low, high = medians[RESAMPLES // 40], medians[-RESAMPLES // 40]
-    return f"{name}: first sentence against today's {statistics.median(gaps):+.0f} ms (95% range {low:+.0f} to {high:+.0f}, {len(gaps)} pairs)"
+    return f"{name}: first sentence against the control's {statistics.median(gaps):+.0f} ms (95% range {low:+.0f} to {high:+.0f}, {len(gaps)} pairs)"
 
 
 def report(rows: list[dict], trips: dict[str, int], ledger: prices.Ledger) -> list[str]:
@@ -172,24 +172,24 @@ def report(rows: list[dict], trips: dict[str, int], ledger: prices.Ledger) -> li
                      f"{middle([row['total_ms'] for row in said]):>6} {middle([sum(each.values()) - each['output'] for each in usage]):>6} "
                      f"{middle([each['cache_read'] for each in usage]):>6} {middle([each['output'] for each in usage]):>4} {ledger.spent.get(name, 0):>7.4f}")
     served = [row["server_ms"] for row in timed if row.get("server_ms")]
-    if TODAY not in trips:
+    if CONTROL not in trips:
         return lines
-    return [*lines, f"Amazon's own time for a whole reply: {middle(served)} ms", *(against_today(timed, name) for name in trips if name != TODAY)]
+    return [*lines, f"Amazon's own time for a whole reply: {middle(served)} ms", *(against_control(timed, name) for name in trips if name != CONTROL)]
 
 
 def compared(passed: dict[str, dict[str, bool]]) -> list[str]:
-    if TODAY not in passed:
+    if CONTROL not in passed:
         return [f"{name}: {sum(cases.values())} of {len(cases)} cases passed. Failed: {', '.join(case for case, ok in cases.items() if not ok) or 'none'}"
                 for name, cases in passed.items() if cases]
-    today, lines = passed[TODAY], []
+    control, lines = passed[CONTROL], []
     for name, theirs in passed.items():
-        both = today.keys() & theirs.keys()
-        if name == TODAY or not both:
+        both = control.keys() & theirs.keys()
+        if name == CONTROL or not both:
             continue
-        old, new = sum(today[case] for case in both), sum(theirs[case] for case in both)
-        lost, won = (sorted(case for case in both if had[case] and not has[case]) for had, has in ((today, theirs), (theirs, today)))
-        lines.append(f"{name}: {new} of {len(both)} cases passed, today's model {old}. {run_gates.verdict(run_gates.two_proportion_z(old, new, len(both)))}")
-        lines.append(f"  only today's passed: {', '.join(lost) or 'none'}; only {name} passed: {', '.join(won) or 'none'}")
+        old, new = sum(control[case] for case in both), sum(theirs[case] for case in both)
+        lost, won = (sorted(case for case in both if had[case] and not has[case]) for had, has in ((control, theirs), (theirs, control)))
+        lines.append(f"{name}: {new} of {len(both)} cases passed, the control {old}. {run_gates.verdict(run_gates.two_proportion_z(old, new, len(both)))}")
+        lines.append(f"  only the control passed: {', '.join(lost) or 'none'}; only {name} passed: {', '.join(won) or 'none'}")
     return lines
 
 
@@ -197,7 +197,7 @@ def chosen(found: dict, named: list[str], alone: bool, models: dict[str, Model])
     ready = []
     for model in models.values():
         missing = [name for name in model.needs if name not in found]
-        if model.name == TODAY and alone or model.name != TODAY and named and model.name not in named:
+        if model.name == CONTROL and alone or model.name != CONTROL and named and model.name not in named:
             continue
         if missing:
             print(f"left out {model.name}: no {' and no '.join(missing)}")
@@ -210,9 +210,9 @@ def chosen(found: dict, named: list[str], alone: bool, models: dict[str, Model])
 
 def main(argv: list[str], models: dict[str, Model] = MODELS) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--models", nargs="+", metavar="MODEL", default=[], choices=[name for name in models if name != TODAY],
-                        help=f"compare only these with {TODAY}: {', '.join(name for name in models if name != TODAY)}")
-    parser.add_argument("--alone", action="store_true", help=f"leave {TODAY} out")
+    parser.add_argument("--models", nargs="+", metavar="MODEL", default=[], choices=[name for name in models if name != CONTROL],
+                        help=f"compare only these with {CONTROL}: {', '.join(name for name in models if name != CONTROL)}")
+    parser.add_argument("--alone", action="store_true", help=f"leave {CONTROL} out")
     parser.add_argument("--answers", action="store_true", help="check the answers to the model gates instead of timing the questions")
     parser.add_argument("--case", action="append", default=[], help="with --answers, check only this gate; repeat for more")
     parser.add_argument("--runs", type=int, default=1, help="with --answers, how often each gate is asked (default 1)")
