@@ -58,6 +58,13 @@ class LinkFixTest {
     }
 
     @Test
+    fun linkFixSkipsAServiceSavedAfterTheRepair() = runTest {
+        val book = RecordingMaintenance(logged = listOf(o2Sensor, oilInSeptember))
+        link(gti(listOf(lean), o2Sensor, oilInSeptember), book)
+        assertEquals(listOf(Triple(NumberedEntry(0, o2Sensor), "P0171", RepairKind.FrontOxygenSensor)), book.links)
+    }
+
+    @Test
     fun aCodeWithNoOpenDiagnosisNamesTheOpenOnes() = runTest {
         val book = RecordingMaintenance(logged = listOf(o2Sensor))
         assertEquals(

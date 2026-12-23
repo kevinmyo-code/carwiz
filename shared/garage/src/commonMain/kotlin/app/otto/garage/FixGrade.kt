@@ -1,7 +1,6 @@
 package app.otto.garage
 
 import app.otto.model.ServiceEntry
-import app.otto.model.ServiceWork
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -41,15 +40,10 @@ private fun Diagnosis.otherRepairExplainsIt(log: List<ServiceEntry>): Boolean {
     val own = logged?.let { log.firstOrNull(it::savesAs) }
     val others = if (own == null) log else log - own
     val fixedOn = logged?.done?.roughly ?: linked.fix.at
-    return others.any { it.couldCure() && it.done.roughly <= resultAt && (it.done.roughly - fixedOn).absoluteValue <= OtherRepair.NEAR_THE_FIX }
+    return others.any { it.work.canCureAnEngineProblem && it.done.roughly <= resultAt && (it.done.roughly - fixedOn).absoluteValue <= OtherRepair.NEAR_THE_FIX }
 }
 
 private fun DiagnosisState.Linked.resultAt(): Instant? = when (this) {
     is DiagnosisState.Fixed -> answer?.at
     is DiagnosisState.Judged -> at
-}
-
-private fun ServiceEntry.couldCure(): Boolean = when (val work = work) {
-    is ServiceWork.Described -> true
-    is ServiceWork.Listed -> work.item.canCureAnEngineProblem
 }
