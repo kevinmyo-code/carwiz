@@ -2,7 +2,7 @@ import numpy as np
 
 from car_builder.failures import Reason, StageStopped
 from car_builder.masks import Look, circled_point
-from car_builder.pieces import in_biggest_piece
+from car_builder.pieces import in_big_pieces
 from car_builder.scene import Ground, Splats, View
 
 REACH_IN_WALK_RADII = 1.3
@@ -15,6 +15,7 @@ LEAST_MASKS_SEEING = 5
 BIGGEST_SPLAT_IN_WALK_RADII = 0.1
 CELL_IN_WALK_RADII = 0.022
 FEWEST_IN_CELL = 4
+LEAST_SHARE_OF_CAR_IN_PIECE = 0.01
 GROUND_THICKNESS_IN_WALK_RADII = 0.005
 GROUND_TRIES = 600
 GROUND_SAMPLE = 20_000
@@ -37,7 +38,7 @@ def cut_out_car(splats: Splats, looks: list[Look], views: tuple[View, ...]) -> t
     small = splats.size.max(axis=1) < BIGGEST_SPLAT_IN_WALK_RADII * radius
     car = splats.only(often & (share > LEAST_SHARE_IN_MASKS) & above & small)
     if len(car) >= LEAST_CAR_SPLATS:
-        car = car.only(in_biggest_piece(car.at, CELL_IN_WALK_RADII * radius, FEWEST_IN_CELL))
+        car = car.only(in_big_pieces(car.at, CELL_IN_WALK_RADII * radius, FEWEST_IN_CELL, LEAST_SHARE_OF_CAR_IN_PIECE))
     if len(car) < LEAST_CAR_SPLATS:
         raise StageStopped(Reason.CAR_NOT_SEPARATED, f"{len(car)} splats are the car")
     return car, ground

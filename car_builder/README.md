@@ -70,7 +70,7 @@ After a change to this package, run `deploy-car-builder` again. Nothing deploys 
 | `cameras` | Turns the photos upright, matches the ones of the same side, and works out where each was taken. | `cameras.py` |
 | `masks` | Cuts out the car that the walk circles. | `masks.py` |
 | `train` | Trains the splats on the placed photos, in the trainer's own Python. | `gsplat_trainer.py`, `gsplat_training.py` |
-| `crop` | Keeps the splats inside the masks, above the ground, in the biggest connected piece. | `crop.py` |
+| `crop` | Keeps the splats inside the masks, above the ground, without loose specks. A piece that hangs loose stays when it holds 1% of the car, such as a wheel in a dark arch. | `crop.py` |
 | `frame` | Finds up, the front, and the scale. | `frame.py` |
 | `parts` | Finds the tires, lights, windshield, and hood. | `parts.py` |
 | `pack` | Writes the zip. | `pack.py` |
