@@ -5,6 +5,7 @@ import UIKit
 struct CarPhotoActions {
     let onPick: (PhotoPick) -> Void
     let onRemove: () -> Void
+    let onCameraRefused: () -> Void
 }
 
 struct CarStage: View {
@@ -93,10 +94,14 @@ struct CarStage: View {
         .background(OttoColors.sunk, in: RoundedRectangle(cornerRadius: OttoRadius.block))
     }
 
+    private func openCamera() {
+        CameraAccess.open({ shooting = true }, refused: actions.onCameraRefused)
+    }
+
     private func photoMenu<Face: View>(removes: Bool, @ViewBuilder face: () -> Face) -> some View {
         Menu {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button(AboutCarWords.takePhoto) { shooting = true }
+                Button(AboutCarWords.takePhoto, action: openCamera)
             }
             Button(AboutCarWords.choosePhoto) { choosing = true }
             if removes {

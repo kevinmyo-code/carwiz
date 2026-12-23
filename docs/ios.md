@@ -20,9 +20,13 @@ An iPhone call looks up the car's NHTSA recalls through the backend, as an Andro
 
 Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, mutes the mic, takes typed text, and reports the call state, the transcript, the call's cards, the mute, and the voice route on the main thread. It also reads and sets the "Remember between calls" switch, and opens the memory screen as an `OpenMemory`, which reports what Otto keeps and takes the forgets until Swift closes it. It opens the call history as an `OpenPastCalls`, which reports the past calls and the past call toasts and takes the deletes. Swift opens it once, when the app starts, so the "Call saved to Past calls" toast shows after every call.
 
-The call keys match Android's (#220): Mute, Speaker, and Chat, then Photo and App, in one row, with the Hang up pill under them. Mute calls `OttoCall.mute` in `shared/voice`, the same entry point Android uses, so the mic stops and the open turn closes and gets its answer. Speaker toggles between the loudspeaker and the earpiece. Both apps read the keys, the state word, and the hold from `CallControls` in `shared/voice`, so a rule changes once.
+The call keys match Android's (#220): Mute, Speaker, and Chat, then Photo and App, in one row, with the Hang up pill under them. Mute calls `OttoCall.mute` in `shared/voice`, the same entry point Android uses, so the mic stops and the open turn closes and gets its answer. Speaker toggles between the loudspeaker and the car, or the earpiece when no car or Bluetooth headset is connected. Both apps read the keys, the state word, and the hold from `CallControls` in `shared/voice`, so a rule changes once.
+
+A call plays through the car when the iPhone is connected to it, as on Android (#195). `AvBluetoothWatch` looks for a hands-free, Bluetooth LE, or CarPlay device among the inputs that the audio session offers, when the call routes and at each route change, and passes the answer through `CallAudio.bluetooth`. `AudioModeSwitch` in `shared/voice` then picks the route for both apps.
 
 An audio interruption, such as a phone call or an alarm, puts the call on hold. `AvAudioRouting` reports it as a lasting loss, because iOS does not promise to say when the interruption ends. The screen says "On hold" with "Tap Speaker to resume" under it, as Android does for a lasting loss. The hold ends when iOS reports the end, when the app comes back on screen, or when the user taps Speaker, whichever first gets the audio session back. Any spoken route that works ends the hold, so a switch to Chat and back to Speaker during a hold also resumes. `RouteHolds` in `shared/voice` keeps that rule. When the call ends or switches to Chat, the audio session is released with `notifyOthersOnDeactivation`, so the user's music can start again.
+
+A spoken call sets the audio session's category before `CallAudioGraph` builds the engine, so that echo cancellation starts on the input the call will use. A call that starts as Chat only leaves the session alone.
 
 A route change re-installs the mic tap. If the input reports no sample rate or no channels at that moment, the tap waits for the next route change. The log line starts with `MIC HAS NO INPUT`.
 
@@ -44,9 +48,9 @@ Drive alerts show as iPhone notifications. `DriveAlerts` in `shared/graph` picks
 
 OBD adapter has Share debug log, as on Android. `RollingLog` in `shared/garage` holds the size rule for both apps: 3 parts of at most 1 MB. The iPhone keeps the parts in `logs` under Application Support, which iOS is asked to leave out of backups. A shared copy goes to `logs` in the temporary folder, and a logbook PDF goes to `logbooks` there. Delete my data removes both.
 
-While a call is live and the call screen is closed, a jade call bar shows at the top of every screen, and a tap returns to the call. When Otto needs Bluetooth in a call and the user has turned it off for the app, the call screen shows a notice with an App settings button. A scan from a car's screen files on that car, and a scan that matched a car opens that car.
+While a call is live and the call screen is closed, a jade call bar shows at the top of every screen, and a tap returns to the call. When Otto needs Bluetooth in a call and the user has turned it off for the app, the call screen shows a notice with an App settings button. A scan from a car's screen files on that car. A scan that matched a car opens that car when the user is on a page that shows the scan, which is Home, the car, Add car, or OBD adapter, and leaves any other page open.
 
-Text follows the system text size, up to `xxxLarge`. Home and First run stop at `xxLarge`, because Home does not scroll. `TextSizeLimit.swift` holds both limits.
+Text follows the system text size, up to `xxxLarge`. Home and First run stop at `xxLarge`, because Home does not scroll. `TextSizeLimit.swift` holds both limits. A sheet whose text does not fit fades at its foot while there is more to read, through `FadingScroll`. Its buttons stand side by side when their words fit, and one above the other when they do not.
 
 Past calls works as on Android. Settings has the Past calls row with the last call. Past calls lists each call and has Delete all calls, and a call opens its Transcript, which has the delete icon and the wide call button. Each delete asks first in the same sheet as Android, with the same words, and forgets the call's notes. The deletes and their toasts are `PastCallEdits` in `shared/voice`, shared with Android. With Help improve Otto on, the iPhone uploads a call's transcript, as Android does.
 
@@ -156,5 +160,8 @@ No test here can run these, so Kevin checks them on an iPhone with an adapter.
 - Turn Bluetooth off for Otto in the iPhone's settings, start a call, and ask for a scan. The notice shows. Turn Bluetooth back on and return. The notice goes away.
 - Turn the iPhone's Bluetooth off for a minute with Otto open, then turn it on. Otto reconnects to the same adapter without a new search.
 - Leave the call screen during a call. The call bar shows, also with the keyboard up, and returns to the call.
+- Open Otto fresh and start a spoken call. The voice log shows `mic on rate=` with a rate above zero, and neither `MIC HAS NO INPUT` nor `echo cancellation off`. Otto does not answer his own voice on the loudspeaker.
+- Connect the iPhone to the car's Bluetooth, then start a call. Otto plays in the car, the car's mic hears the driver, and the Speaker key is off. Tap Speaker twice. Otto moves to the phone's loudspeaker and back to the car.
+- Connect the car during a call, then turn the car off. The call moves to the car and the Speaker key turns off, then the call moves to the loudspeaker and the key turns on. The voice log shows `bluetooth connected=true`, then `false`.
 - Set the text size to its largest step without the accessibility sizes. No button loses its word.
 - Share the debug log after the app was suspended. The lines from before are in it.

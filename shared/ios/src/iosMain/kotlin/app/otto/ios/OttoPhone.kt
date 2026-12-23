@@ -400,10 +400,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private fun newCall(mode: AudioMode, car: CallCar, parts: CallParts): OttoCall {
         val callLog = CallLog(log)
         val vendors = vendors(callLog)
+        setCategoryBeforeCall(mode, callLog)
         val audioGraph = CallAudioGraph(callLog)
         val routing = AvAudioRouting(audioGraph, callLog)
         val decoded = clips.decoded()
-        val audio = CallAudio(AvAudioMicrophone(audioGraph, callLog), AvAudioSpeaker(audioGraph, decoded.sounds), routing, routing.holds)
+        val audio = CallAudio(AvAudioMicrophone(audioGraph, callLog), AvAudioSpeaker(audioGraph, decoded.sounds), routing, routing.holds, routing.bluetooth)
         return parts.call(mode, audio, vendors, decoded.picker, knowledge, callLog, car)
     }
 
