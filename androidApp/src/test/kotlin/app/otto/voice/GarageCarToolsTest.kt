@@ -97,7 +97,7 @@ class GarageCarToolsTest {
                 LivePid.EngineSpeed to listOf(LiveSample(second(8), Reading.Read(1726.0))),
             ),
         )
-        val lines = tools(live).note("What are the revs?").lines()
+        val lines = tools(live).note("Read me the numbers.").lines()
         assertEquals("- engine speed: running, 1726 rpm", lines[2])
         assertEquals("- vehicle speed: not read (timed out)", lines[3])
         assertTrue(lines[4].startsWith("Not supported by this car: engine load, coolant temperature, "))

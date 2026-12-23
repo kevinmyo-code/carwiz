@@ -3,7 +3,7 @@ package app.otto.voice
 internal object GaugesAsked {
     fun of(live: LiveWindow, said: String?, before: List<ModelMessage>): Set<String> {
         val words = said?.let(UserCues::wordsOf) ?: return emptySet()
-        val names = live.series.map { it.name }.toSet()
+        val names = (live.series.map { it.name } + live.state.namesNotSupported).toSet()
         val gauges = gaugesIn(words)
         return when {
             gauges.isNotEmpty() -> names.of(gauges)

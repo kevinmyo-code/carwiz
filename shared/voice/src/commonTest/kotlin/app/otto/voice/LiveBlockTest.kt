@@ -18,7 +18,7 @@ class LiveBlockTest {
 
     private val idling = LiveWindow(
         secondsIn(10),
-        LiveState.Sampling(notSupported = listOf("fuel level")),
+        LiveState.Sampling(notSupported = listOf("fuel level", "throttle position")),
         listOf(
             gauge("engine load", "%", 22.0),
             gauge("coolant temperature", "°F", 187.0, GaugeMeaning.Normal),
@@ -42,7 +42,6 @@ class LiveBlockTest {
             - vehicle speed: standing still
             - mass air flow: not read (timed out)
             Also read, with no normal range to judge them by: engine load, timing advance.
-            Not supported by this car: fuel level.
             $withNumber
             """.trimIndent(),
             block(idling, "How hot is it?"),
@@ -57,6 +56,23 @@ class LiveBlockTest {
             assertTrue("- coolant temperature: normal\n" in text, text)
             assertTrue(listOf("187", "3.1", "740", "22", "9").none { it in text }, text)
         }
+    }
+
+    @Test
+    fun aReadingTheCarLacksIsNamedOnlyWhenTheUserAsksAboutIt() {
+        val asked = block(idling, "How much gas is left in the tank?")
+        assertTrue("\nNot supported by this car: fuel level.\n$meaningOnly" in asked, asked)
+        listOf(null, "It shakes when I stop.", "How hot is it?").forEach { said ->
+            val text = block(idling, said)
+            assertTrue("Not supported" !in text && "fuel level" !in text, text)
+        }
+    }
+
+    @Test
+    fun askingForTheReadingsNamesEveryOneTheCarLacksAndSoDoesTheSummary() {
+        val everyOne = "Not supported by this car: fuel level, throttle position.\n"
+        assertTrue(everyOne in block(idling, "What are all the readings?"), block(idling, "What are all the readings?"))
+        assertTrue(everyOne in LiveReport.summary(idling, 30), LiveReport.summary(idling, 30))
     }
 
     @Test

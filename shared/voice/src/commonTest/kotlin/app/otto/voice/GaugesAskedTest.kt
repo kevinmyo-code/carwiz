@@ -72,6 +72,13 @@ class GaugesAskedTest {
     }
 
     @Test
+    fun aGaugeTheCarLacksCountsAsAskedAbout() {
+        val lacksFuelLevel = LiveWindow(live.at, LiveState.Sampling(listOf("fuel level")), live.series.filter { it.name != "fuel level" })
+        assertEquals(setOf("fuel level"), asked("How much is in the tank?", live = lacksFuelLevel))
+        assertEquals(names.toSet(), asked("What are the readings?", live = lacksFuelLevel))
+    }
+
+    @Test
     fun wordsThatAskForNoReadingAndTurnsWithNoWordsShowNoNumber() {
         assertEquals(emptySet(), asked("Okay, what should I do?", hotTalk))
         assertEquals(emptySet(), asked(null, hotTalk))
