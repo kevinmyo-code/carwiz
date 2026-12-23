@@ -11,8 +11,6 @@ import app.otto.walk.walkFrame
 import app.otto.walk.walkShot
 import java.io.File
 import java.io.IOException
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -24,12 +22,11 @@ import kotlinx.coroutines.test.runTest
 class CarWalkFolderTest {
     private val phone = createTempDirectory("phone").toFile()
     private val filesDir = File(phone, "files").apply { mkdirs() }
-    private val zips = File(phone, "cache/car-walk")
     private val truck = CarId("truck")
     private val gti = CarId("gti")
     private val truckFolder = File(filesDir, "car-walk/${carFileKey(truck)}")
 
-    private fun folder() = CarWalkFolder(filesDir, zips)
+    private fun folder() = CarWalkFolder(filesDir)
 
     @AfterTest
     fun cleanUp() {
@@ -86,32 +83,9 @@ class CarWalkFolderTest {
     }
 
     @Test
-    fun theZipHoldsTheRecordAndThePhotosUnpacked() = runTest {
-        keep(WalkRing.Low, 1)
-        keep(WalkRing.Eye, 0)
-        folder().zip(truck, "Old truck photos.zip")
-        val zip = folder().zip(truck, "Truck photos.zip")
-        assertEquals(listOf(zip), zips.listFiles().orEmpty().toList())
-        ZipFile(zip).use { read ->
-            assertEquals(listOf("walk.json", "eye-000.jpg", "low-001.jpg"), read.entries().toList().map { it.name })
-            assertEquals(setOf(ZipEntry.STORED), read.entries().toList().map { it.method }.toSet())
-            assertEquals("photo low-001.jpg", read.getInputStream(read.getEntry("low-001.jpg")).reader().readText())
-            val record = WalkRecord.parse(read.getInputStream(read.getEntry("walk.json")).reader().readText())
-            assertEquals(listOf("low-001.jpg", "eye-000.jpg"), record?.shots?.map { it.file })
-        }
-    }
-
-    @Test
-    fun aCarWithNoPhotosHasNoZip() = runTest {
-        assertFailsWith<IOException> { folder().zip(truck, "Truck photos.zip") }
-        assertFalse(zips.exists())
-    }
-
-    @Test
-    fun removingACarTakesItsPhotosAndTheZipAndKeepsTheOtherCar() = runTest {
+    fun removingACarTakesItsPhotosAndKeepsTheOtherCar() = runTest {
         keep(WalkRing.Low, 0)
         keep(WalkRing.Low, 0, gti)
-        folder().zip(truck, "Truck photos.zip")
         folder().remove(truck)
         val gtis = "files/car-walk/${carFileKey(gti)}"
         assertEquals(listOf("$gtis/low-000.jpg", "$gtis/walk.json"), filesOnThePhone())

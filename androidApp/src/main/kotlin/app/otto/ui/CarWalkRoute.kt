@@ -7,31 +7,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.otto.R
 import app.otto.garage.SavedCar
 import app.otto.walk.WalkGear
 import kotlinx.coroutines.launch
 
 @Composable
-fun CarWalkRoute(car: SavedCar, viewModel: CarWalkViewModel, gear: WalkGear, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun CarWalkRoute(car: SavedCar, viewModel: CarWalkViewModel, gear: WalkGear, onBuild: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val phase by viewModel.phase.collectAsStateWithLifecycle()
     val walk by viewModel.walk.collectAsStateWithLifecycle()
     val bearing = viewModel.bearing.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val zipName = asFileName(stringResource(R.string.walk_zip_name, car.name))
-    val scope = rememberCoroutineScope()
-    var sending by remember { mutableStateOf(false) }
     val askForCamera = rememberLauncherForActivityResult(RequestPermission()) { granted ->
         if (granted) viewModel.start() else viewModel.rest(WalkTrouble.CameraRefused)
     }
@@ -42,7 +33,6 @@ fun CarWalkRoute(car: SavedCar, viewModel: CarWalkViewModel, gear: WalkGear, onB
         phase,
         walk,
         bearing = { bearing.value },
-        sending = sending,
         picture = { gear.camera.Picture(it) },
         actions = CarWalkActions(
             onStart = {
@@ -55,16 +45,7 @@ fun CarWalkRoute(car: SavedCar, viewModel: CarWalkViewModel, gear: WalkGear, onB
             onInFront = viewModel::standsInFront,
             onStartLap = viewModel::startLap,
             onFinish = viewModel::stop,
-            onSend = {
-                scope.launch {
-                    sending = true
-                    try {
-                        viewModel.zip(zipName)?.let { shareWalk(context, it, car.name) }
-                    } finally {
-                        sending = false
-                    }
-                }
-            },
+            onBuild = onBuild,
             onStartOver = viewModel::startOver,
             onAppSettings = context::openAppSettings,
             onBack = onBack,

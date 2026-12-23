@@ -53,7 +53,7 @@ class CarWalkShotsTest {
 
     @Composable
     private fun Page(phase: WalkPhase, walk: CarWalk, bearing: Double?) = Box(Modifier.fillMaxSize().background(OttoTheme.colors.page)) {
-        CarWalkScreen("Daily driver", phase, walk, { bearing }, sending = false, { FakeWalkCamera().Picture(it) }, CarWalkActions({}, {}, {}, {}, {}, {}, {}, {}), Modifier.fillMaxSize())
+        CarWalkScreen("Daily driver", phase, walk, { bearing }, { FakeWalkCamera().Picture(it) }, CarWalkActions({}, {}, {}, {}, {}, {}, {}, {}), Modifier.fillMaxSize())
     }
 
     private fun assertTheWalkFits(hint: String) {

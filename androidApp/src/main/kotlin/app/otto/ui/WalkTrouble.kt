@@ -8,6 +8,5 @@ enum class WalkTrouble(@StringRes val text: Int) {
     CameraRefused(R.string.walk_camera_refused),
     CameraFailed(R.string.walk_camera_failed),
     NoRoom(R.string.walk_no_room),
-    NotZipped(R.string.walk_not_zipped),
     NotDeleted(R.string.walk_not_deleted),
 }
