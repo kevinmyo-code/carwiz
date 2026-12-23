@@ -21,7 +21,7 @@ struct CodesScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         if step.busy {
-                            CarScan(in3d: car.in3d)
+                            Block { ScanSweep() }
                         }
                         if case let .told(told) = step {
                             ToldBlock(told: told)

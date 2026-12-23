@@ -9,7 +9,7 @@ enum FixedScreen {
         if let fixed = CheckShots.all[name] {
             return AnyView(GarageShotView(shot: .home(CheckShots.garage), check: fixed))
         }
-        if let fixed = ScanShots.named(name) ?? HistoryShots.named(name) ?? HandoverShots.named(name) ?? Car3dShots.named(name) {
+        if let fixed = ScanShots.named(name) ?? HistoryShots.named(name) ?? HandoverShots.named(name) {
             return fixed
         }
         if let fixed = CarEntryShots.named(name) ?? CarCheckShots.named(name) ?? TroubleCodeShots.named(name) ?? MemoryShots.named(name) {
