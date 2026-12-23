@@ -1,6 +1,7 @@
 require "test_helper"
 
 class SyncRaceTest < ServerTestCase
+  include LockRace
   include SyncRequests
 
   self.use_transactional_tests = false
@@ -27,13 +28,11 @@ class SyncRaceTest < ServerTestCase
 
   def push_at_zero(token, name, key_id) = ask(Net::HTTP::Post, "/sync/garage", token, { key_id:, after: 0, records: [ record(name), record("shared", name) ] })
 
-  def waiting = ApplicationRecord.uncached { ApplicationRecord.connection.select_value("SELECT COUNT(*) FROM pg_locks WHERE NOT granted") }
-
   def queued_behind_the_user(*requests)
     answers = User.transaction do
       @user.lock!
       requests.each.with_index(1).map do |request, place|
-        Thread.new(&request).tap { assert eventually { waiting == place }, "request #{place} did not wait for the user's lock" }
+        Thread.new(&request).tap { assert eventually { lock_waits == place }, "request #{place} did not wait for the user's lock" }
       end
     end
     answers.map(&:value)
@@ -45,7 +44,7 @@ class SyncRaceTest < ServerTestCase
     answer = User.transaction do
       @user.lock!
       Thread.new { push_at_zero(@phone, "phone", key_id) }.tap do
-        assert eventually { waiting == 1 }
+        assert eventually { lock_waits == 1 }
         Thread.new(&leave).join
       end
     end.value

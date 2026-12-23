@@ -181,6 +181,8 @@ class Install < ApplicationRecord
     keep_once(call_transcripts, "call_id", fields, today: call_transcripts.uploaded_on(day), limit: CallTranscript::DAILY_LIMIT, all_installs_full: CallTranscript.all_installs_full?(day))
   end
 
+  def lock_transcript_id(call_id) = call_transcripts.lock("FOR KEY SHARE").where(call_id:).pick(:id)
+
   def rate_call(call_id, rating) = held { call_transcripts.where(call_id:).update_all(rating).positive? }
 
   def keep_diagnostic_log(fields, day:)
@@ -191,8 +193,9 @@ class Install < ApplicationRecord
     keep_once(diagnosis_outcomes, "outcome_id", fields, today: diagnosis_outcomes.first_seen_on(day), limit: DiagnosisOutcome::DAILY_LIMIT)
   end
 
-  def keep_latest_outcome(fields, day:)
+  def keep_latest_outcome(kase, day:)
     held do
+      fields = kase.except("call_id").merge("call_transcript_id" => lock_transcript_id(kase["call_id"]))
       count = keep_outcome(fields, day:)
       next count unless count.outcome == :repeated
       diagnosis_outcomes.find_by!(outcome_id: fields["outcome_id"]).update!(fields.merge("uploaded_at" => Time.current))
