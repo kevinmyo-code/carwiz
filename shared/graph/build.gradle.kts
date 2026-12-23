@@ -19,6 +19,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":shared:cartools"))
             api(project(":shared:backend"))
+            api(project(":shared:anthropic"))
             api(project(":shared:bedrock"))
             api(project(":shared:cartesia"))
         }

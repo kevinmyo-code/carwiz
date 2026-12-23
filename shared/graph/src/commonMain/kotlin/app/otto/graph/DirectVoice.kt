@@ -1,5 +1,9 @@
 package app.otto.graph
 
+import app.otto.anthropic.AnthropicLanguageModel
+import app.otto.anthropic.AnthropicRoute
+import app.otto.anthropic.AnthropicTokens
+import app.otto.anthropic.MessagesRequest
 import app.otto.backend.AppCheck
 import app.otto.backend.AppProver
 import app.otto.backend.BackendAlertLedger
@@ -28,6 +32,7 @@ import app.otto.voice.CallDistiller
 import app.otto.voice.FeedbackBox
 import app.otto.voice.LanguageModel
 import app.otto.voice.ModelLink
+import app.otto.voice.ModelWithStandIn
 import app.otto.voice.OttoVoice
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
@@ -55,6 +60,7 @@ class DirectVoice(
 ) {
     private val keys = BackendVoiceKeys(backend, backendUrl, AppCheck(backend, backendUrl, app.platform, prover, work, appLog), work)
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
+    private val anthropic = AnthropicTokens { keys.current().anthropicToken }
     private val bedrock = object : BedrockKeys {
         override suspend fun current(): BedrockKey = keys.bedrock().let { BedrockKey(it.key, it.region) }
 
@@ -82,9 +88,9 @@ class DirectVoice(
     }
 
     fun preconnect(agreedToAi: () -> Boolean): SpeechPreconnect = SpeechPreconnect {
-        val bedrockRegion = keys.modelHosts().bedrockRegion
+        val hosts = keys.modelHosts()
         if (agreedToAi()) {
-            links.model.preconnect(BedrockRoute.host(bedrockRegion))
+            links.model.preconnect(if (hosts.anthropicReady) AnthropicRoute.HOST else BedrockRoute.host(hosts.bedrockRegion))
             Preconnect.Warmed
         } else {
             Preconnect.Skipped(NO_AI_CONSENT)
@@ -95,11 +101,15 @@ class DirectVoice(
 
     private fun speakerOf(voice: OttoVoice): SonicSpeaker = checkNotNull(SonicSpeaker.of(voice)) { "the ${voice.key} voice has no Cartesia voice yet" }
 
-    private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(links.model, bedrock, TimeSource.Monotonic, log)
+    private fun model(log: VoiceLog): LanguageModel = ModelWithStandIn(
+        first = AnthropicLanguageModel(links.model, anthropic, TimeSource.Monotonic, log),
+        standIn = BedrockLanguageModel(links.model, bedrock, TimeSource.Monotonic, log),
+        log,
+    )
 
     private companion object {
         const val NO_AI_CONSENT = "no_ai_consent"
         val VENDORS =
-            "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct"
+            "voice vendors stt=${InkWire.MODEL} model=${MessagesRequest.MODEL} model_route=anthropic stand_in=${ConverseRequest.MODEL} stand_in_route=bedrock tts=${SonicWire.MODEL} route=direct"
     }
 }
