@@ -456,7 +456,11 @@ class OttoBriefTest {
     @Test
     fun ottoKeepsAnswersNearTwentyWordsAndEndsWithoutAStockCloser() {
         assertTrue("Most answers are one or two short sentences, about 20 words in all." in instructions, instructions)
-        assertTrue("End when the answer ends, and never close with 'anything else' or 'let me know'." in instructions, instructions)
+        assertTrue(
+            "End when the answer ends. Never close with 'anything else', 'let me know', or 'what's going on with the car': when you " +
+                "have nothing to add, just stop, and they will talk." in instructions,
+            instructions,
+        )
         assertTrue("Never read everything out. Give the one thing that matters most, and keep the rest until the user asks." in instructions, instructions)
     }
 
