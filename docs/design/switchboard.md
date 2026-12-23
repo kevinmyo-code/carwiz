@@ -1082,7 +1082,7 @@ The form uses these detail fields.
 
 | Field | Input | Help line |
 | --- | --- | --- |
-| VIN, optional (by hand only) | 17 capitals and digits | "17 characters, on the door jamb or under the windshield. Fills in the details below." |
+| VIN, optional (by hand only) | 17 capitals and digits | "17 characters, on the door jamb or under the windshield. Fills in the car details." |
 | Make | Text | "Example: Subaru" |
 | Model | Text | "Example: Outback" |
 | Year | Number | "Example: 2016" |

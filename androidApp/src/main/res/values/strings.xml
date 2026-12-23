@@ -34,7 +34,7 @@
     <string name="car_name_optional">Name (optional)</string>
     <string name="car_name_help">A nickname for calls.</string>
     <string name="vin_optional">VIN (optional)</string>
-    <string name="vin_help">17 characters, on the door jamb or under the windshield. Fills in the details below.</string>
+    <string name="vin_help">17 characters, on the door jamb or under the windshield. Fills in the car details.</string>
     <string name="vin_invalid">17 letters and digits. No I, O, or Q.</string>
     <string name="vin_in_garage">Already in your garage.</string>
     <string name="vin_type">Add VIN</string>
