@@ -1,4 +1,4 @@
-> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19, the check that the app is real, added on 2026-12-21, and accounts, shared car histories, cars given to a new owner, the details of how a car was built, build sheets, the photo reader, and the website's sign-up form, added on 2026-12-22, and the counts of repairs that Otto may give other owners and the link from a repair case to its call, added on 2026-12-23.
+> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19, the check that the app is real, added on 2026-12-21, and accounts, shared car histories, cars given to a new owner, the details of how a car was built, build sheets, the photo reader, and the website's sign-up form, added on 2026-12-22, and the counts of repairs that Otto may give other owners, the link from a repair case to its call, and deeper looks at Anthropic, added on 2026-12-23.
 
 # Otto privacy policy
 
@@ -18,7 +18,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 - Android backup copies your cars, scans, maintenance log, and Otto's diagnoses, with the summary of readings that each diagnosis keeps, to your Google account. Otto keeps your call transcripts, its notes from your calls, its drive recordings, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, Otto's diagnoses, and adapters, and Otto asks iOS to leave your call transcripts, its notes from your calls, its drive recordings, and its debug log out.
 - Before your first call, Otto asks your permission to send your voice and words to the AI services below. Until you agree, it sends them nothing. If you say **Not now**, no call starts.
 - During a call, your voice goes from your phone to Cartesia, which turns it into text, and Otto's replies go to Cartesia to be spoken. Your words, the photos you send, and your car's trouble codes, scans, saved freeze frames, and live readings go from your phone to a language model on Amazon Bedrock, which writes Otto's answers. We have turned off Cartesia's use of new calls to train its models. Our server does not see or keep any of it.
-- When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger language model, Claude Opus 5.5, on Amazon Bedrock.
+- When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger language model, Claude Opus 5.6, at Anthropic. When Anthropic cannot run it, they go to Google's Gemini instead.
 - Otto keeps no recordings of your voice.
 - To check recalls and owner complaints, Otto sends your car's make, model, and year through our server to the US government's NHTSA. It never sends the VIN for this.
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
@@ -112,9 +112,9 @@ Earlier versions of the app sent these through our server, with our key, to Goog
 
 So Google does not use the call text, the car's name, or the notes sent to it to improve its products, and it keeps them only for a limited time, to detect misuse and for legal disclosures. The terms do not give that time. Google sees our server, not your phone. The Data Processing Addendum is at <https://business.safety.google/processorterms/>. Kevin confirmed billing is on, 2026-12-15: the server's Gemini key belongs to a Cloud project with an active billing account, so the paid terms above apply.
 
-### A deeper look, through our server to Amazon Bedrock
+### A deeper look, through our server to Anthropic
 
-Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you hear the offer to its end, without talking or typing over it, and then answer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger language model, Claude Opus 5.5 by Anthropic, which runs on Amazon Bedrock, with our key. When Amazon Bedrock cannot run it, our server sends them to Google's `gemini-4-neon` instead, under the paid Gemini terms described in [after a call](#after-a-call-to-remember-it-from-your-phone-to-amazon-bedrock). The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for 7 days.
+Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you hear the offer to its end, without talking or typing over it, and then answer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger language model, Claude Opus 5.6, which Anthropic runs, with our key. Anthropic may answer with another of its Claude models when a safety check stops Opus. When Anthropic cannot run it, our server sends them to Google's `gemini-4-neon` instead, under the paid Gemini terms described in [after a call](#after-a-call-to-remember-it-from-your-phone-to-amazon-bedrock). The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for 7 days.
 
 | What is sent | Why |
 | --- | --- |
@@ -123,7 +123,7 @@ Otto offers a deeper look when you ask for one, when your car shows two or more 
 | Your question, in one sentence | The model answers what you asked. |
 | Why the deeper look ran, such as that you asked for it | Our server counts deeper looks and records why each one ran. |
 
-Amazon's terms for Bedrock apply, as described in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Amazon sees our server, not your phone.
+Anthropic sees our server, not your phone. Anthropic says about its commercial products, such as the API that our server uses, that "By default, we will not use your inputs or outputs from our commercial products" to train its models, at <https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training>. It deletes what it receives and what it answers within 30 days, but keeps text that its safety systems flag as breaking its rules for up to 2 years, or longer when the law requires it. See <https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data>. We read both on 2026-12-23.
 
 ### VIN decoding, from your phone to the US government
 
