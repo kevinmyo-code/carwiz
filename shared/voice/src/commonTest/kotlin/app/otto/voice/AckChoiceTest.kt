@@ -9,11 +9,11 @@ class AckChoiceTest {
     }
 
     @Test
-    fun aTurnWithNothingSaidYetGetsNone() = assertAllGet(said = listOf("", "Um.", "Uh, hmm...", "Mm. Ah."))
+    fun aTurnWithNothingSaidYetGetsNone() = assertAllGet(said = listOf("", "Um.", "Uh, hmm...", "Mm. Ah.", "Hm.", "Er, erm..."))
 
     @Test
     fun aCallOutOrSmallTalkGetsNone() = assertAllGet(
-        said = listOf("Hello?", "Hey Otto", "You there?", "Hey Otto, can you hear me?", "How are you?", "What's up, Otto?", "Um, good morning.", "Hi, are you still there?"),
+        said = listOf("Hello?", "Hey Otto", "You there?", "Hey Otto, can you hear me?", "How are you?", "What's up, Otto?", "Um, good morning.", "Hi, are you still there?", "You hear me?", "Okay, hello?", "Oh hi Otto"),
     )
 
     @Test
@@ -33,7 +33,45 @@ class AckChoiceTest {
             "It's overheating on the highway",
             "Um, I smell fumes in the cabin",
             "The oil pressure light came on and it won't start",
+            "The brakes are grinding, how do I stop it?",
+            "I smell fumes in here, tell me what to do",
         ),
+    )
+
+    @Test
+    fun aDangerThatEndsInAYesOrNoQuestionGetsNoOkay() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf(
+            "It's overheating, is it safe to drive?",
+            "There's smoke under the hood, should I pull over",
+            "The brakes squeal; um, does that matter",
+            "I smell fumes, so is it bad, man?",
+            "The brakes are fine?",
+            "It's smoking a little, that's normal, right?",
+            "The coolant temp is high, isn't it?",
+        ),
+    )
+
+    @Test
+    fun aTurnThatSpeaksOfDrivingOnNeverGetsASoundLikeAYes() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf(
+            "So I can keep driving it.",
+            "It's overheating but I can still drive it.",
+            "So it's safe.",
+            "Then it's okay to take it on the highway",
+            "I guess it's all right to wait",
+            "I could just drive it home.",
+            "Tow it or keep driving",
+            "Can you check if it's safe?",
+            "The brakes are good to go",
+        ),
+    )
+
+    @Test
+    fun aCarThatCannotBeDrivenIsNoTalkOfDrivingOn() = assertAllGet(
+        ClipKind.NotedAck,
+        said = listOf("I can't drive it like this", "We still can't drive the van", "The shop said don't keep it running and you can't drive it"),
     )
 
     @Test
@@ -54,7 +92,37 @@ class AckChoiceTest {
             "Could you do a quick scan for me?",
             "Do another scan",
             "Please remind me in March",
+            "I replaced the hose, can you log it",
+            "It was the gas cap, clear the light",
+            "Let's scan it again",
+            "Go ahead and do the scan",
+            "I want you to read the codes",
+            "I need you to just save that",
+            "No, change the mileage to 90,000",
+            "Alright man, will you rescan it?",
+            "I mean, can you do another?",
+            "You know, can you do a test?",
         ),
+    )
+
+    @Test
+    fun aQuestionAboutWhatAnyoneCanDoIsNoRequestOfOtto() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf(
+            "Can you run the engine without coolant?",
+            "Would you change the fluid at 90,000?",
+            "Can you check the oil while it's hot?",
+            "Can you clear a code yourself?",
+            "Could you read this with a cheap scanner?",
+            "Will you do an oil change on a lease?",
+            "Can you add oil when the engine is warm",
+        ),
+    )
+
+    @Test
+    fun anOrderThatEndsLikeAQuestionIsAQuestion() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf("Change the oil?", "So just clear it?", "Stop at the next exit?", "Is it bad if I skip it, change it in March"),
     )
 
     @Test
@@ -69,6 +137,11 @@ class AckChoiceTest {
             "Help me find the leak",
             "Do you think it can wait",
             "The battery reads 12.4 volts. Is that low",
+            "Right, actually, what is that",
+            "No, how much is it",
+            "Oh, you know, is it the battery",
+            "It idles at 600, is that low",
+            "The light went off, what does that mean",
         ),
     )
 
@@ -114,7 +187,7 @@ class AckChoiceTest {
     @Test
     fun aNoOrAWordOrTwoIsNotedAndNeverAnsweredWithAYes() = assertAllGet(
         ClipKind.NotedAck,
-        said = listOf("No, it's a hybrid", "I don't know the mileage", "Nope, not since the weekend", "Never had it looked at", "Yeah.", "Okay", "Um, two weeks", "P0420."),
+        said = listOf("No, it's a hybrid", "I don't know the mileage", "Nope, not since the weekend", "Never had it looked at", "Oh, no, it's still the old one", "Actually, I don't have a garage", "Yeah.", "Okay", "Um, two weeks", "P0420."),
     )
 
     @Test
