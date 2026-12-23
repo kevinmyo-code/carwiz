@@ -1,0 +1,27 @@
+package app.otto.garage.model3d
+
+data class BuildFile(val name: String, val path: String)
+
+enum class SendAnswer { Kept, PassExpired, AlreadyStarted, Refused, NoAnswer }
+
+sealed interface StartAnswer {
+    data object Started : StartAnswer
+
+    data class Missing(val names: Set<String>) : StartAnswer
+
+    data object PassExpired : StartAnswer
+
+    data object Refused : StartAnswer
+
+    data object NoAnswer : StartAnswer
+}
+
+interface CarBuildDesk {
+    suspend fun send(to: BuildPass, file: BuildFile): SendAnswer
+
+    suspend fun start(build: BuildPass): StartAnswer
+
+    suspend fun fetch(from: BuildPass, into: String): Boolean
+
+    suspend fun delete(car: BuildPass)
+}

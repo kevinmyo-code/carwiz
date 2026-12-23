@@ -1,0 +1,21 @@
+package app.otto.garage.model3d
+
+import app.otto.model.CarId
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class SavedBuild(val id: String, val sent: Set<String> = emptySet(), val started: Boolean = false)
+
+enum class KeptCar { Kept, NotFetched, NotSaved }
+
+interface CarBuildFiles {
+    suspend fun photos(car: CarId): List<BuildFile>
+
+    suspend fun keep(car: CarId, fetch: suspend (into: String) -> Boolean): KeptCar
+
+    suspend fun saved(): Map<CarId, SavedBuild>
+
+    suspend fun save(car: CarId, build: SavedBuild)
+
+    suspend fun forget(car: CarId)
+}
