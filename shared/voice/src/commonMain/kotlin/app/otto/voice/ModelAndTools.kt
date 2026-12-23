@@ -227,7 +227,7 @@ class ModelAndTools(
         if (words.isEmpty()) return
         val tone = replyTone ?: (cue?.cue?.tone?.let { ToneRead(it, ToneSource.Rule) } ?: wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
             timer.toneSet(read)
-            laughs.toneOf(read.tone, userTurns, opensAnswer = emitted == 0).also {
+            laughs.toneOf(read.tone, userTurns, opensAnswer = emitted == 0, userSaid).also {
                 if (it != read.tone) timer.toneGuarded(read.tone, it)
                 replyTone = it
             }

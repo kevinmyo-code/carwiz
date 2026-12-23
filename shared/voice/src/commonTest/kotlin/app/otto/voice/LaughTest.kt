@@ -80,6 +80,14 @@ class LaughTest {
     }
 
     @Test
+    fun aUserWhoJokesAboutADangerGetsTheAdvisorAndTheNextAnswerStillLaughs() = runTest {
+        val rounds = listOf(text("[tone:laughing] Well, that wakes you up. Have a shop look today."), text("[tone:laughing] Fair enough."))
+        val call = afterTyping(Call(this, rounds), "My brakes went to the floor, haha.", "Not today.")
+        assertEquals(listOf("Well, that wakes you up." to Tone.Advisor, "Have a shop look today." to Tone.Advisor, "Fair enough." to Tone.Laughing), call.said)
+        assertEquals(1, call.log.count { it == "tone_guard from=laughing to=advisor" }, "${call.log}")
+    }
+
+    @Test
     fun aRulesToneWinsOverALaughAndDoesNotUseItUp() = runTest {
         val call = afterTyping(Call(this, listOf(text("[tone:laughing] Sure."), text("[tone:laughing] Fair enough."))), "Say that again?", "Not today.")
         assertEquals(listOf("Sure." to Tone.Slower, "Fair enough." to Tone.Laughing), call.said)
