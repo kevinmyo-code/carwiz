@@ -70,12 +70,12 @@ class PrivateFilesBackupTest {
     }
 
     @Test
-    fun cloudBackupAndDeviceTransferLeaveOutOnlyThePastCallsTheMemoryTheDebugLogTheDrivesThe3dCarsTheWalksTheAccountAndTheTrialLock() {
+    fun cloudBackupAndDeviceTransferLeaveOutOnlyThePastCallsTheMemoryTheDebugLogTheDrivesThe3dCarsTheWalksTheBuildsTheAccountAndTheTrialLock() {
         assertEquals(leftOut("cloud-backup") + leftOut("device-transfer"), rules(R.xml.data_extraction_rules))
     }
 
     @Test
-    fun olderAndroidBackupLeavesOutOnlyThePastCallsTheMemoryTheDebugLogTheDrivesThe3dCarsTheWalksTheAccountAndTheTrialLock() {
+    fun olderAndroidBackupLeavesOutOnlyThePastCallsTheMemoryTheDebugLogTheDrivesThe3dCarsTheWalksTheBuildsTheAccountAndTheTrialLock() {
         assertEquals(leftOut("full-backup-content"), rules(R.xml.full_backup_content))
     }
 
@@ -90,7 +90,7 @@ class PrivateFilesBackupTest {
     }
 
     private fun leftOut(section: String): List<Rule> =
-        listOf(PastCallsFolder.NAME, MemoryFolder.NAME, debugLogFolder, DRIVE_FOLDER, Car3dFolder.NAME, CarWalkFolder.NAME).map { Rule(section, "exclude", "file", it) } +
+        listOf(PastCallsFolder.NAME, MemoryFolder.NAME, debugLogFolder, DRIVE_FOLDER, Car3dFolder.NAME, CarWalkFolder.NAME, CarBuildFolder.NAME).map { Rule(section, "exclude", "file", it) } +
             listOf(PrefsAccountStore.PREFS, SavedTrialLock.PREFS).map { Rule(section, "exclude", "sharedpref", "$it.xml") }
 
     private val debugLogFolder: String by lazy {

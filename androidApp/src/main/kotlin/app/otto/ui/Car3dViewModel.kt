@@ -3,6 +3,8 @@ package app.otto.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.otto.car3d.Car3dModel
+import app.otto.garage.model3d.CarBuildProgress
+import app.otto.garage.model3d.CarBuilds
 import app.otto.model.CarId
 import app.otto.storage.Car3dFile
 import app.otto.storage.Car3dFolder
@@ -24,9 +26,23 @@ sealed interface Car3dState {
     data class Shown(val model: Car3dModel, val trouble: Car3dTrouble?) : Car3dState
 }
 
-class Car3dViewModel(private val folder: Car3dFolder) : ViewModel() {
+class Car3dViewModel(private val folder: Car3dFolder, private val builds: CarBuilds) : ViewModel() {
+    val progress: StateFlow<Map<CarId, CarBuildProgress>> get() = builds.progress
     private val cars = MutableStateFlow<Map<CarId, Car3dState>>(emptyMap())
     val states: StateFlow<Map<CarId, Car3dState>> = cars.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            builds.progress.collect { all ->
+                for (car in all.filterValues { it == CarBuildProgress.Done }.keys) {
+                    showKept(car, trouble = null)
+                    builds.seen(car)
+                }
+            }
+        }
+    }
+
+    fun build(car: CarId) = builds.start(car)
 
     fun load(car: CarId) {
         if (car in cars.value) return

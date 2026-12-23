@@ -49,7 +49,7 @@ class CarWalkActions(
     val onInFront: () -> Unit,
     val onStartLap: () -> Unit,
     val onFinish: () -> Unit,
-    val onSend: () -> Unit,
+    val onBuild: () -> Unit,
     val onStartOver: () -> Unit,
     val onAppSettings: () -> Unit,
     val onBack: () -> Unit,

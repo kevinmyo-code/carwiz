@@ -39,7 +39,7 @@ sealed interface WalkPhase {
     data class LapDone(val done: WalkRing, override val ring: WalkRing) : CameraOn
 }
 
-class CarWalkViewModel(private val folder: CarWalkFolder, private val clock: Clock = Clock.System) : ViewModel() {
+class CarWalkViewModel(private val folder: CarWalkFolder, private val dropBuild: suspend (CarId) -> Unit, private val clock: Clock = Clock.System) : ViewModel() {
     private class Guided(val car: CarId, var guide: WalkGuide)
 
     private val phases = MutableStateFlow<WalkPhase>(WalkPhase.Loading)
@@ -74,7 +74,7 @@ class CarWalkViewModel(private val folder: CarWalkFolder, private val clock: Clo
         viewModelScope.launch {
             failures = 0
             heading = null
-            if (folder.hasRoomFor(CarWalkFolder.WALK_AND_ZIP_BYTES)) phases.value = WalkPhase.InFront(ring) else rest(WalkTrouble.NoRoom)
+            if (folder.hasRoomFor(CarWalkFolder.WALK_BYTES)) phases.value = WalkPhase.InFront(ring) else rest(WalkTrouble.NoRoom)
         }
     }
 
@@ -120,6 +120,7 @@ class CarWalkViewModel(private val folder: CarWalkFolder, private val clock: Clo
         val from = car ?: return
         viewModelScope.launch {
             try {
+                dropBuild(from)
                 folder.remove(from)
                 walks.value = CarWalk()
                 rest(null)
@@ -127,13 +128,6 @@ class CarWalkViewModel(private val folder: CarWalkFolder, private val clock: Clo
                 rest(WalkTrouble.NotDeleted)
             }
         }
-    }
-
-    suspend fun zip(name: String): File? = try {
-        car?.let { folder.zip(it, name) }
-    } catch (_: IOException) {
-        rest(WalkTrouble.NotZipped)
-        null
     }
 
     private fun keep(now: Guided, shot: WalkShot, take: suspend (File) -> WalkFrame) {
