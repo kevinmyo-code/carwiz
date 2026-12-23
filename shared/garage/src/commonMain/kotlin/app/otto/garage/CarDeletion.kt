@@ -7,7 +7,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-enum class CarLeftover { Notes, Drives, Photo, Model3d, Walk, Reports }
+enum class CarLeftover { Notes, Drives, Photo, Reports }
 
 class CarDeletion(
     private val saved: SavedGarage,

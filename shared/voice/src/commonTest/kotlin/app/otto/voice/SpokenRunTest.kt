@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -31,17 +30,6 @@ class SpokenRunTest {
             spokenAs += it
             count.spoken(it)
         }, asker = TurnAsker.Drive) {}
-    }
-
-    private class VoiceThatSounds(private val sounds: suspend FlowCollector<SpeechSound>.() -> Unit) : TextToSpeech {
-        override suspend fun warmUp() = Unit
-
-        override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = flow {
-            sentences.toList()
-            sounds()
-        }
-
-        override fun close() = Unit
     }
 
     private suspend fun FlowCollector<SpeechSound>.audio() = emit(SpeechSound.Audio(ReplyAudio(ShortArray(0))))

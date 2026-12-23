@@ -45,6 +45,13 @@ class DriveHistoryToolTest {
     }
 
     @Test
+    fun aReadingWhoseAverageWasJudgedSaysWhatItMeansBesideTheNumber() = runTest {
+        val leaning = yesterday.copy(readings = listOf(trim.copy(average = 9.0, high = 12.5, averageMeans = GaugeMeaning.NormalOnTheLeanSide)))
+        val said = answer(FakeDriveHistory(RecordedDrives.Recorded(7, listOf(leaning), unreadable = 0)))
+        assertTrue("long term fuel trim bank 1 -2.3 to +12.5 %, average +9.0 % (normal, on the lean side)." in said, said)
+    }
+
+    @Test
     fun theDaysAskedForAreKeptBetweenOneAndThirtyAndAWeekWhenNotGiven() = runTest {
         val history = FakeDriveHistory(RecordedDrives.NoneRecorded(7))
         listOf(null, "3", "90", "0", "2.0").forEach { answer(history, it) }

@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.garage.model3d.CarPaint
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
@@ -37,6 +38,8 @@ data class SavedCar(
     val buildSheet: BuildSheet? = null,
     val receivedAt: Instant? = null,
     val sent: SentCar? = null,
+    val paint: CarPaint? = null,
+    val photoInstead: Boolean = false,
 ) {
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).withTurbosFrom(vin)

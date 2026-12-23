@@ -119,6 +119,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         marks.mark(TurnMark.TtsFirstText(word.elapsedNow()))
     }
 
+    fun silenceCut(length: Duration) = marks.mark(TurnMark.SilenceCut(length))
+
     fun answerAudioHanded(behindSound: Duration) {
         val word = lastWord ?: return
         lastWord = null

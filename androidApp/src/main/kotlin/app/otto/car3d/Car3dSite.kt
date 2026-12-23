@@ -2,22 +2,20 @@ package app.otto.car3d
 
 import android.net.Uri
 import android.webkit.WebResourceResponse
-import app.otto.garage.model3d.CAR_BIN
-import app.otto.garage.model3d.CAR_JSON
-import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.ReadyCar
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
 
-class Car3dSite(asset: (String) -> InputStream, model: Car3dModel) {
+class Car3dSite(asset: (String) -> InputStream, car: ReadyCar) {
     private class Page(val type: String, val open: () -> InputStream)
 
     private val pages = mapOf(
         INDEX to Page("text/html") { asset("$ASSETS/index.html") },
         "/stage.js" to Page("text/javascript") { asset("$ASSETS/stage.js") },
         "/car-view.js" to Page("text/javascript") { asset("$ASSETS/car-view.js") },
-        "/$CAR_JSON" to Page("application/json") { model.json.toFile().inputStream() },
-        "/$CAR_BIN" to Page("application/octet-stream") { model.bin.toFile().inputStream() },
+        "/three.js" to Page("text/javascript") { asset("$ASSETS/three.js") },
+        "/car.glb" to Page("model/gltf-binary") { asset("$ASSETS/cars/${car.file}") },
     )
 
     fun answer(url: Uri): WebResourceResponse {

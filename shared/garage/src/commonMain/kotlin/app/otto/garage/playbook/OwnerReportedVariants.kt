@@ -9,11 +9,15 @@ internal val OWNER_REPORTED_VARIANTS = listOf(
         "On the XJ Cherokee 4.0, owners trace lean codes to air leaking past a fuel injector O-ring that is torn or not seated, " +
             "often after injector work, and to the crankcase vent hose, its grommets, or the throttle body bellows. Test: with " +
             "the engine idling and the hood up, listen for a faint whistle along the fuel rail and the intake; a smoke test is " +
-            "surer. Fix: new, lubricated injector O-rings, or the leaking hose.",
+            "surer. Fix: new, lubricated injector O-rings, or the leaking hose. The 4.0 has no MAF sensor to clean: a manifold " +
+            "pressure (MAP) sensor measures its air. On an engine like that a leak often raises the idle, so if the idle is not " +
+            "high, have the fuel pressure tested too.",
         OwnerReports(
             listOf(
                 "https://www.cherokeeforum.com/f2/p0174-now-rough-idle-255285/",
                 "https://www.cherokeeforum.com/f2/beginners-guide-hunting-down-vacuum-leak-101-bad-idle-157146/",
+                "https://www.cherokeeforum.com/f2/no-maf-sensor-89277/",
+                "https://www.vehicleservicepros.com/service-repair/the-garage/article/21183342/fuel-trim-for-diagnostics",
             ),
         ),
     ),

@@ -42,7 +42,7 @@ struct CarDashboard<Asks: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: OttoSpace.apart) {
-            CarStage(car: car.name, photo: car.photo, actions: actions.photo, in3d: actions.in3d)
+            CarStage(car: car.name, photo: car.photo, actions: actions.photo, in3d: actions.in3d, onPart: { onSheet(.part($0, onClose: $1)) }, onPaint: { onSheet(.paint) })
             glance
             findings
             upkeep

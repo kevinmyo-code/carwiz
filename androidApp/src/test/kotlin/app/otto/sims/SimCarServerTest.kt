@@ -78,7 +78,7 @@ class SimCarServerTest {
     }
 
     @Test
-    fun theRevTraceGivesCodePlaybookTheVacuumLeakVerdict() {
+    fun theRevTraceGivesTheCherokeeAVacuumLeakVerdictThatKnowsItHasNoMaf() {
         val playbook = listOf(ModelEvent.ToolCall("code_playbook", mapOf("code" to "P0171")), ModelEvent.Finished(ModelFinish.Stop))
         val said = listOf(ModelEvent.Text("The lean clears at 2,500 rpm."), ModelEvent.Finished(ModelFinish.Stop))
         val scenario = SimScenario(
@@ -93,7 +93,7 @@ class SimCarServerTest {
         val record = runBlocking { SimWorld(scenario).call(ScriptedModel(listOf(playbook, said))) }
         val answer = record.turns.single().answers.single()
         assertTrue(record.passed, record.failures.joinToString())
-        assertTrue("vacuum leak likely" in answer, answer)
+        assertTrue("a vacuum leak likely, or possibly an exhaust leak" in answer && "reports no MAF sensor" in answer, answer)
     }
 
     private fun withAdapter(test: suspend (SimCarServer, ReadyAdapter) -> Unit) = runBlocking {
