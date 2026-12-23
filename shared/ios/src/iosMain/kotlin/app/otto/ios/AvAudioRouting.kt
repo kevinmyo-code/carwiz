@@ -33,6 +33,7 @@ internal class AvAudioRouting(private val graph: CallAudioGraph, private val log
     private val lock = SynchronizedObject()
     private val tracked = RouteHolds(log)
     private val watch = AvBluetoothWatch(log)
+    private val screen = ScreenAtEar(log)
     val bluetooth: StateFlow<Boolean> = watch.connected
 
     val holds: Flow<CallHold> = callbackFlow {
@@ -59,6 +60,7 @@ internal class AvAudioRouting(private val graph: CallAudioGraph, private val log
             tried("starting the call audio") { audio.setActive(true, it) }
             log.write("route mode=${mode.name}")
             watch.start()
+            screen.start()
             tracked.routed(mode)
             true
         } catch (e: IllegalStateException) {
@@ -70,6 +72,7 @@ internal class AvAudioRouting(private val graph: CallAudioGraph, private val log
     override fun release() = synchronized(lock) {
         tracked.unrouted()
         watch.stop()
+        screen.stop()
         graph.stop()
         try {
             tried("releasing the call audio") {
