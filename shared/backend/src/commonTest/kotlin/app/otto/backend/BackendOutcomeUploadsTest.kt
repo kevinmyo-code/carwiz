@@ -4,6 +4,7 @@ import app.otto.garage.DiagnosisOutcome
 import app.otto.garage.FixGrade
 import app.otto.garage.FixProof
 import app.otto.garage.FixResult
+import app.otto.garage.GuessOrigin
 import app.otto.garage.OutcomeSent
 import app.otto.garage.OutcomeStage
 import app.otto.model.CarDetails
@@ -12,10 +13,12 @@ import app.otto.model.Fuel
 import app.otto.model.RepairKind
 import app.otto.model.Symptom
 import app.otto.obd.DtcCode
+import app.otto.voice.PastCall
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -81,6 +84,23 @@ class BackendOutcomeUploadsTest {
         val grades = mapOf(FixGrade.Gold to "gold", FixGrade.Silver to "silver", FixGrade.Bronze to "bronze", FixGrade.SetAside to "set_aside")
         assertEquals(grades, FixGrade.entries.associateWith { grade -> (sentBody(outcome.copy(grade = grade))["grade"] as JsonPrimitive).content })
         assertEquals(false, "grade" in sentBody(outcome.copy(grade = null)))
+    }
+
+    @Test
+    fun aCaseNamesItsCallAsTheCallsTextDoesAndTheVersionThatGuessed() = runTest {
+        val started = Instant.parse("2026-12-14T09:00:00.250Z")
+        http.answer(201)
+        BackendTranscriptUploads(http, token, "https://otto.test/", appVersion = "0.5.0", Platform.Android).upload(PastCall(started, "Corolla", 95.seconds, emptyList()))
+        val text = Json.parseToJsonElement(checkNotNull(http.sent.last().json)).jsonObject
+        val case = sentBody(outcome.copy(origin = GuessOrigin("0.4.9", started)))
+        assertEquals(text["call_id"], case["call_id"])
+        assertEquals(listOf("0.4.9", "0.5.0"), listOf("guess_version", "app_version").map { (case[it] as JsonPrimitive).content })
+    }
+
+    @Test
+    fun aCaseWhoseCallIsNotSharedLeavesTheCallOut() = runTest {
+        val case = sentBody(outcome.copy(origin = GuessOrigin("0.4.9", call = null)))
+        assertEquals(setOf("guess_version"), case.keys intersect setOf("call_id", "guess_version"))
     }
 
     @Test

@@ -196,6 +196,7 @@ open class OttoApplication : Application(), BackgroundHost {
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
             AndroidPhoneSetup(this) { appUpdates.waiting },
+            BuildConfig.VERSION_NAME,
             VpicVinDecoder(OkHttpCalls(OkHttpClient())),
             BackendPorts(
                 vendorWiring.uploadsTranscripts,

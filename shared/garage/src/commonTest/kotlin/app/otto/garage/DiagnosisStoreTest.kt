@@ -26,9 +26,10 @@ class DiagnosisStoreTest {
     private fun Garage.diagnosesOf(id: CarId) = car(id)!!.diagnoses
 
     @Test
-    fun aDiagnosisKeepsTheCallTheMileageAndTheRankedKindsAndComesBackAfterARestart() = runTest {
-        val garage = garage().diagnosed(civic, at(1_800_000_000), lean, leanKinds)
-        assertEquals(listOf(Diagnosis(at(1_800_000_000), Miles(84_210), lean, leanKinds, DiagnosisState.Open, evidence = CaseEvidence(CaseSnapshot(at(1_800_000_000))))), garage.diagnosesOf(civic))
+    fun aDiagnosisKeepsTheCallTheVersionTheMileageAndTheRankedKindsAndComesBackAfterARestart() = runTest {
+        val garage = garage().diagnosed(civic, at(1_800_000_000), lean, leanKinds, appVersion = "0.9.0")
+        val evidence = CaseEvidence(CaseSnapshot(at(1_800_000_000)))
+        assertEquals(listOf(Diagnosis(at(1_800_000_000), Miles(84_210), lean, leanKinds, DiagnosisState.Open, evidence = evidence, appVersion = "0.9.0")), garage.diagnosesOf(civic))
         store.save(garage)
         assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, kept).load())
     }

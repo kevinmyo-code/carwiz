@@ -280,6 +280,15 @@ class PartPlacingTest {
     }
 
     @Test
+    fun aDiagnosisMadeHereKeepsTheVersionThatMadeItWhenAnotherPhoneChangesIt() = runTest {
+        val made = openDiagnosis.copy(appVersion = "0.9.0")
+        val phone = SyncedPhone().holds(Garage(listOf(wholeCivic.copy(diagnoses = listOf(made)))))
+        phone.take(partsOf(wholeCivic.copy(diagnoses = listOf(made.copy(state = DiagnosisState.Fixed(oilFix))))))
+        val changed = phone.civic().diagnoses.single()
+        assertEquals(DiagnosisState.Fixed(oilFix) to "0.9.0", changed.state to changed.appVersion)
+    }
+
+    @Test
     fun anEntryThatChangesHowSureTheResultIsCountsWhicheverPhoneAddsOrDeletesIt() = runTest {
         val sent = failedDiagnosis.copy(upload = OutcomeCopy.Sent("outcome-1"))
         val other = wipersAWhileAgo.copy(work = ServiceWork.Described.of("New plugs")!!)

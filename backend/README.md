@@ -557,7 +557,7 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | `call_id` | The phone's id for the call, 1 to 100 characters. The Android app sends the call's start time in epoch milliseconds. |
 | `started_at` | When the call started, an ISO 8601 time with seconds, at most nine decimals, and a zone, such as `2026-12-14T09:00:00.120Z` or `2026-12-14T11:00:00+02:00`, from 365 days ago to 1 day ahead. |
 | `length_ms` | How long the call lasted, whole milliseconds from 0 to one day. |
-| `app_version` | The app's version name, 1 to 40 characters. |
+| `app_version` | The version name of the app that took the call, 1 to 40 characters. A call that an app from before 2026-12-23 saved comes with the version that uploads it. |
 | `platform` | `android` or `ios`. |
 | `tools` | The names of the tools that ran in the call, up to 200, each 1 to 100 characters. |
 | `turns` | Up to 1,000 objects with exactly `who` (`user` or `otto`), `at_ms` (milliseconds into the call), `text` (at most 20,000 characters), and `photo` (`true` when the user sent a photo, with empty `text`). |
@@ -686,7 +686,7 @@ Kevin approved these fields on 2026-12-22, kept for 1 year with the case. `evide
 | `readings` | A summary of one drive: an object that holds `low`, `middle`, `high`, and `samples` for each reading name. `middle` is the median, and `samples` counts the values behind it. |
 
 - A reading name is the app's own name for it, such as `CoolantTemperature`, at most 40 characters, and an object holds at most 60. A value is in the unit of the car's standard, such as °C, km/h, or kPa, from -100,000 to 100,000.
-- A field outside these tables, or a missing one, refuses the whole case. The phone then sends the case once more without `evidence`.
+- A field outside these tables, or a missing one, refuses the whole case. The phone then sends the case again without `call_id` and `guess_version`, and then without `evidence` too.
 - A replacement without `evidence` clears it.
 
 ### The grades

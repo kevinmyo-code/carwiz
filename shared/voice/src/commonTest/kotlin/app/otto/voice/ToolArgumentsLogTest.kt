@@ -94,7 +94,7 @@ class ToolArgumentsLogTest {
         parts.call.type("I'm looking at a Honda.")
         delay(2_000)
         calling.cancel()
-        val past = PastCall.of(parts.call, now, TrainingCopy.Due)
+        val past = PastCall.of(parts.call, now, TrainingCopy.Due, appVersion = null)
         val kept = parts.log + past.log.map { it.line } + past.toolAnswers.map { it.answer }
         assertTrue(parts.log.any { it == "tool_args name=use_another_car args=make:given,reason:given,vin:given" }, parts.log.joinToString("\n"))
         assertTrue(past.log.any { it.line == """tool_args name=use_another_car args={"make":"Honda","vin":"given","reason":"buying"}""" }, past.log.joinToString("\n"))

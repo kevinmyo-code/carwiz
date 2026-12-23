@@ -63,7 +63,9 @@ internal fun Garage.outcomeCopied(sent: DiagnosisOutcome, now: OutcomeCopy): Gar
 internal fun Garage.withholdOutcomes(): Garage = changeEach { _, diagnosis -> diagnosis.copy(upload = OutcomeCopy.Withheld) }
 
 private fun Diagnosis.dueOutcome(car: SavedCar): DiagnosisOutcome? =
-    (upload as? OutcomeCopy.Due)?.let { DiagnosisOutcome(it.id, car.details, codes, symptom, kinds, state.outcomeStage(), grade(car.maintenance.entries), OutcomeEvidence.of(this)) }
+    (upload as? OutcomeCopy.Due)?.let {
+        DiagnosisOutcome(it.id, car.details, codes, symptom, kinds, state.outcomeStage(), grade(car.maintenance.entries), OutcomeEvidence.of(this), appVersion?.let { GuessOrigin(it, call) })
+    }
 
 private fun DiagnosisState.outcomeStage(): OutcomeStage = when (this) {
     DiagnosisState.Open -> OutcomeStage.Open

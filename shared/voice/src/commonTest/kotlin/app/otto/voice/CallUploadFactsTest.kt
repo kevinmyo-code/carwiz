@@ -27,7 +27,7 @@ class CallUploadFactsTest {
             parts.call.type("What was the car doing when the light came on?")
             delay(2_000)
             calling.cancel()
-            past = PastCall.of(parts.call, now, training)
+            past = PastCall.of(parts.call, now, training, appVersion = null)
         }
         return past
     }
