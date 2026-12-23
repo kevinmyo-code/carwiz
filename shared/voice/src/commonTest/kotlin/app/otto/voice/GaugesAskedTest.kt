@@ -11,7 +11,7 @@ class GaugesAskedTest {
     )
     private val live = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), names.map { LiveSeries(it, "", 0, listOf(LivePoint.Value(secondsIn(9), 1.0))) })
 
-    private fun asked(said: String?, before: List<ModelMessage> = emptyList(), live: LiveWindow = this.live) = GaugesAsked.of(live, said, before)
+    private fun asked(said: String?, before: List<ModelMessage> = emptyList(), live: LiveWindow = this.live) = GaugesAsked.of(live, said, before).readings
 
     @Test
     fun everydayWordsNameTheirGauges() {
@@ -25,6 +25,8 @@ class GaugesAskedTest {
             "How do my fuel trims look?" to setOf("short term fuel trim bank 1", "long term fuel trim bank 1"),
             "Is it running lean?" to setOf("short term fuel trim bank 1", "long term fuel trim bank 1"),
             "How much gas is left in the tank?" to setOf("fuel level"),
+            "How much gas is left?" to setOf("fuel level"),
+            "Is there any fuel left?" to setOf("fuel level"),
             "What does the O2 sensor say?" to setOf("oxygen sensor bank 1 sensor 2", "oxygen sensor bank 1 sensor 1 lambda"),
             "Is the air/fuel ratio right?" to setOf("oxygen sensor bank 1 sensor 2", "oxygen sensor bank 1 sensor 1 lambda"),
             "What's the engine load?" to setOf("engine load"),

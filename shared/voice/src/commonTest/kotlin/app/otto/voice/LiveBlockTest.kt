@@ -69,6 +69,21 @@ class LiveBlockTest {
     }
 
     @Test
+    fun aQuestionAboutTwoGaugesGivesTheOneTheCarHasAndNamesTheOneItLacks() {
+        val text = block(idling, "How hot is it, and how much gas is left?")
+        assertTrue("- coolant temperature: normal, 187 °F\n" in text, text)
+        assertTrue("\nNot supported by this car: fuel level.\n$withNumber" in text, text)
+    }
+
+    @Test
+    fun aGaugeThatHasOneOfItsReadingsHidesNoOtherGaugeTheCarLacks() {
+        val oneBank = idling.copy(state = LiveState.Sampling(listOf("long term fuel trim bank 2", "fuel level")))
+        val text = block(oneBank, "How are my fuel trims and my fuel level?")
+        assertTrue("- long term fuel trim bank 1: normal, +3.1 %\n" in text, text)
+        assertTrue("\nNot supported by this car: fuel level.\n" in text, text)
+    }
+
+    @Test
     fun anEngineWithOneBankGivesItsTrimsAndNeverNamesTheSecondBank() {
         val oneBank = idling.copy(state = LiveState.Sampling(listOf("short term fuel trim bank 2", "long term fuel trim bank 2")))
         val text = block(oneBank, "How do my fuel trims look?")
