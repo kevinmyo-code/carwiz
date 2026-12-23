@@ -90,10 +90,12 @@ def leaks(out, pem, ask):
 
 def saved_through_fake_gh(folder, value, code):
 	seen = folder / "gh-saw.json"
-	fake = folder / "bin" / "gh"
+	fake = folder / "bin" / ("gh.py" if os.name == "nt" else "gh")
 	fake.parent.mkdir(exist_ok=True)
 	fake.write_text(FAKE_GH.format(python=sys.executable, seen=str(seen), code=code))
 	fake.chmod(0o755)
+	if os.name == "nt":
+		fake.with_suffix(".cmd").write_text(f'@"{sys.executable}" "%~dp0gh.py" %*\n')
 	with mock.patch.dict(os.environ, PATH=str(fake.parent)):
 		try:
 			anthropic_sign_in.save_secret(value)
@@ -111,12 +113,22 @@ def check_all(check, folder):
 	key_file = folder / "sign-in.pem"
 	code, _, out = run("make", key_file)
 	pem = key_file.read_text()
-	key_set = json.loads(re.search(r"^Public key set: (.*)$", out, re.MULTILINE)[1])
-	key = key_set["keys"][0]
+	printed = re.search(r"^Inline keys: (.*)$", out, re.MULTILINE)[1]
+	keys = json.loads(printed)
+	key = keys[0]
 	thumbprint = hashlib.sha256(f'{{"crv":"P-256","kty":"EC","x":"{key["x"]}","y":"{key["y"]}"}}'.encode()).digest()
-	check("make prints what the Console needs", code == 0 and all(value in out for value in (*CLAIMS.values(), "workspace:inference", "600")))
+	check("make prints what the Console needs, in the order it asks", code == 0 and out.splitlines() == [
+		"In the Anthropic Console, open Workload identity, choose Register issuer, and enter:",
+		"Name: otto-server",
+		f"Issuer URL: {CLAIMS['iss']}",
+		f"Inline keys: {printed}",
+		"Then choose Connect workload, Registered issuer, and enter:",
+		f"Subject: {CLAIMS['sub']}",
+		"Scope: workspace:inference",
+		"Token lifetime: 10 minutes",
+	])
 	check("make prints no part of the private key", not any(line in out for line in pem.splitlines()))
-	check("the key set holds one public key and nothing else", set(key_set) == {"keys"} and len(key_set["keys"]) == 1 and set(key) == {"kty", "crv", "x", "y", "kid", "use", "alg"})
+	check("the key set holds one public key and nothing else", isinstance(keys, list) and len(keys) == 1 and set(key) == {"kty", "crv", "x", "y", "kid", "use", "alg"})
 	check("the public key says what it is for", [key[name] for name in ("kty", "crv", "use", "alg")] == ["EC", "P-256", "sig", "ES256"])
 	check("the key id is the RFC 7638 thumbprint", decoded(key["kid"]) == thumbprint)
 

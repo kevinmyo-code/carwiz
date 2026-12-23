@@ -6,6 +6,7 @@ import hashlib
 import http.client
 import json
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -18,6 +19,7 @@ LIFETIME_S = 600
 SHORTEST_LIFETIME_S = 540
 MODEL = "claude-haiku-5-5"
 HISTORY = "https://platform.claude.com/keys/workload-identity?tab=history"
+ISSUER_NAME = "otto-server"
 SECRET = "ANTHROPIC_PHONE_SIGN_IN"
 ORGANIZATION_ID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 RULE_ID = re.compile(r"fdrl_\S+", re.ASCII)
@@ -51,7 +53,7 @@ def ask_anthropic(method: str, path: str, headers: dict, body: bytes | None = No
 
 
 def save_secret(value: str) -> None:
-	run(["gh", "secret", "set", SECRET, "--repo", "kevinmyo-code/carwiz"], "gh did not save the secret, and `gh auth status` shows if you are signed in.", value.encode())
+	run([shutil.which("gh") or "gh", "secret", "set", SECRET, "--repo", "kevinmyo-code/carwiz"], "gh did not save the secret, and `gh auth status` shows if you are signed in.", value.encode())
 
 
 def base64url(data: bytes) -> str:
@@ -111,10 +113,14 @@ def make(key_file: Path) -> None:
 	require(not key_file.exists(), f"{key_file} exists, so pick another path.")
 	require(not any((folder / ".git").exists() for folder in key_file.parents), f"{key_file} is inside a git repository, so pick a path outside any repository.")
 	run(["openssl", "genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-out", str(key_file)], f"openssl could not make a key at {key_file}.")
-	key_set = compact({"keys": [public_key(key_file)]})
-	print("In the Anthropic Console, under Connect workload, Custom OIDC, enter:")
-	for name, value in (("Issuer URL", CLAIMS["iss"]), ("Subject", CLAIMS["sub"]), ("Audience", CLAIMS["aud"]), ("Scope", SCOPE), ("Token lifetime", LIFETIME_S), ("Public key set", key_set)):
-		print(f"{name}: {value}")
+	keys = compact([public_key(key_file)])
+	for step, values in (
+		("In the Anthropic Console, open Workload identity, choose Register issuer", (("Name", ISSUER_NAME), ("Issuer URL", CLAIMS["iss"]), ("Inline keys", keys))),
+		("Then choose Connect workload, Registered issuer", (("Subject", CLAIMS["sub"]), ("Scope", SCOPE), ("Token lifetime", f"{LIFETIME_S // 60} minutes"))),
+	):
+		print(f"{step}, and enter:")
+		for name, value in values:
+			print(f"{name}: {value}")
 
 
 def save(key_file: Path, organization: str, rule: str, ask, keep) -> None:
