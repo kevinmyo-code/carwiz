@@ -31,9 +31,6 @@ import app.otto.garage.removeBuildSheet
 import app.otto.garage.repairTapped
 import app.otto.garage.saveBuildSheet
 import app.otto.garage.setIntervals
-import app.otto.garage.model3d.CarPaint
-import app.otto.garage.model3d.paint
-import app.otto.garage.model3d.showPhotoInstead
 import app.otto.garage.typeVin
 import app.otto.graph.RecallTap
 import app.otto.model.CarId
@@ -128,10 +125,6 @@ class GarageViewModel(
     fun garageNotSavedShown(shown: Long) = saved.notSavedShown(shown)
 
     fun rename(id: CarId, name: String) = actions.change({ it.rename(id, name) })
-
-    fun paint(id: CarId, paint: CarPaint) = actions.change({ it.paint(id, paint) })
-
-    fun showPhotoInstead(id: CarId, instead: Boolean) = actions.change({ it.showPhotoInstead(id, instead) })
 
     fun typeVin(id: CarId, text: String) = actions.change({ it.typeVin(id, text) })
 

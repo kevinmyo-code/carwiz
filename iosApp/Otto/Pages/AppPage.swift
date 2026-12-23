@@ -269,7 +269,6 @@ struct AppPage: View {
     private func carActions(_ car: GarageShown.Car) -> CarActions {
         CarActions(
             photo: CarPhotoActions(onPick: { garage.savePhoto($0, for: car) }, onRemove: { garage.removePhoto(car) }, onCameraRefused: garage.photoCameraRefused),
-            in3d: garage.in3d(car),
             scan: scanActions(for: car),
             vinCheck: { garage.vinCheck($0, for: car) },
             onTypeVin: { garage.typeVin($0, for: car) },

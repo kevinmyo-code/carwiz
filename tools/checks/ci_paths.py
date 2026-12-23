@@ -30,7 +30,6 @@ BACKEND_PATHS = (
 IOS_PATHS = (
     "iosApp/",
     "shared/",
-    "androidApp/src/main/assets/car3d/",
     "androidApp/src/main/assets/fixed_clips/",
     "androidApp/src/main/assets/fonts/",
     "androidApp/src/main/assets/turn/",
