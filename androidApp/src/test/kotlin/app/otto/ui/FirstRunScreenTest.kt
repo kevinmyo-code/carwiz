@@ -27,6 +27,7 @@ class FirstRunScreenTest {
                 onChat = { taps += "chat" },
                 onAddCar = { taps += "add car" },
                 onSettings = { taps += "settings" },
+                onShown = {},
             )
         }
     }

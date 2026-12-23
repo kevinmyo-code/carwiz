@@ -14,9 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -24,7 +22,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.lifecycle.compose.LifecycleStartEffect
 import app.otto.R
 import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
@@ -59,11 +56,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     ownCar: OwnCarPage,
 ) {
-    val shown by rememberUpdatedState(onShown)
-    LifecycleStartEffect(Unit) {
-        shown()
-        onStopOrDispose {}
-    }
+    WhenShown(onShown)
     Column(modifier) {
         HomeTopBar(cars, car, notMine, callLive, adapter, onGo)
         val body = Modifier.fillMaxWidth().weight(1f)

@@ -32,8 +32,10 @@ fun FirstRunScreen(
     onChat: () -> Unit,
     onAddCar: () -> Unit,
     onSettings: () -> Unit,
+    onShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    WhenShown(onShown)
     Column(modifier) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = OttoSize.topBar).padding(start = OttoSpace.section, end = OttoSize.backInset),
@@ -70,6 +72,6 @@ fun FirstRunScreen(
 @Composable
 private fun FirstRunPreview() {
     OttoTheme {
-        FirstRunScreen(onCall = {}, onChat = {}, onAddCar = {}, onSettings = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
+        FirstRunScreen(onCall = {}, onChat = {}, onAddCar = {}, onSettings = {}, onShown = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
     }
 }
