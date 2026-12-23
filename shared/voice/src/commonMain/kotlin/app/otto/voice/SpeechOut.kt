@@ -23,6 +23,7 @@ interface SpeechOut {
         guard: ToneGuard = ToneGuard(),
         asker: TurnAsker = TurnAsker.User,
         heard: Deferred<String>? = null,
+        userDone: suspend () -> Unit = {},
         onAudio: () -> Unit,
     )
 
@@ -33,6 +34,8 @@ interface SpeechOut {
     fun goodbye(goodbye: Goodbye): List<OttoLine>
 
     suspend fun finishPlaying()
+
+    fun lower(on: Boolean)
 
     fun stop()
 }

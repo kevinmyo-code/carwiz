@@ -4,6 +4,8 @@ internal sealed interface Outcome {
     data class AnswersNewQuestion(val cutAtMs: Long, val question: String) : Outcome
 
     data object ResumesRest : Outcome
+
+    data object NeverStops : Outcome
 }
 
 internal class InterruptionPlan(
@@ -15,7 +17,7 @@ internal class InterruptionPlan(
     val speechToTextDrops: Boolean = false,
     val expected: Outcome,
 ) {
-    val silentDuring: List<LongRange> get() = speech + listOfNotNull(held)
+    val silentDuring: List<LongRange> get() = speech.map { it.first + OnsetTurns.TALKED_OVER_MS..it.last }.filterNot(LongRange::isEmpty) + listOfNotNull(held)
 }
 
 internal enum class Interruption {
@@ -24,7 +26,7 @@ internal enum class Interruption {
             speech = listOf(ms..ms + WORDS_MS),
             heard = listOf(FOLLOW_UP),
             interims = listOf(ms + INTERIM_MS to "Wait"),
-            expected = Outcome.AnswersNewQuestion(ms, FOLLOW_UP),
+            expected = Outcome.AnswersNewQuestion(ms + OnsetTurns.TALKED_OVER_MS, FOLLOW_UP),
         )
     },
     Cough {
@@ -42,7 +44,18 @@ internal enum class Interruption {
             speech = listOf(ms..ms + COUGH_MS, ms + NEXT_MS..ms + NEXT_MS + WORDS_MS),
             heard = listOf("", FOLLOW_UP),
             interims = listOf(ms + NEXT_MS + INTERIM_MS to "Wait"),
-            expected = Outcome.AnswersNewQuestion(ms + NEXT_MS, FOLLOW_UP),
+            expected = Outcome.AnswersNewQuestion(ms + NEXT_MS + OnsetTurns.TALKED_OVER_MS, FOLLOW_UP),
+        )
+    },
+    ShortNod {
+        override fun at(ms: Long) = InterruptionPlan(speech = listOf(ms..ms + SHORT_NOD_MS), heard = listOf("Yeah."), expected = Outcome.NeverStops)
+    },
+    LongNod {
+        override fun at(ms: Long) = InterruptionPlan(
+            speech = listOf(ms..ms + WORDS_MS),
+            heard = listOf("Yeah, that makes sense."),
+            interims = listOf(ms + INTERIM_MS to "Yeah, that"),
+            expected = Outcome.ResumesRest,
         )
     },
     Typed {
@@ -56,7 +69,7 @@ internal enum class Interruption {
             speech = listOf(ms..ms + WORDS_MS),
             interims = listOf(ms + INTERIM_MS to "Wait"),
             speechToTextDrops = true,
-            expected = Outcome.AnswersNewQuestion(ms, "Wait"),
+            expected = Outcome.AnswersNewQuestion(ms + OnsetTurns.TALKED_OVER_MS, "Wait"),
         )
     },
     ;
@@ -64,10 +77,12 @@ internal enum class Interruption {
     abstract fun at(ms: Long): InterruptionPlan
 
     companion object {
+        val NODS = listOf(ShortNod, LongNod)
         const val FOLLOW_UP = "Wait, is it safe?"
         val FOLLOW_UP_ANSWER = listOf(TimedPiece(300, "Yes."), TimedPiece(300, " Drive on."))
         private const val WORDS_MS = 800L
         private const val COUGH_MS = 600L
+        private const val SHORT_NOD_MS = 200L
         private const val INTERIM_MS = 300L
         private const val NEXT_MS = 1_200L
         private const val HELD_MS = 1_500L

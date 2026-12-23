@@ -8,7 +8,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
 class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer, private val wordsSoFar: WordsSoFar) {
-    private val shown = mutableListOf<String>()
+    private val shown = mutableListOf<String?>()
     private val finals = mutableListOf<Deferred<Result<String>>>()
 
     fun saying(text: String) {
@@ -17,11 +17,13 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
     }
 
     val unasked: Boolean get() = finals.isNotEmpty()
+    val isNod: Boolean get() = null !in shown && NodWords.isNod(joined(shown))
+    val mayBecomeNod: Boolean get() = NodWords.mayBecomeNod(joined(shown))
 
     fun guess(): ModelMessage.UserSaid? = joined(shown).takeIf { it.isNotBlank() }?.let(ModelMessage::UserSaid)
 
     fun paused(scope: CoroutineScope, guessed: (ModelMessage.UserSaid) -> Unit, finalText: suspend (interimSeen: () -> Boolean, soFar: (String) -> Unit) -> String) {
-        if (shown.isEmpty()) shown += ""
+        if (shown.isEmpty()) shown += null
         val part = shown.lastIndex
         finals += scope.async {
             val late = Channel<String>(Channel.CONFLATED)
@@ -33,7 +35,7 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
                 }
             }
             val heard = try {
-                Result.success(finalText({ shown[part].isNotBlank() }) { late.trySend(it) })
+                Result.success(finalText({ !shown[part].isNullOrBlank() }) { late.trySend(it) })
             } catch (trouble: VendorTrouble) {
                 lastInterim(part, trouble)
             } finally {
@@ -47,13 +49,13 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
 
     fun resumed(stillUnasked: Boolean) {
         if (!stillUnasked) forget()
-        if (shown.isNotEmpty()) shown += ""
+        if (shown.isNotEmpty()) shown += null
     }
 
     suspend fun whole(): ModelMessage.UserSaid {
         val heard = finals.toList().awaitAll()
         val words = heard.mapNotNull { it.getOrNull() }
-        if (words.isNotEmpty()) return ModelMessage.UserSaid(joined(words)).also(::noteWhoSpoke)
+        if (words.isNotEmpty()) return ModelMessage.UserSaid(joined(words).also(::noteWhoSpoke))
         lines.userNotHeard()
         forget()
         val troubles = heard.mapNotNull { it.exceptionOrNull() }
@@ -68,6 +70,11 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
 
     fun asked() = clear()
 
+    fun wentBy(): ModelMessage.UserSaid {
+        wordsSoFar.userSpoke()
+        return ModelMessage.UserSaid(joined(shown)).also { clear() }
+    }
+
     fun forget() {
         finals.forEach { it.cancel() }
         clear()
@@ -81,14 +88,14 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
 
     private fun lastInterim(part: Int, trouble: VendorTrouble): Result<String> {
         val interim = shown[part]
-        if (interim.isBlank()) return Result.failure(trouble)
+        if (interim.isNullOrBlank()) return Result.failure(trouble)
         timer.finalFromInterim(interim.length, WordsMissing.of(trouble))
         return Result.success(interim)
     }
 
-    private fun noteWhoSpoke(said: ModelMessage.UserSaid) {
-        if (!lines.ottoJustSaid(said.text)) wordsSoFar.userSpoke()
+    private fun noteWhoSpoke(said: String) {
+        if (!lines.ottoJustSaid(said)) wordsSoFar.userSpoke()
     }
 
-    private fun joined(parts: List<String>) = parts.filter { it.isNotBlank() }.joinToString(" ")
+    private fun joined(parts: List<String?>) = parts.filterNot { it.isNullOrBlank() }.joinToString(" ")
 }

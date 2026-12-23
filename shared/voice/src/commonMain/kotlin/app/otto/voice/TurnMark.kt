@@ -86,7 +86,9 @@ sealed interface TurnMark {
 
     data class EchoTailSpeech(val spoke: Duration, val at: Duration, val peak: Int, val floor: Int) : TurnMark
 
-    data class TurnLetGo(val why: WordsMissing) : TurnMark
+    data class TurnLetGo(val why: WhyLetGo) : TurnMark
+
+    data class NodWaited(val took: Duration) : TurnMark
 
     data class TurnDropped(val wait: VendorWait, val missing: WordsMissing) : TurnMark
 

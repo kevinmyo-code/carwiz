@@ -1,6 +1,6 @@
 package app.otto.voice
 
-enum class WordsMissing(val wire: String) {
+enum class WordsMissing(override val wire: String) : WhyLetGo {
     NoWords("no_words"),
     TimedOut("timed_out"),
     Failed("failed"),

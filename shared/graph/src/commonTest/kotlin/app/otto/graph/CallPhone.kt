@@ -158,6 +158,8 @@ private object QuietSpeaker : Speaker {
 
     override fun play(audio: ReplyAudio) = Unit
 
+    override fun volume(share: Float) = Unit
+
     override fun stop() = Unit
 }
 

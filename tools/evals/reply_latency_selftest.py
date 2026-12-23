@@ -185,6 +185,30 @@ NO_TOKEN_AFTER_A_LOOK_UP = """
 23700 bedrock_call model=some.model-1 status=ok first_chunk_ms=500 total_ms=1000 prompt_tokens=7300 cached_tokens=0 output_tokens=50
 """
 
+NOT_ANSWERED_AT_ONCE = """
+80000 turn_start state=speaking via=gate quiet_ms=0
+80800 end_of_turn reason=finished after_last_word_ms=300
+80900 stt_final ms=100 chars=4
+80900 turn_let_go why=nod
+90000 turn_start state=speaking via=gate quiet_ms=0
+90800 end_of_turn reason=finished after_last_word_ms=300
+90900 stt_final ms=100 chars=0
+90900 turn_let_go why=no_words
+90910 model_request start ms=110
+91400 bedrock_call model=some.model-1 status=ok first_chunk_ms=300 total_ms=490 prompt_tokens=7000 cached_tokens=6900 output_tokens=9
+91500 tts_first_text after_last_word_ms=1000
+91650 first_audio after_last_word_ms=1150
+95000 turn_start state=speaking via=gate quiet_ms=0
+95700 speculation start on_pause after_last_word_ms=200 chars=4
+95800 end_of_turn reason=finished after_last_word_ms=300
+95900 stt_final ms=100 chars=4
+97100 nod_waited ms=1200
+97110 speculation kept saved_ms=100
+97120 bedrock_call model=some.model-1 status=ok first_chunk_ms=600 total_ms=1420 prompt_tokens=7000 cached_tokens=6900 output_tokens=9
+97150 tts_first_text after_last_word_ms=50
+97300 first_audio after_last_word_ms=200
+"""
+
 CALL = PRIMED + GUESS_KEPT + TYPED + HELD_BY_THE_TURN_END + TOOL_FIRST + LOOKED_UP_AHEAD + ANSWERED_BY_A_FIXED_LINE + REQUEST_NEVER_SENT + GUESS_FINISHED_THEN_DISCARDED
 
 EXPECTED = [
@@ -207,6 +231,15 @@ STAND_IN_EXPECTED = [
     "10 turn=1 audio=1850 ack=- ask=500 model=400 held=0 words=800 voice=150 end=400/finished last_words=500 guesses=0 saved=- cached=7100/7200 connection=- tools=log_service by=stand_in",
     "no tool first: 3 turns, 2 by the stand-in, audio median=1550 best=1150 worst=4350, 0 under 800 ms, first sound median=1550, 0 under 800 ms, medians ask=510 model=500 held=0 words=190 voice=150 connection=175",
     "tool first: 2 turns, 2 by the stand-in, audio median=1900 best=1850 worst=1950, 0 under 800 ms, first sound median=1900, 0 under 800 ms, medians ask=500 model=400 held=0 words=850 voice=150 connection=-",
+]
+
+NOT_ANSWERED_AT_ONCE_EXPECTED = [
+    "11 turn=1 audio=1150 ack=- ask=360 model=500 held=0 words=140 voice=150 end=400/early last_words=500 guesses=2 saved=0 cached=6500/7000 connection=190",
+    "11 turn=2 audio=- ack=- ask=- model=- held=- words=- voice=- end=300/finished last_words=400 guesses=0 saved=- cached=- connection=- let_go=nod",
+    "11 turn=3 audio=1150 ack=- ask=- model=- held=- words=- voice=- end=300/finished last_words=400 guesses=0 saved=- cached=- connection=- let_go=no_words",
+    "11 turn=4 audio=200 ack=- ask=- model=- held=- words=- voice=- end=300/finished last_words=400 guesses=1 saved=100 cached=- connection=- nod_waited=1200",
+    "no tool first: 1 turns, 0 by the stand-in, audio median=1150 best=1150 worst=1150, 0 under 800 ms, first sound median=1150, 0 under 800 ms, medians ask=360 model=500 held=0 words=140 voice=150 connection=190",
+    "tool first: no measured turns",
 ]
 
 
@@ -249,6 +282,12 @@ def main() -> int:
         check("a turn that the stand-in answered counts from its first request, and is counted", run(folder).splitlines() == STAND_IN_EXPECTED)
         timeline = run(folder, "--timeline")
         check("the timeline shows both models and why the app turned to the stand-in", all(line in timeline for line in ("400 anthropic_prime status=ok", "22800 anthropic_call status=529", "22800 model_stand_in why=status_529 for=reply", "6300 model_stand_in why=no_token for=call")))
+
+    with tempfile.TemporaryDirectory() as folder:
+        Path(folder, "11.json").write_text(upload(GUESS_KEPT + NOT_ANSWERED_AT_ONCE, "2026-12-24T09:00:00.000000Z"))
+
+        check("a turn that was let go, or whose answer waited for Otto's sentence, stays out of the medians", run(folder).splitlines() == NOT_ANSWERED_AT_ONCE_EXPECTED)
+        check("the timeline shows how long the answer to a nod waited", "97100 nod_waited ms=1200" in run(folder, "--timeline"))
 
     for name in failures:
         print(f"FAIL: {name}")

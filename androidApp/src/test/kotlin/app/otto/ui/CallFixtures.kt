@@ -44,6 +44,8 @@ class RecordingSpeaker : Speaker {
 
     override fun play(audio: ReplyAudio) = Unit
 
+    override fun volume(share: Float) = Unit
+
     override fun stop() = Unit
 }
 
@@ -68,6 +70,8 @@ class BrokenSpeaker : Speaker {
     override fun play(clip: Clip) = error("the speaker failed")
 
     override fun play(audio: ReplyAudio) = error("the speaker failed")
+
+    override fun volume(share: Float) = Unit
 
     override fun stop() = Unit
 }

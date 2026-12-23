@@ -38,6 +38,7 @@ internal class OttoReplies(
         var answered: ModelMessage.FromUser? = null
         var guessed: Speculation? = null
         val count = TalkCount()
+        val silentHold = SilentHold(count)
         val tellHeard: (Int, Int) -> Unit = { spoken, heard -> answered?.let { answerer.heard(it, seen(count.shownChars, spoken), seen(count.shownChars, heard)) } }
         val answering = recovery.answerOnceWarm(scope, asker, turn) { asked ->
             asking()
@@ -57,7 +58,7 @@ internal class OttoReplies(
                 count.shown(reply)
                 if (count.isFrozen) tellHeard(count.spokenChars, count.heardChars)
             }
-            replyUntilPaused(shown, count, asker, heard) { voice ->
+            replyUntilPaused(shown, count, asker, heard, silentHold) { voice ->
                 speaking = voice
                 if (count.isFrozen) voice.cancel()
             }
@@ -70,17 +71,19 @@ internal class OttoReplies(
             }
         }
         replying.invokeOnCompletion { notices.quiet() }
-        OttoTalk(replying, count, asker, onCut, canResume = canResume(), silence = { speaking?.cancel() }, tellHeard = tellHeard)
+        OttoTalk(replying, count, asker, onCut, canResume = canResume(), silence = { speaking?.cancel() }, tellHeard = tellHeard, answering = { answered }, silentHold = silentHold)
     }
 
-    suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, heard: Deferred<String>?, speaking: (Job) -> Unit) {
+    suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, heard: Deferred<String>?, silentHold: SilentHold = SilentHold(count), speaking: (Job) -> Unit) {
         showState(CallState.Thinking)
         recovery.apologiseWhenVendorFails(asker, answerer::interrupted) {
             coroutineScope {
                 val words = Channel<ReplyText>(Channel.UNLIMITED)
-                speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken, count.guard, asker, heard) { showState(CallState.Speaking) } })
+                val said = silentHold.held(words.receiveAsFlow())
+                speaking(launch { speechOut.speak(said, count::spoken, count.guard, asker, heard, silentHold::over) { showState(CallState.Speaking) } })
                 try {
                     answer.collect { words.send(it) }
+                    count.allWritten()
                 } finally {
                     words.close()
                 }

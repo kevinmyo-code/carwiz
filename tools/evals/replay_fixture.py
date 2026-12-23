@@ -38,6 +38,7 @@ KEPT: dict[str, tuple[str, ...]] = {
     "stt_final": ("ms", "chars"),
     "heard_no_words": ("ms",),
     "turn_let_go": ("why",),
+    "nod_waited": ("ms",),
     "turn_dropped": ("why", "wait", "missing"),
     "model_first_token": ("round", "ms"),
     **dict.fromkeys(("anthropic_call", "bedrock_call"), ("status", "first_chunk_ms", "total_ms", "output_tokens")),

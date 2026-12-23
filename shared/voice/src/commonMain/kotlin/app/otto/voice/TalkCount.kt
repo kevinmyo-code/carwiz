@@ -11,10 +11,19 @@ class TalkCount(val guard: ToneGuard = ToneGuard()) {
     val spokenChars: Int get() = frozen?.spoken ?: sentences.filter { it.started }.sumOf { it.chars }
     val handedChars: Int get() = sentences.sumOf { it.chars }
     val heardChars: Int get() = frozen?.heard ?: sentences.takeWhile { it.heard }.sumOf { it.chars }
+    val sounding: Boolean get() = sentences.any { it.started && !it.heard }
+    val takenIn: String get() = text.take(takenInChars)
+    private val takenInChars: Int get() = frozen?.takenIn ?: sentences.takeWhile { it.takenIn }.sumOf { it.chars }
+    var written = false
+        private set
 
     fun shown(reply: ReplyText) {
         shown.append(reply.words)
         pieces += reply
+    }
+
+    fun allWritten() {
+        written = true
     }
 
     fun shownFrom(chars: Int): List<ReplyText> {
@@ -31,8 +40,8 @@ class TalkCount(val guard: ToneGuard = ToneGuard()) {
     }
 
     fun freeze() {
-        frozen = Frozen(spokenChars, heardChars)
+        frozen = Frozen(spokenChars, heardChars, takenInChars)
     }
 
-    private class Frozen(val spoken: Int, val heard: Int)
+    private class Frozen(val spoken: Int, val heard: Int, val takenIn: Int)
 }

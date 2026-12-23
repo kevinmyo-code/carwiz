@@ -24,6 +24,10 @@ internal class AvAudioSpeaker(private val graph: CallAudioGraph, private val sou
 
     override fun play(audio: ReplyAudio) = queue(audio.pcm)
 
+    override fun volume(share: Float) {
+        graph.engine.mainMixerNode.outputVolume = share
+    }
+
     override fun stop() {
         graph.player.stop()
         synchronized(lock) { until = null }

@@ -22,6 +22,9 @@ own, so the phone's connection took it. tools lists the look-ups that the model 
 lists the ones that the app ran before it asked the model. by=stand_in marks an answer that the stand-in model gave,
 because the first model was away. When the first model kept the turn's first request waiting, model holds that wait too.
 
+A turn that nothing answered (let_go=), or whose answer waited until Otto had finished his sentence (nod_waited=), is
+left out of the medians, because its first audio is not a reply time.
+
 It prints only numbers and wire words from the log lines in TIMING. An error prints as the name of its type. So the
 output holds no turn, tool argument or error text, and is safe to paste. It spends nothing and sends no request.
 """
@@ -48,7 +51,7 @@ TIMING = frozenset({
     "bedrock_prime", "cartesia_open", "end_of_turn", "filler_played", "filler_skipped", "first_audio", "greeting_cut",
     "greeting_heard", "heard_no_words", "mic off", "mic on", "model_first_token", "model_prime", "model_prime failed",
     "model_request start", "model_rewarm", "model_rewarm failed", "model_round_empty", "model_stand_in",
-    "model_tool_refused", "opening_skipped", "pickup", "playback_end", "reply_cut", "resume_resay",
+    "model_tool_refused", "nod_waited", "opening_skipped", "pickup", "playback_end", "reply_cut", "resume_resay",
     "resume_resay dropped", "route", "speaker off", "speaker on", "speculation discarded", "speculation kept",
     "speculation start", "speculation start on_pause", "still_there", "stt_activity_end sent", "stt_final",
     "stt_final_from_interim", "stt_final_piece", "stt_interim", "stt_set_up_wait", "stt_warm replaced", "timed_out",
@@ -97,11 +100,15 @@ class Turn:
     asked_at: int | None = None
     asked: Asked | None = None
     by_stand_in: bool = False
+    let_go: str | None = None
+    nod_waited: int | None = None
 
     def first_sound(self) -> int:
         return min(at for at in (self.ack, self.audio) if at is not None) - self.last_word
 
     def stages(self) -> dict[str, int] | None:
+        if self.let_go is not None or self.nod_waited is not None:
+            return None
         if self.asked is None or None in (self.asked.first_chunk, self.final, self.text, self.audio):
             return None
         first_chunk = self.asked.at + self.asked.first_chunk
@@ -184,6 +191,10 @@ def turns(lines: list[Line]) -> list[Turn]:
             continue
         elif line.kind == "stt_final" and turn.final is None:
             turn.final = line.at
+        elif line.kind == "turn_let_go":
+            turn.let_go = line.values["why"]
+        elif line.kind == "nod_waited":
+            turn.nod_waited = line.ms("ms")
         elif line.kind == "speculation kept":
             turn.saved = line.ms("saved_ms")
             turn.asked_at = guessed_at
@@ -220,6 +231,8 @@ def shown(name: str, number: int, turn: Turn) -> str:
         f"{name} turn={number} audio={audio} ack={ack} {spent} end={turn.end - turn.last_word}/{turn.reason} "
         f"last_words={final} guesses={turn.guesses} saved={'-' if turn.saved is None else turn.saved} cached={cached} connection={connection}{looked_up}"
         f"{' by=stand_in' if turn.by_stand_in else ''}"
+        f"{'' if turn.let_go is None else f' let_go={turn.let_go}'}"
+        f"{'' if turn.nod_waited is None else f' nod_waited={turn.nod_waited}'}"
     )
 
 

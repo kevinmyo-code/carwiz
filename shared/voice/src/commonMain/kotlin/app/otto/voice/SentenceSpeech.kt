@@ -22,6 +22,7 @@ class SentenceSpeech(
     private val timer: TurnTimer,
 ) : SpeechOut {
     private val playingOrQueued = mutableListOf<SpokenSentence>()
+    private var lowered = false
     override val playing: Boolean get() = speaker.playing
 
     override fun ring() = when (val ring = clips.ring()) {
@@ -52,10 +53,11 @@ class SentenceSpeech(
         guard: ToneGuard,
         asker: TurnAsker,
         heard: Deferred<String>?,
+        userDone: suspend () -> Unit,
         onAudio: () -> Unit,
     ): Unit = coroutineScope {
         val sounds = if (asker.filler) SoundsBeforeAnswer(speaker, clips, timer) else null
-        val soundsDue = launch { sounds?.play(heard) }
+        val soundsDue = launch { sounds?.play(heard, userDone) }
         val answer = reply.onEach { sounds?.answerWritten(it.words) }.onCompletion { sounds?.answerEnded() }
         try {
             spokenAudio(answer, guard, onSpoken, leftToSay = { sounds?.leftToSay(it) ?: it }, onText = timer::answerTextHanded).collectIndexed { index, audio ->
@@ -80,6 +82,12 @@ class SentenceSpeech(
     override fun goodbye(goodbye: Goodbye): List<OttoLine> = clips.goodbye(goodbye)
 
     override suspend fun finishPlaying() = delay(speaker.untilQuiet)
+
+    override fun lower(on: Boolean) {
+        if (on == lowered) return
+        lowered = on
+        speaker.volume(if (on) LOWERED else FULL)
+    }
 
     override fun stop() {
         speaker.stop()
@@ -157,5 +165,10 @@ class SentenceSpeech(
         playingOrQueued.removeAll { it.heard }
         playingOrQueued += sentence
         return sentence
+    }
+
+    private companion object {
+        const val FULL = 1f
+        const val LOWERED = 0.5f
     }
 }

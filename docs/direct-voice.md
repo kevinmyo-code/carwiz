@@ -390,8 +390,8 @@ These lines are new on this path:
 | `turn_over score=… silence_ms=… took_ms=…` | The user paused. `score` is how likely turn-1-mini thought it, from 0 to 1, that the turn was over, `silence_ms` is the quiet before the pause was marked, and `took_ms` is how long the model took. No line means that turn-1-mini was not listening. |
 | `turn_listener_failed cause=…` | turn-1-mini failed, so the rest of the call runs on Silero and Smart Turn alone. |
 | `still_there` | Otto asked "Still there?" after 30 seconds of quiet, or after 4 minutes when the call was muted or in chat only. |
-| `barge_in off floor=…` | Two sounds that were not the user stopped Otto, with less than 30 seconds of his talk between them. So speech over Otto no longer stops him. `floor` is how loud the microphone hears Otto, as a 16-bit peak. |
-| `barge_in on floor=…` | Speech stops Otto again. He talked for 30 seconds with no sound that would have stopped him. |
+| `barge_in off floor=…` | Two sounds over Otto were not the user, with less than 30 seconds of his talk between them. So speech over Otto no longer lowers or stops him. `floor` is how loud the microphone hears Otto, as a 16-bit peak. |
+| `barge_in on floor=…` | Speech over Otto counts again. He talked for 30 seconds with no such sound. |
 | `call_stopped account=<cartesia\|bedrock\|otto> reason=<credits\|quota\|access\|app_check>` | A vendor's account, or Otto's own app check, refused the call, so the call ended with no apology. See [when an account runs out](#when-an-account-runs-out). |
 | `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` is the local hour that he named, or `none`. |
 | `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |

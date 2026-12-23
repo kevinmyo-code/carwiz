@@ -8,9 +8,10 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
     private val lock = Mutex()
     private val held = ArrayDeque<AudioWindow>()
     private var open = false
+    private var holdingBack = false
 
     suspend fun heard(window: AudioWindow) = lock.withLock {
-        if (open) {
+        if (open && !holdingBack) {
             speechToText.send(window)
         } else {
             held.addLast(window)
@@ -19,14 +20,21 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
     }
 
     suspend fun userStarted(preRollWindows: Int) = lock.withLock {
-        held.takeLast(preRollWindows).forEach(speechToText::send)
-        held.clear()
+        sendHeld(preRollWindows)
         open = true
     }
 
-    suspend fun userPaused() = lock.withLock { if (open) speechToText.flushHeard() }
+    suspend fun userPaused(ottoTalks: Boolean) = lock.withLock {
+        if (!open) return@withLock
+        speechToText.flushHeard()
+        holdingBack = ottoTalks
+    }
 
-    suspend fun userKeptTalking() = lock.withLock { if (open) speechToText.heardMore() }
+    suspend fun userKeptTalking() = lock.withLock {
+        if (!open) return@withLock
+        speechToText.heardMore()
+        sendHeld(held.size)
+    }
 
     suspend fun userFinished() = lock.withLock { open = false }
 
@@ -53,6 +61,12 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
             if (heardWords()) throw missed
             throw NothingHeard(missed)
         }
+    }
+
+    private fun sendHeld(windows: Int) {
+        held.takeLast(windows).forEach(speechToText::send)
+        held.clear()
+        holdingBack = false
     }
 
     private suspend fun awaitSetUp() {

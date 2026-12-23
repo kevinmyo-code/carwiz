@@ -28,7 +28,7 @@ internal class ReplaySpeechOut(private val clock: TestClock) : SpeechOut {
 
     override suspend fun warmUp() = Unit
 
-    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, heard: Deferred<String>?, onAudio: () -> Unit) {
+    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, heard: Deferred<String>?, userDone: suspend () -> Unit, onAudio: () -> Unit) {
         reply.collect { sentence ->
             for (chunk in sentence.words.chunked(GUESSED_AUDIO_CHUNK_CHARS)) {
                 writing = true
@@ -50,6 +50,8 @@ internal class ReplaySpeechOut(private val clock: TestClock) : SpeechOut {
     override fun goodbye(goodbye: Goodbye): List<OttoLine> = emptyList()
 
     override suspend fun finishPlaying() = delay(maxOf(0L, playsUntilMs - clock.nowMs))
+
+    override fun lower(on: Boolean) = Unit
 
     override fun stop() {
         playsUntilMs = 0L

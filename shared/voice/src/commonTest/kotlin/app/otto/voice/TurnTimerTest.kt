@@ -132,6 +132,36 @@ class TurnTimerTest {
     }
 
     @Test
+    fun aStopAfterABargeInIsOverIsNotTimedFromIt() {
+        timer.bargeInHeard()
+        timer.bargeInOver()
+        clock += 4_000.milliseconds
+        timer.speechStopped()
+        assertEquals(emptyList(), recorded.marks)
+    }
+
+    @Test
+    fun onceANodWentByNothingLaterIsTimedAsItsAnswer() {
+        timer.turnEnded(TurnEndReason.Finished, 352.milliseconds)
+        timer.nodWentBy()
+        timer.modelRequested()
+        timer.answerTextHanded()
+        timer.answerAudioHanded(behindSound = Duration.ZERO)
+        assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Finished, 352.milliseconds), TurnMark.TurnLetGo(WhyLetGo.OnlyANod)), recorded.marks)
+    }
+
+    @Test
+    fun theAnswerToANodThatWaitedIsTimedFromTheEndOfOttosSentence() {
+        timer.turnEnded(TurnEndReason.Finished, 352.milliseconds)
+        val known = timer.stopwatch()
+        clock += 1_500.milliseconds
+        timer.nodWaited(known)
+        clock += 700.milliseconds
+        timer.answerAudioHanded(behindSound = Duration.ZERO)
+        assertEquals(listOf(TurnMark.NodWaited(1_500.milliseconds), TurnMark.FirstAudio(700.milliseconds, Duration.ZERO)), recorded.marks.drop(1))
+    }
+
+    @Test
     fun speechStoppedWithoutABargeInIsNoBargeInMark() {
         timer.speechStopped()
         assertTrue(recorded.marks.isEmpty())
