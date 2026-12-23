@@ -304,6 +304,16 @@
       "sha256": "e38bcf582cee993ad208e6e4652a4c5ef5e4a6475c18bcdd9e456897dd8466aa"
     },
     {
+      "id": "question_ack_let_s_see_0",
+      "kind": "QuestionAck",
+      "words": "Let's see.",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_let_s_see_0.m4a",
+      "ms": 613,
+      "sha256": "d8c603c8857e7612f999c9d1ec1e4518d34489a1b76b3f4df5c6b0566c61ddbb"
+    },
+    {
       "id": "question_ack_let_s_see_1",
       "kind": "QuestionAck",
       "words": "Let's see.",
