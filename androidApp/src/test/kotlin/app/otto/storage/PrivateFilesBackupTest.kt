@@ -9,7 +9,6 @@ import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.model3d.Car3dFolder
 import app.otto.garage.model3d.CarBuildFolder
 import app.otto.garage.walk.CarWalkFolder
-import app.otto.settings.SavedTrialLock
 import app.otto.ui.pastCall
 import app.otto.voice.CallHistory
 import app.otto.voice.MemoryBook
@@ -73,12 +72,12 @@ class PrivateFilesBackupTest {
     }
 
     @Test
-    fun cloudBackupAndDeviceTransferLeaveOutOnlyThePastCallsTheMemoryTheDebugLogTheDrivesThe3dCarsTheWalksTheBuildsTheAccountAndTheTrialLock() {
+    fun cloudBackupAndDeviceTransferLeaveOutOnlyThePastCallsTheMemoryTheDebugLogTheDrivesThe3dCarsTheWalksTheBuildsAndTheAccount() {
         assertEquals(leftOut("cloud-backup") + leftOut("device-transfer"), rules(R.xml.data_extraction_rules))
     }
 
     @Test
-    fun olderAndroidBackupLeavesOutOnlyThePastCallsTheMemoryTheDebugLogTheDrivesThe3dCarsTheWalksTheBuildsTheAccountAndTheTrialLock() {
+    fun olderAndroidBackupLeavesOutOnlyThePastCallsTheMemoryTheDebugLogTheDrivesThe3dCarsTheWalksTheBuildsAndTheAccount() {
         assertEquals(leftOut("full-backup-content"), rules(R.xml.full_backup_content))
     }
 
@@ -94,7 +93,7 @@ class PrivateFilesBackupTest {
 
     private fun leftOut(section: String): List<Rule> =
         listOf(PastCallsFolder.NAME, MemoryFolder.NAME, debugLogFolder, DRIVE_FOLDER, Car3dFolder.NAME, CarWalkFolder.NAME, CarBuildFolder.NAME).map { Rule(section, "exclude", "file", it) } +
-            listOf(PrefsAccountStore.PREFS, SavedTrialLock.PREFS).map { Rule(section, "exclude", "sharedpref", "$it.xml") }
+            Rule(section, "exclude", "sharedpref", "${PrefsAccountStore.PREFS}.xml")
 
     private val debugLogFolder: String by lazy {
         val before = filesIn(app.filesDir)

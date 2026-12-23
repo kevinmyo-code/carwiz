@@ -5,20 +5,21 @@ from pathlib import Path
 
 import numpy as np
 
-from car_builder.brush import BrushTrainer
 from car_builder.failures import Reason, StageStopped
+from car_builder.gsplat_trainer import GsplatTrainer
 from car_builder.ply import read_splats
 from car_builder.selftests.pretend_car import write_ply
 
 WRITES_SPLATS = """
 import pathlib, sys
-said = dict(zip(sys.argv[2::2], sys.argv[3::2]))
-ready = pathlib.Path(sys.argv[1], "images").is_dir() and said["--total-steps"] == said["--export-every"] == "12"
-pathlib.Path(said["--export-path"], said["--export-name"]).write_bytes(b"splats" if ready else b"")
+apart, training, dataset, splats, *rest = sys.argv[1:]
+said = dict(zip(rest[::2], rest[1::2]))
+ready = apart == "-I" and pathlib.Path(training).is_file() and pathlib.Path(dataset, "images").is_dir() and said["--steps"] == "12"
+pathlib.Path(splats).write_bytes(b"splats" if ready else b"")
 """
 
 
-class BrushSelftest(unittest.TestCase):
+class GsplatTrainerSelftest(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -27,13 +28,13 @@ class BrushSelftest(unittest.TestCase):
         (self.dataset / "images").mkdir(parents=True)
 
     def program(self, script: str) -> Path:
-        program = self.folder / "brush"
+        program = self.folder / "python"
         program.write_text(f"#!{sys.executable}\n{script}")
         program.chmod(0o755)
         return program
 
     def test_the_splats_come_back_from_the_last_step(self) -> None:
-        trainer = BrushTrainer(self.program(WRITES_SPLATS), steps=12)
+        trainer = GsplatTrainer(self.program(WRITES_SPLATS), steps=12)
         self.assertEqual(trainer.train(self.dataset, self.folder / "splats").read_bytes(), b"splats")
 
     def test_each_way_to_fail_is_failed_training(self) -> None:
@@ -43,12 +44,12 @@ class BrushSelftest(unittest.TestCase):
             ("never ends", "import time; time.sleep(30)", 1),
         ):
             with self.subTest(name):
-                self.assert_training_failed(BrushTrainer(self.program(script), longest_seconds=seconds), name)
+                self.assert_training_failed(GsplatTrainer(self.program(script), longest_seconds=seconds), name)
 
     def test_a_missing_program_is_failed_training(self) -> None:
-        self.assert_training_failed(BrushTrainer(self.folder / "none"), "splats")
+        self.assert_training_failed(GsplatTrainer(self.folder / "none"), "splats")
 
-    def assert_training_failed(self, trainer: BrushTrainer, into: str) -> None:
+    def assert_training_failed(self, trainer: GsplatTrainer, into: str) -> None:
         with self.assertRaises(StageStopped) as raised:
             trainer.train(self.dataset, self.folder / into)
         self.assertEqual(raised.exception.reason, Reason.TRAINING_FAILED)

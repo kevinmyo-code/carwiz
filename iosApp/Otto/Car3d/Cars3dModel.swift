@@ -38,6 +38,7 @@ final class Cars3dModel: ObservableObject {
     private func take(_ view: Car3dView, of id: String) {
         shown[id] = Car3dShown(
             loading: view.loading,
+            damaged: view.damaged,
             files: view.model.map { files($0, of: id) },
             due: view.model?.due ?? [],
             build: view.build.map(Car3dShown.Build.init(view:))

@@ -5,7 +5,6 @@ import app.otto.garage.model3d.CAR_JSON
 import app.otto.garage.model3d.Car3dFile
 import app.otto.garage.model3d.Car3dFolder
 import app.otto.model.CarId
-import app.otto.storage.copyOf
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -29,6 +28,6 @@ fun zipOf(vararg files: Pair<String, ByteArray>): ByteArray = ByteArrayOutputStr
     }
 }.toByteArray()
 
-suspend fun Car3dFolder.importZip(car: CarId, zip: ByteArray = carZip()): Car3dFile = import(car) { into -> copyOf(into) { zip.inputStream() } }
+suspend fun Car3dFolder.importZip(car: CarId, zip: ByteArray = carZip()): Car3dFile = import(car) { into -> into.toFile().writeBytes(zip) }
 
 fun carZip(json: String = carJson(), bin: ByteArray = carBin()): ByteArray = zipOf(CAR_JSON to json.toByteArray(), CAR_BIN to bin)

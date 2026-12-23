@@ -8,16 +8,16 @@ class ConsultFallbackTest < ServerTestCase
 
   def neon_answers(text = NEON_ANSWER, finish: "STOP")
     body = { candidates: [ { content: { role: "model", parts: [ { text: } ] }, finishReason: finish } ] }.to_json
-    bedrock_replies(body)
+    vendor_replies(body)
   end
 
-  def refused_by_bedrock(status = 403)
-    bedrock_replies({ message: "anthropic.claude-opus-5-5 is not available for this account." }.to_json, status:)
+  def refused_by_anthropic(status = 401, type: "authentication_error", message: "invalid x-api-key")
+    vendor_replies({ type: "error", error: { type:, message: } }.to_json, status:)
   end
 
-  test "Bedrock refusing Opus falls back to gemini-4-neon, which answers the consult" do
+  test "Anthropic refusing the key falls back to gemini-4-neon, which answers the consult" do
     token = register
-    refused_by_bedrock
+    refused_by_anthropic
     neon_answers
 
     response = nil
@@ -29,22 +29,34 @@ class ConsultFallbackTest < ServerTestCase
     assert_match(/consult_fallback model=gemini-4-neon why=opus_refused/, log)
   end
 
-  test "every Bedrock error status falls back to gemini-4-neon" do
+  test "every Anthropic error status falls back to gemini-4-neon" do
     token = register
-    [ 400, 429, 503 ].each_with_index do |status, n|
-      refused_by_bedrock(status)
+    [ 400, 429, 529 ].each_with_index do |status, n|
+      refused_by_anthropic(status)
       neon_answers
 
       assert_equal "201", consult(token, codes: [ "P030#{n + 1}" ]).code, status
     end
   end
 
-  test "a backend without the Opus secrets asks gemini-4-neon without calling Bedrock" do
+  test "an Anthropic account with no credit left falls back to gemini-4-neon" do
+    token = register
+    refused_by_anthropic(400, type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API.")
+    neon_answers
+
+    response = consult(token)
+
+    assert_equal "201", response.code
+    assert_equal NEON_ANSWER, json(response)["answer"]
+    assert_equal [ OPUS_PATH, NEON_PATH ], opus_requests.map(&:target)
+  end
+
+  test "a backend without the Anthropic key asks gemini-4-neon without calling Anthropic" do
     token = register
     neon_answers
 
     response = nil
-    log = without_bedrock_secret { capture_log { response = consult(token) } }
+    log = without_anthropic_key { capture_log { response = consult(token) } }
 
     assert_equal "201", response.code
     assert_equal [ NEON_PATH ], opus_requests.map(&:target)
@@ -61,7 +73,7 @@ class ConsultFallbackTest < ServerTestCase
 
   test "a fallback answer that is cut off counts, since it was paid for" do
     token = register
-    refused_by_bedrock
+    refused_by_anthropic
     neon_answers(nil, finish: "MAX_TOKENS")
 
     assert_equal "502", consult(token).code
@@ -70,15 +82,15 @@ class ConsultFallbackTest < ServerTestCase
 
   test "a consult that both models refuse is given back, since neither was paid for" do
     token = register
-    refused_by_bedrock
-    bedrock_replies({ error: { code: 503 } }.to_json, status: 503)
+    refused_by_anthropic
+    vendor_replies({ error: { code: 503 } }.to_json, status: 503)
 
     assert_equal "502", consult(token).code
     assert_equal [ 0, 0 ], [ Install.authenticate(token).consults.count, ConsultDay.used_on(Date.current) ]
   end
 
   test "a slow refusal leaves the fallback only what is left of the time the phone waits" do
-    refused_by_bedrock
+    refused_by_anthropic
     @gemini.reply { sleep }
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
