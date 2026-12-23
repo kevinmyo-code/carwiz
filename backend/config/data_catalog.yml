@@ -31,7 +31,7 @@ tables:
     fields:
       words: [turns, log, tool_answers]
       car: [car]
-      usage: [turns_withheld, log_withheld, tool_answers_withheld, tools, started_at, length_ms, app_version, platform, uploaded_at, rating, rating_why]
+      usage: [turns_withheld, log_withheld, tool_answers_withheld, tools, started_at, length_ms, app_version, platform, uploaded_at, rating, rating_why, turn_count, log_lines, tool_answer_count]
       link: [install_id, call_id]
     inside:
       turns: [at_ms, photo, text, who]
@@ -165,6 +165,7 @@ tables:
       identity: [name, email]
       car: [car_make, car_year]
       usage: [phone, reason, asked_at]
+      link: [email_digest]
 
   usage_turns:
     gone: { with: installs, step: turn_expiry, days: 365 }

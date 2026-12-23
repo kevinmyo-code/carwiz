@@ -1,6 +1,10 @@
 class User < ApplicationRecord
+  include SealedColumns
+
   NotSignedIn = Class.new(StandardError)
   Found = Data.define(:user, :new_user)
+
+  seals :name
 
   has_many :installs
   has_one :sync_key

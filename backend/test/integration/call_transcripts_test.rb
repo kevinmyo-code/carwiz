@@ -320,10 +320,10 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
   end
 
   test "once all installs together fill a UTC day's bytes, as Postgres keeps them, a new transcript is refused and a repeat still answers ok" do
-    said = ->(text) { { turns: Array.new(4) { { who: "user", at_ms: it, text:, photo: false } } } }
+    said = ->(*texts) { { turns: texts.each_with_index.map { |text, at_ms| { who: "user", at_ms:, text:, photo: false } } } }
     stub_const(CallTranscript, :ALL_INSTALLS_DAILY_BYTES, 60.kilobytes) do
-      upload(transcript("repeats-itself", **said["a" * 20_000]))
-      upload(transcript("fills-the-day", **said[incompressible(10_000)]), token: register)
+      upload(transcript("repeats-itself", **said[*[ "a" * 20_000 ] * 4]))
+      upload(transcript("fills-the-day", **said[*Array.new(4) { incompressible(10_000) }]), token: register)
       assert_response :created
 
       upload(transcript("one-too-many"))

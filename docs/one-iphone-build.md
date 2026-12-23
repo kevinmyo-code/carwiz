@@ -17,6 +17,12 @@ Keep the earlier pull requests open until the last one has merged. If its build 
 
 Run `python tools/checks/get_mac.py <branch>` for a trial build. The build needs no pull request, and a later push to the branch does not stop it.
 
+A trial build that passed also counts for the pull request. When the `checks` workflow starts, it looks for a passed trial build with the same iPhone files and then skips its own iPhone build. `IOS_PATHS` in `tools/checks/ci_paths.py` lists those files. A change to any of them after the trial needs a new build. If the pull request was open before the trial passed, start all its checks again:
+
+```
+gh api -X POST repos/{owner}/{repo}/actions/runs/<run id>/rerun
+```
+
 ## Take `dev` in after the merge
 
 A squash puts one new commit on `dev`. Git cannot tell that your branch already holds the same changes, so a normal merge reports a conflict wherever you changed them further.
