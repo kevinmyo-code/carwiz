@@ -99,6 +99,10 @@ jobs:
         run: python tools/bench/pause_flush/run_selftest.py
       - name: BLE bridge self-test
         run: python tools/promo/ble_bridge_selftest.py
+      - name: Car builder self-test
+        run: |
+          python -m pip install --quiet numpy==2.5.5
+          python -m unittest discover --start-directory car_builder --top-level-directory . --pattern "*_selftest.py"
       - name: Architecture notes check
         run: python tools/arch/check.py
       - name: Architecture notes check self-test
