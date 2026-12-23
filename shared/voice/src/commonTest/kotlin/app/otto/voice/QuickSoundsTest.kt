@@ -56,7 +56,7 @@ class QuickSoundsTest {
     }
 
     @Test
-    fun rightIsNoSoundForASideOfTheCar() = listOf("Left.", "It's the left one", "The driver's side").forEach { said ->
+    fun rightIsNoSoundForASideOfTheCar() = listOf("Left.", "It's the left one", "The driver's side", "Driver.", "Passenger.", "The rear one", "Front.").forEach { said ->
         assertEquals(setOf("Okay.", "Got it."), picker().sounds(100, listOf(ClipKind.NotedAck), said).map { it.clip.words }.toSet())
     }
 

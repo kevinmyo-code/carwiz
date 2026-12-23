@@ -36,6 +36,6 @@ internal class QuickSounds(private val library: ClipLibrary, private val random:
     private companion object {
         const val OTHERS_BEFORE_A_REPEAT = 2
         const val RIGHT = "right"
-        val A_SIDE = Regex("\\b(left|sides?)\\b")
+        val A_SIDE = Regex("\\b(left|sides?|front|rear|back|drivers?|passengers?)\\b")
     }
 }
