@@ -92,14 +92,5 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
 
     companion object {
         val WRITING_STALL = 500.milliseconds
-        const val FIRST_PIECE_WORDS = 4
-        private const val PHRASE_ENDS = SentenceSplitter.SENTENCE_ENDS + SentenceSplitter.CLAUSE_MARKS
-        private val WHITESPACE = Regex("\\s+")
-
-        fun readsAsFirstPiece(words: String): Boolean {
-            val trimmed = words.trim().trimEnd { it in SentenceSplitter.CLOSERS }
-            if (trimmed.isEmpty()) return false
-            return trimmed.last() in PHRASE_ENDS || trimmed.split(WHITESPACE).size >= FIRST_PIECE_WORDS
-        }
     }
 }

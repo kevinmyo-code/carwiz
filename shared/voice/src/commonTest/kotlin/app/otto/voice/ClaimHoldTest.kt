@@ -70,18 +70,11 @@ class ClaimHoldTest {
     }
 
     @Test
-    fun theFirstWordsWaitWhileTheLastOfThemMayBeginAClaim() = runTest {
-        val model = model(wordByWord("The code on your truck means a misfire."), nextTokenMs = 100)
-        val said = answerer(model, FakeCarTools()).answer(ModelMessage.UserSaid("What does it mean?")).map { it.words to testScheduler.currentTime }.toList()
-        assertEquals(listOf("The code on your truck " to 750L, "means " to 850L, "a " to 950L, "misfire." to 1_050L), said)
-    }
-
-    @Test
-    fun aFirstClauseThatTurnsIntoAnUnbackedClaimStopsBeforeTheClaim() = runTest {
+    fun aFirstClauseThatTurnsIntoAnUnbackedClaimIsNeverSpoken() = runTest {
         val model = model(wordByWord("From here it looks like your adapter's connected now."), listOf(connect), listOf(ModelEvent.Text("You're connected.")))
         val said = answerer(model, connecting()).answer(pluggedIn).words()
-        assertEquals(listOf("From here it looks ", "like ", "\n", "You're connected."), said)
-        assertEquals(listOf("From here it looks like "), model.asked[1].ottoSaid())
+        assertEquals(listOf("You're connected."), said)
+        assertEquals(emptyList(), model.asked[1].ottoSaid())
     }
 
     @Test

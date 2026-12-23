@@ -43,11 +43,10 @@ class SentenceSplitter {
         return word in ABBREVIATIONS
     }
 
-    companion object {
-        internal const val CLOSERS = "\"')]”’"
-        internal const val SENTENCE_ENDS = ".!?"
-        internal const val CLAUSE_MARKS = ",;:–—"
-        private val ABBREVIATIONS = setOf(
+    private companion object {
+        const val CLOSERS = "\"')]”’"
+        const val SENTENCE_ENDS = ".!?"
+        val ABBREVIATIONS = setOf(
             "mr", "mrs", "ms", "dr", "st", "jr", "sr", "vs", "etc", "e.g", "i.e", "a.m", "p.m",
             "approx", "u.s", "u.k", "mt", "inc", "ave",
         )
