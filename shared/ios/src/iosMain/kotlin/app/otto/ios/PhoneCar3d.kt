@@ -2,6 +2,7 @@ package app.otto.ios
 
 import app.otto.garage.SavedGarage
 import app.otto.garage.model3d.BuildStop
+import app.otto.garage.model3d.Car3dModel
 import app.otto.garage.model3d.Car3dState
 import app.otto.garage.model3d.CarBuildProgress
 import app.otto.garage.model3d.CarSpot
@@ -51,7 +52,12 @@ class PartHistoryView internal constructor(val due: List<ServiceDueView>, val no
 
 class Car3dView internal constructor(val loading: Boolean, val model: Car3dModelView?, val build: CarBuildView?)
 
-class Car3dModelView internal constructor(val json: String, val bin: String, val due: List<String>)
+class Car3dModelView internal constructor(private val model: Car3dModel, val due: List<String>) {
+    val json: String get() = model.json.toString()
+    val bin: String get() = model.bin.toString()
+
+    fun hasSameFiles(other: Car3dModelView): Boolean = model === other.model
+}
 
 sealed class CarBuildView
 
@@ -65,7 +71,7 @@ class BuildStoppedView internal constructor(val reason: String, val triesAgain: 
 
 private fun car3dView(state: Car3dState, build: CarBuildProgress?, due: Set<CarSpot>) = Car3dView(
     loading = state == Car3dState.Loading,
-    model = (state as? Car3dState.Shown)?.model?.let { model -> Car3dModelView(model.json.toString(), model.bin.toString(), due.map { it.id }) },
+    model = (state as? Car3dState.Shown)?.model?.let { model -> Car3dModelView(model, due.map { it.id }) },
     build = build?.let(::carBuildView),
 )
 

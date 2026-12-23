@@ -850,14 +850,14 @@ Checks on a phone, which unit tests cannot cover:
 
 ## The 3D car trial
 
-A car can carry a 3D model that the user turns, zooms, and taps. A tap on a part, such as a tire, shows the services due on that part and its logbook entries. It is a private trial on Android, and it is off by default. A private code opens it on one phone. While it is closed, the app shows nothing about it. The iPhone app does not have it yet, so it is not a released feature under [the parity rule](proposals/team-workflow.md#android-and-iphone-parity).
+A car can carry a 3D model that the user turns, zooms, and taps. A tap on a part, such as a tire, shows the services due on that part and its logbook entries. On Android it is a private trial, and it is off by default. A private code opens it on one phone. While it is closed, the app shows nothing about it. The iPhone app has the same screens with no code, because nobody has the iPhone app yet. The code comes off before the first release that has both.
 
 - `CarPart` in `shared/garage` is the table of parts. Each part lists its `ServiceItem`s and the words that place a typed logbook entry on it. The longest phrase wins, so "brake light" is a tail light and "cabin air filter" is on no part. `SavedCar.partHistory` reads one part's due services and entries.
 - `Car3dFolder` in `shared/garage` keeps one model for each car, in `car-3d` under the app's files, and `Car3dShelf` holds what the screens show of it. Both apps use them, over the file system of Okio. It checks a chosen file before it replaces the old model, so a failed import keeps the old one. The model goes with its car and with Delete my data. The backup rules leave out the models and the trial's own setting, so another phone never gets the trial from a backup or a transfer.
-- `Car3dStage` shows the model in a `WebView` with the WebGL viewer in `androidApp/src/main/assets/car3d/`. `Car3dSite` answers every request from the app's assets and the car's folder, and blocks every other address, so the page never reaches the network.
+- `Car3dStage` shows the model in a `WebView` with the WebGL viewer in `androidApp/src/main/assets/car3d/`. `Car3dSite` answers every request from the app's assets and the car's folder, and blocks every other address, so the page never reaches the network. On the iPhone, the Swift `Car3dStage` and `Car3dSite` do the same with a `WKWebView`, the same page, and a URL scheme of their own.
 - On Home, `CarTurntable` shows the model in the place of the car's photo. A sideways drag turns it, an up or down drag scrolls Home, and a tap opens the 3D car screen. Only the parts with a service due carry a dot. The photo shows until the viewer is ready, and stays when the viewer fails. The viewer stays open while Home is scrolled, so the car does not load again.
 - While the Codes screen reads the car, `CarScan` turns the model to the driver side and runs the blue sweep over it, with the pace of `ScanSweep`. The drawn car shows until the viewer is ready, and stays when the car has no model or the viewer fails. The scan never waits for it.
-- The words are in `androidApp/src/main/res/values/car_3d.xml`. `strings.xml` also feeds the iPhone app's `Words.swift`, and the iPhone app does not use these words.
+- `PhoneCar3d` in `shared/ios` gives Swift the model, the build, and a part's history. The iPhone app cannot import a file.
 
 A model file is a zip that holds `car.json` and `car.bin`. Otto ignores any other file in it.
 
@@ -870,7 +870,7 @@ A splat is one soft, coloured blob, and the car is drawn from many of them. In a
 
 ### The walk around the car
 
-"Photograph your car" on the 3D car screen guides a walk around the car and takes the photos that a model is built from. It is part of the trial, so a locked phone shows nothing about it. The iPhone app does not have it. When the walk is done, [the photos become a model](#from-the-photos-to-the-model) on Otto's builder.
+"Photograph your car" on the 3D car screen guides a walk around the car and takes the photos that a model is built from. It is part of the trial, so a locked phone shows nothing about it. When the walk is done, [the photos become a model](#from-the-photos-to-the-model) on Otto's builder.
 
 The walk is three laps: low, at eye level, and high. The camera always faces the car, so the direction it looks, measured from where it looked in front of the car, tells where the user stands. It uses no ARCore, so it cannot tell a walk from a turn on the spot. Bearings run clockwise from above: 0 is the front, 90 the passenger side, 180 the back, and 270 the driver side of a left-hand-drive car. Facing the nose, the driver side is on the user's right.
 

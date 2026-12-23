@@ -246,7 +246,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         screen.launch { callBluetooth.run() }
         clips.decodeAhead()
         screen.launch { updates.run() }
-        screen.launch { keepScreenOnDuringCalls(current.call) }
+        screen.launch { keepScreenOn(current.call, car3dParts.walking.phase) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

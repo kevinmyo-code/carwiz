@@ -3,11 +3,13 @@ package app.otto.ios
 import app.otto.garage.model3d.FEWEST_WALK_PHOTOS
 import app.otto.garage.walk.CarWalk
 import app.otto.garage.walk.PhoneAim
+import app.otto.garage.walk.SLOTS
 import app.otto.garage.walk.WalkFrame
 import app.otto.garage.walk.WalkHint
 import app.otto.garage.walk.WalkPhase
 import app.otto.garage.walk.WalkRing
 import app.otto.garage.walk.WalkTrouble
+import app.otto.garage.walk.lookAlong
 import app.otto.model.CarId
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -18,6 +20,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okio.IOException
 
+class WalkMotionSample(val lookEast: Double, val lookNorth: Double, val lookUp: Double, val turnRate: Double, val atSeconds: Double)
+
 interface WalkPhotographer {
     fun take(into: String, onTaken: (width: Int, height: Int, focalPx: Double?) -> Unit, onFailed: (why: String) -> Unit)
 }
@@ -27,8 +31,10 @@ class PhoneCarWalk internal constructor(parts: Phone3dParts, private val scope: 
 
     fun watch(car: String, onChange: (CarWalkView) -> Unit): CallWatch {
         walking.open(CarId(car))
-        return CallWatch(scope.launch { combine(walking.phase, walking.walk, walking.bearing, ::carWalkView).collect { onChange(it) } })
+        return CallWatch(scope.launch { combine(walking.phase, walking.walk, ::carWalkView).collect { onChange(it) } })
     }
+
+    fun watchBearing(onChange: (Double?) -> Unit): CallWatch = CallWatch(scope.launch { walking.bearing.collect { onChange(it) } })
 
     fun start() = walking.start()
 
@@ -46,8 +52,10 @@ class PhoneCarWalk internal constructor(parts: Phone3dParts, private val scope: 
 
     fun noSensors() = walking.rest(WalkTrouble.NoSensors)
 
-    fun aimed(heading: Double, pitch: Double, turnRate: Double, atSeconds: Double, camera: WalkPhotographer) =
-        walking.aimed(PhoneAim(heading, pitch, turnRate, atSeconds.seconds)) { into -> camera.photo(into.toString()) }
+    fun aimed(motion: WalkMotionSample, camera: WalkPhotographer) {
+        val look = lookAlong(motion.lookEast, motion.lookNorth, motion.lookUp)
+        walking.aimed(PhoneAim(look.heading, look.pitch, motion.turnRate, motion.atSeconds.seconds)) { into -> camera.photo(into.toString()) }
+    }
 
     private suspend fun WalkPhotographer.photo(into: String): WalkFrame = suspendCancellableCoroutine { done ->
         take(
@@ -63,10 +71,10 @@ class CarWalkView internal constructor(
     val photos: Int,
     val enoughPhotos: Boolean,
     val rings: List<WalkRingView>,
-    val bearing: Double?,
+    val slots: Int,
 )
 
-class WalkRingView internal constructor(val ring: String, val taken: Set<Int>, val missing: List<String>)
+class WalkRingView internal constructor(val ring: String, val taken: Set<Int>, val round: Boolean, val missing: List<String>)
 
 sealed class WalkPhaseView
 
@@ -86,12 +94,12 @@ class WalkHintView internal constructor(val name: String, val toward: WalkGapVie
 
 class WalkGapView internal constructor(val side: String, val way: String)
 
-private fun carWalkView(phase: WalkPhase, walk: CarWalk, bearing: Double?) = CarWalkView(
+private fun carWalkView(phase: WalkPhase, walk: CarWalk) = CarWalkView(
     phase = phaseView(phase),
     photos = walk.photos,
     enoughPhotos = walk.photos >= FEWEST_WALK_PHOTOS,
-    rings = WalkRing.entries.map { ring -> WalkRingView(ring.name, walk.slots(ring), walk.missing(ring).map { it.name }) },
-    bearing = bearing,
+    rings = WalkRing.entries.map { ring -> WalkRingView(ring.name, walk.slots(ring), walk.isRound(ring), walk.missing(ring).map { it.name }) },
+    slots = SLOTS,
 )
 
 private fun phaseView(phase: WalkPhase): WalkPhaseView = when (phase) {
