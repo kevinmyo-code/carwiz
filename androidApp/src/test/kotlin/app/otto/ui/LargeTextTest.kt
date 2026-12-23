@@ -128,7 +128,7 @@ class LargeTextTest {
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun theFirstRunLabelLeavesTheSettingsKeyWhole() {
-        show(2f) { FirstRunScreen(onCall = {}, onChat = {}, onGarage = {}, onSettings = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page)) }
+        show(2f) { FirstRunScreen(onCall = {}, onChat = {}, onAddCar = {}, onSettings = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page)) }
         compose.activity.screen("large-text-first-run")
         val key = compose.onNodeWithContentDescription("Settings").getUnclippedBoundsInRoot()
         assertEquals(key.bottom - key.top, key.right - key.left)
