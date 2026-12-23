@@ -38,6 +38,7 @@ fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog
     files,
     NoRadio(),
     FakePhoneSetup(),
+    OTTO_VERSION,
     { VinDecode.UnknownVin },
     backend,
     UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)) { error("these tests change no setting") },

@@ -62,6 +62,7 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecod
         PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), null, Text()),
         dongle,
         FakePhoneSetup(),
+        OTTO_VERSION,
         vinDecoder,
         BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, knowledge),
         UserSwitches(remembers, MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)) { change ->
@@ -113,6 +114,8 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecod
         test.runCurrent()
     }
 }
+
+internal const val OTTO_VERSION = "0.9.0"
 
 private class AskedModel : LanguageModel {
     val asked = mutableListOf<ModelRequest>()

@@ -18,6 +18,7 @@ data class PastCall(
     val toolAnswers: List<AnsweredTool> = emptyList(),
     val rating: CallRating? = null,
     val ratingCopy: RatingCopy = RatingCopy.NotSent,
+    val appVersion: String? = null,
 ) {
     fun trained(training: TrainingCopy): PastCall {
         val due = training == TrainingCopy.Due
@@ -46,7 +47,7 @@ data class PastCall(
         }
 
     companion object {
-        fun of(call: OttoCall, started: Instant, training: TrainingCopy) = PastCall(
+        fun of(call: OttoCall, started: Instant, training: TrainingCopy, appVersion: String?) = PastCall(
             started = Instant.fromEpochMilliseconds(started.toEpochMilliseconds()),
             car = call.car,
             length = call.length(),
@@ -56,6 +57,7 @@ data class PastCall(
             log = call.logged(),
             startCar = call.carAtStart(),
             toolAnswers = call.toolAnswers(),
+            appVersion = appVersion,
         ).trained(training)
     }
 }

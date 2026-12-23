@@ -284,8 +284,8 @@ class CallHistoryTest {
     }
 
     @Test
-    fun aCallKeepsItsToolsAndTrainingCopyAfterTheAppStartsAgain() = runTest {
-        val call = aCall(today - 1.hours).copy(tools = listOf("read_codes"), training = TrainingCopy.Due)
+    fun aCallKeepsItsToolsItsVersionAndItsTrainingCopyAfterTheAppStartsAgain() = runTest {
+        val call = aCall(today - 1.hours).copy(tools = listOf("read_codes"), training = TrainingCopy.Due, appVersion = "0.8.0")
         val history = history()
         history.keep(call)
         assertTrue(history.mark(call.started, TrainingCopy.Sent))
