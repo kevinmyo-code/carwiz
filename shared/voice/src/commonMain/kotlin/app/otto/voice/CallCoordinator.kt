@@ -33,8 +33,8 @@ class CallCoordinator(
     builds: BuildFactsBook = NoBuildFactsBook,
     private val hangUp: CallHangUp = CallHangUp(),
 ) {
-    private val callState = MutableStateFlow(CallState.PickingUp)
-    val state: StateFlow<CallState> = callState.asStateFlow()
+    private val shown = ShownState { speechOut.playing }
+    val state: StateFlow<CallState> = shown.state
     private val accountStop = MutableStateFlow<AccountStop?>(null)
     val stop: StateFlow<AccountStop?> = accountStop.asStateFlow()
     private val lines = Transcript(timer::callTime)
@@ -51,10 +51,10 @@ class CallCoordinator(
     private var greeting: OttoTalk? = null
     private var guesses = SpeculationSlot(answerer)
     private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.send(TurnEvent.NoticeDue) }
-    private val replies = OttoReplies(answerer, speechOut, lines, timer, recovery, notices, textOnly, { hold == LineHold.Live }) { callState.value = it }
-    private val stops = ReplyStops(speechOut, answerer, timer, replies::seen) { callState.value = it }
+    private val replies = OttoReplies(answerer, speechOut, lines, timer, recovery, notices, textOnly, { hold == LineHold.Live }, shown::show)
+    private val stops = ReplyStops(speechOut, answerer, timer, replies::seen, shown::show)
     private val drives = DriveTurnCheck(textOnly) { holds.send(it) }
-    private val said = CallLines(speechOut, answerer, lines, timer, recovery, IntroCall(intro, answerer, timer), BuildFactsCall(builds, timer), textOnly) { callState.value = it }
+    private val said = CallLines(speechOut, answerer, lines, timer, recovery, IntroCall(intro, answerer, timer), BuildFactsCall(builds, timer), textOnly, shown::show)
     private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN) { answer, count, asker, speaking -> replies.replyUntilPaused(answer, count, asker, heard = null, speaking = speaking) }
 
     suspend fun call(ask: CallAsk? = null) {
@@ -80,7 +80,7 @@ class CallCoordinator(
             speechOut.stop()
             speechToText.close()
             stops.cutUnheard(reply)
-            callState.value = if (checked.exceptionOrNull().let { it != null && it !is CancellationException }) CallState.Dropped else end
+            shown.show(if (checked.exceptionOrNull().let { it != null && it !is CancellationException }) CallState.Dropped else end)
             checked.getOrThrow()
         }
     }
@@ -129,6 +129,7 @@ class CallCoordinator(
         val guarding = launch { guard?.watch(timer::callTime, ::activity, said::askStillThere) }
         val leaving = launch { hangUp.watch { !userBusy() && activity() == LineActivity.Quiet } }
         val saying = launch { speechToText.heardSoFar.collect { this@converse.heardSoFar(it) } }
+        val showing = launch { shown.followVoice() }
         val following = Job(coroutineContext[Job]).also { replies.playedSoFar = it }
         answerer.runToolsIn(background) { holds.send(TurnEvent.ToolsBack) }
         if (ask == null) background.launch { primer.primeOnceWarm(warmed) }
@@ -214,6 +215,7 @@ class CallCoordinator(
         guarding.cancel()
         leaving.cancel()
         saying.cancel()
+        showing.cancel()
         following.cancel()
         background.cancel()
     }
@@ -243,10 +245,11 @@ class CallCoordinator(
     }
 
     private fun CoroutineScope.turnStarted(event: TurnEvent.UserStarted, last: TurnEvent?) {
+        val startedIn = if (last == TurnEvent.BargeIn) CallState.Speaking else state.value
         val nod = NodMeaning.of(reply)
         val whileHeTalks = event.via == TurnStartVia.Gate && speechOut.playing
         if (whileHeTalks && nod == NodMeaning.Answers) stops.stop(reply)
-        timer.turnStarted(callState.value, event.via, event.quiet, event.fromEchoTail)
+        timer.turnStarted(startedIn, event.via, event.quiet, event.fromEchoTail)
         stopGuessing()
         userStarted(OverOtto(if (whileHeTalks || last == TurnEvent.BargeIn) CutReason.BargeIn else CutReason.TurnStart, nod))
     }

@@ -11,6 +11,7 @@ internal class ReplyStops(
         val held = talk?.takeIf { it.resumable }
         if (held == null) answerer.interrupted() else held.pause(timer.stopwatch())
         speechOut.stop()
+        showState(CallState.Listening)
         talk?.let { it.tellHeard(it.spokenChars, it.count.heardChars) }
     }
 

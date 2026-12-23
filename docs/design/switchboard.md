@@ -942,7 +942,7 @@ The call screen sits on `callPage`. The call bar is hidden on it. Text and icons
 | Hang up | The Hang up pill, 18 dp under the key labels and 14 dp above the bottom of the screen. |
 | Photo menu | Rows "Camera" and "Gallery". |
 
-The call states in order for a normal call are Ringing, Recorded pickup (Talking, "Otto here." plays at once), Greeting (Talking, only if the model has it ready within 2.5 s), Listening, Thinking, and Answer (Talking). A photo is a Thinking step, and then an Answer follows.
+The call states in order for a normal call are Ringing, Recorded pickup (Talking, "Otto here." plays at once), Greeting (Talking, only if the model has it ready within 2.5 s), Listening, Thinking, and Answer (Talking). A photo is a Thinking step, and then an Answer follows. The state follows what the user hears. Talking lasts until Otto's last word has played. An answer that stays quiet for half a second or more, such as while Otto waits for the car, shows Thinking until he talks again. When the user stops Otto, Listening shows at once.
 
 While a phone call holds a spoken call (#195), the state word is "On hold", `call_on_hold`, and the meter is still. The call bar says "On hold" too. When another app took the audio for good, or Android refused it, a `small` line under the meter says "Tap Speaker to resume", `call_hold_tap_speaker`. A call in Chat only and an ended call never show either. Kevin signed off this copy on #195, on 2026-12-13.
 

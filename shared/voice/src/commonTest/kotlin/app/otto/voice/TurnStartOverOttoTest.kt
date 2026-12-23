@@ -168,7 +168,7 @@ internal class TurnStartOverOttoTest {
     @Test
     fun aTurnWithNoInterimWhoseFinalTextNeverComesEndsQuietlyAtTheCapWhileOttoIsIdle() = runTest {
         val call = Call(this, turns(AFTER_OTTOS_OPENING_MS to TURN_END_MS), heard = listOf(QUESTION), finalTextMs = listOf(FINAL_NEVER_COMES_MS))
-        val afterTheCap = call.stateAt(TURN_END_MS + NO_INTERIM_CAP.inWholeMilliseconds + 100)
+        val afterTheCap = call.stateAt(TURN_END_MS + NO_INTERIM_CAP.inWholeMilliseconds + FakeSpeaker.CLIP_MS + 100)
         call.coordinator.call()
         assertEquals(0, call.apologies())
         assertEquals(listOf(CallState.Listening), afterTheCap)

@@ -44,6 +44,7 @@ internal class CallLines(
         answerer.said(line.words)
         timer.askedStillThere()
         speechOut.say(line) {}
+        showState(CallState.Listening)
     }
 
     suspend fun sayGoodbye(goodbye: Goodbye) {
