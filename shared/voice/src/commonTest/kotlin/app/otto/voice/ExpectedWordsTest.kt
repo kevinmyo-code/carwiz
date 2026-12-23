@@ -47,11 +47,12 @@ class ExpectedWordsTest {
     fun aGuestCarListensForTheCodesItsScanFound() {
         val scan = GuestScan(
             at = firstScan,
-            decoded = null,
+            vin = null,
             codes = listOf(evap),
+            storedCodesRead = true,
             notRead = emptyList(),
             frame = StoredFrame.Unavailable("not read"),
-            odometerKilometres = Measured.Failed("the car does not report its odometer"),
+            odometer = GuestOdometer.NotReported,
         )
         val guest = CarSnapshot.Guest(GuestCar(CarDetails("Chrysler", "Pacifica", 2019, null, null), GuestReason.Friend, scan))
 

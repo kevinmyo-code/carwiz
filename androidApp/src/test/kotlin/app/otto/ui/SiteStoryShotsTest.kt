@@ -12,6 +12,7 @@ import app.otto.cartools.GarageMisfireMaps
 import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
+import app.otto.garage.ScanState
 import app.otto.garage.playbook.MisfireCounts
 import app.otto.model.CarDetails
 import app.otto.model.CodeHistory
@@ -119,6 +120,8 @@ class SiteStoryShotsTest {
             callLive = false,
             picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
             adapter = AdapterLamp.Connected,
+            scan = ScanState.Idle,
+            checkActions = noCheckActions,
             rateAsk = null,
             onRate = { _, _ -> },
             onCall = {},

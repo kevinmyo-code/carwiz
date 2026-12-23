@@ -53,9 +53,10 @@ internal val HONDA_REPAIR_GUIDES = listOf(
         cars = listOf(
             CarMatch("Honda", setOf("Accord"), 2008..2012, liters = 2.4),
             CarMatch("Honda", setOf("CR-V"), 2007..2012, liters = 2.4),
+            CarMatch("Acura", setOf("TSX"), 2009..2010, liters = 2.4),
         ),
         signs = "On the 2.4 liter K24, a worn VTC actuator on the intake cam makes a loud grinding rattle for about two seconds " +
-            "on a cold start, then goes quiet. Honda's fix is a new actuator.",
+            "on a cold start, then goes quiet. The fix from Honda and Acura is a new actuator.",
         difficulty = Difficulty.Hard,
         time = "4 to 8 hours, plus a 3 hour wait before the first start",
         tools = listOf(
@@ -67,7 +68,7 @@ internal val HONDA_REPAIR_GUIDES = listOf(
             "Paint marker",
         ),
         parts = listOf(
-            "VTC actuator, Honda 14310-R5A-305 for the 2008 to 2012 Accord and the 2012 CR-V. It replaced 14310-R44-A01, the part that fails. For a 2007 to 2011 CR-V, have a dealer look up the number by VIN.",
+            "VTC actuator, Honda 14310-R5A-305 for the 2008 to 2012 Accord and the 2012 CR-V. It replaced 14310-R44-A01, the part that fails. Acura's bulletin 10-024 lists 14310-R40-A01 for the 2009 and early 2010 TSX. For a TSX or a 2007 to 2011 CR-V, have a dealer look up the current number by VIN.",
             "Hondabond HT sealant for the chain case cover",
             "Valve cover gasket, if yours is hard or leaking",
         ),
@@ -93,7 +94,7 @@ internal val HONDA_REPAIR_GUIDES = listOf(
             "A chain that falls into the front cover or jumps a tooth can bend valves. Keep it tied and recheck the marks twice.",
             "Never use an impact gun on the actuator bolt. It damages the actuator's vanes and lock pin.",
             "Do not scratch the cam journals.",
-            "Valve clearance afterward is intake 0.21 to 0.25 and exhaust 0.25 to 0.29 millimeters, with locknuts at 14 newton meters.",
+            "Valve clearance afterward is intake 0.21 to 0.25 and exhaust 0.25 to 0.29 millimeters, with locknuts at 14 newton meters. A 2007 to 2009 CR-V is different. Honda's manuals for it give the exhaust 0.28 to 0.32, and the intake locknuts 20.",
             "The valve cover bolts go back in three passes, ending at 12 newton meters.",
         ),
         source = "https://static.nhtsa.gov/odi/tsbs/2017/SB-10108045-9340.pdf",
@@ -112,9 +113,10 @@ internal val HONDA_REPAIR_GUIDES = listOf(
             "6 inch extension, a 3/8 inch ratchet, and a torque wrench",
             "Spark plug gap gauge",
             "Dielectric grease",
+            "Anti-seize compound",
             "Compressed air or a shop vacuum",
         ),
-        parts = listOf("Four iridium spark plugs, such as Denso SXU22HCR11S or Honda 12290-R40-A02"),
+        parts = listOf("Four iridium spark plugs, such as Denso SXU22HCR11S or Honda 12290-R40-A02. An Accord with a PZEV emissions label takes NGK DILZKR7A11GS instead."),
         steps = listOf(
             "Let the engine cool.",
             "Remove the four 10 millimeter bolts on the black plastic cover behind the oil filler cap, and lift the cover off.",
@@ -122,8 +124,8 @@ internal val HONDA_REPAIR_GUIDES = listOf(
             "Working on one cylinder at a time, remove the coil's 10 millimeter bolt, press the connector release, and slide the connector off.",
             "Twist the coil to free its boot and lift it straight out.",
             "Loosen the plug with the 5/8 inch socket, then spin it out and lift it straight up.",
-            "Check that the new plug's gap is between 0.039 and 0.044 inches. If it is not, use a different plug. Do not bend an iridium plug to fit.",
-            "Lower the new plug in with the socket and thread it in by hand until it seats.",
+            "Check that the new plug's gap is between 0.039 and 0.043 inches. If it is not, use a different plug. Do not bend an iridium plug to fit.",
+            "Put a thin smear of anti-seize on the threads, lower the new plug in with the socket, and thread it in by hand until it seats.",
             "Tighten it to 13 foot pounds. Without a torque wrench, stop just past the point where the crush washer gives.",
             "Put a dab of dielectric grease in the coil boot, push the coil down, plug it in until it clicks, and refit its bolt.",
             "When all four are done, refit the cover and start the engine to check it runs smoothly.",
@@ -131,7 +133,7 @@ internal val HONDA_REPAIR_GUIDES = listOf(
         cautions = listOf(
             "Let the engine cool first, to avoid burns and protect the aluminum threads.",
             "Overtightening cracks the plug or strips the head.",
-            "Fit the plugs dry, with no anti-seize. The torque is for dry threads, and anti-seize makes it easy to overtighten.",
+            "Honda's manual puts a small amount of anti-seize on the threads and still tightens to 13 foot pounds. Use only a thin smear, keep it off the tip, and use a torque wrench, because slippery threads are easy to overtighten.",
             "If a plug will not turn, use penetrating oil and wait rather than forcing it.",
         ),
         source = "https://www.paulstravelpictures.com/Honda-Accord-K24Z2-I4-Engine-Spark-Plugs-Replacement-Guide",
@@ -139,12 +141,15 @@ internal val HONDA_REPAIR_GUIDES = listOf(
     RepairGuide(
         id = "k24-valve-adjustment",
         title = "Valve clearance adjustment",
-        cars = listOf(CarMatch("Honda", setOf("Accord"), 2003..2007, liters = 2.4)),
+        cars = listOf(
+            CarMatch("Honda", setOf("Accord"), 2003..2007, liters = 2.4),
+            CarMatch("Honda", setOf("CR-V", "Element"), 2003..2008, liters = 2.4),
+        ),
         signs = "The K24 uses screw adjusters, and its valve clearance tends to close up over the miles. A tight valve is quiet, " +
             "but it can cause a rough idle or hard cold starts, and a tight exhaust valve can burn. Ticking means a gap is too " +
             "loose. Check the gaps at high mileage even if the engine is quiet.",
         difficulty = Difficulty.Moderate,
-        time = "2 to 3 hours",
+        time = "2 to 3 hours, plus a 3 hour wait before the first start",
         tools = listOf(
             "19 millimeter socket on a half inch ratchet to turn the crank",
             "10 millimeter deep socket and a 3/8 inch ratchet",
@@ -152,7 +157,7 @@ internal val HONDA_REPAIR_GUIDES = listOf(
             "Valve adjusting tool or a flat screwdriver and box wrench",
             "Torque wrench",
         ),
-        parts = listOf("Valve cover gasket and spark plug tube seals"),
+        parts = listOf("Valve cover gasket and spark plug tube seals", "Honda liquid gasket, such as 08717-0004 or 08718-0009"),
         steps = listOf(
             "Do this on a cold engine, ideally after it has sat overnight.",
             "Remove the coils and the valve cover.",
@@ -162,13 +167,16 @@ internal val HONDA_REPAIR_GUIDES = listOf(
             "Recheck the gap after you tighten the locknut, because it can shift.",
             "Turn the crank 180 degrees clockwise, so the cams turn a quarter turn, and do cylinder three.",
             "Turn another 180 degrees for cylinder four, then another for cylinder two.",
-            "Refit the valve cover with a new gasket and tube seals, then the coils.",
+            "Clean the valve cover groove and both metal faces until they are dry, and seat the new gasket and tube seals.",
+            SEAL_THE_FOUR_CORNERS,
+            "$COVER_NUT_ORDER End at 12 newton meters, or 9.8 on a 2003 to 2006 CR-V. Then refit the coils.",
+            WAIT_BEFORE_STARTING,
             "Start the engine and listen for ticking and look for oil leaks at the cover.",
         ),
         cautions = listOf(
             "Measure only on a cold engine. Warm readings are wrong.",
             "Turn the crank only clockwise, by hand.",
-            "Oil the locknut threads. Honda's 2005 manual tightens them to 14 foot pounds on the intake side and 10 on the exhaust side. Too tight strips them, and too loose lets the gap wander.",
+            "Oil the locknut threads. Honda's manuals tighten them to 14 foot pounds on the intake side and 10 on the exhaust side. Too tight strips them, and too loose lets the gap wander.",
         ),
         source = "https://www.ifixit.com/Guide/How+to+Adjust+Valves+2003+2004+2005+2006+2007+Honda+Accord/95598",
     ),

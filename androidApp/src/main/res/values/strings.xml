@@ -649,7 +649,7 @@
     <string name="first_run_transcripts">Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings.</string>
     <string name="first_run_garage">Open the garage</string>
     <string name="home_no_car">No car yet</string>
-    <string name="another_car">Another car</string>
+    <string name="another_car">Not my car</string>
     <string name="another_car_line">Not in your garage. Otto saves nothing about it.</string>
     <string name="home_no_car_line">Pick Add a car at the top, or plug in an adapter and scan.</string>
     <string name="home_scanned_odometer">Scanned %1$s. %2$s</string>
@@ -663,7 +663,7 @@
     <string name="home_stat_odometer">Odometer, %1$s</string>
     <string name="home_stat_odometer_estimated">Odometer estimate, %1$s</string>
     <string name="home_call_about">About %1$s</string>
-    <string name="home_call_about_another">About another car</string>
+    <string name="home_call_about_another">About a car that\'s not yours</string>
     <string name="rate_call">How did Otto do?</string>
     <string name="rate_call_good">Thumbs up</string>
     <string name="rate_call_bad">Thumbs down</string>

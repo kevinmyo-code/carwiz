@@ -16,6 +16,7 @@ struct HomeCallBlock: View {
             .background(OttoColors.call)
             .clipShape(RoundedRectangle(cornerRadius: OttoRadius.block))
             .contentShape(RoundedRectangle(cornerRadius: OttoRadius.block))
+            .callSpot(.block)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -26,6 +27,7 @@ struct HomeCallBlock: View {
         GeometryReader { room in
             Punched(icon: .dial, size: OttoSize.dialMark)
                 .foregroundStyle(OttoColors.onCall)
+                .callSpot(.blockDial)
                 .offset(
                     x: room.size.width - OttoSize.dialMark + HomeCallBlock.pastRight,
                     y: min(-HomeCallBlock.pastTop, room.size.height - OttoSpace.near - OttoSize.dialMark)

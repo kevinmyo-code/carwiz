@@ -6,6 +6,18 @@ struct CarDetailsSection: View {
     let onRemovePhoto: () -> Void
     let onRename: () -> Void
     let onTypeVin: () -> Void
+    @Environment(\.moves) private var moves
+    @State private var settled: Set<String>
+    @State private var onScreen = false
+
+    init(car: GarageShown.Car, onPhoto: @escaping (PhotoPick) -> Void, onRemovePhoto: @escaping () -> Void, onRename: @escaping () -> Void, onTypeVin: @escaping () -> Void) {
+        self.car = car
+        self.onPhoto = onPhoto
+        self.onRemovePhoto = onRemovePhoto
+        self.onRename = onRename
+        self.onTypeVin = onTypeVin
+        _settled = State(initialValue: Set(AboutCarWords.known(car.about.details).map(\.id)))
+    }
 
     var body: some View {
         Block(head: AboutCarWords.title, note: decoded ? AboutCarWords.notAsked : nil) {
@@ -16,9 +28,11 @@ struct CarDetailsSection: View {
             }
             ForEach(Array(known.enumerated()), id: \.element.id) { index, row in
                 FoundRow(label: row.label, value: row.value, source: row.source, ruled: car.vin != nil || index > 0)
+                    .arrivesAsFound(place: placeAmongNew(row), when: moves && onScreen)
             }
             if let reading = about.odometer {
                 FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: car.vin != nil || !known.isEmpty)
+                    .arrivesAsFound(place: known.filter { !settled.contains($0.id) }.count, when: moves && onScreen)
             }
             if let received = about.fromEarlierOwner {
                 Muted(text: Words.carFromEarlierOwner(CarLogWords.day(received)))
@@ -29,6 +43,8 @@ struct CarDetailsSection: View {
             }
             .padding(.leading, -OttoSpace.row)
         }
+        .onAppear { onScreen = true }
+        .onChange(of: known.map(\.id)) { _, labels in settled = Set(labels) }
     }
 
     private static let vinFace = OttoType.code.sized(15, line: 22)
@@ -42,6 +58,10 @@ struct CarDetailsSection: View {
         if car.vinChangeable {
             TextButton(text: car.vin == nil ? AboutCarWords.typeVin : AboutCarWords.changeVin, action: onTypeVin)
         }
+    }
+
+    private func placeAmongNew(_ row: KnownDetail) -> Int {
+        known.filter { !settled.contains($0.id) }.firstIndex { $0.id == row.id } ?? 0
     }
 
     private var decoded: Bool {
@@ -63,6 +83,7 @@ struct CarDetailsSection: View {
             EmptyView()
         case .pending:
             Muted(text: AboutCarWords.pending)
+                .modifier(Breathing(lowest: CarDetailsSection.lookingUpLowest))
         case .unreachable:
             Plain(text: AboutCarWords.unreachable)
         case .badAnswer:
@@ -75,32 +96,6 @@ struct CarDetailsSection: View {
             }
         }
     }
-}
 
-private struct FoundRow: View {
-    let label: String
-    let value: String
-    let source: String
-    let ruled: Bool
-    var face: OttoType = .heading
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if ruled {
-                RowRule()
-            }
-            HStack(spacing: OttoSpace.row) {
-                Punched(icon: .check)
-                    .foregroundStyle(OttoColors.ink)
-                VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                    OttoText(label, .label, color: OttoColors.muted)
-                    OttoText(value, face)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                OttoText(source, .small, color: OttoColors.muted)
-            }
-            .frame(minHeight: OttoSize.foundRow)
-            .accessibilityElement(children: .combine)
-        }
-    }
+    private static let lookingUpLowest = 0.5
 }

@@ -22,6 +22,6 @@ internal fun buildView(car: SavedCar): BuildView? = car.buildFacts()?.let(::buil
 
 internal fun buildOfferView(car: SavedCar): BuildOfferView? = car.buildFactsToTell()?.let { BuildOfferView(it.car, it.build.plant?.place, it.build.horsepower) }
 
-private fun buildView(facts: BuildFacts): BuildView = with(facts.build) {
+internal fun buildView(facts: BuildFacts): BuildView = with(facts.build) {
     BuildView(plant?.place, facts.engine?.let(::engineView), facts.engineKind, horsepower, drive?.name, cab?.name, transmission?.gearbox?.name, transmission?.speeds)
 }

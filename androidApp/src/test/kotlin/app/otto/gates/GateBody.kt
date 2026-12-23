@@ -6,6 +6,7 @@ import app.otto.bedrock.BedrockLanguageModel
 import app.otto.bedrock.EventFrames
 import app.otto.model.Units
 import app.otto.model.UserName
+import app.otto.model.Vin
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
@@ -15,6 +16,7 @@ import app.otto.voice.FluidLeakBook
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
+import app.otto.voice.GuestVin
 import app.otto.voice.KnownIssues
 import app.otto.voice.LanguageModel
 import app.otto.voice.LiveState
@@ -140,6 +142,8 @@ object GateBody {
             val now = TimeSource.Monotonic.markNow()
             return if (connected == null && !guestLinked) car.live(now) else LiveWindow(now, LiveState.Starting, emptyList())
         }
+
+        override suspend fun lookUp(vin: Vin): GuestVin = error("the case looks up no VIN")
 
         override suspend fun read(checklist: GuestChecklist): GuestRead = checkNotNull(guestRead) { "the case reads no guest car" }.read.also { read ->
             when (read) {

@@ -9,6 +9,7 @@ struct CallPill: View {
         Button(action: action) {
             HStack(spacing: OttoSize.callPillGap) {
                 Punched(icon: .dial, size: OttoSize.callPillIcon)
+                    .callSpot(.pillDial)
                 VStack(alignment: .leading, spacing: 0) {
                     OttoText(CallWords.call(live: callLive), .subtitle, color: OttoColors.onCall)
                         .oneLine()
@@ -25,6 +26,7 @@ struct CallPill: View {
             .frame(maxWidth: .infinity, minHeight: OttoSize.callPill)
             .background(OttoColors.call, in: Capsule())
             .contentShape(Capsule())
+            .callSpot(.pill)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct FocusStage: View {
     let deck: ShownDeck
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.moves) private var moves
     @State private var picked: Int?
 
     var body: some View {
@@ -19,7 +19,7 @@ struct FocusStage: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .animation(reduceMotion ? nil : FocusStage.turn, value: shown)
+            .animation(moves ? OttoMotion.cardTurn : nil, value: shown)
             if !deck.cards.isEmpty {
                 CardThumbs(cards: deck.cards, shown: shown) { picked = $0 }
             }
@@ -29,6 +29,4 @@ struct FocusStage: View {
         .frame(maxHeight: .infinity)
         .onChange(of: deck.shows) { picked = nil }
     }
-
-    private static let turn = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.3)
 }

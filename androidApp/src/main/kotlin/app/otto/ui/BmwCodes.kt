@@ -44,6 +44,6 @@ private fun BmwFaultRows(read: BmwFaults.Read, car: CarDetails) {
 fun bmwListedMeaning(meaning: BmwCodeMeaning): String = stringResource(R.string.bmw_code_listed, meaning.text.replaceFirstChar(Char::uppercaseChar), meaning.bulletinNumbers)
 
 @Composable
-private fun bmwCodeMeaning(code: BmwCode, car: CarDetails): String = BmwCodeMeanings.of(code, car)
+internal fun bmwCodeMeaning(code: BmwCode, car: CarDetails): String = BmwCodeMeanings.of(code, car)
     ?.let { bmwListedMeaning(it) }
     ?: stringResource(R.string.bmw_code_unlisted)

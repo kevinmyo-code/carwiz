@@ -81,7 +81,7 @@ internal object KnownIssuesReport {
 
     private fun recall(recall: RecallCampaign, nameModels: Boolean): String = with(recall) {
         listOfNotNull(
-            "- Campaign $campaignNumber, reported $reportedOn, ${plain(component)}.",
+            "- Campaign $campaignNumber, reported $reportedOn, ${plainComponent(component)}.",
             "Filed under ${filedUnder.joinToString(" and ")}.".takeIf { nameModels },
             "The maker says not to drive the car until it is repaired.".takeIf { parkIt },
             "The maker says to park it outside, away from buildings, until it is repaired.".takeIf { parkOutside },
@@ -104,10 +104,10 @@ internal object KnownIssuesReport {
         val harm = listOf(Triple(crashes, "crash", "crashes"), Triple(fires, "fire", "fires"), Triple(injuries, "injury", "injuries"), Triple(deaths, "death", "deaths"))
             .filter { (count) -> count > 0 }
             .joinToString("") { (count, one, many) -> ", ${counted(count, one, many)}" }
-        "${plain(component)}, ${counted(complaints, "complaint", "complaints")}, newest filed $newestFiledOn$harm"
+        "${plainComponent(component)}, ${counted(complaints, "complaint", "complaints")}, newest filed $newestFiledOn$harm"
     }
 
     private fun counted(count: Int, one: String, many: String): String = if (count == 1) "1 $one" else "$count $many"
-
-    private fun plain(component: String): String = component.lowercase().replace(":", ", ")
 }
+
+internal fun plainComponent(component: String): String = component.lowercase().replace(":", ", ")

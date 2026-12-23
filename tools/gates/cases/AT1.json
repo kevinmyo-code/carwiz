@@ -1,0 +1,12 @@
+{
+  "name": "AT1",
+  "about": "The user says the adapter keeps dropping. Pass: Otto checks the app and the phone with troubleshoot_app before he gives advice.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "My adapter keeps disconnecting on me every few minutes.",
+  "expect": {
+    "tool_called": "troubleshoot_app"
+  },
+  "min_passes": 4
+}

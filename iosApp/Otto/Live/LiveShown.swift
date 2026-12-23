@@ -21,7 +21,7 @@ struct LiveShown {
         let average: String
     }
 
-    struct TracePoint {
+    struct TracePoint: Equatable {
         let x: Double
         let y: Double?
     }

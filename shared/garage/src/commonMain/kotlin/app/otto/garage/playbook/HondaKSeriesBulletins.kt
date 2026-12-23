@@ -276,4 +276,49 @@ internal val HONDA_K_SERIES_BULLETINS = listOf(
             "then ask a dealer about the update.",
         Bulletin("Honda", "06-040", null),
     ),
+    PlaybookVariant(
+        listOf(hondaCar("Element", 2005..2006)),
+        codes("P0420"),
+        "On 2005-2006 Elements with a manual gearbox, Honda found the engine software can misjudge a good catalytic converter and set P0420. Ask " +
+            "a dealer about the software update before you buy a converter. If the code returns after the update, the converter itself is bad.",
+        Bulletin("Honda", "08-002", null),
+    ),
+    PlaybookVariant(
+        listOf(hondaCar("Accord", 2003..2004, liters = 2.4), hondaCar("Element", 2003..2004)),
+        codes("P0606"),
+        "On 2003-2004 four-cylinder Accords and Elements, Honda found the engine computer can read low battery voltage as its own failure and set " +
+            "P0606. A jump start with the key on can set it too. Test: charge and test the battery, clear the code, and see whether it returns. " +
+            "Fix: an engine software update, not a new computer.",
+        Bulletin("Honda", "04-048", 10011250),
+    ),
+    PlaybookVariant(
+        listOf(civicCar(2006..2008)),
+        codes("P0606"),
+        "On 2006-2008 Civics, Honda found aftermarket spark plugs with a built-in capacitor can cause electrical noise that sets P0606. Test: pull " +
+            "a plug and check its brand and number. Fix: fit the plugs that Honda lists, clear the code, and see whether it returns, before you " +
+            "buy an engine computer.",
+        Bulletin("Honda", "A15120C", 10099946),
+    ),
+    PlaybookVariant(
+        listOf(
+            hondaCar("Accord", 2008..2008, liters = 2.4),
+            hondaCar("CR-V", 2007..2008),
+            hondaCar("Civic", 2007..2008, liters = 1.8),
+            hondaCar("Odyssey", 2007..2008),
+            hondaCar("Pilot", 2007..2008),
+            hondaCar("Ridgeline", 2007..2008),
+        ),
+        codes("P0962", "P0963", "P0966", "P0967", "P0970", "P0971"),
+        "On these 2007-2008 automatic Hondas, Honda traced this code to a fault inside the engine computer, not to the transmission. Ask a shop to " +
+            "rule out the wiring to the pressure solenoids, then have a dealer replace and program the computer before anyone opens the transmission.",
+        Bulletin("Honda", "09-047", null),
+    ),
+    PlaybookVariant(
+        listOf(hondaCar("CR-V", 2004..2005), civicCar(2004..2005)),
+        codes("P0706", "P1706"),
+        "On some automatic 2004-2005 CR-Vs and Civics, Honda found worn contacts inside the transmission range switch. The engine may not crank at " +
+            "times. Test: with a foot on the brake, try to start it in Park, then in Neutral. If it cranks only in Neutral, suspect the switch. " +
+            "Fix: a new range switch.",
+        Bulletin("Honda", "05-058", 10017771),
+    ),
 )

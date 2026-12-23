@@ -243,6 +243,35 @@ internal val MITSUBISHI_ENGINE_BULLETINS = listOf(
             "idle, so the idle drops or P1320 comes on. A dealer updates the engine computer and has the throttle learn its idle again.",
         Bulletin("Mitsubishi", "TSB-08-13-006REVIII", 10024799),
     ),
+    PlaybookVariant(
+        listOf(evoX(2008..2009)) + ralliart(2009..2009),
+        codes("P0133"),
+        "On 2008-2009 Evos and 2009 turbo Lancers, Mitsubishi found wrong engine computer software can set P0133, or make the idle hunt " +
+            "when the air conditioning cycles. A dealer updates the software first. Do not replace the oxygen sensor unless the code " +
+            "comes back after the update.",
+        Bulletin("Mitsubishi", "TSB-10-13-012", null),
+    ),
+    PlaybookVariant(
+        listOf(evoX(2008..2010), mitsubishi("Mirage", 1997..2002)) + ralliart(2009..2010),
+        codes("P0300", "P0301", "P0302", "P0303", "P0304"),
+        "Mitsubishi found a low fuel tank can set misfire codes, because the pump draws in air with the fuel. If the tank was near empty " +
+            "when the light came on, fill it, clear the code, and drive before you replace parts.",
+        Bulletin("Mitsubishi", "TSB-10-13-007", null),
+    ),
+    PlaybookVariant(
+        listOf(mitsubishi("Mirage", 1998..1999)),
+        codes("P0120"),
+        "On 1998-1999 Mirages, Mitsubishi found engine computer software can set P0120, make the engine surge at 45 to 50 mph, or make it " +
+            "sag on a cold start. Check the basic idle speed and clean the throttle first. Then ask a dealer whether the update was done.",
+        Bulletin("Mitsubishi", "TSB-99-13-007", null),
+    ),
+    PlaybookVariant(
+        listOf(evo8And9(2003..2006), lancer(2002..2006), mitsubishi("Mirage", 1997..2002)),
+        codes("P0172"),
+        "Mitsubishi says to look at the air filter first. A damaged aftermarket filter can warp and shed material into the intake, and the " +
+            "air flow then reads wrong. Fit a sound filter and clear the code.",
+        Bulletin("Mitsubishi", "TT-124-15-001", null),
+    ),
 )
 
 private const val EVO_COLD_BOOST_FINDING =

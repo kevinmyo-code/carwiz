@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,6 +21,8 @@ import app.otto.theme.OttoTheme
 @Composable
 fun CallBlock(text: String, about: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val onCall = OttoTheme.colors.onCall
+    val doors = LocalCallDoors.current
+    val door = rememberCallDoor(DoorKind.Block, OttoTheme.shapes.card)
     Layout(
         contents = listOf(
             {
@@ -30,12 +31,12 @@ fun CallBlock(text: String, about: String?, onClick: () -> Unit, modifier: Modif
                     about?.let { Text(it, style = OttoTheme.type.body, color = onCall) }
                 }
             },
-            { Icon(OttoIcons.Dial, contentDescription = null, tint = onCall, modifier = Modifier.size(OttoSize.dialMark)) },
+            { DialMark(onCall, with(door) { Modifier.asDoorDial() }.size(OttoSize.dialMark), drawn = { !door.isCarried() }) },
         ),
-        modifier = modifier
+        modifier = with(door) { modifier.asDoor() }
             .clip(OttoTheme.shapes.card)
             .background(OttoTheme.colors.call)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = { doors?.tap(door); onClick() })
             .semantics(mergeDescendants = true) {},
         measurePolicy = DialAboveWords,
     )

@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.voicetest.checkup
+
 fun toolPorts(
     readings: CarReadings = FakeCarReadings(),
     book: CarDetailsBook = NoBook,
@@ -12,4 +14,5 @@ fun toolPorts(
     guides: RepairGuideBook = NoRepairGuides,
     leaks: FluidLeakBook = NoFluidLeaks,
     history: DriveHistoryBook = NoDriveHistory,
-) = ToolPorts(readings, book, maintenance, setup, locations, issues, playbooks, guides, leaks, history) { car }
+    checkup: AppCheckup = checkup(),
+) = ToolPorts(readings, book, maintenance, setup, locations, issues, playbooks, guides, leaks, history, checkup) { car }

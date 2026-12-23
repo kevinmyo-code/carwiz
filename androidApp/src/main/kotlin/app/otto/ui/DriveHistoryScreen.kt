@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -92,18 +93,20 @@ fun DriveHistoryScreen(
     Column(modifier) {
         TopBar(onBack)
         ScreenTitle(stringResource(R.string.drive_history), line = stringResource(R.string.drive_history_line))
-        LazyColumn(
-            Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
-            verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
-        ) {
-            when (history) {
-                DriveHistory.Loading -> Unit
-                DriveHistory.NoDrives -> item { Block { Text(stringResource(R.string.drive_history_empty), style = OttoTheme.type.body, color = OttoTheme.colors.ink) } }
-                is DriveHistory.Shown -> {
-                    item { DayButton(history.day.date, onClick = { picking = true }) }
-                    item { DayBlock(history, units, onPickReading) }
-                    item { DrivesBlock(history.day, units) }
+        LoadRoom(history is DriveHistory.Loading, Modifier.fillMaxWidth().weight(1f), placeholder = Modifier.padding(horizontal = OttoSpace.row)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
+                verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
+            ) {
+                when (history) {
+                    DriveHistory.Loading -> Unit
+                    DriveHistory.NoDrives -> item { Block { Text(stringResource(R.string.drive_history_empty), style = OttoTheme.type.body, color = OttoTheme.colors.ink) } }
+                    is DriveHistory.Shown -> {
+                        item { DayButton(history.day.date, onClick = { picking = true }) }
+                        item { DayBlock(history, units, onPickReading) }
+                        item { DrivesBlock(history.day, units) }
+                    }
                 }
             }
         }
