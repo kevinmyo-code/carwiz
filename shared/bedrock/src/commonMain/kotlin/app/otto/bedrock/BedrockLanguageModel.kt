@@ -2,6 +2,8 @@ package app.otto.bedrock
 
 import app.otto.voice.LanguageModel
 import app.otto.voice.ModelEvent
+import app.otto.voice.ModelLink
+import app.otto.voice.ModelLinkRefused
 import app.otto.voice.ModelRequest
 import app.otto.voice.PromptStart
 import app.otto.voice.VoiceLog
@@ -13,13 +15,13 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.JsonObject
 
 class BedrockLanguageModel(
-    private val converse: ConverseStream,
+    private val link: ModelLink,
     private val keys: BedrockKeys,
     private val clock: TimeSource,
     private val log: VoiceLog,
 ) : LanguageModel {
     override suspend fun warmUp() {
-        converse.preconnect(BedrockRoute.host(keys.region()))
+        link.preconnect(BedrockRoute.host(keys.region()))
     }
 
     override suspend fun prime(start: PromptStart) = events(PRIME) { ConverseRequest.primer(start) }.collect()
@@ -35,7 +37,7 @@ class BedrockLanguageModel(
         var firstTextMs: Long? = null
         var status = "ok"
         try {
-            converse.chunks(BedrockRoute.converseStreamUrl(key.region), BedrockRoute.headers(key), body().toString()).collect { chunk ->
+            link.chunks(BedrockRoute.converseStreamUrl(key.region), BedrockRoute.headers(key), body().toString()).collect { chunk ->
                 frames.feed(chunk).forEach { message ->
                     if (firstMs == null) firstMs = sent.elapsedNow().inWholeMilliseconds
                     reply.take(message).forEach { event ->
@@ -50,7 +52,7 @@ class BedrockLanguageModel(
             status = "cut"
             throw stopped
         } catch (failed: Exception) {
-            status = (failed as? ConverseRefused)?.status?.toString() ?: "failed"
+            status = (failed as? ModelLinkRefused)?.status?.toString() ?: "failed"
             throw BedrockAccount.checked(failed)
         } finally {
             val times = "first_chunk_ms=${firstMs ?: NONE} first_text_ms=${firstTextMs ?: NONE} total_ms=${sent.elapsedNow().inWholeMilliseconds} server_ms=${reply.serverMs ?: NONE}"

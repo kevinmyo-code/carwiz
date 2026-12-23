@@ -7,7 +7,6 @@ import app.otto.backend.HttpAnswer
 import app.otto.backend.HttpMethod
 import app.otto.backend.HttpRequest
 import app.otto.backend.Platform
-import app.otto.bedrock.ConverseStream
 import app.otto.cartesia.CartesiaSockets
 import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
@@ -17,6 +16,7 @@ import app.otto.voice.ConsultRequest
 import app.otto.voice.ConsultWhy
 import app.otto.voice.Feedback
 import app.otto.voice.FeedbackSent
+import app.otto.voice.ModelLink
 import app.otto.voice.OttoVoice
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -52,7 +52,7 @@ class DirectVoiceTest {
         answers.removeFirst()
     }
     private val warmedRegions = mutableListOf<String>()
-    private val noBedrock = object : ConverseStream {
+    private val noBedrock = object : ModelLink {
         override suspend fun preconnect(url: String) {
             warmedRegions += url.substringAfter("bedrock-runtime.").substringBefore(".")
         }

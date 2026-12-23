@@ -51,7 +51,7 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 ### E1: run the sims and the gates on Haiku
 
 - [ ] Waits for nothing.
-- [ ] Edits `SimulateCalls.kt` to build `BedrockLanguageModel` over the app's `OkHttpConverseStream`, with the key from `local.properties`. Edits the gate runner to send the dumped request to Bedrock ConverseStream.
+- [ ] Edits `SimulateCalls.kt` to build `BedrockLanguageModel` over the app's `OkHttpModelLink`, with the key from `local.properties`. Edits the gate runner to send the dumped request to Bedrock ConverseStream.
 - [ ] Result: `./gradlew :androidApp:simulateCalls -Potto.confirmSpend` talks to Haiku, and the report names the model.
 - [ ] Unit: `SimWorldTest` still passes with the scripted model.
 - [ ] Live: one approved run of the 34 scenarios at 3 runs. Pass when each scenario meets its `min_passes`, or when each failure has an issue.

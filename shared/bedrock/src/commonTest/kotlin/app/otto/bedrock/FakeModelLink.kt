@@ -1,15 +1,17 @@
 package app.otto.bedrock
 
+import app.otto.voice.ModelLink
+import app.otto.voice.ModelLinkRefused
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
 
-class FakeConverseStream(private val chunks: List<ByteArray>, private val beforeEachChunk: () -> Unit = {}) : ConverseStream {
+class FakeModelLink(private val chunks: List<ByteArray>, private val beforeEachChunk: () -> Unit = {}) : ModelLink {
     class Asked(val url: String, val headers: Map<String, String>, val body: String)
 
     val asked = mutableListOf<Asked>()
     val preconnected = mutableListOf<String>()
-    var refusal: ConverseRefused? = null
+    var refusal: ModelLinkRefused? = null
 
     override suspend fun preconnect(url: String) {
         preconnected += url

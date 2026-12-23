@@ -42,7 +42,6 @@ import app.otto.backend.PushRegistrations
 import app.otto.backend.Registration
 import app.otto.backend.TestLabCheck
 import app.otto.backend.WantedBuildsSource
-import app.otto.bedrock.OkHttpConverseStream
 import app.otto.cartesia.OkHttpCartesiaSockets
 import app.otto.garage.CarTransferServer
 import app.otto.garage.LogUploads
@@ -176,7 +175,7 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
         direct ?: DirectVoice(
             OkHttpCalls(backendClient(context)),
             backend,
-            VendorLinks(OkHttpConverseStream(http)) { what, log -> OkHttpCartesiaSockets(sockets, what, log) },
+            VendorLinks(OkHttpModelLink(http)) { what, log -> OkHttpCartesiaSockets(sockets, what, log) },
             AppBuild(BuildConfig.VERSION_NAME, Platform.Android),
             CoroutineScope(SupervisorJob() + Dispatchers.Default),
             PlayIntegrityProver { IntegrityManagerFactory.create(context.applicationContext) },

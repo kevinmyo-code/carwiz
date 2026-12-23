@@ -4,7 +4,7 @@ import app.otto.bedrock.BedrockKey
 import app.otto.bedrock.BedrockKeys
 import app.otto.bedrock.BedrockLanguageModel
 import app.otto.bedrock.ConverseRequest
-import app.otto.bedrock.OkHttpConverseStream
+import app.otto.voice.OkHttpModelLink
 import app.otto.voice.VoiceLog
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -38,7 +38,7 @@ class SimulateCalls {
             async {
                 parallel.withPermit {
                     val record = try {
-                        SimWorld(scenario).call(BedrockLanguageModel(OkHttpConverseStream(http), bedrock, TimeSource.Monotonic, VoiceLog {}))
+                        SimWorld(scenario).call(BedrockLanguageModel(OkHttpModelLink(http), bedrock, TimeSource.Monotonic, VoiceLog {}))
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (trouble: Exception) {

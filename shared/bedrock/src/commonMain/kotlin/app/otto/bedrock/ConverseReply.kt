@@ -2,6 +2,7 @@ package app.otto.bedrock
 
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
+import app.otto.voice.ModelLinkRefused
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -23,7 +24,7 @@ class ConverseReply {
     fun take(message: EventMessage): List<ModelEvent> {
         when (message.messageType) {
             EVENT -> Unit
-            EXCEPTION -> throw BedrockFailed("model refused: ${message.exceptionType ?: "exception"}: ${message.payload.decodeToString().take(ConverseRefused.BODY_CHARS)}")
+            EXCEPTION -> throw BedrockFailed("model refused: ${message.exceptionType ?: "exception"}: ${message.payload.decodeToString().take(ModelLinkRefused.BODY_CHARS)}")
             ERROR -> throw BedrockFailed("model refused: ${message.headers[EventMessage.ERROR_CODE] ?: "error"}: ${message.headers[EventMessage.ERROR_MESSAGE].orEmpty()}")
             else -> throw BedrockFailed("event stream message has type ${message.messageType}")
         }

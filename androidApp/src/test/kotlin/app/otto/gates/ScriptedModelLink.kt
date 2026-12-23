@@ -1,13 +1,13 @@
 package app.otto.gates
 
-import app.otto.bedrock.ConverseStream
+import app.otto.voice.ModelLink
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-class ScriptedConverseStream(replies: List<ByteArray>) : ConverseStream {
+class ScriptedModelLink(replies: List<ByteArray>) : ModelLink {
     private val replies = ArrayDeque(replies)
     val asked = mutableListOf<JsonObject>()
 

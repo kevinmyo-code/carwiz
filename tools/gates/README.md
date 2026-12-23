@@ -10,7 +10,7 @@ A model gate checks how the text model answers a question under the current brie
    ./gradlew :androidApp:dumpGates
    ```
 
-   This writes `build/gates/<case>.json` for every case. Each file holds the case name, the app's Bedrock model ID, the topics of the brief sections that the request carries, and the request body. The topics come from `OttoBrief.compose`, which picks each section by the state of the call, so an edit to one section changes only the dumps whose topics name it. `ModelAndTools` builds the body over `BedrockLanguageModel` with a scripted `ConverseStream`, which replays each scripted round as AWS event-stream frames. So the body is the `ConverseRequest` body that a call streams, and the brief, the car facts, the live block and the tools are the app's own. The dump is not part of `./gradlew build`.
+   This writes `build/gates/<case>.json` for every case. Each file holds the case name, the app's Bedrock model ID, the topics of the brief sections that the request carries, and the request body. The topics come from `OttoBrief.compose`, which picks each section by the state of the call, so an edit to one section changes only the dumps whose topics name it. `ModelAndTools` builds the body over `BedrockLanguageModel` with a scripted `ModelLink`, which replays each scripted round as AWS event-stream frames. So the body is the `ConverseRequest` body that a call streams, and the brief, the car facts, the live block and the tools are the app's own. The dump is not part of `./gradlew build`.
 
 2. Once the owner has approved the run and its estimated cost, run them on a laptop with a key.
 

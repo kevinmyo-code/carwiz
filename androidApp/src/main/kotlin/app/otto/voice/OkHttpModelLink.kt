@@ -1,4 +1,4 @@
-package app.otto.bedrock
+package app.otto.voice
 
 import java.io.IOException
 import kotlin.coroutines.resume
@@ -23,7 +23,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.Buffer
 
-class OkHttpConverseStream(private val client: OkHttpClient) : ConverseStream {
+class OkHttpModelLink(private val client: OkHttpClient) : ModelLink {
     override suspend fun preconnect(url: String) {
         val call = client.newCall(Request.Builder().url(url).head().build())
         suspendCancellableCoroutine { done ->
@@ -51,8 +51,8 @@ class OkHttpConverseStream(private val client: OkHttpClient) : ConverseStream {
             }
             try {
                 call.execute().use { response ->
-                    if (!response.isSuccessful) throw ConverseRefused(response.code, response.peekBody(ConverseRefused.BODY_CHARS.toLong()).string())
-                    val source = checkNotNull(response.body) { "bedrock answered with no body" }.source()
+                    if (!response.isSuccessful) throw ModelLinkRefused(response.code, response.peekBody(ModelLinkRefused.BODY_CHARS.toLong()).string())
+                    val source = checkNotNull(response.body) { "the model's server answered with no body" }.source()
                     val buffer = Buffer()
                     while (source.read(buffer, READ_BYTES) != -1L) emit(buffer.readByteArray())
                 }

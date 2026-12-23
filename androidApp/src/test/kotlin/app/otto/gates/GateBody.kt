@@ -54,7 +54,7 @@ object GateBody {
 
     fun asked(case: GateCase): Asked = runBlocking {
         val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
-        val stream = ScriptedConverseStream(rounds.map(::reply))
+        val stream = ScriptedModelLink(rounds.map(::reply))
         val answers = ArrayDeque((calls(case.history.flatMap { it.rounds }) + case.lookedUp + calls(case.turn)).filter { it.response != null })
         val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
         val retry = setup?.let(::SetupRetry)

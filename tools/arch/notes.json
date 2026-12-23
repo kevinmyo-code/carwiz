@@ -231,7 +231,7 @@
   "bedrock": {
    "what": "The call's language model and the memory distil: Claude Haiku 4.5 on Amazon Bedrock, over the ConverseStream API and its event-stream framing, and over the Converse API for the distil.",
    "why": "Every call with a backend asks it for each reply, and every finished call asks it what to remember. It sits behind `LanguageModel` and `CallDistiller`, so the call does not know the vendor.",
-   "talks": "Imports voice and model. Reaches the network only through `ConverseStream`, and gets its key through `BedrockKeys`."
+   "talks": "Imports voice and model. Reaches the network only through the `ModelLink` port of voice, and gets its key through `BedrockKeys`."
   },
   "cartesia": {
    "what": "The call's speech: Cartesia Ink for speech-to-text and Sonic for text-to-speech, each over a websocket.",
@@ -304,7 +304,7 @@
   "DriveFiles": "Lists, reads, writes and deletes the small files in the drives folder, one per recorded drive.",
   "VinDecoder": "Turns a VIN into make, model, year and engine.",
   "BedrockKeys": "Gives the current Bedrock short-term key and its region.",
-  "ConverseStream": "Sends one ConverseStream request and returns the raw bytes of its answer. It also warms the connection.",
+  "ModelLink": "Sends one request to a language model and returns the raw bytes of its answer. It also warms the connection.",
   "CartesiaSocket": "One open Cartesia websocket. Send text or audio, or close it.",
   "CartesiaSockets": "Opens a Cartesia websocket.",
   "CartesiaTokens": "Gives the current Cartesia access token.",
@@ -410,7 +410,7 @@
   "androidApp.AudioTrackSpeaker": "The Android `Speaker`. It plays audio on an AudioTrack at `Playback.SPEED` and reports when Otto's playback has truly ended.",
   "androidApp.AudioRecordMicrophone": "The Android `Microphone`. It reads 16 kHz windows from AudioRecord.",
   "androidApp.MicEffects": "Turns on the phone's echo canceller and noise suppressor for the mic, and logs `mic_effects`.",
-  "androidApp.OkHttpConverseStream": "The Android `ConverseStream`, on OkHttp.",
+  "androidApp.OkHttpModelLink": "The Android `ModelLink`, on OkHttp.",
   "androidApp.OkHttpCartesiaSockets": "The Android `CartesiaSockets`, on OkHttp websockets.",
   "androidApp.OkHttpCalls": "The Android `Http`, on OkHttp.",
   "androidApp.PrefsTokenStore": "The Android `TokenStore`. It keeps the install token sealed by `KeystoreCipher`.",

@@ -15,7 +15,6 @@ import app.otto.bedrock.BedrockKeys
 import app.otto.bedrock.BedrockLanguageModel
 import app.otto.bedrock.BedrockRoute
 import app.otto.bedrock.ConverseRequest
-import app.otto.bedrock.ConverseStream
 import app.otto.cartesia.CartesiaSockets
 import app.otto.cartesia.CartesiaSpeechToText
 import app.otto.cartesia.CartesiaTextToSpeech
@@ -28,6 +27,7 @@ import app.otto.voice.AlertCap
 import app.otto.voice.CallDistiller
 import app.otto.voice.FeedbackBox
 import app.otto.voice.LanguageModel
+import app.otto.voice.ModelLink
 import app.otto.voice.OttoVoice
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
@@ -42,7 +42,7 @@ import kotlinx.coroutines.CoroutineScope
 
 class AppBuild(val version: String, val platform: Platform)
 
-class VendorLinks(val converse: ConverseStream, val cartesia: (what: String, log: VoiceLog) -> CartesiaSockets)
+class VendorLinks(val model: ModelLink, val cartesia: (what: String, log: VoiceLog) -> CartesiaSockets)
 
 class DirectVoice(
     private val backend: Http,
@@ -84,18 +84,18 @@ class DirectVoice(
     fun preconnect(agreedToAi: () -> Boolean): SpeechPreconnect = SpeechPreconnect {
         val bedrockRegion = keys.regionWithoutAKey()
         if (agreedToAi()) {
-            links.converse.preconnect(BedrockRoute.host(bedrockRegion))
+            links.model.preconnect(BedrockRoute.host(bedrockRegion))
             Preconnect.Warmed
         } else {
             Preconnect.Skipped(NO_AI_CONSENT)
         }
     }
 
-    fun distiller(log: VoiceLog): CallDistiller = BedrockCallDistiller(links.converse, bedrock, log)
+    fun distiller(log: VoiceLog): CallDistiller = BedrockCallDistiller(links.model, bedrock, log)
 
     private fun speakerOf(voice: OttoVoice): SonicSpeaker = checkNotNull(SonicSpeaker.of(voice)) { "the ${voice.key} voice has no Cartesia voice yet" }
 
-    private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(links.converse, bedrock, TimeSource.Monotonic, log)
+    private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(links.model, bedrock, TimeSource.Monotonic, log)
 
     private companion object {
         const val NO_AI_CONSENT = "no_ai_consent"
