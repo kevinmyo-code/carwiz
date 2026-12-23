@@ -32,12 +32,16 @@ class BedrockLanguageModel(
         val reply = ConverseReply()
         val sent = clock.markNow()
         var firstMs: Long? = null
+        var firstTextMs: Long? = null
         var status = "ok"
         try {
             converse.chunks(BedrockRoute.converseStreamUrl(key.region), BedrockRoute.headers(key), body().toString()).collect { chunk ->
                 frames.feed(chunk).forEach { message ->
                     if (firstMs == null) firstMs = sent.elapsedNow().inWholeMilliseconds
-                    reply.take(message).forEach { emit(it) }
+                    reply.take(message).forEach { event ->
+                        if (firstTextMs == null && event is ModelEvent.Text) firstTextMs = sent.elapsedNow().inWholeMilliseconds
+                        emit(event)
+                    }
                 }
             }
             frames.end()
@@ -49,12 +53,14 @@ class BedrockLanguageModel(
             status = (failed as? ConverseRefused)?.status?.toString() ?: "failed"
             throw BedrockAccount.checked(failed)
         } finally {
-            log.write("$purpose model=${ConverseRequest.MODEL} status=$status first_chunk_ms=${firstMs ?: "none"} total_ms=${sent.elapsedNow().inWholeMilliseconds} ${ConverseUsage.fields(reply.usage)}")
+            val times = "first_chunk_ms=${firstMs ?: NONE} first_text_ms=${firstTextMs ?: NONE} total_ms=${sent.elapsedNow().inWholeMilliseconds} server_ms=${reply.serverMs ?: NONE}"
+            log.write("$purpose model=${ConverseRequest.MODEL} status=$status $times ${ConverseUsage.fields(reply.usage)}")
         }
     }
 
     private companion object {
         const val REPLY = "bedrock_call"
         const val PRIME = "bedrock_prime"
+        const val NONE = "none"
     }
 }
