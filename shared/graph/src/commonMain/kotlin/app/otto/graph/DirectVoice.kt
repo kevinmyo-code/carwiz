@@ -82,7 +82,7 @@ class DirectVoice(
     }
 
     fun preconnect(agreedToAi: () -> Boolean): SpeechPreconnect = SpeechPreconnect {
-        val bedrockRegion = keys.regionWithoutAKey()
+        val bedrockRegion = keys.modelHosts().bedrockRegion
         if (agreedToAi()) {
             links.model.preconnect(BedrockRoute.host(bedrockRegion))
             Preconnect.Warmed

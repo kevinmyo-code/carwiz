@@ -35,7 +35,7 @@ class BackendVoiceKeysTest {
         http.answer(201, minted(1))
 
         assertEquals(
-            VoiceKeys("cartesia-1", BedrockGrant("bedrock-1", "us-east-2")),
+            VoiceKeys("cartesia-1", BedrockGrant("bedrock-1", "us-east-2"), anthropicToken = null),
             keys.current(),
         )
         val sent = http.sent.single()
@@ -140,11 +140,20 @@ class BackendVoiceKeysTest {
     }
 
     @Test
-    fun theRegionCanBeAskedForWithoutTakingAKey() = runTest {
-        http.answer(200, """{"bedrock":{"region":"us-east-2"}}""")
+    fun theModelHostsCanBeAskedForWithoutTakingAKey() = runTest {
+        http.answer(200, """{"bedrock":{"region":"us-east-2"},"anthropic":{"ready":true}}""")
 
-        assertEquals("us-east-2", voiceKeys().regionWithoutAKey())
+        assertEquals(ModelHosts("us-east-2", anthropicReady = true), voiceKeys().modelHosts())
         assertEquals(HttpRequest(HttpMethod.Get, "https://otto.test/voice_tokens"), http.sent.single())
+    }
+
+    @Test
+    fun anthropicIsReadyOnlyWhenTheBackendSaysSo() = runTest {
+        for (unready in listOf("", ""","anthropic":{"ready":false}""", ""","anthropic":{}""", ""","anthropic":null""", ""","anthropic":{"ready":{}}""")) {
+            http.answer(200, """{"bedrock":{"region":"us-east-2"}$unready}""")
+
+            assertEquals(ModelHosts("us-east-2", anthropicReady = false), voiceKeys().modelHosts(), unready)
+        }
     }
 
     @Test
@@ -153,7 +162,7 @@ class BackendVoiceKeysTest {
         val refusals = listOf(403, 404, 503).map { HttpAnswer(it, """{"bedrock":{"region":"us-east-2"}}""") }
         for (answer in nameless + refusals) {
             http.answer(answer.status, answer.body)
-            assertFailsWith<BackendRefused>("${answer.status} ${answer.body}") { voiceKeys().regionWithoutAKey() }
+            assertFailsWith<BackendRefused>("${answer.status} ${answer.body}") { voiceKeys().modelHosts() }
         }
     }
 
@@ -215,7 +224,14 @@ class BackendVoiceKeysTest {
         val keys = voiceKeys()
         http.answer(201, """{"expires_in":600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"},"vertex":{"token":"v"},"gemini_live":{"token":"g"}}""")
 
-        assertEquals(VoiceKeys("c", BedrockGrant("b", "us-east-2")), keys.current())
+        assertEquals(VoiceKeys("c", BedrockGrant("b", "us-east-2"), anthropicToken = null), keys.current())
+    }
+
+    @Test
+    fun theAnthropicTokenIsReadWhenTheBackendHasOne() = runTest {
+        http.answer(201, """{"expires_in":600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"},"anthropic":{"token":"a"}}""")
+
+        assertEquals(VoiceKeys("c", BedrockGrant("b", "us-east-2"), anthropicToken = "a"), voiceKeys().current())
     }
 
     @Test
@@ -235,5 +251,8 @@ class BackendVoiceKeysTest {
         http.answer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b"}}""")
 
         assertEquals("the backend sent voice keys with no bedrock region", assertFailsWith<BackendRefused> { keys.current() }.message)
+
+        http.answer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"},"anthropic":{"token":" "}}""")
+        assertEquals("the backend sent voice keys with no anthropic token", assertFailsWith<BackendRefused> { keys.current() }.message)
     }
 }

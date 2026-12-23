@@ -22,6 +22,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
@@ -29,7 +30,9 @@ import kotlinx.serialization.json.jsonPrimitive
 
 data class BedrockGrant(val key: String, val region: String)
 
-data class VoiceKeys(val cartesiaToken: String, val bedrock: BedrockGrant?)
+data class VoiceKeys(val cartesiaToken: String, val bedrock: BedrockGrant?, val anthropicToken: String?)
+
+data class ModelHosts(val bedrockRegion: String, val anthropicReady: Boolean)
 
 class BackendVoiceKeys(
     private val http: Http,
@@ -53,11 +56,12 @@ class BackendVoiceKeys(
         return (have?.takeIf { it.lasts(TOO_OLD_BEFORE, now()) } ?: coming.await()).keys
     }
 
-    suspend fun regionWithoutAKey(): String {
+    suspend fun modelHosts(): ModelHosts {
         val answer = http.send(HttpRequest(HttpMethod.Get, url))
         if (answer.status != OK) throw BackendRefused("the backend answered ${answer.status} when asked where its voice keys work")
         offerIn(answer)?.let { appCheck.start(it) }
-        return jsonObjectIn(answer.body)?.field(BEDROCK, "region") ?: throw BackendRefused("the backend did not say where its voice keys work")
+        val hosts = jsonObjectIn(answer.body) ?: throw BackendRefused("the backend did not say where its voice keys work")
+        return ModelHosts(hosts.field(BEDROCK, "region"), anthropicReady = hosts.saysReady(ANTHROPIC))
     }
 
     suspend fun bedrockRegion(): String = held?.keys?.bedrock?.region ?: bedrock().region
@@ -130,6 +134,7 @@ class BackendVoiceKeys(
         val minted = VoiceKeys(
             cartesiaToken = keys.field("cartesia", "token"),
             bedrock = keys.takeIf { BEDROCK in it }?.run { BedrockGrant(field(BEDROCK, "key"), field(BEDROCK, "region")) },
+            anthropicToken = keys.takeIf { ANTHROPIC in it }?.field(ANTHROPIC, "token"),
         )
         return Held(minted, clock.markNow() + lasts, now() + lasts)
     }
@@ -137,6 +142,9 @@ class BackendVoiceKeys(
     private fun JsonObject.field(vendor: String, name: String): String =
         (get(vendor) as? JsonObject)?.get(name)?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
             ?: throw BackendRefused("the backend sent voice keys with no $vendor $name")
+
+    private fun JsonObject.saysReady(vendor: String): Boolean =
+        ((get(vendor) as? JsonObject)?.get("ready") as? JsonPrimitive)?.booleanOrNull == true
 
     private class Held(val keys: VoiceKeys, private val expires: TimeMark, private val expiresOnTheWall: Instant) {
         fun lasts(atLeast: Duration, wall: Instant): Boolean = (expires - atLeast).hasNotPassedNow() && wall < expiresOnTheWall - atLeast
@@ -146,6 +154,7 @@ class BackendVoiceKeys(
         val RENEW_BEFORE = 5.minutes
         val TOO_OLD_BEFORE = 1.minutes
         private const val BEDROCK = "bedrock"
+        private const val ANTHROPIC = "anthropic"
         private const val OK = 200
         private val MINTED = setOf(200, 201)
         private const val FORBIDDEN = 403
