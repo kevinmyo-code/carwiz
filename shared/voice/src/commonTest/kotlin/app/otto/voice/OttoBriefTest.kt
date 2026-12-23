@@ -540,7 +540,9 @@ class OttoBriefTest {
     fun theInstructionsOfferTheAdapterGuideOnlyWhenNoAdapterHasEverConnected() {
         assertTrue("If the car facts say no OBD adapter has ever connected, offer once to help" in instructions)
         assertTrue("first ask whether they already have one" in instructions)
-        assertTrue("Without an adapter, still help from what the user describes" in instructions)
+        assertTrue(
+            "Without an adapter, still help from what the user describes, and mention what you can't read without it only when they ask for that." in instructions,
+        )
     }
 
     @Test

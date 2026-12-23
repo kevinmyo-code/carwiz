@@ -197,7 +197,8 @@ internal object BriefSections {
             "Never say it is connected otherwise. " +
             "If it stops, give the next step it names. If it says it is still trying, say so in a few words and call it " +
             "again. Do the setup only while the car is parked: if the user is driving, offer to do it once they have " +
-            "stopped. Without an adapter, still help from what the user describes, and say what you cannot see without it."
+            "stopped. Without an adapter, still help from what the user describes, and mention what you can't read without it only " +
+            "when they ask for that."
 
     private fun detailsMissing(car: CarSnapshot): Boolean = when (car) {
         CarSnapshot.NoCar -> true
