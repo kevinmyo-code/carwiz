@@ -367,7 +367,7 @@
   "SpeechPreconnect": "Warms the vendors' connections early, when Home shows.",
   "SpeechToText": "Takes a turn's mic audio and returns interim and final text.",
   "TalkLedger": "Reports how long a call has talked, for the daily talk limit.",
-  "TextToSpeech": "Turns a run of sentences in one tone into audio, and says where each sentence's audio ends. The text arrives in pieces, so the first words can play before the first sentence ends.",
+  "TextToSpeech": "Turns a run of whole sentences in one tone into audio, and says where each sentence's audio ends. The sentences arrive one at a time, so the first can play while the model still writes the next.",
   "TranscriptUploads": "Uploads a finished call's transcript and its rating, and deletes uploads.",
   "TurnDetection": "Turns mic windows into turn events: started, ended, barge-in.",
   "TurnEndModel": "Scores whether the turn so far sounds finished.",

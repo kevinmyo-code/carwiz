@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -23,8 +23,8 @@ class ClaimHoldTest {
     private fun TestScope.model(vararg rounds: List<ModelEvent>, nextTokenMs: Long = 0) =
         FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList(), nextTokenMs = nextTokenMs)
 
-    private fun connecting(adapterAfter: AdapterSeen = obdLinkConnected) =
-        FakeCarTools(mapOf("connect_adapter" to "connected"), adapter = AdapterSeen.Never, adapterAfter = mapOf("connect_adapter" to adapterAfter))
+    private fun connecting(adapterAfter: AdapterSeen = obdLinkConnected, takesMs: Long = 12) =
+        FakeCarTools(mapOf("connect_adapter" to "connected"), adapter = AdapterSeen.Never, takesMs = takesMs, adapterAfter = mapOf("connect_adapter" to adapterAfter))
 
     private fun wordByWord(text: String) = Regex("\\S+\\s*").findAll(text).map { ModelEvent.Text(it.value) }.toList()
 
@@ -53,12 +53,20 @@ class ClaimHoldTest {
     }
 
     @Test
-    fun theVoiceGetsTheFirstClauseFromItsFourthWordOnAsTheModelWritesIt() = runTest {
-        val model = model(wordByWord("That code points to a lean mix."), nextTokenMs = 100)
+    fun theVoiceGetsTheSentenceBeforeAToolCallWhileTheToolStillRuns() = runTest {
+        val model = model(listOf(ModelEvent.Text("Let me check."), connect), listOf(ModelEvent.Text("You're connected.")))
+        val runs = ReplySentences(ToneGuard()) { _, _ -> }.of(this, answerer(model, connecting(takesMs = 5_000)).answer(pluggedIn))
+        val handed = List(2) { runs.receive().sentences.first() to testScheduler.currentTime }
+        assertEquals(listOf("Let me check." to 350L, "You're connected." to 5_700L), handed)
+    }
+
+    @Test
+    fun theVoiceGetsEachSentenceWhenTheModelHasWrittenItsLastWord() = runTest {
+        val model = model(wordByWord("That code points to a lean mix. Check the hoses."), nextTokenMs = 100)
         val reply = answerer(model, FakeCarTools()).answer(ModelMessage.UserSaid("What does it mean?"))
         val first = ReplySentences(ToneGuard()) { _, _ -> }.of(this, reply).receive()
-        val pieces = first.pieces.filterIsInstance<SpeechPiece.Words>().map { it.text }.map { it to testScheduler.currentTime }.toList()
-        assertEquals(listOf("That code points to " to 650L, "a " to 750L, "lean " to 850L, "mix." to 950L), pieces)
+        val sentences = first.sentences.map { it to testScheduler.currentTime }.toList()
+        assertEquals(listOf("That code points to a lean mix." to 950L, "Check the hoses." to 1_250L), sentences)
     }
 
     @Test

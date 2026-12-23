@@ -22,7 +22,6 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
     private val text = StringBuilder()
     private val toneFrom = mutableListOf<Pair<Int, Tone>>()
     private var splitTo = 0
-    private var writtenTo = 0
     private var opened = false
     private var run: SpeechRun? = null
     private var stall: Job? = null
@@ -32,7 +31,6 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
         while (true) {
             val next = receiveOrStall(deltas)
             if (next == null) {
-                writeUnfinishedSentence()
                 closeRun()
                 continue
             }
@@ -42,7 +40,7 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
             }
             take(next.getOrThrow())
         }
-        splitter.flush()?.let { finish(it) }
+        splitter.flush()?.let { handOver(it) }
         closeRun()
     }
 
@@ -54,41 +52,15 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
     private suspend fun ProducerScope<SpeechRun>.take(delta: ReplyText) {
         if (delta.words.isNotEmpty()) toneFrom += text.length to delta.tone
         text.append(delta.words)
-        splitter.feed(delta.words).forEach { finish(it) }
-        writeWholeWords()
-        if (run?.started == false) awaitStall()
+        splitter.feed(delta.words).forEach { handOver(it) }
     }
 
-    private suspend fun ProducerScope<SpeechRun>.finish(sentence: String) {
+    private suspend fun ProducerScope<SpeechRun>.handOver(sentence: String) {
         val start = text.indexOf(sentence, splitTo)
-        val end = start + sentence.length
-        splitTo = end
-        val from = wordFrom(maxOf(start, writtenTo))
-        if (from < end) {
-            val words = text.substring(from, end)
-            runIn(guarded(words, toneFor(start)))
-            write(words, end)
-        }
-        run?.endSentence()
-    }
-
-    private suspend fun ProducerScope<SpeechRun>.writeWholeWords() {
-        val from = unfinishedWords() ?: return
-        val run = runIn(toneFor(wordFrom(splitTo)))
-        val end = text.indexOfLast { it.isWhitespace() } + 1
-        if (end <= from) return
-        val words = text.substring(from, end)
-        if (run.started || readsAsFirstPiece(words)) write(words, end)
-    }
-
-    private fun ProducerScope<SpeechRun>.writeUnfinishedSentence() {
-        val from = unfinishedWords() ?: return
-        write(text.substring(from), text.length)
-    }
-
-    private fun unfinishedWords(): Int? {
-        val from = wordFrom(maxOf(splitTo, writtenTo))
-        return from.takeIf { it < text.length && !toneFor(wordFrom(splitTo)).light }
+        splitTo = start + sentence.length
+        runIn(guarded(sentence, toneFor(start))).write(sentence, splitTo)
+        stall?.cancel()
+        stall = launch { delay(WRITING_STALL) }
     }
 
     private suspend fun ProducerScope<SpeechRun>.runIn(tone: Tone): SpeechRun {
@@ -101,28 +73,11 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
         }
     }
 
-    private fun ProducerScope<SpeechRun>.write(words: String, end: Int) {
-        checkNotNull(run).write(words, end)
-        writtenTo = end
-        awaitStall()
-    }
-
-    private fun ProducerScope<SpeechRun>.awaitStall() {
-        stall?.cancel()
-        stall = launch { delay(WRITING_STALL) }
-    }
-
     private fun closeRun() {
         stall?.cancel()
         stall = null
         run?.close()
         run = null
-    }
-
-    private fun wordFrom(index: Int): Int {
-        var at = index
-        while (at < text.length && text[at].isWhitespace()) at++
-        return at
     }
 
     private fun toneFor(sentenceStart: Int): Tone {

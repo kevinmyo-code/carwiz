@@ -125,31 +125,24 @@ class SentenceSpeech(
         var countedTo = countedBefore
         var sentence = 0
         var spoken: SpokenSentence? = null
-        fun endSentence() {
-            spoken?.let {
-                it.counts(run.endOf(sentence) - countedTo)
-                countedTo = run.endOf(sentence)
-            }
-            spoken = null
-            sentence++
-        }
-        textToSpeech.speak(run.pieces.onEach { onText() }, run.tone).eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).collect { sound ->
+        textToSpeech.speak(run.sentences.onEach { onText() }, run.tone).eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).collect { sound ->
             when (sound) {
-                SpeechSound.SentenceEnd -> endSentence()
+                SpeechSound.SentenceEnd -> {
+                    spoken = null
+                    sentence++
+                }
                 is SpeechSound.Audio -> {
                     val startsAt = timer.stopwatch() + speaker.untilQuiet
                     emit(sound.audio)
                     val endsAt = timer.stopwatch() + speaker.untilQuiet
-                    val chars = run.endOf(sentence) - countedTo
-                    spoken?.playsUntil(endsAt) ?: queued(SpokenSentence(chars, startsAt, endsAt)).also {
+                    spoken?.playsUntil(endsAt) ?: queued(SpokenSentence(run.endOf(sentence) - countedTo, startsAt, endsAt)).also {
                         spoken = it
+                        countedTo += it.chars
                         onSpoken(it)
                     }
-                    spoken?.counts(chars)
                 }
             }
         }
-        endSentence()
         return countedTo
     }
 

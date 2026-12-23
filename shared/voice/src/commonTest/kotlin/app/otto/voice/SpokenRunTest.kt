@@ -36,8 +36,8 @@ class SpokenRunTest {
     private class VoiceThatSounds(private val sounds: suspend FlowCollector<SpeechSound>.() -> Unit) : TextToSpeech {
         override suspend fun warmUp() = Unit
 
-        override fun speak(run: Flow<SpeechPiece>, tone: Tone): Flow<SpeechSound> = flow {
-            run.toList()
+        override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = flow {
+            sentences.toList()
             sounds()
         }
 
@@ -51,7 +51,7 @@ class SpokenRunTest {
         val parts = Parts(this)
         val speaking = launch { parts.speak(replyOf("One. Two now. Three.")) }
         delay(50)
-        assertEquals(listOf(listOf("One.", " Two now.", " Three.")), parts.voice.runs)
+        assertEquals(listOf(listOf("One.", "Two now.", "Three.")), parts.voice.runs)
         assertEquals(listOf(0, 0), parts.counted)
         delay(100)
         assertEquals(listOf(4, 0), parts.counted)
@@ -82,7 +82,7 @@ class SpokenRunTest {
     }
 
     @Test
-    fun theCountGoesOnAcrossANewToneAGuardDropAndAStall() = runTest {
+    fun theCountGoesOnAcrossANewToneAGuardDropAStallAndAPauseInsideASentence() = runTest {
         val replies = mapOf(
             "tone" to flowOf(ReplyText("One. ", Tone.Concerned), ReplyText("Two.", Tone.Advisor)),
             "guard" to flowOf(ReplyText("One. ", Tone.Relaxed), ReplyText("Pull over.", Tone.Relaxed)),
@@ -91,13 +91,19 @@ class SpokenRunTest {
                 delay(ReplySentences.WRITING_STALL * 2)
                 emit(ReplyText("Two.", Tone.Advisor))
             },
+            "pause" to flow {
+                emit(ReplyText("One. Two ", Tone.Advisor))
+                delay(ReplySentences.WRITING_STALL * 2)
+                emit(ReplyText("now.", Tone.Advisor))
+            },
         )
-        val text = mapOf("tone" to "One. Two.", "guard" to "One. Pull over.", "stall" to "One. Two.")
+        val text = mapOf("tone" to "One. Two.", "guard" to "One. Pull over.", "stall" to "One. Two.", "pause" to "One. Two now.")
         replies.forEach { (why, reply) ->
             val parts = Parts(this)
             parts.speak(reply)
             delay(2_000)
             assertEquals(2, parts.voice.runs.size, why)
+            assertEquals(text.getValue(why), parts.voice.runs.flatten().joinToString(" "), why)
             assertEquals(listOf(4, text.getValue(why).length - 4), parts.chars, why)
             assertEquals(List(2) { text.getValue(why).length }, parts.counted, why)
         }
@@ -107,7 +113,7 @@ class SpokenRunTest {
     fun aRelaxedAnswerIsOneRunInItsOwnTone() = runTest {
         val parts = Parts(this)
         parts.speak(replyOf("Nice ", "one. ", "It runs ", "fine.", tone = Tone.Relaxed))
-        assertEquals(listOf(listOf("Nice one.", " It runs fine.")), parts.voice.runs)
+        assertEquals(listOf(listOf("Nice one.", "It runs fine.")), parts.voice.runs)
         assertEquals(listOf(Tone.Relaxed), parts.voice.tones)
     }
 
@@ -115,14 +121,14 @@ class SpokenRunTest {
     fun aLineTheAppSaysIsOneRun() = runTest {
         val parts = Parts(this)
         parts.speech.say(OttoLine.Spoken("Hey, it's Otto. What's up?", Tone.Advisor), onSpoken = { parts.spokenAs += it }) {}
-        assertEquals(listOf(listOf("Hey, it's Otto.", " What's up?")), parts.voice.runs)
+        assertEquals(listOf(listOf("Hey, it's Otto.", "What's up?")), parts.voice.runs)
         assertEquals(listOf(15, 11), parts.chars)
     }
 
     @Test
     fun aVoiceThatIsOffWhileTheFirstWordsAreStillComingSaysAndCountsNothing() = runTest {
         val off = object : TextToSpeech by FakeTextToSpeech(TestClock(testScheduler.timeSource)) {
-            override fun speak(run: Flow<SpeechPiece>, tone: Tone): Flow<SpeechSound> = emptyFlow()
+            override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = emptyFlow()
         }
         val speech = SentenceSpeech(off, FakeSpeaker(TestClock(testScheduler.timeSource)), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, RecordedMarks()))
         val count = TalkCount()

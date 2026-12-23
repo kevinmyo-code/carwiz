@@ -2,7 +2,6 @@ package app.otto.cartesia
 
 import app.otto.voice.Pcm16Joiner
 import app.otto.voice.ReplyAudio
-import app.otto.voice.SpeechPiece
 import app.otto.voice.SpeechSound
 import app.otto.voice.TextToSpeech
 import app.otto.voice.Tone
@@ -11,6 +10,7 @@ import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -28,18 +28,15 @@ class CartesiaTextToSpeech(private val sockets: CartesiaSockets, private val tok
         socket?.close()
     }
 
-    override fun speak(run: Flow<SpeechPiece>, tone: Tone): Flow<SpeechSound> = flow {
+    override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = flow {
         val socket = open()
         val (context, replies) = socket.open()
         coroutineScope {
             val writing = launch {
-                var first = true
-                run.collect { piece ->
-                    when (piece) {
-                        is SpeechPiece.Words -> socket.write(context, SonicWire.words(context, piece.text, tone, first))
-                        SpeechPiece.SentenceEnd -> socket.write(context, SonicWire.flush(context, tone))
-                    }
-                    first = false
+                sentences.collectIndexed { index, sentence ->
+                    val first = index == 0
+                    socket.write(context, SonicWire.words(context, if (first) sentence else " $sentence", tone, first))
+                    socket.write(context, SonicWire.flush(context, tone))
                 }
                 socket.write(context, SonicWire.end(context, tone))
             }

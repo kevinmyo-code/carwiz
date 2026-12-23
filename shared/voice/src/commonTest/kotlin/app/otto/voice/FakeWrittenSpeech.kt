@@ -4,37 +4,25 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 
 class FakeWrittenSpeech(private val clock: TestClock, private val tts: FakeTextToSpeech, private val firstAudioMs: Long = 100) : TextToSpeech by tts {
-    val written = mutableListOf<List<Pair<Long, SpeechPiece>>>()
+    val written = mutableListOf<List<Pair<Long, String>>>()
     val tones = mutableListOf<Tone>()
-    val runs: List<List<String>> get() = written.map { run -> run.map { it.second }.sentences() }
+    val runs: List<List<String>> get() = written.map { run -> run.map { it.second } }
     var cancelled = 0
         private set
 
-    override fun speak(run: Flow<SpeechPiece>, tone: Tone): Flow<SpeechSound> = channelFlow {
+    override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = flow {
         tones += tone
-        val got = mutableListOf<Pair<Long, SpeechPiece>>().also { written += it }
-        val toSay = Channel<SpeechPiece>(Channel.UNLIMITED)
-        launch {
-            run.collect { piece ->
-                got += clock.nowMs to piece
-                toSay.send(piece)
-            }
-            toSay.close()
-        }
-        var midSentence = false
+        val got = mutableListOf<Pair<Long, String>>().also { written += it }
         try {
-            for (piece in toSay) {
-                if (piece == SpeechPiece.SentenceEnd) {
-                    send(SpeechSound.SentenceEnd)
-                } else if (!midSentence) {
-                    delay(firstAudioMs)
-                    send(SpeechSound.Audio(ReplyAudio(ShortArray(0))))
-                }
-                midSentence = piece != SpeechPiece.SentenceEnd
+            sentences.onEach { got += clock.nowMs to it }.buffer(Channel.UNLIMITED).collect {
+                delay(firstAudioMs)
+                emit(SpeechSound.Audio(ReplyAudio(ShortArray(0))))
+                emit(SpeechSound.SentenceEnd)
             }
         } catch (e: CancellationException) {
             cancelled++
