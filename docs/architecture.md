@@ -901,7 +901,7 @@ The builder gets `walk.json` and one JPEG for each photo. A photo is named for i
 - `CarBuildFiles` keeps the build's id and the photos that arrived. So a closed app or a lost connection goes on where it stopped, the next time Otto opens. When the backend says that the build is over, the phone never heard that it started, so it asks for the result. `walk.json` is sent last and every time, because a gap that the user fills changes it.
 - `CarBuildServer` is the port to Otto's backend, and `CarBuildDesk` is the port to the builder. `BackendCarBuilds` and `BuilderDesk` in `shared/backend` implement them. The files go through `FileTransfers`, which each app implements. The builder never gets the install token.
 - Once the car is saved, the phone forgets the build and tells the builder to delete its copy. When the builder no longer has the car, as after 7 days, the build ends, and Try again starts a new one.
-- A build that failed because of the photos asks for a new walk. Any other stop offers to try again.
+- A build that failed because of the photos asks for a new walk. The walk page then says why, and offers Start over, or "Fill the gaps" for a walk with gaps, in the place of "Make the 3D car", until a new photo is taken. Any other stop offers to try again.
 - `CarBuildFolder` implements `CarBuildFiles` for both apps. Start over, deleting the car, and Delete my data each stop the build and forget it. A build that never started is first marked as given up, and `CarBuilds` tells the backend before the next build, or when Otto opens again, because the backend lets a phone build one car at a time. Photos that already arrived are deleted by the builder, within a day at most.
 
 ## Screen design

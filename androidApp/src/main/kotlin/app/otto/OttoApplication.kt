@@ -179,7 +179,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val car3dShelf: Car3dShelf by lazy { Car3dShelf(car3d, carBuilds, scope) }
 
-    val carWalking: CarWalking by lazy { CarWalking(carWalks, scope, carBuilds::forget) }
+    val carWalking: CarWalking by lazy { CarWalking(carWalks, scope, carBuilds::forget, carBuilds::photographed) }
 
     open val walkGear: WalkGear by lazy { WalkGear(CameraXWalkCamera(this), SensorWalkMotion(this)) }
 

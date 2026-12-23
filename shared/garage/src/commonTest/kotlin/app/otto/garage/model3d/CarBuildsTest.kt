@@ -154,6 +154,20 @@ class CarBuildsTest {
     }
 
     @Test
+    fun aNewPhotoClearsOnlyABuildThatFailedBecauseOfItsPhotos() = runTest {
+        val builds = builds()
+        builds.start(truck)
+        runCurrent()
+        builds.photographed(truck)
+        assertEquals(CarBuildProgress.Building, builds.progress.value[truck])
+
+        builder.state = BuildState.Failed(BuildFailure.NoCarFound)
+        advanceTimeBy(1.hours)
+        builds.photographed(truck)
+        assertNull(builds.progress.value[truck])
+    }
+
+    @Test
     fun aBuildIdIsWhatTheBackendTakes() = assertTrue(newBuildId().matches(Regex("[A-Za-z0-9_-]{22}")))
 
     private fun TestScope.builds(): CarBuilds {

@@ -45,6 +45,8 @@ class CarBuilds(
 
     fun seen(car: CarId) = shown.update { it - car }
 
+    fun photographed(car: CarId) = shown.update { if (it[car]?.needsNewPhotos == true) it - car else it }
+
     suspend fun forget(car: CarId) {
         running.remove(car)?.cancelAndJoin()
         shown.update { it - car }

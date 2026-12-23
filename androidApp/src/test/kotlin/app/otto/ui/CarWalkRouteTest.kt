@@ -14,16 +14,24 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
+import app.otto.car3d.FakeCarBuilder
+import app.otto.car3d.carBuilds
+import app.otto.garage.model3d.BuildFailure
+import app.otto.garage.model3d.BuildState
+import app.otto.garage.model3d.Car3dShelf
 import app.otto.garage.model3d.FEWEST_WALK_PHOTOS
 import app.otto.garage.walk.CarWalkFolder
 import app.otto.garage.walk.CarWalking
 import app.otto.garage.walk.WalkRing
 import app.otto.model.CarId
+import app.otto.storage.car3dFolder
+import app.otto.storage.carBuildFolder
 import app.otto.storage.carWalkFolder
 import app.otto.theme.OttoTheme
 import app.otto.walk.FakeWalkCamera
@@ -67,11 +75,18 @@ class CarWalkRouteTest {
     private var backs = 0
     private var builds = 0
     private val dropped = mutableListOf<CarId>()
+    private val builder = FakeCarBuilder()
+    private var build = {}
 
     private fun open() {
-        val viewModel = CarWalking(folder, CoroutineScope(Dispatchers.Main.immediate), { dropped += it })
+        val scope = CoroutineScope(Dispatchers.Main.immediate)
+        val models = car3dFolder(app.filesDir, Dispatchers.Unconfined)
+        val carBuilds = carBuilds(carBuildFolder(app.filesDir, folder, models), builder, scope)
+        val viewModel = CarWalking(folder, scope, { dropped += it }, carBuilds::photographed)
+        val shelf = Car3dShelf(models, carBuilds, scope)
+        build = { shelf.build(gti.id) }
         compose.setContent {
-            OttoTheme { if (shown) CarWalkRoute(gti, viewModel, WalkGear(camera, motion), onBuild = { builds++ }, onBack = { backs++ }, Modifier.fillMaxSize()) }
+            OttoTheme { if (shown) CarWalkRoute(gti, viewModel, shelf, WalkGear(camera, motion), onBuild = { builds++ }, onBack = { backs++ }, Modifier.fillMaxSize()) }
         }
         compose.waitForIdle()
     }
@@ -231,6 +246,40 @@ class CarWalkRouteTest {
         sees("Start")
         assertEquals(null, runBlocking { folder.read(gti.id) })
         assertEquals(listOf(gti.id), dropped)
+    }
+
+    private fun aBuildFails(why: BuildFailure) {
+        builder.state = BuildState.Failed(why)
+        build()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Your 3D car isn't ready").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun photosThatMadeNoCarAreNotSentAgain() {
+        runBlocking { WalkRing.entries.forEach { ring -> repeat(36) { folder.keep(gti.id, walkShot(ring, it), ::takeAPhoto) } } }
+        open()
+        sees("Make the 3D car")
+        aBuildFails(BuildFailure.NoCarFound)
+        sees("Otto didn't find the car. Walk again with the whole car in each photo.")
+        compose.onNodeWithText("Make the 3D car").assertDoesNotExist()
+        tap("Start over")
+        sees("This deletes the photos you took of this car.")
+    }
+
+    @Test
+    fun aNewPhotoLetsTheUserBuildAgain() {
+        allowTheCamera()
+        runBlocking { repeat(FEWEST_WALK_PHOTOS) { folder.keep(gti.id, walkShot(slot = it), ::takeAPhoto) } }
+        open()
+        aBuildFails(BuildFailure.TooFewPhotosPlaced)
+        compose.onNodeWithText("Make the 3D car").assertDoesNotExist()
+        tap("Fill the gaps")
+        standInFront()
+        aim(200.0, WalkRing.Low)
+        tap("Finish")
+        sees("${FEWEST_WALK_PHOTOS + 1} photos")
+        compose.onNodeWithText("Your 3D car isn't ready").assertDoesNotExist()
+        sees("Make the 3D car")
     }
 
     @Test
