@@ -17,6 +17,7 @@ import prices
 REGION = "us-east-2"
 ANTHROPIC_VERSION = "2026-10-21"
 CACHED = {"cache_control": {"type": "ephemeral"}}
+NO_THINKING = {"thinking": {"type": "disabled"}}
 
 
 @dataclass(frozen=True)
@@ -230,6 +231,7 @@ ANTHROPIC = "https://api.anthropic.com"
 MODELS = {model.name: model for model in (
     Model(TODAY, f"https://bedrock-runtime.{REGION}.amazonaws.com", prices.HAIKU_MODEL, ("AWS_LOGIN",), bedrock_post, bedrock_events),
     Model("haiku-4.5-anthropic", ANTHROPIC, "claude-haiku-4-5", ("ANTHROPIC_API_KEY",), anthropic_post({}), anthropic_events),
-    Model("haiku-5.5-anthropic", ANTHROPIC, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",), anthropic_post({"thinking": {"type": "disabled"}}), anthropic_events),
+    Model("haiku-5.5-anthropic", ANTHROPIC, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",), anthropic_post(NO_THINKING), anthropic_events),
+    Model("haiku-5.5-low", ANTHROPIC, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",), anthropic_post({**NO_THINKING, "output_config": {"effort": "low"}}), anthropic_events),
     Model("phonellm-mini", "https://api.cloudflare.com", "@cf/daily-co/phonellm-mini-alpha-2", ("CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"), cloudflare_post, chat_events),
 )}
