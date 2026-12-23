@@ -19,7 +19,7 @@ internal object GuestVinWords {
     fun ownCar(car: GuestVin.OwnCar, onCall: Boolean, onGarageCar: Boolean): String = "Not switched: that VIN is the user's own ${car.name}, from their garage. " + when {
         onCall && onGarageCar -> "Say so. This call is about it already."
         onCall -> "Say so, and offer to switch with ${OttoTool.UseGarageCar.toolName}."
-        else -> "Say so, and offer to switch: the user opens the ${car.name} in the garage in the app, and this call moves to it."
+        else -> "Say so, and offer to switch: the user picks the ${car.name} on the home screen of the app, and this call moves to it."
     }
 
     fun answer(guest: GuestCar): String =

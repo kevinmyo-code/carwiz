@@ -94,7 +94,10 @@ fun OttoApp(
     val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     var codesStart by remember { mutableStateOf<CodesStart?>(null) }
-    val scanActions = rememberScanActions(viewModel, target = route.scansFor, companion)
+    val openRoute = route.shownIn(garage, pastCalls)
+    val picked = garage.homeCar(checked.checker.state.collectAsStateWithLifecycle().value)
+    val home = (openRoute as? Route.Car)?.let { garage.car(it.id) }?.let(HomeCar::Own) ?: picked
+    val scanActions = rememberScanActions(viewModel, target = if (openRoute == Route.Home) (home as? HomeCar.Own)?.car?.id else route.scansFor, companion)
     val use = rememberCompanionFirst(companion, viewModel::use)
     val adapterActions = remember(scanActions, use) { scanActions.copy(onPick = use) }
     var heldStart by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -102,20 +105,27 @@ fun OttoApp(
     val callStart = rememberCallStart(calls)
     val startCallOn = { car: CallCar, ask: CallAsk? -> askFirst { callStart(car, ask) } }
     val callLive = callScreen != null && !callScreen.call.over
-    val home = garage.homeCar(checked.checker.state.collectAsStateWithLifecycle().value)
+    val go = { to: Route ->
+        if (to is Route.Car && !callLive) {
+            viewModel.select(to.id)
+            route = Route.Home
+        } else {
+            route = to
+        }
+    }
     val unlessLive = { start: () -> Unit -> if (callLive) calls.showLiveCall() else start() }
 
     LaunchedEffect(scan) {
         val found = scan as? ScanState.Found ?: return@LaunchedEffect
-        route = Route.Car(found.car)
+        go(Route.Car(found.car))
         viewModel.dismissScan()
     }
     LaunchedEffect(carAdded) {
-        carAdded?.let { route = Route.Car(it) }
+        carAdded?.let { go(Route.Car(it)) }
     }
     LaunchedEffect(taking) {
         val added = taking as? Taking.Added ?: return@LaunchedEffect
-        route = Route.Car(added.car)
+        go(Route.Car(added.car))
         handover.desk.close()
     }
     LaunchedEffect(route) {
@@ -130,10 +140,9 @@ fun OttoApp(
         if (callShown) route = Route.Home
     }
     BackHandler(enabled = route.back != null) {
-        route.back?.let { route = it }
+        route.back?.let(go)
     }
     BackHandler(enabled = taking != null && !callShown, onBack = handover.desk::close)
-    val openRoute = route.shownIn(garage, pastCalls)
     LaunchedEffect(openRoute, pastCalls) {
         if (route is Route.Transcript && pastCalls !is PastCalls.Loading) route = openRoute
     }
@@ -142,6 +151,7 @@ fun OttoApp(
         route = if (taking == null) openRoute else Route.TakeCar(openRoute),
         garage = garage,
         home = home,
+        notMine = picked as? HomeCar.Another,
         choices = AppChoices(units, appearance, helpImprove, recallAlerts, carAlerts, remembers),
         callLive = callLive,
         scan = scan,
@@ -159,7 +169,7 @@ fun OttoApp(
         trialOpen = trialOpen,
     )
     val actions = AppActions(
-        onGo = { route = it },
+        onGo = go,
         onCall = { unlessLive { startCallOn(checked.callCar(), null) } },
         onChat = { unlessLive { askFirst { calls.start(AudioMode.ChatOnly) } } },
         onCallAbout = { car ->
@@ -177,12 +187,16 @@ fun OttoApp(
             route = Route.Codes(car)
         },
         onCodesStarted = { codesStart = null },
+        onNotMine = {
+            viewModel.selectAnotherCar()
+            go(Route.Home)
+        },
         onHomeShown = onHomeShown,
         onShareLog = onShareLog,
         onTrialCode = trialLock::tryCode,
         scan = scanActions,
         adapter = adapterActions,
-        check = rememberCarCheckActions(checked.checker, viewModel, companion, onGo = { route = it }),
+        check = rememberCarCheckActions(checked.checker, viewModel, companion, onGo = go),
         choose = AppChoose(onChooseAppearance, onHelpImprove, onRecallAlerts, onCarAlerts, onRemembers),
     )
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
@@ -201,7 +215,7 @@ fun OttoApp(
                     val seen = heldWhile(leaving, callScreen)
                     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                         if (refused) BackgroundRefusedNotice()
-                        seen?.let { CallRoute(calls, it, Modifier.fillMaxWidth().weight(1f), home.name(), leaving, fold.reachesTheBars) }
+                        seen?.let { CallRoute(calls, it, Modifier.fillMaxWidth().weight(1f), picked.name(), leaving, fold.reachesTheBars) }
                     }
                 },
             )

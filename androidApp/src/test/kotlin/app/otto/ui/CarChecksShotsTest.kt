@@ -82,7 +82,7 @@ class CarChecksShotsTest(private val look: String, private val dark: Boolean, pr
     @Test @Config(qualifiers = "en-rGB-w360dp-h1300dp-xhdpi")
     fun adapter() = shot("adapter-help") {
         val held = NearbyAdapter("00:11", "OBDLink CX")
-        AdapterScreen(LinkState.Connected(held), held, ScanState.Idle, ScanActions({}, {}, {}, {}, {}), onForget = {}, onBack = {}, it, truck)
+        AdapterScreen(LinkState.Connected(held), held, ScanState.Idle, ScanActions({}, {}, {}, {}, {}), onForget = {}, onShareLog = {}, onBack = {}, it, truck)
     }
 
     private companion object {

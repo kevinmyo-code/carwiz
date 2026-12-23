@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,31 +12,8 @@ import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
-import app.otto.garage.activeAdapter
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
-
-@Composable
-fun LinkStatus(
-    link: LinkState,
-    held: NearbyAdapter?,
-    onDisconnect: () -> Unit,
-    notificationsOff: Boolean,
-    onOpenAppSettings: () -> Unit,
-    onOpenAdapter: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (link == LinkState.Idle) return
-    Block(modifier, head = stringResource(R.string.adapter)) {
-        HeldLink(link, held, stringResource(R.string.disconnect), onDisconnect)
-        if (link.activeAdapter != null && notificationsOff) NotificationsOffNotice(onOpenAppSettings)
-        Rule()
-        ListRow(onOpenAdapter) {
-            Text(stringResource(R.string.adapter_change), Modifier.weight(1f), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-            Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
-        }
-    }
-}
 
 @Composable
 fun HeldLink(link: LinkState, held: NearbyAdapter?, release: String, onRelease: () -> Unit) {

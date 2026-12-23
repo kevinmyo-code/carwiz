@@ -36,15 +36,15 @@ fun KeepsPlace(route: Route, modifier: Modifier = Modifier, screen: @Composable 
     ) { shown ->
         val leaving = shown.page != route.page
         OnItsWayOut(leaving) {
-            places.SaveableStateProvider(Route.saved(shown)) { screen(shown, leaving) }
+            places.SaveableStateProvider(shown.place) { screen(shown, leaving) }
         }
     }
     val settled = turn.currentState == route
     LaunchedEffect(route, settled) {
         if (!settled) return@LaunchedEffect
-        val wayBack = generateSequence(route) { it.back }.map(Route::saved).toList()
-        (kept - wayBack.toSet()).forEach(places::removeState)
-        kept = wayBack
+        val wayBack = generateSequence(route) { it.back }.map { it.place }.toSet()
+        (kept - wayBack).forEach(places::removeState)
+        kept = wayBack.toList()
     }
 }
 

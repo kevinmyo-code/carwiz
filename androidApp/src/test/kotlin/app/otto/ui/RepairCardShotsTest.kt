@@ -14,9 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.SavedCar
-import app.otto.garage.ScanState
 import app.otto.model.RepairKind
-import app.otto.model.Units
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
@@ -36,36 +34,7 @@ class RepairCardShotsTest {
     private fun show(car: SavedCar, dark: Boolean) = compose.setContent {
         OttoTheme(dark) {
             CompositionLocalProvider(LocalReducedMotion provides true) {
-                CarDashboard(
-                    car = car,
-                    picked = true,
-                    openIssues = listOf("Shakes above 60 mph"),
-                    photo = null,
-                    photoActions = CarPhotoActions({}, {}, {}, {}),
-                    units = Units.UsCustomary,
-                    scan = ScanState.Idle,
-                    scanActions = ScanActions({}, {}, {}, {}, {}),
-                    callLive = false,
-                    onBack = {},
-                    onSwitch = {},
-                    onRename = {},
-                    vinActions = noVinTyped,
-                    sheetActions = noSheetGiven,
-                    onMaintenance = {},
-                    onCall = {},
-                    onAsk = {},
-                    onRepairAnswer = { _, _ -> },
-                    onLiveData = {},
-                    onHealthHistory = {},
-                    onDriveHistory = {},
-                    onGuides = {},
-                    onCheck = {},
-                    onEditDetails = {},
-                    onOpenCode = {},
-                    onCodes = {},
-                    onShareScan = {},
-                    modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
-                )
+                OwnCarShown(car = car, openIssues = listOf("Shakes above 60 mph"), modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
             }
         }
     }
@@ -93,11 +62,11 @@ class RepairCardShotsTest {
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    @Config(qualifiers = "w360dp-h1100dp-xhdpi")
     fun theCardSitsAboveOttosTakeInLight() = shot("car-repair-card-light", dark = false)
 
     @Test
-    @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    @Config(qualifiers = "w360dp-h1100dp-xhdpi")
     fun theCardSitsAboveOttosTakeInDark() = shot("car-repair-card-dark", dark = true)
 
     @Test

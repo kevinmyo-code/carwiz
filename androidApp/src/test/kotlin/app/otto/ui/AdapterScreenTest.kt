@@ -39,8 +39,8 @@ class AdapterScreenTest {
         onDismiss = { calls += "dismiss" },
     )
 
-    private fun show(link: LinkState = LinkState.Idle, scan: ScanState = ScanState.Idle, car: SavedCar? = null) = compose.setContent {
-        OttoTheme { AdapterScreen(link, link.heldAdapter, scan, actions, onForget = { calls += "forget" }, onBack = {}, car = car) }
+    private fun show(link: LinkState = LinkState.Idle, scan: ScanState = ScanState.Idle, car: SavedCar? = null, held: NearbyAdapter? = link.heldAdapter, notificationsOff: Boolean = false) = compose.setContent {
+        OttoTheme { AdapterScreen(link, held, scan, actions, onForget = { calls += "forget" }, onShareLog = { calls += "share log" }, onBack = {}, car = car, notificationsOff = notificationsOff) }
     }
 
     private fun assertPort(text: String) = compose.onNodeWithText(text, substring = true).performScrollTo().assertExists()
@@ -125,5 +125,51 @@ class AdapterScreenTest {
         compose.onNodeWithText("Bluetooth is off.").assertExists()
         compose.onNodeWithText("Turn on Bluetooth").performClick()
         assertEquals(listOf("fix BluetoothOff"), calls)
+    }
+
+    @Test
+    fun aReconnectingLinkSaysItWaitsForTheAdapterAndCanBeForgotten() {
+        show(LinkState.Reconnecting(obdLink, attempt = 3))
+        compose.onNodeWithText("Waiting for OBDLink CX. Otto connects when it is in range.").assertExists()
+        compose.onNodeWithText("Connected", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Forget").performClick()
+        assertEquals(listOf("forget"), calls)
+    }
+
+    @Test
+    fun anAsleepLinkSaysOttoStoppedLookingAndNeedsNoNotificationNotice() {
+        show(LinkState.Asleep(obdLink), notificationsOff = true)
+        compose.onNodeWithText("Otto stopped looking for OBDLink CX to save battery. It looks again when you open the app, call, or scan.").assertExists()
+        compose.onNodeWithText("Notifications are off", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Forget").assertExists()
+    }
+
+    @Test
+    fun aLostLinkSaysWhyAndHasNothingToForgetOrToNotify() {
+        show(LinkState.Lost(NearbyAdapter("00:22", null), ScanProblem.NotAnAdapter), held = null, notificationsOff = true)
+        compose.onNodeWithText("Not connected to 00:22").assertExists()
+        compose.onNodeWithText("That device is not an OBD adapter.").assertExists()
+        compose.onNodeWithText("Forget").assertDoesNotExist()
+        compose.onNodeWithText("Notifications are off", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aLostLinkThatIsStillSavedCanBeForgotten() {
+        show(LinkState.Lost(obdLink, ScanProblem.NotAllowed), held = obdLink)
+        compose.onNodeWithText("Forget").performClick()
+        assertEquals(listOf("forget"), calls)
+    }
+
+    @Test
+    fun aHeldLinkWithNotificationsOffSaysItKeepsGoingUnseen() {
+        show(LinkState.Connected(obdLink), notificationsOff = true)
+        compose.onNodeWithText("Notifications are off", substring = true).assertExists()
+    }
+
+    @Test
+    fun theDebugLogCanBeShared() {
+        show()
+        compose.onNodeWithText("Share debug log").performScrollTo().performClick()
+        assertEquals(listOf("share log"), calls)
     }
 }

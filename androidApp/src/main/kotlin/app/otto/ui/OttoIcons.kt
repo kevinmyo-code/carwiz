@@ -28,7 +28,6 @@ object OttoIcons {
     val Gauge: ImageVector @Composable get() = punched(R.drawable.ic_gauge)
     val Link: ImageVector @Composable get() = punched(R.drawable.ic_link)
     val Share: ImageVector @Composable get() = punched(R.drawable.ic_share)
-    val Garage: ImageVector @Composable get() = punched(R.drawable.ic_garage)
     val Plus: ImageVector @Composable get() = punched(R.drawable.ic_plus)
     val ThumbsDown: ImageVector @Composable get() = punched(R.drawable.ic_thumbs_down)
     val ThumbsUp: ImageVector @Composable get() = punched(R.drawable.ic_thumbs_up)

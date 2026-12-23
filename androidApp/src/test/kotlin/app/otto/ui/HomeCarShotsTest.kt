@@ -8,9 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.otto.garage.AdapterLamp
 import app.otto.garage.Garage
-import app.otto.garage.LinkState
-import app.otto.garage.NearbyAdapter
+import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.SelectedCar
 import app.otto.garage.VinDecode
@@ -35,12 +35,11 @@ private const val PHOTO_DECODED_MS = 10_000L
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h780dp-xhdpi")
-class GarageShotsTest {
+class HomeCarShotsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val corolla = CarDetails("Toyota", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline)
-    private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val civicVin = checkNotNull(Vin.parse("19XFC2F59GE000002"))
 
     private val garage = Garage(
@@ -63,80 +62,35 @@ class GarageShotsTest {
         return compose.activity.screen(name)
     }
 
-    private val dailyDriver = CarId("Daily driver")
-
     @Composable
-    private fun Garage(shown: Garage = garage, photos: Map<CarId, CarPhoto> = emptyMap()) = GarageScreen(
-        garage = shown,
-        photos = photos,
-        link = LinkState.Connected(obdLink),
-        held = obdLink,
-        scan = ScanState.Idle,
-        scanActions = ScanActions({}, {}, {}, {}, {}),
-        callLive = false,
-        synced = false,
-        onSelect = {},
-        onOpen = {},
-        onEditDetails = {},
-        onAnotherCar = {},
-        onDelete = {},
-        onAdd = {},
-        onShareLog = {},
-        onDisconnect = {},
-        onOpenAdapter = {},
-        onBack = {},
-        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
-    )
-
-    @Composable
-    private fun Car(photo: CarPhoto) = CarDashboard(
-        car = garage.cars.first(),
-        picked = true,
-        openIssues = emptyList(),
-        photo = photo,
-        photoActions = CarPhotoActions({}, {}, {}, {}),
+    private fun Home(photo: CarPhoto?, cars: List<SavedCar> = garage.cars) = HomeScreen(
+        cars = cars,
+        car = HomeCar.Own(cars.first()),
+        notMine = null,
         units = Units.UsCustomary,
-        scan = ScanState.Idle,
-        scanActions = ScanActions({}, {}, {}, {}, {}),
         callLive = false,
-        onBack = {},
-        onSwitch = {},
-        onRename = {},
-        vinActions = noVinTyped,
-        sheetActions = noSheetGiven,
-        onMaintenance = {},
+        adapter = AdapterLamp.Connected,
+        scan = ScanState.Idle,
+        checkActions = noCheckActions,
+        rateAsk = null,
+        onRate = { _, _ -> },
+        onBuildOfferClosed = {},
         onCall = {},
-        onAsk = {},
-        onRepairAnswer = { _, _ -> },
-        onLiveData = {},
-        onCodes = {},
-        onHealthHistory = {},
-        onShareScan = {},
-        onDriveHistory = {},
-        onGuides = {},
-        onCheck = {},
-        onEditDetails = {},
-        onOpenCode = {},
+        onGo = {},
+        onShown = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+        ownCar = { car, asks, body -> OwnCarShown(car, body, photo = photo, asks = asks) },
     )
 
     @Composable
-    private fun FirstRun() = FirstRunScreen(onCall = {}, onChat = {}, onGarage = {}, onSettings = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
+    private fun FirstRun() = FirstRunScreen(onCall = {}, onChat = {}, onAddCar = {}, onSettings = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
 
     @Composable
-    private fun AddCar() = AddCarScreen(Units.UsCustomary, onAdd = {}, onBack = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
+    private fun AddCar() = AddCarScreen(Units.UsCustomary, ScanState.Idle, noScan, onAdd = {}, onNotMine = {}, onBack = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
 
     private fun palette(dark: Boolean) = if (dark) OttoColors.Dark else OttoColors.Light
 
     private fun look(dark: Boolean) = if (dark) "dark" else "light"
-
-    private fun garage(dark: Boolean) = shot("garage-${look(dark)}", dark) { Garage() }.apply {
-        assertCorner(palette(dark).page)
-        assertShows(palette(dark).card)
-        assertShows(palette(dark).fault)
-        assertShowsNot(palette(dark).alert)
-        assertShowsNot(photoSky)
-    }
 
     private fun shotWithPhoto(name: String, dark: Boolean, screen: @Composable () -> Unit): Bitmap {
         shot(name, dark, screen)
@@ -144,19 +98,20 @@ class GarageShotsTest {
         return compose.activity.screen(name)
     }
 
-    private fun garageWithPhoto(dark: Boolean) = shotWithPhoto("garage-photo-${look(dark)}", dark) { Garage(photos = mapOf(dailyDriver to carPhoto())) }.apply {
+    private fun homeWithPhoto(dark: Boolean) = shotWithPhoto("home-photo-${look(dark)}", dark) { Home(carPhoto(), garage.cars.take(1)) }.apply {
         assertCorner(palette(dark).page)
-        assertShows(palette(dark).card)
+        assertShows(palette(dark).call)
     }
 
-    private fun carWithPhoto(dark: Boolean) = shotWithPhoto("car-photo-${look(dark)}", dark) { Car(carPhoto()) }.apply {
-        assertCorner(palette(dark).page)
-        assertShows(palette(dark).sunk)
-    }
-
-    private fun garageWithAnotherCar(dark: Boolean) = shot("garage-another-car-${look(dark)}", dark) { Garage(garage.selectAnotherCar()) }.apply {
+    private fun homeWithThreeCars(dark: Boolean) = shot("home-three-cars-${look(dark)}", dark) { Home(photo = null) }.apply {
         assertCorner(palette(dark).page)
         assertShows(palette(dark).ink)
+        assertShows(palette(dark).call)
+    }
+
+    private fun wholeCarWithPhoto(dark: Boolean) = shotWithPhoto("car-photo-${look(dark)}", dark) { Home(carPhoto()) }.apply {
+        assertCorner(palette(dark).page)
+        assertShows(palette(dark).sunk)
     }
 
     private fun firstRun(dark: Boolean) = shot("first-run-${look(dark)}", dark) { FirstRun() }.apply {
@@ -171,29 +126,19 @@ class GarageShotsTest {
         assertShowsNot(palette(dark).call)
     }
 
-    @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
-    fun garageInLight() { garage(dark = false) }
+    @Test fun homeWithPhotoInLight() { homeWithPhoto(dark = false) }
 
-    @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
-    fun garageInDark() { garage(dark = true) }
+    @Test fun homeWithPhotoInDark() { homeWithPhoto(dark = true) }
 
-    @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
-    fun garageWithAnotherCarInLight() { garageWithAnotherCar(dark = false) }
+    @Test fun homeWithThreeCarsInLight() { homeWithThreeCars(dark = false) }
 
-    @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
-    fun garageWithAnotherCarInDark() { garageWithAnotherCar(dark = true) }
+    @Test fun homeWithThreeCarsInDark() { homeWithThreeCars(dark = true) }
 
-    @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
-    fun garageWithPhotoInLight() { garageWithPhoto(dark = false) }
+    @Test @Config(qualifiers = "w360dp-h2740dp-xhdpi")
+    fun wholeCarWithPhotoInLight() { wholeCarWithPhoto(dark = false) }
 
-    @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
-    fun garageWithPhotoInDark() { garageWithPhoto(dark = true) }
-
-    @Test @Config(qualifiers = "w360dp-h2140dp-xhdpi")
-    fun carWithPhotoInLight() { carWithPhoto(dark = false) }
-
-    @Test @Config(qualifiers = "w360dp-h2140dp-xhdpi")
-    fun carWithPhotoInDark() { carWithPhoto(dark = true) }
+    @Test @Config(qualifiers = "w360dp-h2740dp-xhdpi")
+    fun wholeCarWithPhotoInDark() { wholeCarWithPhoto(dark = true) }
 
     @Test fun firstRunInLight() { firstRun(dark = false) }
 

@@ -29,7 +29,6 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Units
 import app.otto.model.known
-import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -41,19 +40,17 @@ private const val LOOKUP_DIMMEST = 0.5f
 @Composable
 fun CarDetailsSection(
     car: SavedCar,
-    photo: CarPhoto?,
-    photoActions: CarPhotoActions,
     units: Units,
     onRename: () -> Unit,
     onTypeVin: () -> Unit,
     onEditDetails: () -> Unit,
+    onDelete: (() -> Unit)?,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) {
     val decode = car.decode
     val note = if (decode is VinDecode.Decoded) stringResource(R.string.not_asked) else null
     Block(modifier, head = stringResource(R.string.car_details), note = note) {
-        CarPhotoPart(photo, photoActions)
         when (decode) {
             null -> LookupLine(car)
             is VinDecode.Failed -> Note(stringResource(lookupFailure(decode.problem)))
@@ -75,6 +72,7 @@ fun CarDetailsSection(
             QuietButton(stringResource(R.string.edit_details), onEditDetails)
             QuietButton(stringResource(R.string.rename), onRename)
             if (car.vinSource != VinSource.Car) QuietButton(stringResource(if (car.vin == null) R.string.vin_type else R.string.vin_change), onTypeVin)
+            onDelete?.let { QuietButton(stringResource(R.string.delete_this_car), it) }
         }
     }
 }

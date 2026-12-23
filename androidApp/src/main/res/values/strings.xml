@@ -2,16 +2,12 @@
 <resources>
     <string name="app_name">Otto</string>
 
-    <string name="garage_title">My garage</string>
-    <string name="garage_intro">Pick the car you are working on. Otto talks about the selected car.</string>
-    <string name="garage_locked_in_call">You can change the selected car or delete a car after the call.</string>
-    <string name="garage_empty">No cars yet. Add one, or plug in an adapter and scan. Otto reads the VIN.</string>
+    <string name="garage_locked_in_call">You can delete a car after the call.</string>
     <string name="add_car">Add car</string>
-    <string name="selected_tag">Selected</string>
     <string name="missing_tag">Missing</string>
-    <string name="adapter">Adapter</string>
     <string name="open_car">Open %1$s</string>
-    <string name="delete_car">Delete %1$s</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="delete_this_car">Delete car</string>
     <string name="delete_car_title">Delete %1$s?</string>
     <string name="delete_car_body">Its scans, code history, maintenance log, and drives are deleted too.</string>
     <string name="delete">Delete</string>
@@ -26,6 +22,8 @@
     </plurals>
 
     <string name="add_car_title">Add a car</string>
+    <string name="add_car_line">By hand, or with an adapter</string>
+    <string name="your_cars">Your cars</string>
     <string name="add_car_bar">New car</string>
     <string name="add_car_by_hand">Added by hand</string>
     <string name="add_car_needs">Otto still needs</string>
@@ -56,8 +54,6 @@
     <string name="rename">Rename</string>
     <string name="rename_title">Rename the car</string>
     <string name="save">Save</string>
-    <string name="vin_unknown">VIN not read yet</string>
-    <string name="switch_car">Switch</string>
     <string name="ottos_take">Otto\'s take</string>
     <string name="take_needs_scan">Scan the car so Otto can weigh in.</string>
     <string name="take_all_clear">Nothing needs you right now.</string>
@@ -127,7 +123,7 @@
         <item quantity="one">Clearing erases it and the freeze frame, and resets the readiness monitors, so the car can fail an emissions test until it has driven enough to finish them. If the fault is still there, the light will come back.</item>
         <item quantity="other">Clearing erases them and the freeze frame, and resets the readiness monitors, so the car can fail an emissions test until it has driven enough to finish them. If the fault is still there, the light will come back.</item>
     </plurals>
-    <string name="clear_only_selected">Otto clears codes only on the selected car. Select %1$s in your garage to clear its codes.</string>
+    <string name="clear_only_selected">Otto clears codes only on the car you picked. Pick %1$s on the home screen to clear its codes.</string>
     <string name="codes_cleared_title">Codes cleared</string>
     <string name="codes_cleared">The car reads no stored codes now. That does not mean the fault is fixed. If it is still there, the code and the light come back after some driving.</string>
     <string name="codes_came_back_title">Codes came back</string>
@@ -136,20 +132,20 @@
     <string name="codes_unconfirmed">Otto sent the clear, but the car stopped answering, so Otto can\'t tell whether it worked. Scan again to check.</string>
     <string name="not_cleared_title">Not cleared</string>
     <string name="clear_refused_no_adapter">No adapter is connected, so nothing was cleared. Connect it with the ignition on and try again.</string>
-    <string name="clear_refused_no_car">Otto clears codes only on the selected car, so nothing was cleared. Select this car in your garage first.</string>
+    <string name="clear_refused_no_car">Otto clears codes only on the car you picked, so nothing was cleared. Pick this car on the home screen first.</string>
     <string name="clear_refused_another_car">The adapter is reading a different car than this one, so nothing was cleared.</string>
-    <string name="clear_refused_car_unknown">Otto can\'t tell if the adapter is in this car, so nothing was cleared. Disconnect the adapter in the garage, then scan from this car\'s page.</string>
+    <string name="clear_refused_car_unknown">Otto can\'t tell if the adapter is in this car, so nothing was cleared. Forget the adapter on the OBD adapter page, then scan this car.</string>
     <string name="clear_refused_not_answering">The car isn\'t answering, so nothing was sent to it.</string>
     <string name="clear_refused_nothing_stored">The car has no stored codes, so there\'s nothing to clear.</string>
     <string name="clear_refused_moving">The car is moving, so nothing was cleared. Try again once you\'re parked.</string>
     <string name="clear_refused_speed_unknown">The car didn\'t give its speed, so Otto can\'t tell that it\'s parked. Nothing was cleared. Park with the ignition on and try again.</string>
     <string name="clear_refused_car_refused">The car turned the clear down, so nothing was erased. Many cars only clear with the engine off and the key on. Switch the engine off, leave the ignition on, and try again.</string>
     <string name="scan_failed_title">Not scanned</string>
-    <string name="scan_missed_no_adapter">No adapter is connected. Connect it in the garage with the ignition on, then scan.</string>
+    <string name="scan_missed_no_adapter">No adapter is connected. Connect it on the OBD adapter page with the ignition on, then scan.</string>
     <string name="scan_missed_no_answer">The car didn\'t answer. Turn the ignition on and scan again.</string>
     <string name="scan_missed_codes_not_read">The car answered, but its stored codes did not read. Scan again.</string>
     <string name="scan_missed_another_car">The adapter is reading a different car, so this car\'s codes did not change.</string>
-    <string name="scan_missed_vin_not_read">The car did not give its VIN, so Otto can\'t tell if it is this one. Disconnect the adapter in the garage, then scan from this car\'s page.</string>
+    <string name="scan_missed_vin_not_read">The car did not give its VIN, so Otto can\'t tell if it is this one. Forget the adapter on the OBD adapter page, then scan this car.</string>
     <string name="freeze_frame_title">Freeze frame</string>
     <string name="freeze_frame_moment">At that moment</string>
     <string name="freeze_frame_read_idle">Idling when the code set. Read by the scan on %1$s.</string>
@@ -165,7 +161,6 @@
     <string name="freeze_frame_trend">%1$s, over 3 weeks</string>
     <string name="freeze_frame_today">Today</string>
     <string name="maintenance">Maintenance</string>
-    <string name="maintenance_empty">No entries yet. Tell Otto on a call when a service is done, and it lands here.</string>
     <string name="maintenance_about">About %1$s</string>
     <string name="logbook_add">Add a logbook entry</string>
     <string name="logbook">Logbook</string>
@@ -286,7 +281,6 @@
     <string name="monitor_incomplete">Not ready</string>
 
     <string name="live_data">Live data</string>
-    <string name="live_data_about">Watch the car\'s readings as they come in</string>
     <plurals name="live_reading">
         <item quantity="one">Reading %1$d value from the car, once a second</item>
         <item quantity="other">Reading %1$d values from the car, once a second</item>
@@ -326,7 +320,6 @@
     <string name="link_asleep">Otto stopped looking for %1$s to save battery. It looks again when you open the app, call, or scan.</string>
     <string name="link_paused">The link to %1$s is paused. Otto reconnects when you open the app.</string>
     <string name="link_lost">Not connected to %1$s</string>
-    <string name="disconnect">Disconnect</string>
     <string name="adapter_title">OBD adapter</string>
     <string name="adapter_this_phone">This phone uses</string>
     <string name="adapter_none">No adapter yet. Plug one into the port under the dash, then find it.</string>
@@ -334,7 +327,6 @@
     <string name="adapter_find">Find adapters</string>
     <string name="adapter_use">Use</string>
     <string name="adapter_in_use">In use</string>
-    <string name="adapter_change">Change adapter</string>
     <string name="adapter_lamp_none">No adapter</string>
     <string name="adapter_lamp_waiting">Adapter connecting</string>
     <string name="adapter_lamp_connected">Adapter connected</string>
@@ -496,6 +488,9 @@
     <string name="monitor_particulate_filter">Particulate filter</string>
     <string name="monitor_egr_vvt">EGR and VVT system</string>
     <string name="car_details">About this car</string>
+    <string name="car_photo_add">Add a photo</string>
+    <string name="car_photo_change">Change photo</string>
+    <string name="car_photo_of">Photo of %1$s</string>
     <string name="remove_photo">Remove photo</string>
     <string name="car_photo_not_saved">Couldn\'t save the photo. Try again.</string>
     <string name="car_photo_not_removed">Couldn\'t remove the photo. Try again.</string>
@@ -632,7 +627,6 @@
     <string name="appearance_dark_about">For night and the garage</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_light_about">For daylight</string>
-    <string name="choose_car">Car: %1$s. Choose a car</string>
     <string name="home_return">Return to call</string>
     <string name="update_required_title">Update Otto to keep going</string>
     <string name="update_required_line">This version is too old to work. Your garage and past calls stay on your phone.</string>
@@ -644,22 +638,17 @@
     <string name="first_run_line">Otto asks what he needs to know about your car and saves your answers.</string>
     <string name="first_run_with_otto">Do it with Otto</string>
     <string name="first_run_chat">Chat with Otto</string>
+    <string name="first_run_add_car">Add the car yourself</string>
     <string name="first_run_transcripts">Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings.</string>
-    <string name="first_run_garage">Open the garage</string>
     <string name="home_no_car">No car yet</string>
     <string name="another_car">Not my car</string>
     <string name="another_car_line">Not in your garage. Otto saves nothing about it.</string>
-    <string name="home_no_car_line">Pick Add a car at the top, or plug in an adapter and scan.</string>
+    <string name="home_no_car_line">Tap the plus at the top to add one, or plug in an adapter and scan.</string>
     <string name="home_scanned_odometer">Scanned %1$s. %2$s</string>
     <string name="home_no_codes">No codes</string>
     <string name="home_codes_not_read">Codes not read</string>
     <string name="home_live_data_line">Watch readings now</string>
     <string name="home_drive_history_line">Your recorded drives</string>
-    <string name="home_stat_codes">Codes</string>
-    <string name="home_stat_monitors">Monitors</string>
-    <string name="home_stat_monitors_value">%1$d of %2$d</string>
-    <string name="home_stat_odometer">Odometer, %1$s</string>
-    <string name="home_stat_odometer_estimated">Odometer estimate, %1$s</string>
     <string name="home_call_about">About %1$s</string>
     <string name="home_call_about_another">About a car that\'s not yours</string>
     <string name="rate_call">How did Otto do?</string>

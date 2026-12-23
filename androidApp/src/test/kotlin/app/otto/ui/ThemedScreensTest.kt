@@ -16,8 +16,8 @@ import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.model.CarId
-import app.otto.model.UserName
 import app.otto.model.Units
+import app.otto.model.UserName
 import app.otto.settings.Appearance
 import app.otto.sync.SyncState
 import app.otto.theme.OttoColors
@@ -68,9 +68,9 @@ class ThemedScreensTest {
     private fun Home(dark: Boolean, shown: HomeCar = HomeCar.Own(corolla), callLive: Boolean = false, asked: RateQuestion? = null) = HomeScreen(
         cars = listOf(corolla, car("Daily driver")),
         car = shown,
+        notMine = null,
         units = Units.UsCustomary,
         callLive = callLive,
-        picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.Connected,
         scan = ScanState.Idle,
         checkActions = noCheckActions,
@@ -81,6 +81,7 @@ class ThemedScreensTest {
         onGo = {},
         onShown = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+        ownCar = ownCarShown,
     )
 
     @Composable
@@ -171,36 +172,7 @@ class ThemedScreensTest {
         .drivenTo(84_210)
 
     @Composable
-    private fun Car(shown: SavedCar = corollaWithHistory) = CarDashboard(
-        car = shown,
-        picked = true,
-        openIssues = emptyList(),
-        photo = null,
-        photoActions = CarPhotoActions({}, {}, {}, {}),
-        units = Units.UsCustomary,
-        scan = ScanState.Idle,
-        scanActions = ScanActions({}, {}, {}, {}, {}),
-        callLive = false,
-        onBack = {},
-        onSwitch = {},
-        onRename = {},
-        vinActions = noVinTyped,
-        sheetActions = noSheetGiven,
-        onMaintenance = {},
-        onCall = {},
-        onAsk = {},
-        onRepairAnswer = { _, _ -> },
-        onLiveData = {},
-        onCodes = {},
-        onHealthHistory = {},
-        onShareScan = {},
-        onDriveHistory = {},
-        onGuides = {},
-        onCheck = {},
-        onEditDetails = {},
-        onOpenCode = {},
-        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
-    )
+    private fun Car(shown: SavedCar = corollaWithHistory) = Home(dark = false, HomeCar.Own(shown))
 
     @Composable
     private fun Call() = CallScreen(

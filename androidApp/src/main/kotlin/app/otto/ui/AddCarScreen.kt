@@ -22,6 +22,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.CarForm
 import app.otto.garage.FormField
+import app.otto.garage.ScanState
 import app.otto.garage.wrong
 import app.otto.model.Units
 import app.otto.theme.OttoSize
@@ -33,7 +34,16 @@ private const val NAME_MOST = 24
 private val NO_FORM = CarForm(name = "", vin = "", make = "", model = "", year = "", engine = "", fuel = null, odometer = "")
 
 @Composable
-fun AddCarScreen(units: Units, onAdd: (CarForm) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, vinInGarage: (CarForm) -> Boolean = { false }) {
+fun AddCarScreen(
+    units: Units,
+    scan: ScanState,
+    scanActions: ScanActions,
+    onAdd: (CarForm) -> Unit,
+    onNotMine: (() -> Unit)?,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    vinInGarage: (CarForm) -> Boolean = { false },
+) {
     var form by rememberSaveable(stateSaver = CarFormSaver) { mutableStateOf(NO_FORM) }
     var sent by rememberSaveable { mutableStateOf(false) }
     val wrong = form.wrong()
@@ -45,6 +55,7 @@ fun AddCarScreen(units: Units, onAdd: (CarForm) -> Unit, onBack: () -> Unit, mod
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
             FormHeadline(stringResource(R.string.add_car_title))
+            ScanPanel(scan, scanActions)
             Block(head = stringResource(R.string.add_car_needs), note = stringResource(R.string.add_car_leave_empty), spacing = OttoSpace.gutter) {
                 VinField(
                     form.vin,
@@ -65,6 +76,7 @@ fun AddCarScreen(units: Units, onAdd: (CarForm) -> Unit, onBack: () -> Unit, mod
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
             }
+            onNotMine?.let { ListBlock { OpenRow(stringResource(R.string.another_car), stringResource(R.string.another_car_line), it) } }
         }
         Foot {
             CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) {
@@ -88,6 +100,6 @@ fun AddCarScreen(units: Units, onAdd: (CarForm) -> Unit, onBack: () -> Unit, mod
 @Composable
 private fun AddCarPreview() {
     OttoTheme {
-        AddCarScreen(Units.UsCustomary, onAdd = {}, onBack = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
+        AddCarScreen(Units.UsCustomary, ScanState.Idle, ScanActions({}, {}, {}, {}, {}), onAdd = {}, onNotMine = {}, onBack = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
     }
 }

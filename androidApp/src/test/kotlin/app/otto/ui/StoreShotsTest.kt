@@ -146,9 +146,9 @@ class StoreShotsTest {
     private fun Home(shown: SavedCar) = HomeScreen(
         cars = listOf(shown),
         car = HomeCar.Own(shown),
+        notMine = null,
         units = Units.UsCustomary,
         callLive = false,
-        picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.Connected,
         scan = ScanState.Idle,
         checkActions = noCheckActions,
@@ -159,6 +159,7 @@ class StoreShotsTest {
         onGo = {},
         onShown = {},
         modifier = page,
+        ownCar = ownCarShown,
     )
 
     @Composable
@@ -239,36 +240,7 @@ class StoreShotsTest {
     }
 
     @Test fun carWithOttosTake() = shot("car-take") {
-        CarDashboard(
-            car = cherokee,
-            picked = true,
-            openIssues = emptyList(),
-            photo = null,
-            photoActions = CarPhotoActions({}, {}, {}, {}),
-            units = Units.UsCustomary,
-            scan = ScanState.Idle,
-            scanActions = ScanActions({}, {}, {}, {}, {}),
-            callLive = false,
-            onBack = {},
-            onSwitch = {},
-            onRename = {},
-            vinActions = noVinTyped,
-            sheetActions = noSheetGiven,
-            onMaintenance = {},
-            onCall = {},
-            onAsk = {},
-            onRepairAnswer = { _, _ -> },
-            onLiveData = {},
-            onCodes = {},
-            onHealthHistory = {},
-            onShareScan = {},
-            onDriveHistory = {},
-            onGuides = {},
-            onCheck = {},
-            onEditDetails = {},
-            onOpenCode = {},
-            modifier = page,
-        )
+        OwnCarShown(car = cherokee, modifier = page)
     }
 
     @Test fun freezeFrame() = shot("freeze-frame", scrolledTo = "Engine speed") {

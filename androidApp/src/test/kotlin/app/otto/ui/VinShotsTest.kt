@@ -45,36 +45,7 @@ class VinShotsTest {
         compose.setContent {
             OttoTheme(dark) {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
-                    CarDashboard(
-                        car = car,
-                        openIssues = emptyList(),
-                        photo = null,
-                        photoActions = CarPhotoActions({}, {}, {}, {}),
-                        units = Units.UsCustomary,
-                        scan = ScanState.Idle,
-                        scanActions = ScanActions({}, {}, {}, {}, {}),
-                        picked = true,
-                        callLive = false,
-                        onBack = {},
-                        onSwitch = {},
-                        onRename = {},
-                        vinActions = VinActions(read = { Garage(listOf(car)).readTypedVin(car.id, it) }, onType = {}),
-                        sheetActions = noSheetGiven,
-                        onMaintenance = {},
-                        onCall = {},
-                        onAsk = {},
-                        onRepairAnswer = { _, _ -> },
-                        onLiveData = {},
-                        onDriveHistory = {},
-                        onHealthHistory = {},
-                        onGuides = {},
-                        onCheck = {},
-                        onEditDetails = {},
-                        onOpenCode = {},
-                        onCodes = {},
-                        onShareScan = {},
-                        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
-                    )
+                    OwnCarShown(car = car, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page), actions = carActions(vin = VinActions(read = { Garage(listOf(car)).readTypedVin(car.id, it) }, onType = {})))
                 }
             }
         }

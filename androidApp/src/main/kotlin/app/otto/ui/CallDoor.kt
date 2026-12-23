@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 
-enum class DoorKind { Block, Pill, Bar }
+enum class DoorKind { Pill, Bar }
 
 class CallDoor(val kind: DoorKind, val shape: CornerBasedShape, val words: GraphicsLayer, private val fold: CallFold?) {
     private var frame: LayoutCoordinates? = null
@@ -46,7 +46,7 @@ class CallDoors {
     fun toOpen(stage: LayoutCoordinates): CallDoor? =
         (listOfNotNull(tapped) + present.sortedBy(CallDoor::kind)).firstOrNull { it in present && it.placeIn(stage) != null }.also { tapped = null }
 
-    fun toClose(stage: LayoutCoordinates): CallDoor? = present.lastOrNull { it.kind == DoorKind.Block && it.placeIn(stage) != null }
+    fun toClose(stage: LayoutCoordinates): CallDoor? = present.lastOrNull { it.kind == DoorKind.Pill && it.placeIn(stage) != null }
 
     fun add(door: CallDoor) {
         present += door

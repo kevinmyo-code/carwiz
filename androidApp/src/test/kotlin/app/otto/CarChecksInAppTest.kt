@@ -17,9 +17,9 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.ui.truckPack
 import app.otto.voice.KnowledgeLookup
 import app.otto.voice.VehicleKnowledge
-import app.otto.ui.truckPack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
@@ -73,11 +73,6 @@ class CarChecksInAppTest {
     private val recallTap get() = Intent(app, MainActivity::class.java)
         .putExtra("kind", "recall").putExtra("make", "Ford").putExtra("model", "F-150").putExtra("model_year", "2017")
 
-    private fun openCarPage() {
-        compose.onNodeWithText("Codes").performClick()
-        compose.waitForIdle()
-    }
-
     @Test
     fun aTappedRecallNotificationOpensTheRecallsAndBackGoesToTheCar() {
         launch(recallTap)
@@ -97,7 +92,6 @@ class CarChecksInAppTest {
     @Test
     fun theCarPageOpensItsOwnTestsWhichSayThatNoAdapterIsConnected() {
         launch()
-        openCarPage()
         tap("The car's own tests")
         waitFor("Read again")
         compose.onNodeWithText("Checks the car runs on itself as you drive.").assertExists()
@@ -107,7 +101,6 @@ class CarChecksInAppTest {
     @Test
     fun aGuideOpenedFromALeakGoesBackToItsPlacesThenToTheFluids() {
         launch()
-        openCarPage()
         tap("Find a fluid leak")
         tap("Engine oil")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Where to look on this car"))
@@ -122,13 +115,12 @@ class CarChecksInAppTest {
     @Test
     fun editedDetailsAreSavedAndTheCarPageSaysSo() {
         launch()
-        openCarPage()
         tap("Edit details")
         compose.onNode(hasSetTextAction() and hasText("Model")).performScrollTo().performTextReplacement("330i")
         compose.onNodeWithText("Save").performClick()
         waitFor("Details saved")
         assertEquals("330i", app.graph.garage.garage.value?.car(e90)?.details?.model)
-        compose.onNodeWithText("Switch").assertExists()
+        compose.onNodeWithText("About E90").assertExists()
     }
 
     private companion object {
