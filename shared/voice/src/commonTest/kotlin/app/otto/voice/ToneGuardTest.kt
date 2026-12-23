@@ -72,6 +72,19 @@ class ToneGuardTest {
             "That battery could electrocute you.",
             "The airbag light is on.",
             "Set it on jack stands first.",
+            "If you smell gas, don't start it.",
+            "That gas smell needs a look today.",
+            "Gas dripping under the car is no small thing.",
+            "It smells like something's burning.",
+            "A burning smell after a drive needs a look.",
+            "The needle is in the red.",
+            "The temp gauge went into the red.",
+            "That's the oil light.",
+            "Your steering just locked up.",
+            "The wheel is about to come off.",
+            "That wheel could come off.",
+            "The wheel came off on the highway.",
+            "Those lug nuts are loose.",
         ).forEach { opening ->
             light.forEach { tone -> assertEquals(listOf(Tone.Advisor, Tone.Advisor), tones(tone, opening, "Nothing else to worry about."), "$tone: $opening") }
         }
@@ -99,6 +112,14 @@ class ToneGuardTest {
             "Don’t worry about it.",
             "You can drive it home.",
             "All right, drive safe.",
+            "The steering feels nice and light.",
+            "Those wheels look great on it.",
+            "It smells brand new.",
+            "The needle sits right where it should.",
+            "Fill up on gas first.",
+            "Go ahead and fire it up.",
+            "A smoke test finds the leak.",
+            "The wheel has to come off to see it.",
         ).forEach { opening ->
             light.forEach { tone -> assertEquals(listOf(tone, tone), tones(tone, opening, "Have fun."), "$tone: $opening") }
         }

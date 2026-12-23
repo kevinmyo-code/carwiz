@@ -17,10 +17,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class ReplySentences(private val guard: ToneGuard, private val toneGuarded: (Tone, Tone) -> Unit) {
+internal class ReplySentences(
+    private val guard: ToneGuard,
+    private val leftToSay: (String) -> String = { it },
+    private val toneGuarded: (Tone, Tone) -> Unit,
+) {
     private val splitter = SentenceSplitter()
     private val text = StringBuilder()
     private val toneFrom = mutableListOf<Pair<Int, Tone>>()
+    private val heldBack = mutableListOf<SplitSentence>()
     private var splitTo = 0
     private var opened = false
     private var run: SpeechRun? = null
@@ -41,6 +46,7 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
             take(next.getOrThrow())
         }
         splitter.flush()?.let { handOver(it) }
+        heldBack.forEach { write(it, it.words) }
         closeRun()
     }
 
@@ -58,7 +64,18 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
     private suspend fun ProducerScope<SpeechRun>.handOver(sentence: String) {
         val start = text.indexOf(sentence, splitTo)
         splitTo = start + sentence.length
-        runIn(guarded(sentence, toneFor(start))).write(sentence, splitTo)
+        val split = SplitSentence(sentence, start, splitTo)
+        val words = if (opened) sentence else leftToSay(sentence)
+        if (words.isEmpty()) {
+            heldBack += split
+            return
+        }
+        heldBack.clear()
+        write(split, words)
+    }
+
+    private suspend fun ProducerScope<SpeechRun>.write(sentence: SplitSentence, words: String) {
+        runIn(guarded(sentence.words, toneFor(sentence.start))).write(words, sentence.end)
         stall?.cancel()
         stall = launch { delay(WRITING_STALL) }
     }
@@ -89,6 +106,8 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
         val droppedBefore = guard.dropped
         return guard.toneOf(sentence, tone).also { if (guard.dropped && !droppedBefore) toneGuarded(tone, it) }
     }
+
+    private class SplitSentence(val words: String, val start: Int, val end: Int)
 
     companion object {
         val WRITING_STALL = 500.milliseconds

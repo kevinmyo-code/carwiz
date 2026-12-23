@@ -11,7 +11,10 @@ of a turn add up to its first audio:
     model   that request to the model's first chunk
     held    the answer was ready, but the end of turn or the last words were not
     words   the model's first chunk, or the last words, to the first text handed to the voice
-    voice   the first text to the first audio
+    voice   the first text to the first audio, with the wait behind a sound that still plays
+
+The first audio is when the user hears it. The answer waits behind an ack or a filler that still plays, and the log line
+gives that wait as behind_sound_ms. Older logs lack the field, and their audio counts from when it reached the speaker.
 
 A turn also shows its ack, the short clip that plays while the answer is on its way. The first sound is the ack or the
 answer, whichever came first. connection is the part of the model request that Bedrock did not count as its own, so the
@@ -165,7 +168,7 @@ def turns(lines: list[Line]) -> list[Turn]:
         elif line.kind == "tts_first_text" and turn.text is None:
             turn.text = turn.last_word + line.ms("after_last_word_ms")
         elif line.kind == "first_audio" and turn.audio is None:
-            turn.audio = turn.last_word + line.ms("after_last_word_ms")
+            turn.audio = turn.last_word + line.ms("after_last_word_ms") + (line.ms("behind_sound_ms") or 0)
     sent = requests(lines)
     for turn in found:
         if turn.asked_at is not None:

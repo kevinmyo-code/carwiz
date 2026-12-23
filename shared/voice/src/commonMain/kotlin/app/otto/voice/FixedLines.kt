@@ -16,6 +16,6 @@ data class FixedLines(
 }
 
 @Serializable
-data class FixedLine(val kind: ClipKind, val words: String)
+data class FixedLine(val kind: ClipKind, val words: String, @SerialName("leads_into") val leadsInto: String? = null)
 
 data class LineTake(val kind: ClipKind, val words: String, val take: Int)

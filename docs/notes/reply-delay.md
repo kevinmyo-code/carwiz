@@ -76,6 +76,25 @@ The first answer took 2,462 ms, because the phone had no network when the call s
 
 A start that fails now tries again 0.5, 2.1, and 4.2 s after the first failure, and Otto apologises only when all four tries fail. He still asks his opening question if it can start within 2.5 s of the greeting. Android answers a failed host lookup from memory for 2 s, so the second and third retries wait that out.
 
+## A sound on nearly every turn
+
+A quick recorded sound, such as "Hmm." or "Okay.", covers part of the wait for the answer. It comes much sooner than the answer, so it decides on most turns when the user first hears Otto. Until 2026-12-23 it skipped answers of one or two words and half of the turns after one that had a sound. On that day Kevin asked for it on more turns, and [fast turns](../architecture.md#fast-turns) says how it is picked now.
+
+The new rules were run over 91 of Kevin's answered turns, from 22 calls between 2026-12-19 and 2026-12-22. The times are estimates. A turn that had no sound on the call gets one 15 ms after its final words, as the other turns did.
+
+| | As recorded | With the new rules |
+| --- | --- | --- |
+| Turns with a sound | 58 | 85 |
+| First sound, median | 757 ms | 553 ms |
+| Turns whose first sound comes in under 800 ms | 46 | 69 |
+
+Five of the 6 turns without a sound are a thank you or a goodbye, and one is a hello.
+
+- The sound brings the answer no sooner. On 6 turns the answer would have to wait until the sound ends, for a median 257 ms and at most 394 ms.
+- When no answer text has come 1 s after the sound, Otto says something like "One sec." That would happen on 8 turns, and it would hold back 6 of the answers by a median 230 ms.
+
+Nobody has timed this on a phone yet. The `first_audio` line now logs `behind_sound_ms`, the time that an answer waits for a sound to end.
+
 ## What is left, and needs a paid test first
 
 - **Send most of a request before the last words.** Bedrock takes a request whose end comes late. On 2026-12-23, 16 requests that Bedrock had to refuse showed it from Kevin's laptop, and none was billed. A 26 KB request that went in one piece got its answer after 175 ms. When all but the end had gone ahead, the answer came 105 ms after the end. The phone would gain less, an estimated 0.05 s on average:

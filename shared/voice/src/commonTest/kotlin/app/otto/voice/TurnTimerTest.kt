@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TestTimeSource
 
@@ -50,11 +51,11 @@ class TurnTimerTest {
     fun theFirstAnswerAudioIsTimedFromTheUsersLastWordOncePerTurn() {
         timer.turnEnded(TurnEndReason.Early, 320.milliseconds)
         clock += 900.milliseconds
-        timer.answerAudioHanded()
+        timer.answerAudioHanded(behindSound = 250.milliseconds)
         clock += 400.milliseconds
-        timer.answerAudioHanded()
+        timer.answerAudioHanded(behindSound = Duration.ZERO)
         assertEquals(
-            listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds), TurnMark.FirstAudio(1_220.milliseconds)),
+            listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds), TurnMark.FirstAudio(1_220.milliseconds, behindSound = 250.milliseconds)),
             recorded.marks,
         )
     }
@@ -92,7 +93,7 @@ class TurnTimerTest {
         clock += 8_000.milliseconds
         timer.typedTurnStarted()
         timer.modelRequested()
-        timer.answerAudioHanded()
+        timer.answerAudioHanded(Duration.ZERO)
         assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds), TurnMark.TypedTurn), recorded.marks)
     }
 

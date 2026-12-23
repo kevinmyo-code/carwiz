@@ -79,7 +79,7 @@ LOOKED_UP_AHEAD = f"""
 32010 ack_played kind=Codes after_last_word_ms=510
 32300 model_first_token round=1 ms=290
 32400 tts_first_text after_last_word_ms=900
-32550 first_audio after_last_word_ms=1050
+32550 first_audio after_last_word_ms=1050 behind_sound_ms=130
 32700 bedrock_call model=some.model-1 status=ok first_chunk_ms=600 total_ms=1000 prompt_tokens=7400 cached_tokens=7300 output_tokens=60
 """
 
@@ -131,11 +131,11 @@ EXPECTED = [
     "7 turn=1 audio=1150 ack=- ask=360 model=500 held=0 words=140 voice=150 end=400/early last_words=500 guesses=2 saved=0 cached=6500/7000 connection=190",
     "7 turn=2 audio=1500 ack=- ask=210 model=600 held=490 words=40 voice=160 end=1200/cap last_words=1300 guesses=1 saved=500 cached=7000/7100 connection=-",
     "7 turn=3 audio=2550 ack=550 ask=500 model=600 held=0 words=1300 voice=150 end=400/finished last_words=500 guesses=0 saved=- cached=7100/7200 connection=- tools=log_service",
-    "7 turn=4 audio=1050 ack=510 ask=200 model=600 held=0 words=100 voice=150 end=500/early last_words=500 guesses=1 saved=300 cached=7300/7400 connection=- ahead=code_playbook",
+    "7 turn=4 audio=1180 ack=510 ask=200 model=600 held=0 words=100 voice=280 end=500/early last_words=500 guesses=1 saved=300 cached=7300/7400 connection=- ahead=code_playbook",
     "7 turn=5 audio=550 ack=- ask=- model=- held=- words=- voice=- end=200/early last_words=300 guesses=1 saved=- cached=- connection=-",
     "7 turn=6 audio=- ack=400 ask=- model=- held=- words=- voice=- end=200/early last_words=300 guesses=0 saved=- cached=- connection=-",
     "7 turn=7 audio=2750 ack=- ask=1910 model=600 held=0 words=90 voice=150 end=1800/short last_words=1900 guesses=1 saved=- cached=7400/7500 connection=-",
-    "no tool first: 4 turns, audio median=1325 best=1050 worst=2750, 0 under 800 ms, first sound median=1325, 1 under 800 ms, medians ask=285 model=600 held=0 words=95 voice=150 connection=190",
+    "no tool first: 4 turns, audio median=1340 best=1150 worst=2750, 0 under 800 ms, first sound median=1325, 1 under 800 ms, medians ask=285 model=600 held=0 words=95 voice=155 connection=190",
     "tool first: 1 turns, audio median=2550 best=2550 worst=2550, 0 under 800 ms, first sound median=550, 1 under 800 ms, medians ask=500 model=600 held=0 words=1300 voice=150 connection=-",
 ]
 

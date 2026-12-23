@@ -4,6 +4,7 @@ import kotlin.random.Random
 
 class ClipPicker(private val library: ClipLibrary, val random: Random) {
     private val recent = mutableMapOf<ClipKind, ArrayDeque<OttoLine>>()
+    private val quickSounds = QuickSounds(library, random)
 
     fun greeting(opening: Opening): Greeting {
         val followUps = SpokenGreetings.followUps(opening)
@@ -31,7 +32,7 @@ class ClipPicker(private val library: ClipLibrary, val random: Random) {
 
     private fun resetTime(hour: ResetHour): OttoLine? = library.variants(ClipKind.ResetTime).firstOrNull { it.words == hour.words }?.let(OttoLine::Recorded)
 
-    fun has(kind: ClipKind): Boolean = library.variants(kind).isNotEmpty()
+    internal fun quickSound(kinds: List<ClipKind>, said: String): QuickSound? = quickSounds.next(kinds, said)
 
     fun next(kind: ClipKind): Clip {
         val variants = library.variants(kind).map(OttoLine::Recorded)
