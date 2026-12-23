@@ -42,6 +42,14 @@ class CarBuilds(
         files.forget(car)
     }
 
+    suspend fun forgetAll() {
+        val stopped = running.values.toList()
+        running.clear()
+        stopped.forEach { it.cancelAndJoin() }
+        shown.value = emptyMap()
+        files.forgetAll()
+    }
+
     private fun run(car: CarId, from: suspend () -> SavedBuild) {
         if (running[car]?.isActive == true) return
         running[car] = scope.launch {
@@ -63,6 +71,6 @@ class CarBuilds(
 private val BuildStop.endsTheBuild: Boolean
     get() = when (this) {
         is BuildStop.Failed, BuildStop.PhotosNotRead -> true
-        is BuildStop.Refused -> why == BuildRefusal.Over || why == BuildRefusal.Gone
+        is BuildStop.Refused -> why != BuildRefusal.NoAnswer
         BuildStop.NotSaved -> false
     }

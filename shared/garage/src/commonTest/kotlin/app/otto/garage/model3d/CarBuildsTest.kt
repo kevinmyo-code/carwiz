@@ -13,7 +13,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 private val truck = CarId("truck")
-private val photos = listOf(BuildFile("walk.json", "/w/walk.json"), BuildFile("low-000.jpg", "/w/0"), BuildFile("low-001.jpg", "/w/1"))
+private val photos = listOf(BuildFile("low-000.jpg", "/w/0"), BuildFile("low-001.jpg", "/w/1"))
+private val record = BuildFile("walk.json", "/w/walk.json")
+private val wholeWalk = photos.map { it.name } + record.name
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CarBuildsTest {
@@ -28,7 +30,7 @@ class CarBuildsTest {
 
         assertEquals(CarBuildProgress.Building, builds.progress.value[truck])
         assertEquals(listOf(2), builder.askedPhotos)
-        assertEquals(photos.map { it.name }, builder.sent)
+        assertEquals(wholeWalk, builder.sent)
 
         builder.state = BuildState.Ready(BuildPass("car", "p"))
         advanceTimeBy(1.hours)
@@ -41,19 +43,19 @@ class CarBuildsTest {
 
     @Test
     fun aStoppedUploadGoesOnWhereItWas() = runTest {
-        builder.unreachableAfter = 2
+        builder.unreachableAfter = 1
         val first = builds()
         first.start(truck)
         advanceTimeBy(1.hours)
 
         assertEquals(CarBuildProgress.Stopped(BuildStop.Refused(BuildRefusal.NoAnswer)), first.progress.value[truck])
-        assertEquals(setOf("walk.json", "low-000.jpg"), files.builds.getValue(truck).sent)
+        assertEquals(setOf("low-000.jpg"), files.builds.getValue(truck).sent)
 
         builder.unreachableAfter = null
         builds().resume()
         runCurrent()
 
-        assertEquals(photos.map { it.name }, builder.sent)
+        assertEquals(wholeWalk, builder.sent)
         assertEquals(1, builder.askedIds.distinct().size)
     }
 
@@ -75,7 +77,7 @@ class CarBuildsTest {
         builds.start(truck)
         runCurrent()
 
-        assertEquals(photos.map { it.name } + "low-001.jpg", builder.sent)
+        assertEquals(wholeWalk + listOf("low-001.jpg", "walk.json"), builder.sent)
         assertEquals(CarBuildProgress.Building, builds.progress.value[truck])
     }
 
@@ -207,7 +209,7 @@ private class PretendFiles : CarBuildFiles {
     val kept = mutableListOf<CarId>()
     val answers = ArrayDeque<KeptCar>()
 
-    override suspend fun photos(car: CarId) = photos
+    override suspend fun walk(car: CarId) = WalkFiles(record, photos)
 
     override suspend fun keep(car: CarId, fetch: suspend (into: String) -> Boolean): KeptCar {
         val answer = answers.removeFirstOrNull() ?: if (fetch("/t")) KeptCar.Kept else KeptCar.NotFetched
@@ -224,4 +226,6 @@ private class PretendFiles : CarBuildFiles {
     override suspend fun forget(car: CarId) {
         builds -= car
     }
+
+    override suspend fun forgetAll() = builds.clear()
 }

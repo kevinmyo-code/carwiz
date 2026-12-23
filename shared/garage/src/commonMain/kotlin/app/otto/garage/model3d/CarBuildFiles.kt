@@ -9,7 +9,7 @@ data class SavedBuild(val id: String, val sent: Set<String> = emptySet(), val st
 enum class KeptCar { Kept, NotFetched, NotSaved }
 
 interface CarBuildFiles {
-    suspend fun photos(car: CarId): List<BuildFile>
+    suspend fun walk(car: CarId): WalkFiles?
 
     suspend fun keep(car: CarId, fetch: suspend (into: String) -> Boolean): KeptCar
 
@@ -18,4 +18,6 @@ interface CarBuildFiles {
     suspend fun save(car: CarId, build: SavedBuild)
 
     suspend fun forget(car: CarId)
+
+    suspend fun forgetAll()
 }

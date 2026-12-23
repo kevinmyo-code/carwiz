@@ -2,6 +2,10 @@ package app.otto.garage.model3d
 
 data class BuildFile(val name: String, val path: String)
 
+const val FEWEST_WALK_PHOTOS = 20
+
+class WalkFiles(val record: BuildFile, val photos: List<BuildFile>)
+
 enum class SendAnswer { Kept, PassExpired, AlreadyStarted, Refused, NoAnswer }
 
 sealed interface StartAnswer {

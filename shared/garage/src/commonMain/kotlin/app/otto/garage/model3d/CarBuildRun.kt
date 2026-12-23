@@ -26,13 +26,11 @@ internal class CarBuildRun(
     }
 
     private suspend fun upload(from: SavedBuild) {
-        val photos = files.photos(car)
-        if (photos.isEmpty()) throw BuildStopped(BuildStop.PhotosNotRead)
-        val shots = photos.count { it.name.endsWith(PHOTO) }
+        val walk = files.walk(car) ?: throw BuildStopped(BuildStop.PhotosNotRead)
         var build = from
         repeat(ROUNDS) {
-            val pass = passFor(build.id, shots)
-            build = sendAll(build, photos, pass) ?: return@repeat
+            val pass = passFor(build.id, walk.photos.size)
+            build = sendAll(build, walk, pass) ?: return@repeat
             when (val answer = desk.start(pass)) {
                 StartAnswer.Started -> return files.save(car, build.copy(started = true))
                 is StartAnswer.Missing -> {
@@ -52,13 +50,12 @@ internal class CarBuildRun(
         is BuildAnswer.Refused -> throw BuildStopped(BuildStop.Refused(answer.why))
     }
 
-    private suspend fun sendAll(from: SavedBuild, photos: List<BuildFile>, pass: BuildPass): SavedBuild? {
+    private suspend fun sendAll(from: SavedBuild, walk: WalkFiles, pass: BuildPass): SavedBuild? {
         var build = from
-        for (file in photos) {
-            show(CarBuildProgress.Sending(photos.count { it.name in build.sent }, photos.size))
-            if (file.name in build.sent) continue
+        for (file in walk.photos.filterNot { it.name in from.sent } + walk.record) {
+            show(CarBuildProgress.Sending(walk.photos.count { it.name in build.sent }, walk.photos.size))
             when (sent(pass, file)) {
-                SendAnswer.Kept -> build = build.copy(sent = build.sent + file.name).also { files.save(car, it) }
+                SendAnswer.Kept -> if (file != walk.record) build = build.copy(sent = build.sent + file.name).also { files.save(car, it) }
                 SendAnswer.AlreadyStarted -> return build
                 SendAnswer.PassExpired -> return null
                 SendAnswer.Refused -> throw BuildStopped(BuildStop.Failed(BuildFailure.PhotosUnreadable))
@@ -111,7 +108,6 @@ internal class CarBuildRun(
     private fun noAnswer() = BuildStopped(BuildStop.Refused(BuildRefusal.NoAnswer))
 
     private companion object {
-        const val PHOTO = ".jpg"
         const val ROUNDS = 3
         val betweenTries = listOf(2.seconds, 5.seconds, 15.seconds)
         val FIRST_LOOK = 15.seconds
