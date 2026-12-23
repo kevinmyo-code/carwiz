@@ -25,6 +25,7 @@ class CurrentCall(
     private val keep: suspend (PastCall) -> Unit,
     private val now: () -> Instant,
     private val training: () -> Boolean = { false },
+    private val appVersion: String? = null,
 ) {
     private val live = MutableStateFlow<OttoCall?>(null)
     private var running: Job? = null
@@ -55,7 +56,7 @@ class CurrentCall(
                 log.write("call dropped: $e")
             } finally {
                 val copy = if (trainingAtStart && training()) TrainingCopy.Due else TrainingCopy.Withheld
-                withContext(NonCancellable) { keep(PastCall.of(call, started, copy)) }
+                withContext(NonCancellable) { keep(PastCall.of(call, started, copy, appVersion)) }
             }
         }
     }

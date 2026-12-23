@@ -12,21 +12,22 @@ class HelpSheetLabelsTest {
     private fun labels(phone: PhoneKind): Set<String> =
         AppTrouble.entries.flatMap { HelpSheet.lines(it, phone) }.flatMap { line -> QUOTED.findAll(line).map { it.groupValues[1] } }.toSet()
 
-    private fun File.text(extension: String, except: String? = null): String =
-        walkTopDown().filter { it.extension == extension && it.name != except }.sorted().joinToString("\n") { it.readText() }
+    private fun File.text(kept: (File) -> Boolean): String = walkTopDown().filter { it.isFile && kept(it) }.sorted().joinToString("\n") { it.readText() }
+
+    private fun File.holdsWords(): Boolean = extension == "swift" && name.startsWith("Words")
 
     private fun missing(labels: Set<String>, keysOf: Map<String, List<String>>, shown: (key: String) -> Boolean): List<String> =
         labels.filterNot { label -> keysOf[label].orEmpty().any(shown) }
 
     private fun androidMissing(labels: Set<String>): List<String> {
-        val keys = STRING.findAll(File(android, "res/values/strings.xml").readText()).groupBy({ it.groupValues[2].replace("\\'", "'") }, { it.groupValues[1] })
-        val screens = File(android, "kotlin").text("kt")
+        val keys = STRING.findAll(File(android, "res/values").text { it.name.startsWith("strings") }).groupBy({ it.groupValues[2].replace("\\'", "'") }, { it.groupValues[1] })
+        val screens = File(android, "kotlin").text { it.extension == "kt" }
         return missing(labels, keys) { key -> Regex("""R\.string\.$key\b""").containsMatchIn(screens) }
     }
 
     private fun iphoneMissing(labels: Set<String>): List<String> {
-        val keys = SWIFT_WORD.findAll(File(iphone, "Words.swift").readText()).groupBy({ it.groupValues[2] }, { it.groupValues[1] })
-        val screens = iphone.text("swift", except = "Words.swift")
+        val keys = SWIFT_WORD.findAll(iphone.text { it.holdsWords() }).groupBy({ it.groupValues[2] }, { it.groupValues[1] })
+        val screens = iphone.text { it.extension == "swift" && !it.holdsWords() }
         return missing(labels, keys) { key -> Regex("""\bWords\.$key\b""").containsMatchIn(screens) }
     }
 

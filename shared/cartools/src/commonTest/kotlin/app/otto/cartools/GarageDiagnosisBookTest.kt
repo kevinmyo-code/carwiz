@@ -38,17 +38,18 @@ class GarageDiagnosisBookTest {
     @Test
     fun aDiagnosisIsSavedOnItsCarAndStaysAfterARestart() = runTest {
         garage().update { it.add(civic, "Civic") }
-        GarageDiagnosisBook(garage()).save(civic, call, lean)
+        GarageDiagnosisBook(garage()).save(civic, call, lean, "0.9.0")
         val saved = garage().load().car(civic)!!.diagnoses.single()
         assertEquals(listOf("P0171", "P0174"), saved.codes.map { it.value })
         assertEquals(listOf(RepairKind.VacuumLeak, RepairKind.MafSensor), saved.kinds)
         assertEquals(call, saved.call)
+        assertEquals("0.9.0", saved.appVersion)
     }
 
     @Test
     fun aDiagnosisForACarNoLongerInTheGarageIsDropped() = runTest {
         garage().update { it.add(CarId("gti"), "GTI") }
-        GarageDiagnosisBook(garage()).save(civic, call, lean)
+        GarageDiagnosisBook(garage()).save(civic, call, lean, "0.9.0")
         assertEquals(listOf(emptyList()), garage().load().cars.map { it.diagnoses })
     }
 
@@ -57,8 +58,8 @@ class GarageDiagnosisBookTest {
     private suspend fun booked(): Pair<SavedGarage, GarageDiagnosisBook> {
         val garage = garage().apply { update { it.add(civic, "Civic") } }
         val book = GarageDiagnosisBook(garage)
-        book.save(civic, call, lean)
-        book.save(civic, call + 1.days, leak)
+        book.save(civic, call, lean, "0.9.0")
+        book.save(civic, call + 1.days, leak, "0.9.0")
         return garage to book
     }
 

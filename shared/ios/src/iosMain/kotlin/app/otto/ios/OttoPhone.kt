@@ -141,6 +141,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         phoneFiles(),
         radio,
         IphoneSetup(radio) { updates.waiting },
+        AppBundle.version,
         FoundationVinDecoder(http),
         BackendPorts(
             reachable = install != null,

@@ -17,6 +17,7 @@ data class Diagnosis(
     val symptom: Symptom? = null,
     val upload: OutcomeCopy = OutcomeCopy.Undecided(),
     val evidence: CaseEvidence? = null,
+    val appVersion: String? = null,
 ) {
     init {
         require(codes.isEmpty() == (symptom != null)) { "a diagnosis is about trouble codes or about one symptom" }
@@ -30,8 +31,8 @@ data class Diagnosis(
 
 val SavedCar.openCodedDiagnoses: List<Diagnosis> get() = diagnoses.filter { it.state == DiagnosisState.Open && it.codes.isNotEmpty() }
 
-fun Garage.diagnosed(id: CarId, call: Instant, codes: Set<DtcCode>, kinds: List<RepairKind>, symptom: Symptom? = null): Garage =
-    changeCar(id) { it.diagnosed(Diagnosis(call, it.odometers.lastRead?.miles, codes, kinds, DiagnosisState.Open, symptom, evidence = it.evidenceAt(call, codes))) }
+fun Garage.diagnosed(id: CarId, call: Instant, codes: Set<DtcCode>, kinds: List<RepairKind>, symptom: Symptom? = null, appVersion: String? = null): Garage =
+    changeCar(id) { it.diagnosed(Diagnosis(call, it.odometers.lastRead?.miles, codes, kinds, DiagnosisState.Open, symptom, evidence = it.evidenceAt(call, codes), appVersion = appVersion)) }
 
 fun Garage.fixed(id: CarId, code: DtcCode, fix: Fix): Garage = changeCar(id) { it.fixed(code, fix) }
 

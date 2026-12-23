@@ -147,6 +147,13 @@ class PartJsonTest {
     }
 
     @Test
+    fun theVersionThatMadeADiagnosisStaysOnThePhoneThatMadeIt() = runTest {
+        val diagnoses = listOf(openDiagnosis, openDiagnosis.copy(appVersion = "0.9.0"))
+        val (without, with) = diagnoses.map { jsonOf(bareCar.copy(diagnoses = listOf(it))) }
+        assertEquals(without, with)
+    }
+
+    @Test
     fun aGarageThatNeverMetTheUserHasNoIntroducedPart() = runTest {
         assertEquals(emptyMap(), jsonOf(Garage()))
     }

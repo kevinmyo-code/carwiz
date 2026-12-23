@@ -42,10 +42,11 @@ internal data class PastCallRecord(
     val toolAnswers: List<AnsweredToolRecord> = emptyList(),
     val rating: String? = null,
     val ratingCopy: RatingCopy = RatingCopy.NotSent,
+    val appVersion: String? = null,
 ) {
     fun call() = PastCall(
         Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), tools, training, garageCar(), log.map(LoggedLineRecord::logged),
-        startCar?.car(), toolAnswers.map(AnsweredToolRecord::answered), rating?.let(::savedRating), ratingCopy,
+        startCar?.car(), toolAnswers.map(AnsweredToolRecord::answered), rating?.let(::savedRating), ratingCopy, appVersion,
     )
 
     companion object {
@@ -63,6 +64,7 @@ internal data class PastCallRecord(
             call.toolAnswers.map(AnsweredToolRecord::of),
             call.rating?.saved,
             call.ratingCopy,
+            call.appVersion,
         )
     }
 

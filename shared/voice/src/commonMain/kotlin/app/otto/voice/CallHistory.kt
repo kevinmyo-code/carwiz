@@ -80,6 +80,11 @@ class CallHistory(
         }
     }
 
+    suspend fun mayBeOnServer(started: Instant): Boolean {
+        if (state.value == PastCalls.Loading) load()
+        return (state.value as? PastCalls.Kept)?.calls.orEmpty().any { it.started == started && it.training.mayBeOnServer }
+    }
+
     suspend fun mark(started: Instant, training: TrainingCopy): Boolean = lock.withLock {
         attempt("call training copy not saved") {
             change { kept -> kept.copy(calls = kept.calls.map { if (it.started == started) it.trained(training) else it }) }

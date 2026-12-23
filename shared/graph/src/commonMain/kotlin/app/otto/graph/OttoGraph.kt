@@ -104,6 +104,7 @@ class OttoGraph(
     files: PhoneFiles,
     radio: AdapterRadio,
     phone: PhoneSetup,
+    appVersion: String,
     private val vinDecoder: VinDecoder,
     private val backend: BackendPorts,
     private val switches: UserSwitches,
@@ -136,7 +137,7 @@ class OttoGraph(
 
     private val ratingUploader = RatingUploader(callHistory, backend.transcripts, switches.helpImprove, voiceLog)
 
-    val outcomeUploader = OutcomeUploader(garage, backend.outcomes, drives::newestReadings, switches.helpImprove, garageLog)
+    val outcomeUploader = OutcomeUploader(garage, CasesNameSharedCalls(backend.outcomes, callHistory), drives::newestReadings, switches.helpImprove, garageLog)
 
     val reports = TypedReports(backend.feedback, voiceLog)
 
@@ -172,6 +173,7 @@ class OttoGraph(
         keep = { if (callHistory.keep(it) == CallSave.Saved) callMemory.kept(it) },
         now = Clock.System::now,
         training = { switches.helpImprove.value },
+        appVersion = appVersion,
     )
 
     val carWatch = CarWatch(
