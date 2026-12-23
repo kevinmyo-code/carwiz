@@ -18,8 +18,8 @@ class ReplySentencesTest {
 
     private fun run(vararg sentences: String, tone: Tone = Tone.Advisor) = Run(tone, sentences.toList())
 
-    private suspend fun runs(reply: Flow<ReplyText>): List<Run> = coroutineScope {
-        ReplySentences(ToneGuard()) { _, _ -> }.of(this, reply).consumeAsFlow().toList().map { Run(it.tone, it.sentences.toList()) }
+    private suspend fun runs(reply: Flow<ReplyText>, opener: DoubledOpener? = null): List<Run> = coroutineScope {
+        ReplySentences(ToneGuard(), { opener }) { _, _ -> }.of(this, reply).consumeAsFlow().toList().map { Run(it.tone, it.sentences.toList()) }
     }
 
     @Test
@@ -168,6 +168,39 @@ class ReplySentencesTest {
         val run = ReplySentences(ToneGuard()) { _, _ -> }.of(this, replyOf("One code. ", "Two of ", "them.")).receive()
         run.sentences.toList()
         assertEquals(listOf("One code.".length, "One code. Two of them.".length), listOf(run.endOf(0), run.endOf(1)))
+    }
+
+    private val afterOkay = DoubledOpener(QuickSound(ClipKind.NotedAck, Clip("okay", "Okay.")))
+
+    @Test
+    fun afterAQuickSoundTheAnswerLosesItsOpenerOnlyAtItsStart() = runTest {
+        val reply = replyOf("Okay, the big ", "thing is P0420. ", "Okay, that is it.")
+        assertEquals(listOf(run("the big thing is P0420.", "Okay, that is it.")), runs(reply, afterOkay))
+        assertEquals(listOf(run("Okay, the big thing is P0420.", "Okay, that is it.")), runs(reply))
+    }
+
+    @Test
+    fun anOpenerThatIsAWholeSentenceIsLeftOutWhenMoreFollows() = runTest {
+        assertEquals(listOf(run("Your battery is low.")), runs(replyOf("Got it. ", "Okay. ", "Your battery is low."), afterOkay))
+    }
+
+    @Test
+    fun anOpenerThatIsTheWholeAnswerIsSaid() = runTest {
+        assertEquals(listOf(run("Got it.")), runs(replyOf("Got it."), afterOkay))
+        assertEquals(listOf(run("Got it.")), runs(replyOf("Got ", "it.\n"), afterOkay))
+    }
+
+    @Test
+    fun theFirstSpokenSentenceKeepsItsToneWhenAnOpenerIsLeftOut() = runTest {
+        val got = runs(replyOf("Okay. ", "Fair enough. ", "Drive safe.", tone = Tone.Laughing), afterOkay)
+        assertEquals(listOf(run("Fair enough.", "Drive safe.", tone = Tone.Laughing)), got)
+    }
+
+    @Test
+    fun aSentenceEndsWhereItEndsInTheFullTextThoughItsOpenerIsLeftOut() = runTest {
+        val run = ReplySentences(ToneGuard(), { afterOkay }) { _, _ -> }.of(this, replyOf("Got it. ", "Okay, one code. ", "Two.")).receive()
+        assertEquals(listOf("one code.", "Two."), run.sentences.toList())
+        assertEquals(listOf("Got it. Okay, one code.".length, "Got it. Okay, one code. Two.".length), listOf(run.endOf(0), run.endOf(1)))
     }
 
     @Test

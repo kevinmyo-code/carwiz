@@ -182,7 +182,7 @@ class CallOpeningTest {
         call.coordinator.call()
         val question = "Before we start, what make and model is the car?"
         assertTrue("?" !in call.greeting, "greeted with ${call.greeting}")
-        assertEquals(listOf(call.greeting, question, REPLY), call.textToSpeech.spoken)
+        assertEquals(listOf(call.greeting, question, REPLY.removePrefix("Got it, ")), call.textToSpeech.spoken)
         assertEquals(listOf(0L, 250L, 500L), call.speaker.played.take(3).map { it.atMs })
         assertEquals(listOf(otto(call.greeting), otto(question), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf(ModelMessage.OttoSaid(question), ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
@@ -240,7 +240,8 @@ class CallOpeningTest {
             assertEquals(CallState.Listening, call.coordinator.state.value)
         }
         call.coordinator.call()
-        assertEquals(listOf(0L, 250L, 1_400L + 350 + 250), call.speaker.played.map { it.atMs })
+        assertEquals(listOf(0L, 250L, 1_400L + 200, 1_400L + 350 + 250), call.speaker.played.map { it.atMs })
+        assertTrue(clip(call.speaker.played[2].what) in FakeClipLibrary.recorded.getValue(ClipKind.Ack) + FakeClipLibrary.recorded.getValue(ClipKind.NotedAck), "played ${call.speaker.played}")
         assertEquals(listOf(user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }

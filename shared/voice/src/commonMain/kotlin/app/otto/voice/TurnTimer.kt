@@ -119,10 +119,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         marks.mark(TurnMark.TtsFirstText(word.elapsedNow()))
     }
 
-    fun answerAudioHanded() {
+    fun answerAudioHanded(behindSound: Duration) {
         val word = lastWord ?: return
         lastWord = null
-        marks.mark(TurnMark.FirstAudio(word.elapsedNow()))
+        marks.mark(TurnMark.FirstAudio(word.elapsedNow(), behindSound))
     }
 
     fun timedOut(wait: VendorWait, since: TimeMark) = marks.mark(TurnMark.TimedOut(wait, since.elapsedNow()))
