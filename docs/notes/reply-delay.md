@@ -95,6 +95,21 @@ Five of the 6 turns without a sound are a thank you or a goodbye, and one is a h
 
 Nobody has timed this on a phone yet. The `first_audio` line now logs `behind_sound_ms`, the time that an answer waits for a sound to end.
 
+### Which sounds fit
+
+On 3 of Kevin's calls on 2026-12-23, 3 of 21 quick sounds did not fit what he had said. A sentence that no rule knew got one of nine sounds. Five of them, "Mm-hm.", "Uh huh.", "Yeah.", "Gotcha.", and "Alright.", agree with the user. After a problem or an objection they sound as if it did not matter. So each row of `AckChoice` now names its own sounds, and one row catches a problem that no other row knows.
+
+The lists of sounds come from 960 made-up sentences, most of them hard ones, such as complaints, objections, and small talk after an answer. Four AI listeners, each with its own set and no view of the rules, marked the sounds that fit each sentence and the sounds that are wrong. The rules were written with two of the sets in view. For the other two, only the totals were read. Each share below is the chance that a sentence gets a sound that its listener marked as wrong, or as fitting.
+
+| Set | Sentences | Wrong sound, before | Wrong sound, now | Fitting sound, before | Fitting sound, now |
+| --- | --- | --- | --- | --- | --- |
+| In view | 170 | 36% | 9% | 32% | 57% |
+| In view | 370 | 20% | 6% | 20% | 39% |
+| Held out | 170 | 37% | 17% | 31% | 54% |
+| Held out | 250 | 18% | 9% | 23% | 39% |
+
+The rest of the time, a sentence gets a sound that its listener marked as neither. No person has scored the sounds yet.
+
 ## The move to Claude Haiku 5.5
 
 The model's first chunk is the largest stage, and no free change could shorten it. So on 2026-12-23 Kevin moved the calls to Claude Haiku 5.5, straight from Anthropic. With Otto's own request, sent from Kevin's laptop, its first sentence was ready about 0.15 s sooner than from Haiku 4.5 on Bedrock. It costs about an eighth as much. [Language models that might answer sooner](faster-models.md) holds the tests.
