@@ -311,10 +311,10 @@ Open a Rails console that has the `SECRET_KEY_BASE` that sealed the value. With 
 Feedback.find(12).user_said
 ```
 
-With only a copied value, ask the column's type to open it:
+With only a copied value, which needs no database:
 
 ```ruby
-Feedback.type_for_attribute(:user_said).deserialize('{"p":"...","h":{"iv":"...","at":"..."}}')
+ColumnSeal.new.decrypt('{"p":"...","h":{"iv":"...","at":"..."}}', key_provider: ColumnSeal::Keys)
 ```
 
 ### Change `SECRET_KEY_BASE`
