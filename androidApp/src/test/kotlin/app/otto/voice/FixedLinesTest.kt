@@ -25,6 +25,11 @@ class FixedLinesTest {
     }
 
     @Test
+    fun theQuickSoundsAreTheLinesOfTheirKindsInTheirOrder() {
+        for ((kind, sounds) in AckSound.entries.groupBy { it.kind }) assertEquals(lines.words(kind), sounds.map { it.words })
+    }
+
+    @Test
     fun everyPlaceholderSaysALineOfItsKind() {
         for (kind in ClipKind.entries) {
             for (clip in PlaceholderClips.variants(kind)) assertTrue(clip.words in lines.words(kind), "$kind placeholder \"${clip.words}\" is not in lines.json")

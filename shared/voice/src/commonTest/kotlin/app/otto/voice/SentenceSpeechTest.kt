@@ -143,7 +143,7 @@ class SentenceSpeechTest {
         parts.speech.speak(flow { delay(400); emit(ReplyText("One.", Tone.Advisor)) }, heard = heard) {}
         val ack = parts.speaker.played.first()
         assertEquals(350L, ack.atMs)
-        val kind = listOf(ClipKind.Ack, ClipKind.NotedAck).single { clip(ack.what) in FakeClipLibrary.recorded.getValue(it) }
+        val kind = FakeClipLibrary.recorded.entries.single { (_, clips) -> clips.any { it.id == ack.what } }.key
         assertEquals(listOf(TurnMark.AckPlayed(kind, 650.milliseconds)), marks.all<TurnMark.AckPlayed>())
         assertEquals(listOf(FakeSpeaker.Played(650, "audio", ack.heardAtMs + 800)), parts.speaker.played.drop(1))
     }

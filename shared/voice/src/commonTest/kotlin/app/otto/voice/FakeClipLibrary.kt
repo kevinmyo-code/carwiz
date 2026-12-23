@@ -6,7 +6,8 @@ class FakeClipLibrary(private val clips: Map<ClipKind, List<Clip>> = recorded) :
     override fun variants(kind: ClipKind): List<Clip> = clips[kind].orEmpty()
 
     companion object {
-        val recorded = ClipKind.entries.associateWith { kind -> (1..3).map { clip("${kind.name.lowercase()}_$it") } }
+        private val quickSounds = AckSound.entries.groupBy({ it.kind }, { Clip("${it.kind.name.lowercase()}_${it.name.lowercase()}", it.words) })
+        val recorded = ClipKind.entries.associateWith { kind -> quickSounds[kind] ?: (1..3).map { clip("${kind.name.lowercase()}_$it") } }
         val withoutAcks = FakeClipLibrary(recorded - setOf(ClipKind.Ack, ClipKind.NotedAck, ClipKind.QuestionAck, ClipKind.UpsetAck))
     }
 }

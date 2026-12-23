@@ -21,7 +21,7 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
             fillerDue = false
             return
         }
-        val quickSound = if (said == null || choice == null || textCame) null else clips.quickSound(choice.kinds, said)
+        val quickSound = if (said == null || choice == null || textCame) null else clips.quickSound(choice.sounds, said)
         if (quickSound == null) {
             delay(FILLER_AFTER_TURN_END - started.elapsedNow())
         } else {
