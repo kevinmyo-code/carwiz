@@ -27,7 +27,7 @@ enum class ReplyLength(val note: String, internal val stopAfterWords: Int?) {
             return when {
                 asked is ModelMessage.AppNoticed -> null
                 since.lastOrNull()?.let(ToolClaim::isCorrection) == true -> null
-                asked is ModelMessage.UserSaid && AskedForMore.heardIn(asked.text) -> Full
+                asked is ModelMessage.UserSaid && AskedForMore.heardIn(asked.text, conversation.take(askedAt)) -> Full
                 since.any(ConsultReport::answeredIn) -> Full
                 since.any(::leavesOttoToTellIt) -> Told
                 since.any { it is ModelMessage.ToolAnswered } -> null
