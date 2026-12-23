@@ -19,7 +19,10 @@ class TurnDetector(
     private val timer: TurnTimer,
     private val micCuts: Flow<Unit> = emptyFlow(),
     private val words: WordsSoFar = WordsSoFar(),
+    listener: TurnListener? = null,
 ) : TurnDetection {
+    private val overWatch = TurnOverWatch(listener, timer)
+
     private sealed interface Input {
         class Window(val window: AudioWindow, val afterMicGap: Boolean) : Input
 
@@ -69,6 +72,7 @@ class TurnDetector(
         private var echoTailAt = Duration.ZERO
         private var carried: EchoTailStart? = null
         private var bargeInOff = false
+        private var over: OverScore? = null
 
         suspend fun hear(window: AudioWindow, playing: Boolean, afterMicGap: Boolean) {
             if (afterMicGap) forgetEchoTail()
@@ -79,6 +83,7 @@ class TurnDetector(
             val level = peakLevel(window)
             val audible = sincePlayed != null && sincePlayed <= ECHO_TAIL
             followPlayback(playing, audible)
+            if (policy.inActivity) overWatch.hear(window)
             remember(window)
             followEchoTailSpeech(prob, level, playing, audible)
             if (gate.firesOn(prob, level, playing, inEchoTail = audible && !playing)) {
@@ -86,7 +91,8 @@ class TurnDetector(
                 forceStart()
             }
             markBargeInSwitch()
-            if (!audible || policy.inActivity) handle(policy.onWindow(prob))
+            over = if (policy.hearsSilence(prob)) overWatch.score() else null
+            if (!audible || policy.inActivity) handle(policy.onWindow(prob, over?.score))
             if (policy.speaking) words.speechHeard()
             if (prob < EndOfTurnPolicy.END_PROB && !policy.inActivity) carried = null
         }
@@ -201,6 +207,7 @@ class TurnDetector(
             audio.clear()
             audio += recent.takeLast(onsetWindows + TURN_END_PRE_ROLL_WINDOWS)
             out.send(TurnEvent.UserStarted(preRollWindows, via, quiet, fromEchoTail))
+            overWatch.startTurn(audio)
         }
 
         private fun check(checkId: Int) {
@@ -219,6 +226,7 @@ class TurnDetector(
 
         private suspend fun paused(silenceMs: Int) {
             timer.userPaused(silenceMs.milliseconds)
+            over?.let { timer.turnOver(it.score, silenceMs.milliseconds, it.took) }
             out.send(TurnEvent.UserPaused)
         }
 

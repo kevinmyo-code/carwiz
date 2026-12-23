@@ -13,6 +13,10 @@ sealed interface TurnMark {
 
     data class TurnEndCheckFailed(val cause: String) : TurnMark
 
+    data class TurnListenerFailed(val cause: String) : TurnMark
+
+    data class TurnOver(val score: Float, val silence: Duration, val took: Duration) : TurnMark
+
     data class EndOfTurn(val reason: TurnEndReason, val afterLastWord: Duration) : TurnMark
 
     data class SpeechToTextSetUpWait(val took: Duration) : TurnMark
