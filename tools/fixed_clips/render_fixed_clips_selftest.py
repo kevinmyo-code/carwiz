@@ -23,25 +23,28 @@ FAKE_KEY = "fake-cartesia-key-for-the-self-test"
 RATE = 24_000
 
 
-def tone(ms: int, silence_ms: int = 300) -> bytes:
+def tone(ms: int, silence_ms: int = 300, hz: int = 440) -> bytes:
     quiet = [0] * (RATE * silence_ms // 1000)
-    loud = [int(8000 * math.sin(2 * math.pi * 440 * i / RATE)) for i in range(RATE * ms // 1000)]
+    loud = [int(8000 * math.sin(2 * math.pi * hz * i / RATE)) for i in range(RATE * ms // 1000)]
     s = quiet + loud + quiet
     return struct.pack(f"<{len(s)}h", *s)
 
 
 class Voice:
-    """A fake Sonic: a tone as long as the words, or as ms_by_try says for a line's nth try."""
+    """A fake Sonic: a tone as long as the words, or as ms_by_try says for a line's nth try. Each line has its own pitch,
+    because write_manifest knows a clip by its bytes."""
 
     def __init__(self, ms_by_try=None):
         self.calls = []
         self.ms_by_try = ms_by_try or {}
+        self.pitches = {}
 
     def __call__(self, key, version, request):
         self.calls.append((key, version, request))
         words = request["transcript"]
         tries = sum(1 for _, _, r in self.calls if r["transcript"] == words)
-        return tone(self.ms_by_try.get((words, tries), 60 * len(words)))
+        hz = self.pitches.setdefault(words, 300 + 5 * len(self.pitches))
+        return tone(self.ms_by_try.get((words, tries), 60 * len(words)), hz=hz)
 
     def words(self) -> list[str]:
         return [r["transcript"] for _, _, r in self.calls]
