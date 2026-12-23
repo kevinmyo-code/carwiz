@@ -17,8 +17,8 @@ The first audio is when the user hears it. The answer waits behind an ack or a f
 gives that wait as behind_sound_ms. Older logs lack the field, and their audio counts from when it reached the speaker.
 
 silence_cut is the silence that the voice started with and that the app left out, as the time it would have played. The
-first audio is then the first word. In logs from before this line existed, the first word came about 0.1 s after the first
-audio.
+first audio is then the first word. It shows - when nothing was left out, as behind an ack that still plays. In logs from
+before this line existed, the first word came about 0.1 s after the first audio.
 
 A turn also shows its ack, the short clip that plays while the answer is on its way. The first sound is the ack or the
 answer, whichever came first. connection is the part of the model request that the model's service did not count as its

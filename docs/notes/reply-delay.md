@@ -1,6 +1,6 @@
 # Where a reply's delay goes
 
-Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, shows the first call that had the fixes, says what the move to Claude Haiku 5.5 should change, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
+Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, shows his calls since then, says what the move to Claude Haiku 5.5 should change, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
 
 ## The measured delay
 
@@ -37,7 +37,7 @@ Each `bedrock_call` line now carries `first_text_ms` and `server_ms`, and `reply
 
 ## What the fixes save
 
-The savings are estimates from the recorded turns, and the free tests prove only the order of events. [One call](#the-first-call-with-the-fixes) has timed them on a phone so far.
+The savings are estimates from the recorded turns, and the free tests prove only the order of events. [One call](#the-first-call-with-the-fixes) on 2026-12-22 and [three calls](#three-calls-on-2026-12-23) a day later timed them on a phone.
 
 | Fix | Turns it helps | Saves |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ The prompt cache fix may not be worth its code. If the first 10 calls on app ver
 
 No recorded look-up was a "what causes that?" follow-up. That rule is there for the first question after the car is read, which the longer test calls of [PR 582](https://github.com/kevinmyo-code/carwiz/pull/582) ask.
 
-A fifth fix came out again on 2026-12-23. From 2026-12-18 the voice started on the first 4 words of an answer. A check on the real service showed that Sonic then left 440 ms of silence in the middle of the first sentence. See [how a call runs](../direct-voice.md#how-a-call-runs). The voice now waits for the whole first sentence, which starts it about 0.07 s later at the median, and 0.2 s later on one reply in ten. These numbers come from the text of 159 stand-in replies, at about 3 ms for each character that Haiku writes. Nobody has timed them on a phone.
+A fifth fix came out again on 2026-12-23. From 2026-12-18 the voice started on the first 4 words of an answer. A check on the real service showed that Sonic then left 440 ms of silence in the middle of the first sentence. See [how a call runs](../direct-voice.md#how-a-call-runs). The voice now waits for the whole first sentence. By estimate that starts it about 0.07 s later at the median, and 0.2 s later on one reply in ten. The estimate comes from the text of 159 stand-in replies, at about 3 ms for each character that Haiku writes. On Kevin's phone the wait was [longer](#three-calls-on-2026-12-23).
 
 Since the same day, the words before a look-up, such as "Let me check.", go out as soon as the model starts to write the tool call. Without that, whole sentences would have held them until the call was written, 0.3 to 0.8 s later by estimate.
 
@@ -76,6 +76,39 @@ The first answer took 2,462 ms, because the phone had no network when the call s
 
 A start that fails now tries again 0.5, 2.1, and 4.2 s after the first failure, and Otto apologises only when all four tries fail. He still asks his opening question if it can start within 2.5 s of the greeting. Android answers a failed host lookup from memory for 2 s, so the second and third retries wait that out.
 
+## Three calls on 2026-12-23
+
+Kevin made three calls on 2026-12-23, on app version 0.1.212. It has [the sound on nearly every turn](#a-sound-on-nearly-every-turn), [the model that hears the turn is over](#a-model-that-hears-the-turn-is-over), and the voice that waits for a whole sentence. Haiku 4.5 on Bedrock still gave every answer, because the server could not hand out keys for Haiku 5.5 yet. The calls hold 21 spoken turns: 16 plain ones, 1 with a look-up, 1 that the app answered with its own line, and 3 whose answer never started.
+
+| Plain turn, median | 2026-12-21, 18 turns | 2026-12-22, 8 turns | 2026-12-23, 16 turns |
+| --- | --- | --- | --- |
+| `ask` | 364 ms | 356 ms | 278 ms |
+| `model` | 590 ms | 638 ms | 593 ms |
+| `words` | 135 ms | 112 ms | 203 ms |
+| `voice` | 163 ms | 163 ms | 178 ms |
+| The whole answer | 1,380 ms | 1,461 ms | 1,387 ms |
+
+- **The first sound came much sooner.** It came a median 416 ms after the last word, against 757 ms on the calls before the new rules, and under 800 ms on 16 of the 21 turns. The other 5 are turns that Otto held open.
+- **`ask` is about 80 ms shorter.** The listener asked Ink for the last words after 64 ms of quiet on 31 of 43 pauses. It took a median 14 ms for each check, and never more than 34 ms.
+- **`words` is longer.** It now holds the wait for the whole first sentence. On the 12 turns that waited for no hold, it took a median 319 ms. Otto's wording changed on the same day, so longer first sentences may be part of it.
+- **Held turns are the slow ones.** On 11 of the 16 plain turns, the turn ended within 0.42 s of the last word, and the answer took a median 1,357 ms. On the other 5 the turn ended after 0.7 to 1.2 s, and the answer took a median 1,798 ms. On 4 of those 5 the guess had begun its answer 173 to 519 ms before the final words came.
+- **The phone's own work is small.** The quick sound came a median 38 ms after the final words. A guess's request left a median 10 ms after the guess began.
+
+All these times stop when the phone hands the first audio to its speaker. The first word came about 0.1 s later still, because Sonic starts with silence.
+
+## The silence before the first word
+
+Sonic starts every take with near silence. In 71 raw takes of Otto's voice, a median 125 ms passed before the first sample over 100, where full scale is 32,767. The shortest time was 35 ms, and the longest 241 ms. The phone played it, so the user waited for it on every answer.
+
+Since 2026-12-23 `OpeningSilence` in `shared/voice` leaves it out, on both apps.
+
+- It cuts everything up to 10 ms before the first sample over 100. That was a median 115 ms in the 71 takes. The level is low so that a breath or a soft "s", "h", or "f" stays.
+- It never cuts more than the time that nothing has played. So the pause behind a quick sound or an earlier sentence stays as long as Sonic meant it.
+- The sound starts once 200 ms of it are in hand, or its sentence has ended. Until now the silence gave a slow network time to catch up. In three takes on the laptop, 200 ms of sound were in hand 5 to 13 ms after the first piece.
+- A sentence with no sound at all plays whole, so it still counts as said.
+
+The log line `silence_cut` gives the length of each cut, and `first_audio` is now the first word. To compare a call with an older one, add about 0.1 s to the older call. Nobody has timed the cut on a phone yet, or heard it over a car's Bluetooth.
+
 ## A sound on nearly every turn
 
 A quick recorded sound, such as "Hmm." or "Okay.", covers part of the wait for the answer. It comes much sooner than the answer, so it decides on most turns when the user first hears Otto. Until 2026-12-23 it skipped answers of one or two words and half of the turns after one that had a sound. On that day Kevin asked for it on more turns, and [fast turns](../architecture.md#fast-turns) says how it is picked now.
@@ -93,15 +126,17 @@ Five of the 6 turns without a sound are a thank you or a goodbye, and one is a h
 - The sound brings the answer no sooner. On 6 turns the answer would have to wait until the sound ends, for a median 257 ms and at most 394 ms.
 - When no answer text has come 1 s after the sound, Otto says something like "One sec." That would happen on 8 turns, and it would hold back 6 of the answers by a median 230 ms.
 
-Nobody has timed this on a phone yet. The `first_audio` line now logs `behind_sound_ms`, the time that an answer waits for a sound to end.
+On [Kevin's three calls](#three-calls-on-2026-12-23) with the new rules, all 21 turns had a sound, and he never heard a "One sec." Four of the 18 answers waited for the sound to end, for 194 to 281 ms. The `first_audio` line logs that wait as `behind_sound_ms`.
+
+All 4 were held turns whose guess had begun its answer before the final words came. A guess hands its text over only after the final words, and the text reached the voice 52 to 110 ms after them. By then the sound had started. So since 2026-12-23 no sound plays when the guess holds a whole first sentence. See [fast turns](../architecture.md#fast-turns). By their timing, that was so on at least 3 of the 4. By estimate, the answer then starts about 0.2 s sooner, and the first sound comes about 0.2 s later.
 
 ## The move to Claude Haiku 5.5
 
 The model's first chunk is the largest stage, and no free change could shorten it. So on 2026-12-23 Kevin moved the calls to Claude Haiku 5.5, straight from Anthropic. With Otto's own request, sent from Kevin's laptop, its first sentence was ready about 0.15 s sooner than from Haiku 4.5 on Bedrock. It costs about an eighth as much. [Language models that might answer sooner](faster-models.md) holds the tests.
 
-- By estimate, a plain turn now takes about 1.3 s. Nobody has timed it on a phone. `reply_latency.py` reads the `anthropic_call` lines of the new model as it reads `bedrock_call` lines.
+- The release of 2026-12-23, app version 0.1.215, is the first with it. By estimate, it brings the first audio of a plain turn from 1.39 s to about 1.25 s. Nobody has timed it on a phone yet. `reply_latency.py` reads the `anthropic_call` lines of the new model as it reads `bedrock_call` lines.
 - When Anthropic fails or stays silent, [the stand-in](../direct-voice.md#when-anthropic-is-away) answers that turn, up to 3 s later. `reply_latency.py` marks such a turn with `by=stand_in`.
-- An answer that is ready sooner has to wait more often until [the quick sound](#a-sound-on-nearly-every-turn) ends. That can use up part of the gain, and `behind_sound_ms` shows it.
+- An answer that comes while [the quick sound](#a-sound-on-nearly-every-turn) plays waits for its end, and that happens more often when answers come sooner. It can use up part of the gain, and `behind_sound_ms` shows it.
 - Anthropic sends no count of its own time, so an `anthropic_call` line says `server_ms=none`. The connection's part of these requests stays unknown.
 - Haiku 5.5 on Bedrock is untimed. Kevin's account had a limit of 0 tokens a minute for it on 2026-12-21, and only an AWS support case can raise a limit of 0.
 
@@ -109,6 +144,7 @@ The model's first chunk is the largest stage, and no free change could shorten i
 
 These ideas were measured with Haiku 4.5 on Bedrock, so the numbers in them are for that model.
 
+- **Speak a held answer before the turn ends.** On 4 of 16 plain turns, the guess had begun its answer while Otto still held the turn open. The voice could speak its first sentence into memory during that wait and play it when the final words match. By estimate, that saves about 0.2 s on the slowest turns. A guess that is dropped would then cost Cartesia credits too, so it needs Kevin's OK.
 - **Send most of a request before the last words.** Nobody has tried this at Anthropic. Bedrock takes a request whose end comes late. On 2026-12-23, 16 requests that Bedrock had to refuse showed it from Kevin's laptop, and none was billed. A 26 KB request that went in one piece got its answer after 175 ms. When all but the end had gone ahead, the answer came 105 ms after the end. The phone would gain less, an estimated 0.05 s on average:
   - About 100 ms of the phone's 190 ms is the trip there and back, which stays.
   - In 24 of 36 recorded turns, a dropped guess had used the connection at least 120 ms before the guess that won. Those 24 turns got their first chunk a median 27 ms sooner than the other 12. The 95% interval runs from 86 ms later to 133 ms sooner.
