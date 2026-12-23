@@ -1,0 +1,94 @@
+name: save-keys
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+concurrency:
+  group: save-keys
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Save a copy of every key in AWS Parameter Store
+        env:
+          KEY_ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEY_ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          KEY_ANTHROPIC_CONSULT_API_KEY: ${{ secrets.ANTHROPIC_CONSULT_API_KEY }}
+          KEY_ANTHROPIC_PHONE_SIGN_IN: ${{ secrets.ANTHROPIC_PHONE_SIGN_IN }}
+          KEY_APPLE_SIGN_IN_KEY: ${{ secrets.APPLE_SIGN_IN_KEY }}
+          KEY_APPLE_SIGN_IN_KEY_ID: ${{ secrets.APPLE_SIGN_IN_KEY_ID }}
+          KEY_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          KEY_ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          KEY_AWS_COST_ACCESS_KEY_ID: ${{ secrets.AWS_COST_ACCESS_KEY_ID }}
+          KEY_AWS_COST_SECRET_ACCESS_KEY: ${{ secrets.AWS_COST_SECRET_ACCESS_KEY }}
+          KEY_AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          KEY_BEDROCK_TOKEN_ACCESS_KEY_ID: ${{ secrets.BEDROCK_TOKEN_ACCESS_KEY_ID }}
+          KEY_BEDROCK_TOKEN_SECRET_ACCESS_KEY: ${{ secrets.BEDROCK_TOKEN_SECRET_ACCESS_KEY }}
+          KEY_CARTESIA_ADMIN_API_KEY: ${{ secrets.CARTESIA_ADMIN_API_KEY }}
+          KEY_CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
+          KEY_CAR_BUILDER_SECRET: ${{ secrets.CAR_BUILDER_SECRET }}
+          KEY_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          KEY_FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+          KEY_FEEDBACK_ISSUES_TOKEN: ${{ secrets.FEEDBACK_ISSUES_TOKEN }}
+          KEY_FEEDBACK_READ_KEY: ${{ secrets.FEEDBACK_READ_KEY }}
+          KEY_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KEY_GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          KEY_GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+          KEY_MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          KEY_MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          KEY_PLAY_INTEGRITY_SERVICE_ACCOUNT: ${{ secrets.PLAY_INTEGRITY_SERVICE_ACCOUNT }}
+          KEY_SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+          KEY_SYNC_KEY_SECRET: ${{ secrets.SYNC_KEY_SECRET }}
+          KEY_VIN_HASH_KEY: ${{ secrets.VIN_HASH_KEY }}
+        run: |
+          requests=$(jq --null-input --compact-output '
+            env | to_entries[]
+            | select(.key | startswith("KEY_"))
+            | (.key | ltrimstr("KEY_")) as $name
+            | .value as $key
+            | [range(0; $key | length; 4096) as $start | $key[$start:$start + 4096]] as $parts
+            | ($parts | length) as $count
+            | range($count) as $index
+            | {
+                Name: ("/otto/keys/" + $name + if $count > 1 then "-part-\($index + 1)-of-\($count)" else "" end),
+                Value: $parts[$index],
+                Type: "SecureString",
+                Tier: "Standard",
+                Overwrite: true
+              }')
+          refused=()
+          while IFS= read -r request; do
+            printf '%s' "$request" > "$RUNNER_TEMP/request.json"
+            if ! answer=$(aws ssm put-parameter --cli-input-json "file://$RUNNER_TEMP/request.json" 2>&1); then
+              name=$(jq --raw-output .Name <<< "$request")
+              code=$(sed -n 's/.*An error occurred (\([A-Za-z]*\)).*/\1/p' <<< "$answer")
+              refused+=("$name (${code:-no answer})")
+            fi
+          done <<< "$requests"
+          rm "$RUNNER_TEMP/request.json"
+          if [ "${#refused[@]}" -gt 0 ]; then
+            echo "::error::AWS did not save ${refused[*]}. AWS's own message can quote a key, and anyone can read this run, so it is not shown. See docs/aws-setup.md, Every key has a copy in AWS."
+            exit 1
+          fi
+          echo "Saved $(wc -l <<< "$requests") entries under /otto/keys/."
