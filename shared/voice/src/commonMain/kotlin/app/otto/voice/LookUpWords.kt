@@ -48,7 +48,7 @@ internal object LookUpWords {
     val PAST = saysAnyPhrase(
         "yesterday", "last night", "this (morning|week|weekend)", "(last|past|previous)( (few|couple|couple of|two|three|four|five|six|seven))? (days?|nights?)",
         "(last|past|previous|recent) (drives?|trips?|commute|weekend|$DAY)", DAY, "past week", "lately", "recently", "the other day", "days? (ago|back|over day)", "all week",
-        "earlier today", "(on|during|from) (the|my|our) (way|drive|trip|commute|ride)", "drive home",
+        "earlier today", "a while (ago|back)", "(on|during|from) (the|my|our) (way|drive|trip|commute|ride)", "drive home",
     )
     val LOOKS_BACK = saysAnyPhrase("did", "was", "were", "has", "have", "had", "been", "she's been", "it's been", "from", "since", "look back", "recent", "worse", "seen")
     val READING = saysAnyPhrase(
@@ -56,7 +56,7 @@ internal object LookUpWords {
         "boost", "readings?", "numbers", "data", "codes?", "transmission", "(it|she|he|everything|the car|the truck|my car|my truck) (do|doing|run|running|been)", "she's been",
         "(any|some)thing",
     )
-    val HISTORY = saysAnyPhrase("(drive|driving|trip) history", "(past|last|previous|recent|recorded) (drives?|trips?)")
+    val HISTORY = saysAnyPhrase("(the|my|its|car's|truck's) history(?! (of|report|channel))", "(drive|driving|trip) history", "(past|last|previous|recent|recorded) (drives?|trips?)")
     val NOW = saysAnyPhrase("right (now|this second)", "currently", "next (week|month|time)", "going to", "gonna", "supposed to")
 
     private const val CAME_ON = "(came on|come on|set|set off|trip(ped)?|lit( up)?|popped( up)?|threw|flagged|trigger(ed)?|hit|logged|showed( up)?|happened|came up|turned on|" +

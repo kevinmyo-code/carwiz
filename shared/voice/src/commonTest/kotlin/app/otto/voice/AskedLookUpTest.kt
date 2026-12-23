@@ -124,10 +124,12 @@ class AskedLookUpTest {
         assertLookedUp(
             listOf(drives),
             "Did it run hot on the way home?", "Show me my drive history.", "Was the battery low yesterday?", "How were the fuel trims on the last drive?",
+            "Look at the history and tell me if it ran hot.", "Were the trims this high a while back?",
         )
         assertLookedUp(
             emptyList(),
             "Is it running hot right now?", "It was running hot yesterday.", "Is the battery I had put in yesterday supposed to read 12 volts?", "Did you sleep last night?",
+            "What's the history of this car?", "Do you have the service history?",
         )
     }
 
