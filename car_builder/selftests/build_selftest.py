@@ -19,7 +19,7 @@ class BrokenTrainer:
     def train(self, dataset: Path, into: Path) -> Path:
         into.mkdir()
         (into / "half.ply").write_bytes(b"ply")
-        raise StageStopped(Reason.TRAINING_FAILED, "Brush exited with 1")
+        raise StageStopped(Reason.TRAINING_FAILED, "training exited with 1")
 
 
 class CrashingTrainer:
