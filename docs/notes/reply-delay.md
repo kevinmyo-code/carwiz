@@ -52,6 +52,8 @@ No recorded look-up was a "what causes that?" follow-up. That rule is there for 
 
 A fifth fix came out again on 2026-12-23. From 2026-12-18 the voice started on the first 4 words of an answer. A check on the real service showed that Sonic then left 440 ms of silence in the middle of the first sentence. See [how a call runs](../direct-voice.md#how-a-call-runs). The voice now waits for the whole first sentence, which starts it about 0.07 s later at the median, and 0.2 s later on one reply in ten. These numbers come from the text of 159 stand-in replies, at about 3 ms for each character that Haiku writes. Nobody has timed them on a phone.
 
+Since the same day, the words before a look-up, such as "Let me check.", go out as soon as the model starts to write the tool call. Without that, whole sentences would have held them until the call was written, 0.3 to 0.8 s later by estimate.
+
 A "done" after the misfire test also has to read the misfire counts from the car, which takes 11 requests. The app now starts that read when the turn starts, not when the model asks for it. One run on the simulated car, with a model as slow as on Kevin's calls, gave these times from the start of the turn to the answer's first word:
 
 | Adapter's time for one request | Before | After |
