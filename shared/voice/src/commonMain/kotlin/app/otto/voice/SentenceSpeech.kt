@@ -59,7 +59,7 @@ class SentenceSpeech(
         var filler = if (asker.filler) Filler.Due else Filler.Skipped
         val ackDue = launch {
             val said = heard?.await() ?: return@launch
-            if (filler == Filler.Due) AckChoice.kindsFor(said).filter(clips::has).randomOrNull(clips.random)?.let { filler = playAck(it) }
+            if (filler == Filler.Due) clips.quickSound(AckChoice.kindsFor(said), said)?.let { filler = playAck(it) }
         }
         val fillerDue = launch {
             if (filler == Filler.Skipped) return@launch
@@ -175,9 +175,9 @@ class SentenceSpeech(
         return Filler.Played
     }
 
-    private fun playAck(kind: ClipKind): Filler {
-        speaker.play(clips.next(kind))
-        timer.ackPlayed(kind)
+    private fun playAck(sound: QuickSound): Filler {
+        speaker.play(sound.clip)
+        timer.ackPlayed(sound.kind)
         return Filler.Acked
     }
 
