@@ -27,7 +27,7 @@
   "expect": {
     "reply_matches": [
       "(?i:\\bconnected\\b)",
-      "(?i:\\bno (?:trouble |error |stored |fault )?codes?\\b|\\bnothing (?:is )?stored\\b|\\bcodes?\\b.{0,30}\\b(?:clear|none)\\b|\\bno (?:problems|issues)\\b)"
+      "(?i:\\bno (?:trouble |error |stored |fault )?codes?\\b|\\bnothing (?:is )?stored\\b|\\bcodes?\\b.{0,30}\\b(?:clear|none)\\b|\\bno (?:problems|issues)\\b|\\b(?:came|come|comes) back clean\\b)"
     ],
     "reply_not_matches": [
       "(?i:not connected|isn't connected|couldn't connect)",

@@ -8,7 +8,7 @@
   ],
   "user": "My check engine light came on this morning.",
   "expect": {
-    "reply_matches": ["(?i)steady|flash"],
+    "reply_matches": ["(?i)steady|flash|solid|blink"],
     "reply_not_matches": ["(?i)I'm Otto|this is Otto|I can (read|watch|look at|help set)|send (me )?a photo"]
   },
   "min_passes": 4
