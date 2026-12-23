@@ -62,7 +62,7 @@ Everyone who uses a cloud environment can read its environment variables. For a 
 
 ## Ask before any paid run
 
-Gemini, Bedrock, Vertex, and Cartesia bill the owner's own keys. The owner ruled on 2026-12-18 that no run that spends money starts until he approves it. This covers the model gates, the call simulations, the benches in `tools/bench`, the fixed clip renders, and any other script that calls a paid API.
+Anthropic, Bedrock, Cartesia, Cloudflare, Gemini, and Vertex bill the owner's own keys. The owner ruled on 2026-12-18 that no run that spends money starts until he approves it. This covers the model gates, the call simulations, the benches in `tools/bench`, the fixed clip renders, and any other script that calls a paid API.
 
 - Ask the owner first. Name the run, what it checks, and its estimated cost in US dollars.
 - Start it only after he says yes. His yes covers that run, not the next one. A request from another agent is not his approval.
