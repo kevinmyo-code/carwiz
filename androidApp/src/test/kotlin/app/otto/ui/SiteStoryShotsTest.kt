@@ -35,7 +35,10 @@ import app.otto.voice.CallState
 import app.otto.voice.CardDeck
 import app.otto.voice.FrameValue
 import app.otto.voice.Measured
+import app.otto.voice.PastCall
+import app.otto.voice.PastLine
 import app.otto.voice.StoredFrame
+import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -112,10 +115,10 @@ class SiteStoryShotsTest {
         compose.activity.screen("site-$name").assertShows(drawnIn)
     }
 
-    private fun home(name: String, shown: SavedCar) = shot(name) {
+    private fun home(name: String, car: HomeCar) = shot(name) {
         HomeScreen(
-            cars = listOf(shown),
-            car = HomeCar.Own(shown),
+            cars = listOf(fixed),
+            car = car,
             notMine = null,
             units = Units.UsCustomary,
             callLive = false,
@@ -146,7 +149,19 @@ class SiteStoryShotsTest {
         )
     }
 
-    @Test fun theLightComesOn() = home("light-on", inTrouble)
+    private fun asked(name: String, question: String, answer: String) = shot(name) {
+        TranscriptScreen(
+            PastCall(now, "CR-V", 24.seconds, listOf(PastLine.Said(Who.User, question, 4.seconds), PastLine.Said(Who.Otto, answer, 7.seconds))),
+            callLive = false,
+            synced = false,
+            onCall = {},
+            onDelete = {},
+            onBack = {},
+            modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+        )
+    }
+
+    @Test fun theLightComesOn() = home("light-on", HomeCar.Own(inTrouble))
 
     @Test fun ottoReadsTheCode() = call("code", "0:12", troubleCode)
 
@@ -156,5 +171,15 @@ class SiteStoryShotsTest {
 
     @Test fun ottoSeesTheMisfireMove() = call("moved", "0:14", CallCard.TroubleCode("P0303", "Cylinder 3 Misfire Detected"), moved, drawnIn = OttoColors.Light.warning)
 
-    @Test fun theLightStaysOff() = home("light-off", fixed)
+    @Test fun theLightStaysOff() = home("light-off", HomeCar.Own(fixed))
+
+    @Test fun ottoChecksACarForSale() = home("buy-check", HomeCar.Another(checked(scan = clearedRecently)))
+
+    @Test fun ottoLooksUpRecalls() = asked(
+        "recalls",
+        "Any recalls on this car?",
+        "Yes. Honda recalled the airbag inflators on the 2009 CR-V, and a dealer replaces them for free. Not every car is included, so check your VIN.",
+    )
+
+    @Test fun ottoChecksForSmog() = asked("emissions", "Will it pass emissions?", "It should. The light is off, there are no codes, and all 7 monitors are ready.")
 }

@@ -368,10 +368,10 @@ Google Play opens each new build on machines of its own. Each run registers a ne
 A robot registers a new install on each run. So an install that was only guessed to be a robot becomes a person when it comes back a day after it registered, `Install::ROBOT_GONE_AFTER`. Until then the guess can be wrong.
 
 - The backend works the split out on each read and stores nothing. A person whose phone shows a sign counts from the first check that is made a day or more after they registered, or at once when the phone passes. A person who never comes back after the first day stays a robot.
-- An install with no app check counts as a person. Before 2026-12-23, the first screen of the Android app did not ask for the check. So a robot that left that screen without a call still counts.
+- An install with no app check counts as a person. The first screen of the Android app has asked for the check since 2026-12-23, so a robot still counts when it runs an older build and never calls.
 - `phone` is the default `device`. The Android app sends `test_lab` when the system setting `firebase.test.lab` is `true`. The iPhone app always sends `phone`, because Apple's review devices carry no such mark.
 - A `test_lab` install gets `403` with `why: test_device` from `POST /voice_tokens` and `GET /voice_tokens`, so it never spends Cartesia or Bedrock. The other robots are guesses, so they still get voice keys, unless [the app check refuses them](../docs/app-check.md#refuse-phones-that-have-not-passed).
-- `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261222000003` set it once. The first request that such an install sends more than a day after it registered turns it into a `phone`.
+- `likely_test_lab` is a guess about old installs. Two migrations set it, once each. `20261222000003` marked the installs made before the app sent its device whose usage all fell on the UTC day they registered. `20261223000200` marked the installs that registered after the app check went live and before the first build whose first screen asks for it, if they had no check and never called. The first request that such an install sends more than a day after it registered turns it into a `phone`.
 
 ## Vehicle knowledge
 
