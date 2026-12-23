@@ -71,7 +71,7 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
     fun asked() = clear()
 
     fun wentBy() {
-        noteWhoSpoke(joined(shown))
+        wordsSoFar.userSpoke()
         clear()
     }
 
