@@ -22,9 +22,7 @@ class AppControlTool(
         }
     }
 
-    private data class Asked(val step: Step, val turn: Int)
-
-    private var asked: Asked? = null
+    private val questions = OpenQuestions<Step>()
 
     suspend fun answer(arguments: Map<String, String>, turn: Int, userSaid: String?): ToolOutcome {
         val action = AppControlArguments.action(arguments) ?: return ToolOutcome.Told(AppControlWords.NO_ACTION)
@@ -50,11 +48,7 @@ class AppControlTool(
 
     fun goodbyeSaid() = hangUp.ask()
 
-    fun interrupted() {
-        val voided = asked ?: return
-        asked = null
-        log.write("control_app ${voided.step.name} voided")
-    }
+    fun interrupted() = questions.voided().forEach { log.write("control_app ${it.name} voided") }
 
     private suspend fun open(arguments: Map<String, String>): String = when (val screen = AppControlArguments.screen(arguments)) {
         null -> AppControlWords.NO_SCREEN
@@ -121,8 +115,7 @@ class AppControlTool(
     }
 
     private fun agreed(step: Step, turn: Int, userSaid: String?): Boolean {
-        val yes = asked == Asked(step, turn - 1) && step.yes.heard(userSaid)
-        asked = if (yes) null else Asked(step, turn)
+        val yes = questions.agreed(step, turn, step.yes.heard(userSaid))
         log.write("control_app ${step.name} ${if (yes) "done" else "asked"}")
         return yes
     }

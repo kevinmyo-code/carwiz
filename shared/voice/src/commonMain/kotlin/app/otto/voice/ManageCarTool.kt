@@ -10,9 +10,7 @@ class ManageCarTool(private val tools: CarTools, private val log: VoiceLog) {
         data class SetVin(val car: CarId, val vin: Vin) : Change
     }
 
-    private data class Asked(val change: Change, val turn: Int)
-
-    private var asked: Asked? = null
+    private val questions = OpenQuestions<Change>()
 
     suspend fun answer(arguments: Map<String, String>, turn: Int, userSaid: String?): ToolAnswer {
         val heard = ManageCarArguments.heard(arguments) ?: return ToolAnswer.Told(ManageCarArguments.unknownAction())
@@ -30,9 +28,7 @@ class ManageCarTool(private val tools: CarTools, private val log: VoiceLog) {
     }
 
     fun interrupted() {
-        if (asked == null) return
-        asked = null
-        log.write("manage_car voided")
+        if (questions.voided().isNotEmpty()) log.write("manage_car voided")
     }
 
     private suspend fun all(): List<OwnCar> = tools.ownCars.all()
@@ -73,7 +69,7 @@ class ManageCarTool(private val tools: CarTools, private val log: VoiceLog) {
     }
 
     private suspend fun delete(car: OwnCar, turn: Int, userSaid: String?): String {
-        if (!agreed(Change.Delete(car.id), PlainYes.DeleteCar, turn, userSaid)) return ask(CarAction.Delete, Change.Delete(car.id), turn, ManageCarWords.deleteAsk(car.name))
+        if (!questions.agreed(Change.Delete(car.id), turn, PlainYes.DeleteCar.heard(userSaid))) return ask(CarAction.Delete, ManageCarWords.deleteAsk(car.name))
         val before = tools.car().id
         return when (val deleted = tools.ownCars.delete(car.id)) {
             CarDeleted.NoCar -> ManageCarWords.gone(car.name).also { done(CarAction.Delete, CarChange.NoCar) }
@@ -90,8 +86,7 @@ class ManageCarTool(private val tools: CarTools, private val log: VoiceLog) {
             is OwnVinCheck.Refused -> return ManageCarWords.vinRefused(check, car.name, said)
             is OwnVinCheck.Fits -> check.vin
         }
-        val change = Change.SetVin(car.id, vin)
-        if (!agreed(change, PlainYes.SetVin, turn, userSaid)) return ask(CarAction.SetVin, change, turn, ManageCarWords.vinAsk(car.name, vin))
+        if (!questions.agreed(Change.SetVin(car.id, vin), turn, PlainYes.SetVin.heard(userSaid))) return ask(CarAction.SetVin, ManageCarWords.vinAsk(car.name, vin))
         return when (val saved = tools.ownCars.saveVin(car.id, vin)) {
             is OwnVinCheck.Refused -> ManageCarWords.vinRefused(saved, car.name, said)
             is OwnVinCheck.Fits -> ManageCarWords.vinSaved(car.name).also { done(CarAction.SetVin, CarChange.Done) }
@@ -115,11 +110,7 @@ class ManageCarTool(private val tools: CarTools, private val log: VoiceLog) {
         return GuestReadWords.told((tools.car() as CarSnapshot.Guest).guest, scan)
     }
 
-    private fun agreed(change: Change, yes: PlainYes, turn: Int, userSaid: String?): Boolean =
-        (asked == Asked(change, turn - 1) && yes.heard(userSaid)).also { asked = null }
-
-    private fun ask(action: CarAction, change: Change, turn: Int, words: String): String {
-        asked = Asked(change, turn)
+    private fun ask(action: CarAction, words: String): String {
         log.write("manage_car ${action.wire} asked")
         return words
     }

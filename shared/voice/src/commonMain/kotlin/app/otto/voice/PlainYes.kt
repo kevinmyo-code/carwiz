@@ -16,6 +16,7 @@ internal enum class PlainYes(private val yeses: Set<String>) {
     DeleteService(
         setOf(
             "delete it", "yes delete it", "yeah delete it", "please delete it", "remove it", "yes remove it", "yeah remove it",
+            "delete them", "yes delete them", "yeah delete them", "delete both", "yes delete both", "both", "yes both",
             "yes do it", "yeah do it", "okay", "ok", "yup", "go ahead", "yeah go ahead", "yes go ahead",
         ),
     ),
@@ -23,10 +24,11 @@ internal enum class PlainYes(private val yeses: Set<String>) {
         setOf(
             "change it", "yes change it", "yeah change it", "please change it", "set it", "yes set it", "save it", "yes save it",
             "yeah save it", "yes do it", "yeah do it", "okay", "ok", "yup", "go ahead", "yeah go ahead", "yes go ahead",
+            "change them", "yes change them", "yeah change them", "change both", "yes change both", "both", "yes both",
         ),
     ),
     DeleteCar(DeleteService.yeses),
-    DeleteCalls(DeleteService.yeses + setOf("delete them", "yes delete them", "yeah delete them", "delete them all", "yes delete them all", "yeah delete them all")),
+    DeleteCalls(DeleteService.yeses + setOf("delete them all", "yes delete them all", "yeah delete them all")),
     ForgetAll(
         setOf(
             "forget it all", "yes forget it all", "yeah forget it all", "yes forget everything", "yeah forget everything", "yes do it", "yeah do it",

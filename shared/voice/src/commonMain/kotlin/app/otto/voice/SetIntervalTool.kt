@@ -6,9 +6,9 @@ import app.otto.model.ServiceItem
 import app.otto.model.Units
 
 class SetIntervalTool(private val tools: CarTools, private val log: VoiceLog) {
-    private data class Asked(val item: ServiceItem, val interval: ServiceInterval, val turn: Int)
+    private data class Change(val item: ServiceItem, val interval: ServiceInterval)
 
-    private var asked: Asked? = null
+    private val questions = OpenQuestions<Change>()
 
     suspend fun answer(arguments: Map<String, String>, turn: Int, userSaid: String?): ToolAnswer {
         val units = tools.units()
@@ -21,9 +21,8 @@ class SetIntervalTool(private val tools: CarTools, private val log: VoiceLog) {
         val item = ServiceWords.spoken(heard.item)
         val now = every(interval, heard.every, units)
         if (interval == was) return ToolAnswer.Told("Nothing to change: $item is already due $now.")
-        val agreed = asked == Asked(heard.item, interval, turn - 1) && PlainYes.SetServiceInterval.heard(userSaid)
-        asked = null
-        if (!agreed) return ask(Asked(heard.item, interval, turn), "$item $now, now ${every(was, null, units)}")
+        val agreed = questions.agreed(Change(heard.item, interval), turn, PlainYes.SetServiceInterval.heard(userSaid))
+        if (!agreed) return ask("$item $now, now ${every(was, null, units)}")
         val logged = tools.setInterval(heard.item, interval)
         log.write("set_service_interval outcome=$logged")
         return ToolAnswer.Told(
@@ -35,13 +34,10 @@ class SetIntervalTool(private val tools: CarTools, private val log: VoiceLog) {
     }
 
     fun interrupted() {
-        if (asked == null) return
-        asked = null
-        log.write("set_service_interval voided")
+        if (questions.voided().isNotEmpty()) log.write("set_service_interval voided")
     }
 
-    private fun ask(ask: Asked, change: String): ToolAnswer {
-        asked = ask
+    private fun ask(change: String): ToolAnswer {
         log.write("set_service_interval asked")
         return ToolAnswer.Told(
             "Not saved yet. Read it back and ask \"Change it?\": $change. Call ${OttoTool.SetServiceInterval.toolName} again with " +
