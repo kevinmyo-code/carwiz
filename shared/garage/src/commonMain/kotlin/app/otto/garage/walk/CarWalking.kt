@@ -1,25 +1,19 @@
-package app.otto.ui
+package app.otto.garage.walk
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import app.otto.garage.walk.CarWalk
-import app.otto.garage.walk.WalkFrame
-import app.otto.garage.walk.WalkGuide
-import app.otto.garage.walk.WalkHint
-import app.otto.garage.walk.WalkMoment
-import app.otto.garage.walk.WalkRing
-import app.otto.garage.walk.WalkShot
-import app.otto.garage.walk.WalkStep
 import app.otto.model.CarId
-import app.otto.storage.CarWalkFolder
-import app.otto.walk.PhoneAim
-import java.io.File
-import java.io.IOException
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import okio.IOException
+import okio.Path
+
+data class PhoneAim(val heading: Double, val pitch: Double, val turnRate: Double, val at: Duration)
+
+enum class WalkTrouble { NoSensors, CameraRefused, CameraFailed, NoRoom, NotDeleted }
 
 sealed interface WalkPhase {
     data object Loading : WalkPhase
@@ -39,7 +33,7 @@ sealed interface WalkPhase {
     data class LapDone(val done: WalkRing, override val ring: WalkRing) : CameraOn
 }
 
-class CarWalkViewModel(private val folder: CarWalkFolder, private val dropBuild: suspend (CarId) -> Unit, private val clock: Clock = Clock.System) : ViewModel() {
+class CarWalking(private val folder: CarWalkFolder, private val scope: CoroutineScope, private val dropBuild: suspend (CarId) -> Unit, private val clock: Clock = Clock.System) {
     private class Guided(val car: CarId, var guide: WalkGuide)
 
     private val phases = MutableStateFlow<WalkPhase>(WalkPhase.Loading)
@@ -58,7 +52,7 @@ class CarWalkViewModel(private val folder: CarWalkFolder, private val dropBuild:
     fun open(opened: CarId) {
         car = opened
         phases.value = WalkPhase.Loading
-        viewModelScope.launch {
+        scope.launch {
             try {
                 walks.value = folder.read(opened)?.walk ?: CarWalk()
                 rest(null)
@@ -71,7 +65,7 @@ class CarWalkViewModel(private val folder: CarWalkFolder, private val dropBuild:
 
     fun start() {
         val ring = walks.value.nextRing ?: return
-        viewModelScope.launch {
+        scope.launch {
             failures = 0
             heading = null
             if (folder.hasRoomFor(CarWalkFolder.WALK_BYTES)) phases.value = WalkPhase.InFront(ring) else rest(WalkTrouble.NoRoom)
@@ -91,7 +85,7 @@ class CarWalkViewModel(private val folder: CarWalkFolder, private val dropBuild:
         phases.value = WalkPhase.Walking(phase.ring, WalkHint.KeepWalking)
     }
 
-    fun aimed(aim: PhoneAim, take: suspend (File) -> WalkFrame) {
+    fun aimed(aim: PhoneAim, take: suspend (into: Path) -> WalkFrame) {
         heading = aim.heading
         val now = guided ?: return
         places.value = now.guide.bearing(aim.heading)
@@ -118,21 +112,21 @@ class CarWalkViewModel(private val folder: CarWalkFolder, private val dropBuild:
 
     fun startOver() {
         val from = car ?: return
-        viewModelScope.launch {
+        scope.launch {
             try {
                 dropBuild(from)
                 folder.remove(from)
                 walks.value = CarWalk()
                 rest(null)
-            } catch (_: IllegalStateException) {
+            } catch (_: IOException) {
                 rest(WalkTrouble.NotDeleted)
             }
         }
     }
 
-    private fun keep(now: Guided, shot: WalkShot, take: suspend (File) -> WalkFrame) {
+    private fun keep(now: Guided, shot: WalkShot, take: suspend (into: Path) -> WalkFrame) {
         saving = true
-        viewModelScope.launch {
+        scope.launch {
             try {
                 val kept = folder.keep(now.car, shot, take).walk
                 now.guide = now.guide.kept(shot.ring, shot.slot)

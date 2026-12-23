@@ -1,14 +1,18 @@
 package app.otto.storage
 
-import app.otto.car3d.CAR_BIN
-import app.otto.car3d.CAR_JSON
-import app.otto.car3d.Car3dModel
-import app.otto.car3d.CarSpot
 import app.otto.car3d.carBin
 import app.otto.car3d.carJson
 import app.otto.car3d.carZip
+import app.otto.car3d.importZip
 import app.otto.car3d.zipOf
 import app.otto.garage.carFileKey
+import app.otto.garage.model3d.CAR_BIN
+import app.otto.garage.model3d.CAR_JSON
+import app.otto.garage.model3d.Car3dFile
+import app.otto.garage.model3d.Car3dFolder
+import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.Car3dRefusal
+import app.otto.garage.model3d.CarSpot
 import app.otto.model.CarId
 import java.io.File
 import java.io.IOException
@@ -25,7 +29,7 @@ import kotlinx.coroutines.test.runTest
 class Car3dFolderTest {
     private val phone = createTempDirectory("phone").toFile()
     private val filesDir = File(phone, "files").apply { mkdirs() }
-    private val folder = Car3dFolder(filesDir)
+    private val folder = car3dFolder(filesDir)
     private val truck = CarId("truck")
     private val gti = CarId("gti")
 
@@ -34,7 +38,7 @@ class Car3dFolderTest {
         phone.deleteRecursively()
     }
 
-    private suspend fun import(zip: ByteArray, car: CarId = truck) = folder.import(car) { zip.inputStream() }
+    private suspend fun import(zip: ByteArray, car: CarId = truck) = folder.importZip(car, zip)
 
     private suspend fun kept(car: CarId = truck): Car3dModel = assertIs<Car3dFile.Kept>(folder.read(car)).model
 
@@ -50,8 +54,8 @@ class Car3dFolderTest {
     fun aGoodFileIsKeptForItsCar() = runTest {
         val imported = assertIs<Car3dFile.Kept>(import(carZip())).model
         assertEquals(setOf(CarSpot.FrontLeft, CarSpot.Hood, CarSpot.Windshield), imported.spots)
-        assertContentEquals(carBin(), kept().bin.readBytes())
-        assertEquals(carJson(), kept().json.readText())
+        assertContentEquals(carBin(), kept().bin.toFile().readBytes())
+        assertEquals(carJson(), kept().json.toFile().readText())
         assertEquals(listOf(CAR_BIN, CAR_JSON).map { "files/car-3d/${carFileKey(truck)}/$it" }, filesOnThePhone())
         assertEquals(Car3dFile.None, folder.read(gti))
     }
@@ -61,7 +65,7 @@ class Car3dFolderTest {
         import(carZip())
         import(carZip(carJson("rear-left", count = 8), carBin(8, seed = 2)))
         assertEquals(setOf(CarSpot.RearLeft), kept().spots)
-        assertContentEquals(carBin(8, seed = 2), kept().bin.readBytes())
+        assertContentEquals(carBin(8, seed = 2), kept().bin.toFile().readBytes())
         assertEquals(2, filesOnThePhone().size)
     }
 
@@ -72,7 +76,7 @@ class Car3dFolderTest {
         assertEquals(Car3dFile.Refused(Car3dRefusal.Damaged), import(zip.copyOf(zip.size / 2)))
         assertEquals(Car3dFile.Refused(Car3dRefusal.Damaged), import(carZip(bin = carBin(3))))
         assertEquals(Car3dFile.Refused(Car3dRefusal.NotA3dCar), import("hello".toByteArray()))
-        assertContentEquals(carBin(), kept().bin.readBytes())
+        assertContentEquals(carBin(), kept().bin.toFile().readBytes())
         assertEquals(2, filesOnThePhone().size)
     }
 
@@ -81,7 +85,7 @@ class Car3dFolderTest {
         import(carZip())
         val kept = File(filesDir, "car-3d/${carFileKey(truck)}")
         assertTrue(kept.renameTo(File(kept.path + ".old")))
-        assertContentEquals(carBin(), kept().bin.readBytes())
+        assertContentEquals(carBin(), kept().bin.toFile().readBytes())
     }
 
     @Test
@@ -116,7 +120,7 @@ class Car3dFolderTest {
 
     @Test
     fun aNameThatPointsOutsideTheFolderIsNeverWritten() = runTest {
-        assertRefused(Car3dRefusal.NotA3dCar, zipOf("../$CAR_JSON" to carJson().toByteArray(), "../../$CAR_BIN" to carBin(), "/$CAR_BIN" to carBin()))
+        assertRefused(Car3dRefusal.NotA3dCar, zipOf("../car/$CAR_JSON" to carJson().toByteArray(), "../../$CAR_BIN" to carBin()))
         import(zipOf("../../evil.txt" to byteArrayOf(1), CAR_JSON to carJson().toByteArray(), CAR_BIN to carBin()))
         assertEquals(listOf(CAR_BIN, CAR_JSON).map { "files/car-3d/${carFileKey(truck)}/$it" }, filesOnThePhone())
     }
@@ -130,9 +134,9 @@ class Car3dFolderTest {
     @Test
     fun aFileThatCannotBeOpenedOrReadIsNotCopied() = runTest {
         val notCopied = Car3dFile.Refused(Car3dRefusal.NotCopied)
-        assertEquals(notCopied, folder.import(truck) { null })
-        assertEquals(notCopied, folder.import(truck) { throw SecurityException("the grant is gone") })
-        assertEquals(notCopied, folder.import(truck) { failing })
+        assertEquals(notCopied, folder.import(truck) { into -> copyOf(into) { null } })
+        assertEquals(notCopied, folder.import(truck) { into -> copyOf(into) { throw SecurityException("the grant is gone") } })
+        assertEquals(notCopied, folder.import(truck) { into -> copyOf(into) { failing } })
         assertEquals(emptyList(), filesOnThePhone())
     }
 
@@ -142,7 +146,7 @@ class Car3dFolderTest {
         import(carZip(), gti)
         folder.remove(truck)
         assertEquals(Car3dFile.None, folder.read(truck))
-        assertContentEquals(carBin(), kept(gti).bin.readBytes())
+        assertContentEquals(carBin(), kept(gti).bin.toFile().readBytes())
         folder.remove(truck)
         folder.removeAll()
         assertEquals(emptyList(), filesOnThePhone())

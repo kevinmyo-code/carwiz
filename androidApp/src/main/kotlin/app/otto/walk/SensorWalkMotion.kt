@@ -7,8 +7,9 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Handler
 import android.os.HandlerThread
-import kotlin.math.asin
-import kotlin.math.atan2
+import app.otto.garage.walk.LookDirection
+import app.otto.garage.walk.PhoneAim
+import app.otto.garage.walk.lookAlong
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlinx.coroutines.channels.awaitClose
@@ -18,12 +19,10 @@ import kotlinx.coroutines.flow.conflate
 
 private const val MATRIX_SIZE = 9
 
-class LookDirection(val heading: Double, val pitch: Double)
-
 fun lookDirection(rotationVector: FloatArray): LookDirection {
     val phoneToWorld = FloatArray(MATRIX_SIZE).also { SensorManager.getRotationMatrixFromVector(it, rotationVector) }
     val (east, north, up) = listOf(-phoneToWorld[2], -phoneToWorld[5], -phoneToWorld[8]).map(Float::toDouble)
-    return LookDirection(Math.toDegrees(atan2(east, north)).mod(360.0), Math.toDegrees(asin(up.coerceIn(-1.0, 1.0))))
+    return lookAlong(east, north, up)
 }
 
 fun degreesASecond(gyroscope: FloatArray): Double =

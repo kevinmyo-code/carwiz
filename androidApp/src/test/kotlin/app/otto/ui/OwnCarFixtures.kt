@@ -36,10 +36,10 @@ fun OwnCarShown(
     scan: ScanState = ScanState.Idle,
     callLive: Boolean = false,
     synced: Boolean = false,
-    opens3d: Boolean = false,
+    in3d: CarIn3d? = null,
     actions: CarActions = carActions(),
     onGo: (Route) -> Unit = {},
     asks: (@Composable () -> Unit)? = null,
-) = CarDashboard(car, picked, openIssues, photo, Units.UsCustomary, scan, callLive, synced, opens3d, actions, onGo, modifier, asks)
+) = CarDashboard(car, picked, openIssues, photo, Units.UsCustomary, scan, callLive, synced, in3d, actions, onGo, modifier, asks)
 
 val ownCarShown: OwnCarPage = { car, asks, body -> OwnCarShown(car, body, asks = asks) }

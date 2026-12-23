@@ -3,6 +3,7 @@ import { CarView } from './car-view.js';
 const app = window.OttoCar;
 const whole = { pitch: 0.16, distance: 8, target: [0, 0.8, 0] };
 const sides = { front: 0, driver: -Math.PI / 2, back: Math.PI, passenger: Math.PI / 2 };
+const resting = { yaw: -0.6, fill: 0.95 };
 const FINGER = 24;
 const halfLength = 2.7, halfWidth = 0.95, halfHeight = 1.05;
 const sweep = { pass: 1800, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', from: 0.05, to: 0.95, still: 0.5, tint: 0.62, turn: 0.9 };
@@ -66,6 +67,12 @@ window.sweep = colour => {
   read.canvas.animate({ clipPath: [until(from), until(to)] }, timing);
   bar.animate({ left: [percent(from), percent(to)] }, timing);
 };
+window.rest = () => {
+  document.body.classList.add('resting');
+  Object.assign(car.camera, whole, { yaw: resting.yaw, distance: halfLength * car.matrices().fx / resting.fill + halfWidth });
+  car.draw();
+};
+window.turn = across => car?.orbit(across, 0);
 window.markDue = ids => { for (const part of parts) part.dot.classList.toggle('due', ids.includes(part.id)); };
 
 function tint({ canvas, colour }) {

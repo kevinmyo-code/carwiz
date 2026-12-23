@@ -14,11 +14,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.garage.SavedCar
+import app.otto.garage.walk.CarWalking
+import app.otto.garage.walk.WalkPhase
+import app.otto.garage.walk.WalkTrouble
 import app.otto.walk.WalkGear
 import kotlinx.coroutines.launch
 
 @Composable
-fun CarWalkRoute(car: SavedCar, viewModel: CarWalkViewModel, gear: WalkGear, onBuild: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun CarWalkRoute(car: SavedCar, viewModel: CarWalking, gear: WalkGear, onBuild: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val phase by viewModel.phase.collectAsStateWithLifecycle()
     val walk by viewModel.walk.collectAsStateWithLifecycle()
     val bearing = viewModel.bearing.collectAsStateWithLifecycle()
@@ -55,14 +58,14 @@ fun CarWalkRoute(car: SavedCar, viewModel: CarWalkViewModel, gear: WalkGear, onB
 }
 
 @Composable
-private fun RunGear(viewModel: CarWalkViewModel, gear: WalkGear) {
+private fun RunGear(viewModel: CarWalking, gear: WalkGear) {
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, gear, owner) {
         launch {
             gear.camera.runUntilItFails(owner)
             viewModel.stop(WalkTrouble.CameraFailed)
         }
-        gear.motion.aims.collect { viewModel.aimed(it, gear.camera::take) }
+        gear.motion.aims.collect { viewModel.aimed(it) { into -> gear.camera.take(into.toFile()) } }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stop() }
     DisposableEffect(viewModel) { onDispose(viewModel::stop) }

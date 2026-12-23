@@ -1,13 +1,24 @@
 package app.otto.ui
 
 import android.content.pm.PackageManager
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import app.otto.garage.model3d.CAR_BIN
+import app.otto.garage.model3d.CAR_JSON
+import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.Car3dState
+import app.otto.garage.model3d.CarBuildProgress
+import app.otto.garage.model3d.CarSpot
 import app.otto.storage.CarPhoto
 import app.otto.theme.OttoTheme
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import okio.Path.Companion.toPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,12 +29,22 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class CarStageTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val taps = mutableListOf<String>()
+    private val aModel = Car3dState.Shown(Car3dModel(CAR_JSON.toPath(), CAR_BIN.toPath(), setOf(CarSpot.FrontLeft)), trouble = null)
 
-    private fun show(photo: CarPhoto? = null, onOpen3d: (() -> Unit)? = null) = compose.setContent {
-        OttoTheme { CarStage("Corolla", photo, CarPhotoActions(onChosen = {}, onRemove = { taps += "remove" }, onNoPhotoApp = {}, onCameraRefused = {}), onOpen3d) }
+    private fun in3d(state: Car3dState, build: CarBuildProgress? = null, due: Set<CarSpot> = emptySet()) = CarIn3d(state, build, due, onOpen = { taps += "3d" })
+
+    private fun page() = compose.activity.webViews().single()
+
+    private fun ready() {
+        page().says { ready() }
+        compose.waitForIdle()
+    }
+
+    private fun show(photo: CarPhoto? = null, in3d: CarIn3d? = null) = compose.setContent {
+        OttoTheme { CarStage("Corolla", photo, CarPhotoActions(onChosen = {}, onRemove = { taps += "remove" }, onNoPhotoApp = {}, onCameraRefused = {}), in3d) }
     }
 
     @Test
@@ -55,9 +76,54 @@ class CarStageTest {
 
     @Test
     fun the3dCarIsOfferedUnderThePictureOnlyWhereItIsOpen() {
-        show(carPhoto(), onOpen3d = { taps += "3d" })
+        show(carPhoto(), in3d(Car3dState.Empty(trouble = null)))
         compose.onNodeWithText("Turn it into a 3D car").performClick()
         assertEquals(listOf("3d"), taps)
+    }
+
+    @Test
+    fun aBuildSaysHowFarItIsInsteadOfOfferingAnother() {
+        show(carPhoto(), in3d(Car3dState.Empty(trouble = null), CarBuildProgress.Building))
+        compose.onNodeWithText("Turn it into a 3D car").assertDoesNotExist()
+        compose.onNodeWithText("Building your 3D car").performClick()
+        assertEquals(listOf("3d"), taps)
+    }
+
+    @Test
+    fun the3dCarCoversThePhotoOnceItIsReady() {
+        show(carPhoto(), in3d(aModel))
+        compose.onNodeWithContentDescription("3D car of Corolla").assertDoesNotExist()
+        compose.onNodeWithText("Turn it into a 3D car").assertDoesNotExist()
+        ready()
+        compose.onNodeWithContentDescription("3D car of Corolla").performClick()
+        assertEquals(listOf("3d"), taps)
+    }
+
+    @Test
+    fun aSidewaysDragTurnsTheCarAndOpensNothing() {
+        show(photo = null, in3d(aModel))
+        ready()
+        compose.onNodeWithContentDescription("3D car of Corolla").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertTrue(page().lastScript().orEmpty().startsWith("window.turn(-"), page().lastScript())
+        assertEquals(emptyList(), taps)
+    }
+
+    @Test
+    fun theDuePartsAreMarkedOnTheCar() {
+        show(carPhoto(), in3d(aModel, due = setOf(CarSpot.FrontLeft)))
+        ready()
+        assertEquals("window.markDue([\"${CarSpot.FrontLeft.id}\"])", page().lastScript())
+    }
+
+    @Test
+    fun aViewerThatFailsLeavesThePhoto() {
+        show(carPhoto(), in3d(aModel))
+        page().says { failed("no WebGL") }
+        compose.waitForIdle()
+        assertEquals(emptyList(), compose.activity.webViews())
+        compose.onNodeWithContentDescription("3D car of Corolla").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Change photo").assertExists()
     }
 
     @Test

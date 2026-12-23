@@ -4,14 +4,16 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.otto.car3d.Car3dSite
 import app.otto.car3d.carBuilds
-import app.otto.car3d.carZip
+import app.otto.car3d.importZip
 import app.otto.garage.CodesStep
-import app.otto.storage.Car3dFolder
-import app.otto.storage.CarBuildFolder
-import app.otto.storage.CarWalkFolder
+import app.otto.garage.model3d.Car3dShelf
+import app.otto.storage.car3dFolder
+import app.otto.storage.carBuildFolder
+import app.otto.storage.carWalkFolder
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -29,10 +31,10 @@ class Car3dSweepTest {
     val files = TemporaryFolder()
 
     private val gti = car("GTI")
-    private val folder by lazy { Car3dFolder(files.root, Dispatchers.Unconfined) }
+    private val folder by lazy { car3dFolder(files.root, Dispatchers.Unconfined) }
 
     private fun show(step: CodesStep) {
-        val models = Car3dViewModel(folder, carBuilds(CarBuildFolder(files.root, files.root, CarWalkFolder(files.root), folder)))
+        val models = Car3dShelf(folder, carBuilds(carBuildFolder(files.root, carWalkFolder(files.root), folder)), CoroutineScope(Dispatchers.Main.immediate))
         compose.setContent {
             OttoTheme {
                 CodesScreen(gti, picked = true, step, CodesActions({}, {}, {}, {}), onOpenCode = {}, onShare = {}, onBack = {}, scanning = { CarScan(gti.id, models) })
@@ -41,7 +43,7 @@ class Car3dSweepTest {
         compose.waitForIdle()
     }
 
-    private fun keepModel() = runBlocking { folder.import(gti.id) { carZip().inputStream() } }
+    private fun keepModel() = runBlocking { folder.importZip(gti.id) }
 
     private fun pages() = compose.activity.webViews()
 

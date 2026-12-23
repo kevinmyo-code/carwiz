@@ -1,6 +1,6 @@
 package app.otto.ui
 
-import app.otto.car3d.carZip
+import app.otto.car3d.importZip
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarDeletion
 import app.otto.garage.CarForm
@@ -18,6 +18,7 @@ import app.otto.garage.SavedHold
 import app.otto.garage.SelectedCar
 import app.otto.garage.SetAside
 import app.otto.garage.TextFile
+import app.otto.garage.model3d.Car3dFile
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
@@ -30,11 +31,10 @@ import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.ByteLink
 import app.otto.obd.LivePid
-import app.otto.storage.Car3dFile
-import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
-import app.otto.storage.CarWalkFolder
 import app.otto.storage.DriveFolder
+import app.otto.storage.car3dFolder
+import app.otto.storage.carWalkFolder
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.walk.takeAPhoto
@@ -80,9 +80,9 @@ class GarageViewModelTest {
     private var forgets = true
     private val forgotten = mutableListOf<CarId>()
     private val photoFolder = CarPhotoFolder(createTempDirectory("files").toFile(), main)
-    private val car3d = Car3dFolder(createTempDirectory("files").toFile(), main)
+    private val car3d = car3dFolder(createTempDirectory("files").toFile(), main)
     private val walkFiles = createTempDirectory("files").toFile()
-    private val carWalks = CarWalkFolder(walkFiles, main)
+    private val carWalks = carWalkFolder(walkFiles, main)
     private val drives = DriveBook(DriveFolder(createTempDirectory("files").toFile(), main))
     private val photo = Photo(byteArrayOf(1, 2, 3), PhotoType.Jpeg)
 
@@ -333,7 +333,7 @@ class GarageViewModelTest {
     @Test
     fun deletingACarDeletesIts3dModel() = runTest(main) {
         val viewModel = viewModelWithTheGti()
-        assertIs<Car3dFile.Kept>(car3d.import(gti) { carZip().inputStream() })
+        assertIs<Car3dFile.Kept>(car3d.importZip(gti))
         viewModel.delete(gti)
         runCurrent()
         assertEquals(Car3dFile.None, car3d.read(gti))

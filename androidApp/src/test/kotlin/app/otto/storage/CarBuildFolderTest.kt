@@ -4,7 +4,10 @@ import app.otto.car3d.FakeCarBuilder
 import app.otto.car3d.carBuilds
 import app.otto.car3d.carZip
 import app.otto.garage.model3d.BuildPass
+import app.otto.garage.model3d.Car3dFolder
 import app.otto.garage.model3d.BuildState
+import app.otto.garage.model3d.Car3dFile
+import app.otto.garage.model3d.CarBuildFolder
 import app.otto.garage.model3d.CarBuildProgress
 import app.otto.garage.model3d.KeptCar
 import app.otto.garage.model3d.SavedBuild
@@ -28,15 +31,14 @@ import kotlinx.coroutines.withTimeout
 class CarBuildFolderTest {
     private val phone = createTempDirectory("phone").toFile()
     private val filesDir = File(phone, "files").apply { mkdirs() }
-    private val cacheDir = File(phone, "cache")
-    private val walks = CarWalkFolder(filesDir)
-    private val models = Car3dFolder(filesDir)
+    private val walks = carWalkFolder(filesDir)
+    private val models = car3dFolder(filesDir)
     private val truck = CarId("truck")
     private val gti = CarId("gti")
 
-    private fun folder() = CarBuildFolder(filesDir, cacheDir, walks, models)
+    private fun folder() = carBuildFolder(filesDir, walks, models)
 
-    private fun arriving() = File(cacheDir, CarBuildFolder.ARRIVING).list().orEmpty().toList()
+    private fun arriving() = File(filesDir, Car3dFolder.NAME).list().orEmpty().filter { it.endsWith(".zip") }
 
     @AfterTest
     fun cleanUp() {
