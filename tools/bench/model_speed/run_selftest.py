@@ -193,14 +193,16 @@ def main() -> int:
     check("the cost is counted from the tokens", abs(next(row for row in rows if row["model"] == "haiku-5.5-anthropic")["usd"] - (1_000 * 0.10 + 5_000 * 0.01 + 20 * 0.50) / 1e6) < 1e-12)
     check("no key is printed or saved", not any(key in told + json.dumps(rows) for key in ("ant-key", "cf-key", "not-a-secret")))
 
-    told, rows = ran("--answers", "haiku-5.5-anthropic")
+    told, rows = ran("--answers", "--models", "haiku-5.5-anthropic")
     check("the answers of today's model and the named one are checked", {row["model"] for row in rows} == {run.TODAY, "haiku-5.5-anthropic"} and "1 of 1 cases passed, today's model 1" in told)
+    _, rows = ran("--models", "haiku-5.5-anthropic")
+    check("only the named model is timed against today's", {row["model"] for row in rows} == {run.TODAY, "haiku-5.5-anthropic"})
 
     told, rows = ran("--cap", "0.002")
     check("the run stops at its cap", "stopped: spent" in told and sum(row["usd"] for row in rows) < 0.01)
 
     Service.refusals = [(429, b"{}")]
-    _, rows = ran("--answers", "haiku-5.5-anthropic")
+    _, rows = ran("--answers", "--models", "haiku-5.5-anthropic")
     check("a busy service is asked again", not any("failed" in row for row in rows))
     Service.refusals = [(401, b"no such key: ant-key")] * 2
     told, rows = ran()
@@ -208,7 +210,7 @@ def main() -> int:
           and {row["model"] for row in rows if "failed" not in row} == {run.TODAY, "phonellm-mini"})
     Service.refusals = [(401, b"{}")]
     try:
-        ran("--answers", "haiku-5.5-anthropic")
+        ran("--answers", "--models", "haiku-5.5-anthropic")
         check("the run stops when only today's model answers", False)
     except SystemExit as stopped:
         check("the run says that it has nothing to compare", "nothing to compare" in str(stopped))

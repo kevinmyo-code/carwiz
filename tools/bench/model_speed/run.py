@@ -3,13 +3,13 @@
 
     ./gradlew :androidApp:dumpGates
     python tools/bench/model_speed/run.py --confirm-spend
-    python tools/bench/model_speed/run.py --confirm-spend --answers haiku-5.5-anthropic --cap 0.50
+    python tools/bench/model_speed/run.py --confirm-spend --models haiku-5.5-anthropic --answers --cap 0.50
 
 The first run asks every model the questions of questions.json, one after another, inside the same dumped call about a
 made-up car. Each question goes to each model in turn, and another model goes first each time. Each service keeps one
 connection open, as a call does. The run prints when the first word and the first whole sentence came. Otto's voice
-starts on a whole sentence, so the first sentence is the time to compare. The second run sends the model gates once, to
-today's model and to the ones named, and checks each answer with the gate's own expectations.
+starts on a whole sentence, so the first sentence is the time to compare. The second run sends the model gates once, and
+checks each answer with the gate's own expectations. With --models, only today's model and the ones named take part.
 
 Today's model signs in with the AWS CLI's login. The other services need the settings that models.py names, each a line
 of --properties or an environment variable. A model with no settings is left out. The questions cost about $0.11 for the
@@ -172,11 +172,11 @@ def compared(passed: dict[str, dict[str, bool]]) -> list[str]:
     return lines
 
 
-def chosen(found: dict, answers: list[str], models: dict[str, Model]) -> list[Model]:
+def chosen(found: dict, named: list[str], models: dict[str, Model]) -> list[Model]:
     ready = []
     for model in models.values():
         missing = [name for name in model.needs if name not in found]
-        if answers and model.name not in (TODAY, *answers):
+        if named and model.name not in (TODAY, *named):
             continue
         if missing:
             print(f"left out {model.name}: no {' and no '.join(missing)}")
@@ -189,8 +189,9 @@ def chosen(found: dict, answers: list[str], models: dict[str, Model]) -> list[Mo
 
 def main(argv: list[str], models: dict[str, Model] = MODELS) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--answers", nargs="+", metavar="MODEL", default=[], choices=[name for name in models if name != TODAY],
-                        help="check the gate answers of these models instead of timing the questions")
+    parser.add_argument("--models", nargs="+", metavar="MODEL", default=[], choices=[name for name in models if name != TODAY],
+                        help=f"compare only these with {TODAY}: {', '.join(name for name in models if name != TODAY)}")
+    parser.add_argument("--answers", action="store_true", help="check the answers to the model gates instead of timing the questions")
     parser.add_argument("--cap", type=float, default=DEFAULT_CAP_USD, help=f"stop at this many US dollars (default {DEFAULT_CAP_USD:.2f})")
     parser.add_argument("--properties", type=Path, default=REPO / "local.properties")
     parser.add_argument("--aws-profile", default="carwiz")
@@ -202,7 +203,7 @@ def main(argv: list[str], models: dict[str, Model] = MODELS) -> int:
     kind = ANSWERS if args.answers else SPEED
     gates = run_gates.load(run_gates.BODIES, run_gates.CASES, [] if args.answers else [CALL], "")
     found = settings(args.properties, args.aws_profile)
-    bench = Bench([Line(model, found) for model in chosen(found, args.answers, models)], prices.Ledger(cap_usd=args.cap))
+    bench = Bench([Line(model, found) for model in chosen(found, args.models, models)], prices.Ledger(cap_usd=args.cap))
     trips = {line.model.name: line.trip_ms() for line in bench.lines}
     try:
         if args.answers:

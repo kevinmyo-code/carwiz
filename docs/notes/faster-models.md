@@ -74,7 +74,7 @@ Qwen3.8 on Cerebras could join on its free trial. But it needs a server in betwe
 ```
 ./gradlew :androidApp:dumpGates
 python tools/bench/model_speed/run.py --confirm-spend
-python tools/bench/model_speed/run.py --confirm-spend --answers haiku-5.5-anthropic --cap 0.50
+python tools/bench/model_speed/run.py --confirm-spend --models haiku-5.5-anthropic --answers --cap 0.50
 ```
 
 To time another model, add it to `tools/bench/model_speed/models.py` and its price to `tools/gates/prices.py`.
