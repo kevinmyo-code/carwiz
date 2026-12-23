@@ -11,6 +11,7 @@ import app.otto.bedrock.ConverseStream
 import app.otto.cartesia.CartesiaSockets
 import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
+import app.otto.voice.AudioWindow
 import app.otto.voice.ConsultReply
 import app.otto.voice.ConsultRequest
 import app.otto.voice.ConsultWhy
@@ -24,10 +25,14 @@ import app.otto.voice.turn.SileroStep
 import app.otto.voice.turn.SmartTurnModel
 import app.otto.voice.turn.TurnModelLoader
 import app.otto.voice.turn.TurnModels
+import app.otto.voice.turn.TurnOneModel
+import app.otto.voice.turn.TurnOneStep
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlin.time.TimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -58,6 +63,8 @@ class DirectVoiceTest {
         override fun silero(path: String, threads: Int) = SileroModel { _, state -> SileroStep(0f, state) }
 
         override fun smartTurn(path: String, threads: Int) = SmartTurnModel { 0f }
+
+        override fun turnOne(path: String, threads: Int) = TurnOneModel { _, state -> TurnOneStep(FloatArray(TurnOneModel.FRAMES) { 0.4f }, state) }
     }
     private val unasked = AppProver { error("the backend offered no check") }
 
@@ -148,6 +155,17 @@ class DirectVoiceTest {
         assertEquals(0, currentTime)
         runCurrent()
         assertEquals(listOf("the-nonce"), asked)
+    }
+
+    @Test
+    fun aCallListensForTheEndOfATurnWithTheBundledListener() = runTest {
+        val models = TurnModels(quietModels, backgroundScope)
+        models.turnOne.await()
+        val listener = checkNotNull(direct(Platform.Android).vendors(models, { OttoVoice.Standard }, VoiceLog {}).turnListener)
+
+        assertTrue(listener.startTurn())
+        listener.hear(AudioWindow(ShortArray(AudioWindow.SAMPLES), TimeSource.Monotonic.markNow()))
+        assertEquals(0.4f, listener.overScore())
     }
 
     private companion object {

@@ -83,6 +83,7 @@ import app.otto.voice.openIssues
 import app.otto.voice.turn.SileroVoiceActivity
 import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
+import app.otto.voice.turn.TurnOneListener
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -424,7 +425,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private fun vendors(callLog: VoiceLog): VoiceVendors {
         if (direct == null) {
             callLog.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
-            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox)
+            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox, turnListener = TurnOneListener(turnModels.turnOne))
         }
         callLog.write("voice route=backend")
         return direct.vendors(turnModels, voiceSetting.voice::value, callLog)

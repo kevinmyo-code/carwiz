@@ -36,6 +36,7 @@ import app.otto.voice.VoiceVendors
 import app.otto.voice.turn.SileroVoiceActivity
 import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
+import app.otto.voice.turn.TurnOneListener
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 
@@ -75,6 +76,7 @@ class DirectVoice(
             feedback = feedback,
             talkLedger = BackendTalkLedger(backend, backendUrl, work, log),
             alertCap = alertCap,
+            turnListener = TurnOneListener(turn.turnOne),
             voice = voice,
         )
     }

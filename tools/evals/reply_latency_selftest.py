@@ -21,6 +21,7 @@ SECRET_WORD = "InventedName"
 
 GUESS_KEPT = """
 1000 turn_start state=listening via=vad quiet_ms=640
+4864 turn_over score=0.42 silence_ms=64 took_ms=3
 5000 speculation start on_pause after_last_word_ms=200 chars=12
 5150 speculation discarded reason=changed
 5150 speculation start on_pause after_last_word_ms=350 chars=20
@@ -167,6 +168,7 @@ def main() -> int:
         check("reads every upload in number order without --since", [line.split()[0] for line in run(folder).splitlines()[:5]] == ["3", "7", "7", "7", "7"])
         timeline = run(str(Path(folder, "7.json")), "--timeline")
         check("the timeline keeps the timing lines", "5310 speculation kept saved_ms=0" in timeline and "22950 tool name=log_service ms=50" in timeline)
+        check("the timeline shows how sure the listener was that the turn was over", "4864 turn_over score=0.42 silence_ms=64 took_ms=3" in timeline)
         check("the timeline shows the call start filling the prompt cache", all(line in timeline for line in ("400 bedrock_prime status=ok", "400 model_prime ms=700", "450 model_prime failed cause=Refused\n")))
         check("nothing prints a turn, a tool argument, or another log line", not any(hidden in printed + timeline for hidden in (SECRET, SECRET_WORD, "host.test", "tool_args")))
 

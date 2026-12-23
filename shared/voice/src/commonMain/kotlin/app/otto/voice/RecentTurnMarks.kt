@@ -14,6 +14,7 @@ class RecentTurnMarks : TurnMarks {
     private fun withoutDetail(mark: TurnMark): TurnMark = when (mark) {
         is TurnMark.VendorFailed -> mark.copy(cause = failedName(mark.cause))
         is TurnMark.TurnEndCheckFailed -> mark.copy(cause = failedName(mark.cause))
+        is TurnMark.TurnListenerFailed -> mark.copy(cause = failedName(mark.cause))
         else -> mark
     }
 

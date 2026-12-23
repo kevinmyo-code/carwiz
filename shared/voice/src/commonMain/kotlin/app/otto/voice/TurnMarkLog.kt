@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.rounded
 import kotlin.time.Duration
 
 class TurnMarkLog private constructor(private val args: ToolArgsShown, private val log: VoiceLog) : TurnMarks {
@@ -11,6 +12,8 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.GreetingHeard -> "greeting_heard after_call_start_ms=${mark.afterCallStart.inWholeMilliseconds}"
             is TurnMark.OpeningSkipped -> "opening_skipped wait=${mark.wait.wire}"
             is TurnMark.TurnEndCheckFailed -> "turn_end_check_failed cause=${mark.cause}"
+            is TurnMark.TurnListenerFailed -> "turn_listener_failed cause=${mark.cause}"
+            is TurnMark.TurnOver -> "turn_over score=${mark.score.toDouble().rounded(2)} silence_ms=${mark.silence.inWholeMilliseconds} took_ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.EndOfTurn -> "end_of_turn reason=${mark.reason.wire} after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
             is TurnMark.SpeechToTextSetUpWait -> "stt_set_up_wait ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.SpeechToTextTail -> tail(mark.step, mark.afterTurnEnd.inWholeMilliseconds)

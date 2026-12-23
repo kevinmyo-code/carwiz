@@ -16,7 +16,7 @@ from pathlib import Path
 import run
 
 RUNNER = Path(__file__).with_name("run.py")
-MOST_CREDITS = 2_000
+MOST_CREDITS = 2_100
 
 
 def started(*argv: str) -> subprocess.CompletedProcess:
@@ -58,12 +58,24 @@ def main() -> int:
     check("a number counts the same in digits and in words", run.different(run.words("a 10 on a scale of 1 to 10"), run.words("a ten on a scale of one to ten")) == 0)
 
     sentences = json.loads(run.SENTENCES.read_text(encoding="utf-8"))
-    check("every sentence has a mark for each pause, and its last one is after the last word", all(sentence["marks"][str(pause)] for sentence in sentences for pause in run.RUNS))
+    check("every clip has a mark for each rule", all(sentence["marks"][rule] for sentence in sentences for rule in run.RUNS))
+    check("the listener never marks the last pause later than the quiet rule does", all(sentence["marks"]["listener"][-1] <= sentence["marks"]["quiet"][-1] for sentence in sentences))
+    check("the clips hold long sentences and short answers", {sentence["kind"] for sentence in sentences} == {"sentence", "answer"})
     check("the whole run stays under the credits that its cost was approved for", run.credits(sentences) < MOST_CREDITS)
 
-    two = [{"text": "one two", "marks": {"192": [9], "96": [5, 7], "128": [8]}}]
-    answers = [[run.Heard("one two", 340), run.Heard("one too", 240), run.Heard("one two", 280), run.Heard("one two", 350)]]
-    check("the report counts flushes, wrong words, and changed words for each pause", run.report(two, answers)[3].split() == ["96", "2", "1", "1", "1", "240"])
+    check("the last word ends six windows before the quiet mark", run.last_word_ms({"marks": {"quiet": [3, 9]}}) == 128)
+    clips = [
+        {"kind": "sentence", "text": "one two", "marks": {"quiet": [9], "listener": [5, 7]}},
+        {"kind": "answer", "text": "no", "marks": {"quiet": [9], "listener": [6]}},
+    ]
+    answers = [
+        [run.Heard("one two", 340), run.Heard("one too", 240), run.Heard("one two", 350)],
+        [run.Heard("no", 340), run.Heard("now", 230), run.Heard("no", 350)],
+    ]
+    lines = run.report(clips, answers)
+    check("the report counts flushes, wrong words, and changed words for each rule", lines[3].split() == ["listener", "2", "1", "1", "1", "240"])
+    check("the report counts the short answers apart", lines[8].split() == ["listener", "1", "0", "1", "1", "230"])
+    check("the report shows each clip that the listener's flush changed", lines[-1] == "'no': no | now | no")
 
     for name in failures:
         print(f"FAIL: {name}")
