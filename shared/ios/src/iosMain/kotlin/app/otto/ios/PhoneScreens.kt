@@ -14,8 +14,6 @@ interface PhoneScreens {
 
     fun openHome(): Boolean
 
-    fun openGarage(): Boolean
-
     fun openAdapter(): Boolean
 
     fun openSettings(): Boolean
@@ -92,7 +90,6 @@ private fun PhoneScreens.perform(ask: ScreenAsk): ScreenAnswer {
 
 private fun PhoneScreens.open(page: AskedPage): Boolean = when (page) {
     AskedScreen.Home -> openHome()
-    AskedScreen.Garage -> openGarage()
     AskedScreen.Adapter -> openAdapter()
     AskedScreen.Settings -> openSettings()
     AskedScreen.Memory -> openMemory()

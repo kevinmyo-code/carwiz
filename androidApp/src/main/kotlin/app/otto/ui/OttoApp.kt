@@ -249,7 +249,7 @@ fun OttoApp(
     )
     CallBluetoothPrompt(calls, callScreen)
     val covered = taking != null || heldStart != null || issueReport != IssueReport.Closed || garageProblems.isNotEmpty() || scan is ScanState.NewCar
-    VoiceScreens(screenDesk, calls, viewModel, companion, scan, covered, onGo = { route = it })
+    VoiceScreens(screenDesk, calls, viewModel, companion, scan, covered, onGo = go)
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->
         NewCarSheet(

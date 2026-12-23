@@ -32,7 +32,7 @@ internal object AppControlArguments {
 
     val parameters: List<ToolParameter> = listOf(
         ToolParameter(ACTION, ParameterType.OneOf(ControlAction.entries.map { it.wire }), "hang_up only when the user asks to end the call. find_adapter lists the adapters nearby."),
-        ToolParameter(SCREEN, ParameterType.OneOf(AskedScreen.entries.map { it.wire } + AskedCarScreen.entries.map { it.wire }), "For open_screen. own_tests is what the car's own tests found.", required = false),
+        ToolParameter(SCREEN, ParameterType.OneOf(AskedScreen.entries.map { it.wire } + AskedCarScreen.entries.map { it.wire }), "For open_screen. home shows the user's cars, their garage. own_tests is what the car's own tests found.", required = false),
         ToolParameter(SETTING, ParameterType.OneOf(listOf(APPEARANCE) + AppSwitch.entries.map { it.wire }), "For set_setting. remember is whether you keep notes from calls.", required = false),
         ToolParameter(VALUE, ParameterType.OneOf(listOf(ON, OFF) + AppLook.entries.map { it.wire }), "For set_setting: on or off, or the look for appearance.", required = false),
     )

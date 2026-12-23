@@ -6,7 +6,6 @@ sealed interface AskedPage
 
 enum class AskedScreen(val wire: String) : AskedPage {
     Home("home"),
-    Garage("garage"),
     Adapter("adapter"),
     Settings("settings"),
     Memory("memory"),

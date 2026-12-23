@@ -7,12 +7,11 @@ import app.otto.voice.AskedScreen
 
 internal fun AskedPage.route(): Route = when (this) {
     AskedScreen.Home -> Route.Home
-    AskedScreen.Garage -> Route.Garage
     AskedScreen.Adapter -> Route.Adapter
     AskedScreen.Settings -> Route.Settings
     AskedScreen.Memory -> Route.Memory
     AskedScreen.PastCalls -> Route.PastCalls
-    AskedScreen.AddCar -> Route.AddCar()
+    AskedScreen.AddCar -> Route.AddCar
     is AskedCarPage -> when (screen) {
         AskedCarScreen.Car -> Route.Car(car)
         AskedCarScreen.Codes -> Route.Codes(car)

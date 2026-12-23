@@ -35,8 +35,8 @@ class AppControlOnACallTest {
         val phone = phone()
         phone.call()
         phone.graph.screenDesk.attach(hand)
-        assertContains(phone.open("garage"), "is open")
-        assertEquals(listOf<ScreenAsk>(ScreenAsk.Open(AskedScreen.Garage)), asked)
+        assertContains(phone.open("home"), "is open")
+        assertEquals(listOf<ScreenAsk>(ScreenAsk.Open(AskedScreen.Home)), asked)
         assertTrue(phone.graph.currentCall.onACall)
     }
 
@@ -44,10 +44,10 @@ class AppControlOnACallTest {
     fun withNoScreenAttachedOttoSaysNothingWasShown() = runTest {
         val phone = phone()
         phone.call()
-        assertContains(phone.open("garage"), "Not done")
+        assertContains(phone.open("home"), "Not done")
         phone.graph.screenDesk.attach(hand)
         phone.graph.screenDesk.detach(hand)
-        assertContains(phone.open("garage"), "Not done")
+        assertContains(phone.open("home"), "Not done")
         assertEquals(emptyList(), asked)
     }
 
@@ -58,7 +58,7 @@ class AppControlOnACallTest {
         phone.graph.screenDesk.attach { error("the old screen must not be asked") }
         phone.graph.screenDesk.attach(hand)
         phone.graph.screenDesk.detach { ScreenAnswer.Done }
-        assertContains(phone.open("garage"), "is open")
+        assertContains(phone.open("home"), "is open")
     }
 
     @Test

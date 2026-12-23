@@ -80,7 +80,7 @@ class AppControlToolTest {
     fun ottoNeverSaysAScreenIsOpenWhenNoScreenShowedIt() = runTest {
         val waysToFail = ScreenAnswer.entries - ScreenAnswer.Done
         val asks = listOf(
-            arrayOf("action" to "open_screen", "screen" to "garage"), arrayOf("action" to "open_screen", "screen" to "share_scan"),
+            arrayOf("action" to "open_screen", "screen" to "home"), arrayOf("action" to "open_screen", "screen" to "share_scan"),
             arrayOf("action" to "take_photo"), arrayOf("action" to "choose_photo"), arrayOf("action" to "show_chat"), arrayOf("action" to "find_adapter"),
         )
         waysToFail.forEach { answer ->

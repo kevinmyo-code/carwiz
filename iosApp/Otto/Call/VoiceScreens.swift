@@ -22,8 +22,6 @@ final class VoiceScreens: NSObject, PhoneScreens {
 
     func openHome() -> Bool { show(.home) }
 
-    func openGarage() -> Bool { show(.garage) }
-
     func openAdapter() -> Bool { show(.adapter) }
 
     func openSettings() -> Bool { show(.settings) }
@@ -32,23 +30,23 @@ final class VoiceScreens: NSObject, PhoneScreens {
 
     func openPastCalls() -> Bool { show(.pastCalls) }
 
-    func openAddCar() -> Bool { show(.addCar(back: .garage)) }
+    func openAddCar() -> Bool { show(.addCar) }
 
     func openCar(car: String) -> Bool { show(.car(car)) }
 
     func openCodes(car: String) -> Bool { show(.codes(car)) }
 
-    func openLiveData(car: String) -> Bool { show(.liveData(back: .car(car))) }
+    func openLiveData(car: String) -> Bool { show(.liveData(car)) }
 
-    func openDriveHistory(car: String) -> Bool { show(.driveHistory(car, back: .car(car))) }
+    func openDriveHistory(car: String) -> Bool { show(.driveHistory(car)) }
 
     func openHealthHistory(car: String) -> Bool { show(.healthHistory(car)) }
 
-    func openMaintenance(car: String) -> Bool { show(.maintenance(car, .maintenance, back: .car(car))) }
+    func openMaintenance(car: String) -> Bool { show(.maintenance(car, .maintenance)) }
 
     func openLogbook(car: String) -> Bool { show(logbook(car)) }
 
-    func openServiceIntervals(car: String) -> Bool { show(.maintenance(car, .intervals, back: .car(car))) }
+    func openServiceIntervals(car: String) -> Bool { show(.maintenance(car, .intervals)) }
 
     func openRepairGuides(car: String) -> Bool { show(.repairGuides(car)) }
 
@@ -87,7 +85,7 @@ final class VoiceScreens: NSObject, PhoneScreens {
         garage.scan(for: nil)
     }
 
-    private func logbook(_ car: String) -> AppScreen { .maintenance(car, .logbook, back: .car(car)) }
+    private func logbook(_ car: String) -> AppScreen { .maintenance(car, .logbook) }
 }
 
 struct AnswersVoice: ViewModifier {

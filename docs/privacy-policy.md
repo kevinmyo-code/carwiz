@@ -515,7 +515,7 @@ The iPhone app also sends deeper looks and issue reports, as the Android app doe
 - Deleting the app deletes the files that Otto keeps on the iPhone.
 - **Delete my data**, in **Settings**, deletes what our server keeps about this iPhone, then what Otto keeps on it, as on Android. See [Delete my data](#delete-my-data). A backup that iCloud or your computer already made keeps your garage until the next backup replaces it.
 - **Sign out** and **Delete my account**, in **Settings**, work as on Android. See [your account](#your-account-if-you-sign-in).
-- **Share debug log**, on the garage screen, opens the iPhone's share menu with the log. Otto never sends the file on its own.
+- **Share debug log**, on the OBD adapter screen, opens the iPhone's share menu with the log. Otto never sends the file on its own.
 
 The iPhone app asks for four permissions:
 
