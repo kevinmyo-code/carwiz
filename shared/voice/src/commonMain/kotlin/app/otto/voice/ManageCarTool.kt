@@ -110,7 +110,7 @@ class ManageCarTool(private val tools: CarTools, private val log: VoiceLog) {
     }
 
     private suspend fun notMine(): String {
-        val scan = tools.ownCars.foundIsNotMine() ?: return ManageCarWords.notMineNothing()
+        val scan = tools.ownCars.foundIsNotMine() ?: return if (tools.confirmInGuest()) GuestReadWords.IN_GUEST_CAR else ManageCarWords.notMineNothing()
         done(CarAction.NotMine, CarChange.Done)
         return GuestReadWords.told((tools.car() as CarSnapshot.Guest).guest, scan)
     }

@@ -108,7 +108,7 @@ object GateBody {
             when (read) {
                 is GuestRead.Read -> guestLinked = true
                 is GuestRead.OwnCar -> connected = SetupResult.Connected(GateGuestRead.ADAPTER, read.codes.orEmpty())
-                is GuestRead.StillTrying, is GuestRead.Stopped -> Unit
+                is GuestRead.LastInOwnCar, is GuestRead.StillTrying, is GuestRead.Stopped -> Unit
             }
         }
 
@@ -125,6 +125,8 @@ object GateBody {
             check(scripted.tool == call.name) { "${call.name} ran where the case scripts ${scripted.tool}" }
             return ToolAnswer.Told(checkNotNull(scripted.response) { "the app answers ${call.name} itself" })
         }
+
+        override fun confirmInGuest() = false
 
         override suspend fun quickCheckOffered() = Unit
 

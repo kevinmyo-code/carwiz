@@ -2,7 +2,9 @@ package app.otto.cartools
 
 import app.otto.garage.Garage
 import app.otto.garage.GuidedStep
+import app.otto.garage.SavedCar
 import app.otto.garage.VinDecoder
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.model.Vin
 import app.otto.obd.SinceClearedAsk
@@ -20,6 +22,7 @@ class GarageGuestReads(
     private val readGuest: suspend (within: Duration, sinceCleared: SinceClearedAsk) -> GuidedStep,
     private val onGuest: suspend () -> Unit,
     private val onOwnCar: suspend () -> Unit,
+    private val confirmed: () -> Boolean,
     private val decoder: VinDecoder,
 ) : GuestReads {
     override suspend fun lookUp(vin: Vin): GuestVin =
@@ -29,9 +32,12 @@ class GarageGuestReads(
 
     override suspend fun movedToOwnCar() = onOwnCar()
 
+    override fun confirmInGuest(): Boolean = confirmed()
+
     override suspend fun read(checklist: GuestChecklist): GuestRead = when (val step = readGuest(READ_WITHIN, sinceClearedFor(checklist))) {
         is GuidedStep.Looked -> GuestRead.Read(guestScan(step.scan, step.decode, units()))
         is GuidedStep.OwnCar -> ownCarRead(step)
+        is GuidedStep.LastInOwnCar -> GuestRead.LastInOwnCar(ownCar(step.car).name)
         else -> when (val result = setup.resultOf(step)) {
             is SetupResult.StillTrying -> GuestRead.StillTrying(result.stage)
             is SetupResult.Stopped -> GuestRead.Stopped(result.reason)
@@ -45,7 +51,9 @@ class GarageGuestReads(
     }
 
     private fun ownCarRead(step: GuidedStep.OwnCar): GuestRead.OwnCar {
-        val car = checkNotNull(garage()?.car(step.car)) { "a guest read was filed on a car that is not in the garage" }
+        val car = ownCar(step.car)
         return GuestRead.OwnCar(car.id, car.name, step.codes?.map { carCode(it.code, car.details.make) })
     }
+
+    private fun ownCar(id: CarId): SavedCar = checkNotNull(garage()?.car(id)) { "a guest read found the adapter in a car that is not in the garage" }
 }

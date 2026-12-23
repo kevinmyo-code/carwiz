@@ -201,6 +201,15 @@ class CarCheckBlocksTest {
     }
 
     @Test
+    fun anAdapterLastInTheUsersCarAsksWhereItIsNow() {
+        show(CarCheck.Asking(step = CheckStep.LastInOwnCar("Truck")))
+        assertShown("The adapter was last in your Truck", "Is it in the car you're checking now?")
+        tap("Yes, read it")
+        tap("No")
+        assertEquals(listOf("read", "dismiss"), taps)
+    }
+
+    @Test
     fun anAdapterWithAnOddNameIsPickedOnTheAdapterPage() {
         show(CarCheck.Asking(step = CheckStep.ReadStopped(SetupStop.NoneNamedLikeAnAdapter)))
         tap("Pick the adapter")

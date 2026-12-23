@@ -62,7 +62,7 @@ private fun ReadAsk(step: CheckStep, scan: ScanState, callLive: Boolean, readWor
         callLive -> Muted(stringResource(R.string.check_on_call))
         step == CheckStep.Reading -> CheckProgress(step, scan, actions.read)
         step is CheckStep.LookingUp -> SecondButton(readWord, actions.read.onStart, Modifier.fillMaxWidth(), enabled = false)
-        step is CheckStep.ReadStopped || step is CheckStep.ReadOwnCar -> ReadNotice(step, actions)
+        step is CheckStep.ReadStopped || step is CheckStep.ReadOwnCar || step is CheckStep.LastInOwnCar -> ReadNotice(step, actions)
         else -> SecondButton(readWord, actions.read.onStart, Modifier.fillMaxWidth())
     }
 }

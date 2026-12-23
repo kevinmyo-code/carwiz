@@ -94,6 +94,8 @@ class CallCarTools(
         }
     }
 
+    override fun confirmInGuest(): Boolean = chosen is CallCar.Guest && guestReads.confirmInGuest()
+
     override suspend fun quickCheckOffered() {
         if (chosen == CallCar.Garage) garage.quickCheckOffered()
     }
@@ -196,6 +198,7 @@ class CallCarTools(
         is GuestRead.OwnCar ->
             "This is the user's own ${read.car}; offer to switch with ${OttoTool.UseGarageCar.toolName}. Its VIN matches, so the read is " +
                 "saved on the ${read.car} as usual. ${SetupReport.codeWords(read.codes)}"
+        is GuestRead.LastInOwnCar -> GuestReadWords.lastInOwnCar(read.car)
         is GuestRead.StillTrying -> SetupReport.of(SetupResult.StillTrying(read.stage))
         is GuestRead.Stopped -> SetupReport.guestStopped(read.reason)
     }

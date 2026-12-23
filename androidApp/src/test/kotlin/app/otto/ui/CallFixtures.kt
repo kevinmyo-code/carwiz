@@ -76,6 +76,8 @@ val noGuestReads = object : GuestReads {
 
     override suspend fun read(checklist: GuestChecklist): GuestRead = error("this test reads no guest car")
 
+    override fun confirmInGuest() = false
+
     override suspend fun movedToGuest() = Unit
 
     override suspend fun movedToOwnCar() = Unit

@@ -179,7 +179,7 @@ class SimWorld(private val scenario: SimScenario) {
         return scenario.after.mapNotNull { it.failure(end) }
     }
 
-    private fun guestReads() = GarageGuestReads(setup, { saved.garage.value }, { UNITS }, watch.guided::readGuest, watch::callOnGuest, watch::callOnOwnCar) { VinDecode.UnknownVin }
+    private fun guestReads() = GarageGuestReads(setup, { saved.garage.value }, { UNITS }, watch.guided::readGuest, watch::callOnGuest, watch::callOnOwnCar, watch::confirmInGuest) { VinDecode.UnknownVin }
 
     private class HeldText : TextFile {
         @Volatile private var text: String? = null

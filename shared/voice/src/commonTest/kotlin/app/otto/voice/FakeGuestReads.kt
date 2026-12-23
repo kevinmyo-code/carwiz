@@ -12,6 +12,7 @@ class FakeGuestReads(var next: GuestRead) : GuestReads {
         private set
     val checklists = mutableListOf<GuestChecklist>()
     val moves = mutableListOf<String>()
+    var ownCarInDoubt: String? = null
 
     override suspend fun lookUp(vin: Vin): GuestVin {
         lookedUp += vin
@@ -21,8 +22,10 @@ class FakeGuestReads(var next: GuestRead) : GuestReads {
     override suspend fun read(checklist: GuestChecklist): GuestRead {
         reads++
         checklists += checklist
-        return onRead()
+        return ownCarInDoubt?.let(GuestRead::LastInOwnCar) ?: onRead()
     }
+
+    override fun confirmInGuest(): Boolean = (ownCarInDoubt != null).also { ownCarInDoubt = null }
 
     override suspend fun movedToGuest() {
         moves += "guest"
@@ -42,6 +45,8 @@ val noGuestReads = object : GuestReads {
     override suspend fun lookUp(vin: Vin): GuestVin = error("this test looks up no VIN")
 
     override suspend fun read(checklist: GuestChecklist): GuestRead = error("this test reads no guest car")
+
+    override fun confirmInGuest() = false
 
     override suspend fun movedToGuest() = Unit
 

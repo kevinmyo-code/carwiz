@@ -103,6 +103,7 @@ class CarChecker(
 
     fun read() {
         val check = current.value
+        if (check.step is CheckStep.LastInOwnCar) reads.confirmInGuest()
         val text = check.entry?.text.orEmpty()
         when (val typed = VinText.read(text)) {
             VinText.Blank -> scope.launch { readCar(check.turn) }
@@ -139,6 +140,7 @@ class CarChecker(
             when (read) {
                 is GuestRead.Read -> check.holding(check.guestChecked.scanned(read.scan))
                 is GuestRead.OwnCar -> check.doing(CheckStep.ReadOwnCar(read.id, read.car))
+                is GuestRead.LastInOwnCar -> check.doing(CheckStep.LastInOwnCar(read.car))
                 is GuestRead.Stopped -> check.doing(if (read.reason == SetupStop.SearchDismissed) CheckStep.Waiting else CheckStep.ReadStopped(read.reason))
                 is GuestRead.StillTrying -> error("a read that is still going was taken as its end")
             }

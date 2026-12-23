@@ -27,6 +27,8 @@ interface GuestReads {
 
     suspend fun read(checklist: GuestChecklist): GuestRead
 
+    fun confirmInGuest(): Boolean
+
     suspend fun movedToGuest()
 
     suspend fun movedToOwnCar()
@@ -36,6 +38,8 @@ sealed interface GuestRead {
     data class Read(val scan: GuestScan) : GuestRead
 
     data class OwnCar(val id: CarId, val car: String, val codes: List<CarCode>?) : GuestRead
+
+    data class LastInOwnCar(val car: String) : GuestRead
 
     data class StillTrying(val stage: SetupStage) : GuestRead
 

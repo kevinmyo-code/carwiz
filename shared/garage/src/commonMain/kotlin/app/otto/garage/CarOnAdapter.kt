@@ -45,6 +45,10 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed -> DriveCar.Likely(garageCar())
     }
 
+    internal fun ownCarInDoubt(): CarId? = record.value.ownCarInDoubt(saved)
+
+    internal fun confirmInGuest(): Boolean = record.getAndUpdate { if (it.ownCarInDoubt(saved) == null) it else it.withGuest(vin = null) }.ownCarInDoubt(saved) != null
+
     internal fun isLastReadGone(garage: Garage): Boolean = garage.isGone(record.value.lastRead)
 
     internal fun heardCar(): HeardCar? = record.value.heardCar(saved)
@@ -58,10 +62,10 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
     internal fun restore(lastRead: CarId?) = record.update { it.copy(lastRead = it.lastRead ?: lastRead) }
 
     internal fun linkOpened() = record.update {
-        it.copy(link = it.link + 1, car = if (it.callOnGuest && it.beforeDrop is LinkedCar.Guest) LinkedCar.Guest(vin = null) else LinkedCar.NotHeard)
+        it.copy(link = it.link + 1, car = if (it.callOnGuest && it.beforeDrop is LinkedCar.Guest) LinkedCar.Guest(vin = null) else LinkedCar.NotHeard, readOnLink = null)
     }
 
-    internal fun linkDropped() = record.update { it.copy(car = LinkedCar.NotHeard, beforeDrop = it.beforeDrop ?: it.car) }
+    internal fun linkDropped() = record.update { it.copy(car = LinkedCar.NotHeard, beforeDrop = it.beforeDrop ?: it.car, readOnLink = null) }
 
     internal fun reading(use: ScanUse, since: CallCarMark) =
         change { car.whenReading(if (mark == since) use else ScanUse.Guest(SinceClearedAsk.Skip), saved) }
@@ -76,9 +80,9 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun readAsGuest(vin: Vin?) = record.update { it.withGuest(vin ?: it.car.givenVin) }
 
-    internal fun named(own: CarId) = record.update { it.copy(car = it.car as? LinkedCar.GaveVin ?: LinkedCar.Named(own), lastRead = own) }
+    internal fun named(own: CarId) = record.update { it.copy(car = it.car as? LinkedCar.GaveVin ?: LinkedCar.Named(own), lastRead = own, readOnLink = own) }
 
-    internal fun filed(on: CarId) = record.update { it.copy(lastRead = on) }
+    internal fun filed(on: CarId) = record.update { it.copy(lastRead = on, readOnLink = on) }
 
     internal fun unclaimed() = change { if (car is LinkedCar.GaveVin || car is LinkedCar.Named || car is LinkedCar.Guest) car else LinkedCar.NotClaimed }
 
@@ -95,6 +99,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         val car: LinkedCar = LinkedCar.NotHeard,
         val beforeDrop: LinkedCar? = null,
         val lastRead: CarId? = null,
+        val readOnLink: CarId? = null,
         val guestVins: Set<Vin> = emptySet(),
         val callOnGuest: Boolean = false,
         val mark: CallCarMark = CallCarMark(0),
@@ -109,6 +114,12 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
             use is ScanUse.Connect -> connectTarget(garage)
             else -> use.target
         }
+
+        fun ownCarInDoubt(garage: Garage): CarId? = when (car) {
+            is LinkedCar.GaveVin, is LinkedCar.Guest -> null
+            is LinkedCar.Named -> car.car
+            LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed -> readOnLink
+        }?.takeIf { garage.car(it) != null }
 
         fun connectTarget(garage: Garage): CarId? = when (car) {
             is LinkedCar.Named -> garageCar(garage)

@@ -15,6 +15,10 @@ extension Words {
     static func checkOwnCar(_ a1: some CustomStringConvertible) -> String { "That's your \(a1). It's already in your garage." }
     static func checkOwnCarRead(_ a1: some CustomStringConvertible) -> String { "That's your \(a1)" }
     static let checkOwnCarReadLine = "It's in your garage, so Otto saved the read there."
+    static func checkLastInOwnCar(_ a1: some CustomStringConvertible) -> String { "The adapter was last in your \(a1)" }
+    static let checkLastInOwnCarLine = "Is it in the car you're checking now? If not, plug it in there first."
+    static let checkInThisCar = "Yes, read it"
+    static let checkNotInThisCar = "No"
     static let checkNoneNamed = "Which one is the adapter?"
     static let checkNoneNamedLine = "Bluetooth devices are nearby, but none is named like an OBD adapter. Pick yours, then come back."
     static let checkPickAdapter = "Pick the adapter"

@@ -169,6 +169,8 @@ class CarWatch(
         onAdapter.callOnOwnCar()
     }
 
+    fun confirmInGuest(): Boolean = onAdapter.confirmInGuest()
+
     fun adapterPlace(): AdapterPlace = onAdapter.place()
 
     fun placesFor(car: CarId): Flow<AdapterPlace> = onAdapter.placesFor(car)
