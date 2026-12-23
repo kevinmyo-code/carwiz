@@ -143,7 +143,7 @@ class VendorFailureTest {
 
     @Test
     fun aModelThatKeepsCallingToolsGetsAnApologyAndTheCallGoesOn() = runTest {
-        assertApologisesAndKeepsListening(Breaks(modelKeepsCallingTools = true), VendorWait.ModelFirstToken)
+        assertApologisesAndKeepsListening(Breaks(modelKeepsCallingTools = true), VendorWait.ModelNextToken)
     }
 
     @Test

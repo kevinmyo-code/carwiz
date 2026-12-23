@@ -43,6 +43,7 @@ class FakeLanguageModel(
         delay(waitMs)
         if (failure != null) throw failure
         round.forEachIndexed { index, event ->
+            if (event is ModelEvent.ToolCall) emit(ModelEvent.ToolCallStarted)
             if (index > 0) delay(nextTokenMs)
             emit(event)
         }

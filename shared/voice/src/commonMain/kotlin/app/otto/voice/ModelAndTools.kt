@@ -176,6 +176,7 @@ class ModelAndTools(
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
         var modelSpoke = false
+        var brokeLine = false
         try {
             (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolUse != ToolUse.Undeclared).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
                 if (firstToken && event !is ModelEvent.Finished) {
@@ -187,7 +188,11 @@ class ModelAndTools(
                         modelSpoke = true
                         sayModelWords(hold.feed(stop.feed(tag.feed(event.delta))), tag, said)
                     }
-                    ModelEvent.ToolCallStarted -> Unit
+                    ModelEvent.ToolCallStarted -> if (toolUse == ToolUse.Allowed && modelSpoke && !brokeLine) {
+                        sayModelWords(hold.endClause(stop.feed(tag.end()) + stop.end()), tag, said)
+                        brokeLine = said.isNotEmpty() && !hold.hasClaim
+                        if (brokeLine) say(LINE_BREAK, Tone.Advisor)
+                    }
                     is ModelEvent.ToolCall -> if (toolUse == ToolUse.Allowed) calls += event else refused = event.name
                     is ModelEvent.Finished -> finish = event.reason
                 }
@@ -211,7 +216,7 @@ class ModelAndTools(
         if (said.isNotBlank()) quickCheck.spoke(tools, timer)
         if (said.isNotBlank()) confirming?.modelAdded = true
         spokeThisRound = said.isNotEmpty()
-        if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK, Tone.Advisor)
+        if (said.isNotEmpty() && calls.isNotEmpty() && !brokeLine) say(LINE_BREAK, Tone.Advisor)
         return RoundEnd(calls, unbacked)
     }
 

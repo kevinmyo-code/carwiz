@@ -55,6 +55,14 @@ class LengthStopTurnTest {
     }
 
     @Test
+    fun aWarningPastTheLimitStaysWithItsWordsWhenAToolCallFollows() = runTest {
+        val warning = "Never touch it while it's hot."
+        val model = model(listOf(ModelEvent.Text("$reply$lastKept$warning"), readCodes), listOf(ModelEvent.Text("One code.")))
+        assertEquals("$reply$lastKept$warning\nOne code.", answerer(model).answer(rattle).words().joinToString(""))
+        assertEquals(listOf("$reply$lastKept$warning"), model.lastOttoSaid())
+    }
+
+    @Test
     fun aClaimInTheDroppedWordsIsNeverCheckedSoTheModelIsNotAskedAgain() = runTest {
         val model = model(listOf(ModelEvent.Text("$reply${lastKept}I saved that for you.")))
         assertEquals("$reply$lastKept", answerer(model).answer(rattle).words().joinToString(""))
