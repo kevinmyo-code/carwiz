@@ -29,7 +29,7 @@ internal class CarBuildRun(
         val walk = files.walk(car) ?: throw BuildStopped(BuildStop.PhotosNotRead)
         var build = from
         repeat(ROUNDS) {
-            val pass = passFor(build.id, walk.photos.size)
+            val pass = passFor(build.id, walk.photos.size) ?: return
             build = sendAll(build, walk, pass) ?: return@repeat
             when (val answer = desk.start(pass)) {
                 StartAnswer.Started -> return files.save(car, build.copy(started = true))
@@ -45,9 +45,9 @@ internal class CarBuildRun(
         throw noAnswer()
     }
 
-    private suspend fun passFor(build: String, photos: Int): BuildPass = when (val answer = server.ask(build, photos)) {
+    private suspend fun passFor(build: String, photos: Int): BuildPass? = when (val answer = server.ask(build, photos)) {
         is BuildAnswer.Done -> answer.value
-        is BuildAnswer.Refused -> throw BuildStopped(BuildStop.Refused(answer.why))
+        is BuildAnswer.Refused -> if (answer.why == BuildRefusal.Over) null else throw BuildStopped(BuildStop.Refused(answer.why))
     }
 
     private suspend fun sendAll(from: SavedBuild, walk: WalkFiles, pass: BuildPass): SavedBuild? {
