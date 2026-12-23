@@ -248,7 +248,7 @@ class CallCoordinator(
     }
 
     private suspend fun CoroutineScope.turnFinished(finalText: suspend (overOtto: Boolean, soFar: (String) -> Unit, interimSeen: () -> Boolean) -> String) {
-        val overOtto = turn.overOtto
+        val overOtto = turn.overOtto ?: CutReason.TurnStart.takeIf { reply?.active == true || reply?.paused == true }
         turn = UserTurn.Quiet
         if (overOtto != null) {
             stopGuessing()
@@ -369,6 +369,7 @@ class CallCoordinator(
     private fun cutHeld(reason: CutReason) {
         letOttoGo()
         cut(reason)
+        if (speechOut.playing) speechOut.stop()
     }
 
     private fun cut(reason: CutReason) {
