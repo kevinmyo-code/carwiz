@@ -345,6 +345,23 @@ class CartesiaTextToSpeechTest {
     }
 
     @Test
+    fun aSecondFlushThatIsDoneWithNoSoundSinceTheFirstEndsNoOtherSentence() = runTest {
+        val run = flowOf(words("Oh, yeah, easy one."), SpeechPiece.SentenceEnd, words(" It's the gas cap."), SpeechPiece.SentenceEnd)
+        val sounds = async { tts.speak(run, Tone.Laughing).toList() }
+        runCurrent()
+        val listener = sockets.opened.single().listener
+
+        listener.heard(chunk("otto-0", 1, 0))
+        listener.heard(flushed("otto-0", 0))
+        listener.heard(flushed("otto-0", 1))
+        listener.heard(chunk("otto-0", 2, 0))
+        listener.heard(flushed("otto-0", 2))
+        listener.heard(done("otto-0"))
+
+        assertEquals(listOf(listOf<Short>(1), null, listOf<Short>(2), null), sounds.await().heard())
+    }
+
+    @Test
     fun aContextThatIsDoneBeforeItsLastFlushEndsTheRun() = runTest {
         val run = flowOf(words("One."), SpeechPiece.SentenceEnd, words(" Two."), SpeechPiece.SentenceEnd)
         val sounds = async { tts.speak(run, Tone.Advisor).toList() }

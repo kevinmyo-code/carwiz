@@ -56,22 +56,21 @@ class CartesiaTextToSpeech(private val sockets: CartesiaSockets, private val tok
         var finished = false
         try {
             val samples = Pcm16Joiner()
-            var sentAudio = false
+            var last: SpeechSound? = null
             for (reply in replies) {
-                when (reply) {
-                    is SonicMessage.Audio -> samples.join(reply.bytes).takeIf { it.isNotEmpty() }?.let {
-                        emit(SpeechSound.Audio(ReplyAudio(it)))
-                        sentAudio = true
-                    }
-                    is SonicMessage.Flushed -> emit(SpeechSound.SentenceEnd)
+                val sound = when (reply) {
+                    is SonicMessage.Audio -> samples.join(reply.bytes).takeIf { it.isNotEmpty() }?.let { SpeechSound.Audio(ReplyAudio(it)) }
+                    is SonicMessage.Flushed -> SpeechSound.SentenceEnd.takeIf { last is SpeechSound.Audio }
                     is SonicMessage.Done -> break
                     is SonicMessage.Refused -> throw CartesiaAccount.checked(CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} refused: ${reply.reason}", reply.status))
-                    is SonicMessage.Ignored, is SonicMessage.Unreadable -> Unit
-                }
+                    is SonicMessage.Ignored, is SonicMessage.Unreadable -> null
+                } ?: continue
+                emit(sound)
+                last = sound
             }
             finished = true
             if (samples.halfSampleLeft) throw CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} audio ended mid-sample")
-            if (!sentAudio) throw CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} sent no audio")
+            if (last == null) throw CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} sent no audio")
         } finally {
             socket.stop(context, finished)
         }
