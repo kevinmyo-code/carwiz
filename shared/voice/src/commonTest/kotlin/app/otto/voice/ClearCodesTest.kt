@@ -161,6 +161,18 @@ class ClearCodesTest {
     }
 
     @Test
+    fun aStopForNoCarOrNoSpeedSaysWhyNothingWasClearedAndWhatToDoNext() = runTest {
+        mapOf(
+            ClearStop.NoCar to "There's no car in the app yet, so I can't clear any codes. Scan your car first, then ask me again.",
+            ClearStop.SpeedUnknown to "The car didn't tell me its speed, so I can't be sure you're parked, and I didn't clear anything. Park with the ignition on and ask me again.",
+        ).forEach { (stop, line) ->
+            val answerer = answerer(model(clearCall), ClearingCarTools(outcome = ClearOutcome.Stopped(stop)))
+            answerer.answer(askToClear).words()
+            assertEquals(listOf(line), answerer.answer(yes).words())
+        }
+    }
+
+    @Test
     fun codesThatCameBackAreNamedInTheLine() = runTest {
         val outcome = ClearOutcome.Sent(ClearSent.CameBack(listOf("P0420", "P0133")))
         val answerer = answerer(model(clearCall), ClearingCarTools(outcome = outcome))

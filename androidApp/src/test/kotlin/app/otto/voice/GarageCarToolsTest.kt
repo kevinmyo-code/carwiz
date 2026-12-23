@@ -180,8 +180,8 @@ class GarageCarToolsTest {
             ),
         )
         val lines = tools(live).note("How are the fuel trims?").lines()
-        assertEquals("- short term fuel trim bank 1: normal, -3.1 %", lines[2])
-        assertEquals("- long term fuel trim bank 1: adding more fuel than normal, so the engine runs lean, +10.2 %", lines[3])
+        assertEquals("- short term fuel trim bank 1: normal, averaging -3.1 %", lines[2])
+        assertEquals("- long term fuel trim bank 1: adding more fuel than normal, so the engine runs lean, averaging +10.2 %", lines[3])
     }
 
     @Test

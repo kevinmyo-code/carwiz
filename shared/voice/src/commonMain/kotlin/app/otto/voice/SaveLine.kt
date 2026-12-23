@@ -1,10 +1,8 @@
 package app.otto.voice
 
-internal class Wording(private val opener: String?, private val body: (String) -> String) {
-    fun said(fill: String, opened: Boolean): String {
-        val words = body(fill)
-        return if (opened && opener != null) "$opener, $words" else words.replaceFirstChar(Char::uppercaseChar)
-    }
+internal class Wording(private val opener: String?, private val alone: ((String) -> String)? = null, private val body: (String) -> String) {
+    fun said(fill: String, opened: Boolean): String =
+        if (opened && opener != null) "$opener, ${body(fill)}" else (alone ?: body)(fill).replaceFirstChar(Char::uppercaseChar)
 }
 
 internal enum class SaveLine(val wordings: List<Wording>) {
@@ -17,9 +15,9 @@ internal enum class SaveLine(val wordings: List<Wording>) {
     ),
     Details(
         listOf(
-            Wording("Got it") { "$it." },
-            Wording("Okay") { "$it." },
-            Wording("Right") { "$it." },
+            Wording("Got it", alone = { "$it, got it." }) { "$it." },
+            Wording("Okay") { "$it. That's saved." },
+            Wording("Right") { "$it. I've got that down." },
         ),
     ),
     DetailsSkipped(
@@ -31,7 +29,7 @@ internal enum class SaveLine(val wordings: List<Wording>) {
     ),
     ServiceLogged(
         listOf(
-            Wording("Got it") { "$it." },
+            Wording("Got it", alone = { "$it, got it." }) { "$it." },
             Wording("Okay") { "$it. It's in the log." },
             Wording("Nice") { "$it. That's in the log." },
         ),

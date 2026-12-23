@@ -11,7 +11,8 @@ internal object LiveReport {
     private const val MEANINGS_FOLLOW = "What the live readings mean right now:"
     private const val SAY_THE_NUMBER = "The user asked about the reading that has a number. Say what it means first, then that number, rounded."
     private val NO_NUMBERS =
-        "The numbers are left out on purpose: say what a reading means. When the user wants a number, call ${OttoTool.SummarizeLiveData.toolName}."
+        "The numbers are left out on purpose. When the user asks how the car is doing and nothing is off, say so in a few words, and do not go through the readings. " +
+            "When the user wants a number, call ${OttoTool.SummarizeLiveData.toolName}."
 
     fun block(live: LiveWindow, asked: GaugesAsked): LiveBlock {
         val newest = live.series.mapNotNull { series -> series.listed(live.state).lastOrNull()?.let { series to it } }
@@ -32,8 +33,14 @@ internal object LiveReport {
     private fun lastReadings(age: Duration?): String = age?.let { " These are the last readings, ${it.inWholeSeconds} s old." }.orEmpty()
 
     private fun LiveSeries.said(point: LivePoint, withNumber: Boolean): String = when (point) {
-        is LivePoint.Value -> listOfNotNull(judged?.meaning?.words, amount(judged?.value ?: point.value).takeIf { withNumber }).joinToString()
+        is LivePoint.Value -> listOfNotNull(judged?.meaning?.words, number(point).takeIf { withNumber }).joinToString()
         is LivePoint.Failed -> "not read (${point.reason})"
+    }
+
+    private fun LiveSeries.number(point: LivePoint.Value): String = when {
+        judged == null -> amount(point.value)
+        judged.averaged -> "averaging ${amount(judged.value)}"
+        else -> amount(judged.value)
     }
 
     private fun LiveSeries.listed(state: LiveState): List<LivePoint> =
