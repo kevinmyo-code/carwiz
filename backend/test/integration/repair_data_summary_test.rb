@@ -44,11 +44,12 @@ class RepairDataSummaryTest < ActionDispatch::IntegrationTest
   test "each use comes in plain words with the number of cases that allow it" do
     keep_case(sent: Time.utc(2026, 12, 20))
     keep_case(sent: Time.utc(2026, 12, 22, 7))
+    keep_case(sent: Time.utc(2026, 12, 22, 9))
     keep_case
 
     uses = summary["uses"]
 
-    assert_equal({ "score_by_code" => 3, "score_by_car" => 2, "learn_repairs" => 1, "answer_owners" => 0, "train_model" => 0, "share_outside" => 0, "keep_long_term" => 0 },
+    assert_equal({ "score_by_code" => 4, "score_by_car" => 3, "learn_repairs" => 2, "answer_owners" => 1, "train_model" => 0, "share_outside" => 0, "keep_long_term" => 0 },
       uses.to_h { it.values_at("use", "cases") })
     assert_equal SharingTerms::USES.values, uses.pluck("words")
   end
