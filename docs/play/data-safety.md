@@ -37,7 +37,7 @@ A car that the user [gives to its new owner](../privacy-policy.md#when-you-give-
 
 Otto collects no location, contacts, calendar, files, health, or web-browsing data, no financial data except what a repair cost, and no advertising ID.
 
-On 2026-12-22 Kevin approved the answers for purchase history, crash logs, diagnostics, and kept car data, and the form went to Google for review that day. With the photo reader's answers, submitted later that day, it matches the table except for the accounts answers below and one purpose: the submitted form gives purchase history the purpose Analytics only. Kevin adds App functionality before the release that sends logged costs to the language model.
+On 2026-12-22 Kevin approved the answers for purchase history, crash logs, diagnostics, and kept car data, and the form went to Google for review that day. With the photo reader's answers, submitted later that day, it matches the table except for the accounts answers below. On 2026-12-23, at Kevin's request, purchase history also got the purpose App functionality, because a call sends logged costs to the language model. That change went to Google for review the same day. Before the release that first sends them, check in Play Console that Google published it.
 
 ## The photo reader's answers
 
