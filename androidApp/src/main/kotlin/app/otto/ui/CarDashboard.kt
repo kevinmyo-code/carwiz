@@ -29,6 +29,7 @@ import app.otto.garage.buildFacts
 import app.otto.garage.criticalGaps
 import app.otto.garage.guide.checkedRepairGuides
 import app.otto.garage.healthTimeline
+import app.otto.garage.needsWork
 import app.otto.garage.ottosTake
 import app.otto.garage.repairToTap
 import app.otto.garage.serviceDue
@@ -105,7 +106,7 @@ fun CarDashboard(
         reads?.bmwEngine?.let { item { BmwCodesSection(it, car.details, below) } }
         health?.takeIf { it.fillsABlock }?.let { item { HealthHistoryBlock(it, car.details.make, onOpen = { onGo(Route.HealthHistory(car.id)) }, below) } }
         item { CheckCarBlock(onOpen = { onGo(it.route(car.id)) }, below) }
-        if (due.any { it.needsWork() }) item { MaintenanceSection(car, due, units, onOpen = { onGo(Route.Maintenance(car.id)) }, below) }
+        if (due.any { it.needsWork }) item { MaintenanceSection(car, due, units, onOpen = { onGo(Route.Maintenance(car.id)) }, below) }
         item { CarPapers(car, scanned = reads != null, onGo, below) }
         reads?.let { item { ReadingsSection(it, below) } }
         built?.let { item { BuildSection(it, below) } }

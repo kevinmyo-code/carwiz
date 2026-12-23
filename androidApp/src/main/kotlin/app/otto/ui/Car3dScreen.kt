@@ -25,6 +25,7 @@ import app.otto.garage.model3d.Car3dShelf
 import app.otto.garage.model3d.Car3dState
 import app.otto.garage.model3d.Car3dTrouble
 import app.otto.garage.model3d.CarBuildProgress
+import app.otto.garage.model3d.triesAgain
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.storage.copyOf

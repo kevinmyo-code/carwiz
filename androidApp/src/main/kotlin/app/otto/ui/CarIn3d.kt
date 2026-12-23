@@ -32,7 +32,7 @@ import app.otto.garage.model3d.Car3dShelf
 import app.otto.garage.model3d.Car3dState
 import app.otto.garage.model3d.CarBuildProgress
 import app.otto.garage.model3d.CarSpot
-import app.otto.garage.partHistory
+import app.otto.garage.model3d.dueSpots
 import app.otto.theme.OttoColors
 import kotlin.time.Clock
 
@@ -46,13 +46,8 @@ fun rememberCarIn3d(car: SavedCar, models: Car3dShelf, onOpen: () -> Unit): CarI
     val builds by models.progress.collectAsStateWithLifecycle()
     LaunchedEffect(models, car.id) { models.load(car.id) }
     val state = states[car.id] ?: Car3dState.Loading
-    val due = remember(car, state) { (state as? Car3dState.Shown)?.let { car.dueSpots(it.model) }.orEmpty() }
+    val due = remember(car, state) { (state as? Car3dState.Shown)?.let { car.dueSpots(it.model, Clock.System.now()) }.orEmpty() }
     return CarIn3d(state, builds[car.id], due, onOpen)
-}
-
-fun SavedCar.dueSpots(model: Car3dModel): Set<CarSpot> {
-    val now = Clock.System.now()
-    return model.spots.filter { spot -> partHistory(spot.part, now).due.any { it.needsWork() } }.toSet()
 }
 
 @Composable

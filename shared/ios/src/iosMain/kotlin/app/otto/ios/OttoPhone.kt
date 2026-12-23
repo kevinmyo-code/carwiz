@@ -135,6 +135,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val garageFolder = PhoneFolder.backedUp(GARAGE)
     private val garageCopy = FoundationUnreadableCopy(garageFolder, UNREADABLE)
     private val carPhotos = CarPhotos(garageFolder)
+    private val car3dParts = Phone3dParts(backendCalls, install, backendUrl, screen, garageLog)
     private val graph = OttoGraph(
         GraphScopes(screen = screen, calls = calls, work = background),
         phoneFiles(),
@@ -156,7 +157,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
         ::newCall,
         forgetLeftoverShot = {},
-        carFiles = mapOf(CarLeftover.Photo to { car -> withContext(Dispatchers.IO) { carPhotos.remove(car) } }),
+        carFiles = car3dParts.leftovers + (CarLeftover.Photo to { car -> withContext(Dispatchers.IO) { carPhotos.remove(car) } }),
         garageLog,
         pendingLog,
         log,
@@ -191,6 +192,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     val carChecks = PhoneOwnCarChecks(graph.garage, graph.carChecks, ::screenChild)
 
+    val car3d = PhoneCar3d(car3dParts, graph.garage, graph.units, screen)
+
+    val carWalk = PhoneCarWalk(car3dParts, screen)
+
     val carCheck = PhoneCarCheck(graph, screen, radio, notifications)
 
     private val synced = install?.let {
@@ -206,7 +211,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         install ?: InstallToken(tokens, calls) { throw noBackend() },
         if (install != null) BackendInstallRemoval(backendCalls, backendUrl) else InstallRemoval { throw noBackend() },
         synced?.sync,
-        iphoneFiles(garageCopy, sharedFiles, carPhotos, garageLog),
+        iphoneFiles(garageCopy, sharedFiles, carPhotos, car3dParts, garageLog),
         Dispatchers.IO,
     )
 
