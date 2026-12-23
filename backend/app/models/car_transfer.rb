@@ -1,6 +1,11 @@
 class CarTransfer < ApplicationRecord
+  include DayUploads
+
   OPEN_FOR = 6.days
   OPEN_AT_ONCE = 10
+  ALL_INSTALLS_DAILY_LIMIT = 500
+  ALL_INSTALLS_DAILY_BYTES = 150.megabytes
+  STORED_BYTES = "pg_column_size(sealed)"
   SEALED_BYTES = 29..3_000_000
   CLAIM = /\A[A-Za-z0-9_-]{43}\z/
   FIELDS = %w[claim sealed].freeze
@@ -10,6 +15,9 @@ class CarTransfer < ApplicationRecord
   Own = Class.new(StandardError)
   Taken = Class.new(StandardError)
   TooMany = Class.new(StandardError)
+  FullToday = Class.new(StandardError)
+
+  alias_attribute :uploaded_at, :created_at
 
   belongs_to :install
 
@@ -23,6 +31,7 @@ class CarTransfer < ApplicationRecord
       sealed = sealed!(body["sealed"])
       install.held do
         raise TooMany if install.car_transfers.live.where(received_at: nil).count >= OPEN_AT_ONCE
+        raise FullToday if all_installs_full?(Date.current)
         install.car_transfers.create!(code: SecureRandom.urlsafe_base64(16), claim_digest:, sealed:, app_confirmed: install.app_check&.passed? || false)
       end
     end
