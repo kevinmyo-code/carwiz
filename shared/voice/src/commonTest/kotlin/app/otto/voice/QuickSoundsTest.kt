@@ -13,7 +13,7 @@ class QuickSoundsTest {
         ClipKind.Ack to takes("Mm-hm.", "Mm.", "Yeah.", "Gotcha."),
         ClipKind.NotedAck to takes("Okay.", "Got it.", "Right."),
         ClipKind.QuestionAck to takes("Hmm.", "So,", "Um,"),
-        ClipKind.UpsetAck to takes("Oh, man.", "Ugh."),
+        ClipKind.UpsetAck to takes("Oh man.", "Ugh."),
     )
     private val told = listOf(ClipKind.Ack, ClipKind.NotedAck)
 

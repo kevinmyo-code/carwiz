@@ -20,7 +20,7 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
         if (quickSound == null) {
             delay(FILLER_AFTER_TURN_END - started.elapsedNow())
         } else {
-            opener = DoubledOpener(quickSound.clip)
+            opener = DoubledOpener(quickSound)
             speaker.play(quickSound.clip)
             timer.ackPlayed(quickSound.kind)
             delay(speaker.untilQuiet + SILENCE_AFTER_QUICK_SOUND)

@@ -4,8 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class DoubledOpenerTest {
-    private fun after(sound: String, vararg heard: Pair<String, String>) {
-        val opener = DoubledOpener(Clip("sound", sound))
+    private fun after(sound: String, vararg heard: Pair<String, String>, kind: ClipKind = ClipKind.NotedAck) {
+        val opener = DoubledOpener(QuickSound(kind, Clip("sound", sound)))
         assertEquals(heard.toMap(), heard.associate { (written, _) -> written to opener.cutFrom(written) })
     }
 
@@ -13,7 +13,7 @@ class DoubledOpenerTest {
     fun anOpenerWithItsPunctuationGoes() = after(
         "Mm-hm.",
         "Okay, the big thing is P0420." to "the big thing is P0420.",
-        "Oh no, that one is serious." to "that one is serious.",
+        "Oh, that one is serious." to "that one is serious.",
         "Alright! Clear it first." to "Clear it first.",
         "All right, clear it first." to "clear it first.",
         "Hmm... it could be the coil." to "it could be the coil.",
@@ -58,7 +58,25 @@ class DoubledOpenerTest {
         after("Yeah.", "Yeah, it can wait." to "it can wait.", "Yes, it can wait." to "Yes, it can wait.")
         after("Mm-hm.", "Mm-hm, it can wait." to "it can wait.")
         after("Uh huh.", "Uh-huh. It can wait." to "It can wait.")
-        after("Oh, man.", "Oh man, that's rough." to "that's rough.")
+    }
+
+    @Test
+    fun aReactionStaysAfterASoundThatCarriedNoFeeling() {
+        val kept = listOf("Oh no, that's the worst.", "Oh, no, that's the worst.", "Oh man, right before the trip.", "Ugh, that rattle again.", "Oh no.")
+        listOf("Mm-hm.", "Okay.", "Hmm.").forEach { sound -> after(sound, *kept.map { it to it }.toTypedArray()) }
+        after("Okay.", "Okay, oh no, that's the worst." to "oh no, that's the worst.", "Oh, not good." to "not good.")
+    }
+
+    @Test
+    fun aReactionGoesAfterASoundThatCarriedTheFeeling() = listOf("Oh man.", "Ugh.").forEach { sound ->
+        after(
+            sound,
+            "Oh no, that's the worst." to "that's the worst.",
+            "Oh man, that's rough." to "that's rough.",
+            "Ugh, okay, let me look." to "let me look.",
+            "Oh, that's rough." to "that's rough.",
+            kind = ClipKind.UpsetAck,
+        )
     }
 
     @Test

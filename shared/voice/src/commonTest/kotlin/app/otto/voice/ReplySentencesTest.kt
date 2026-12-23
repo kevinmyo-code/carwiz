@@ -170,7 +170,7 @@ class ReplySentencesTest {
         assertEquals(listOf("One code.".length, "One code. Two of them.".length), listOf(run.endOf(0), run.endOf(1)))
     }
 
-    private val afterOkay = DoubledOpener(Clip("okay", "Okay."))
+    private val afterOkay = DoubledOpener(QuickSound(ClipKind.NotedAck, Clip("okay", "Okay.")))
 
     @Test
     fun afterAQuickSoundTheAnswerLosesItsOpenerOnlyAtItsStart() = runTest {
