@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Time the deeper look on Claude Opus 5.6, as the server asks it, and price each answer.
+"""Time the deeper look on Claude Opus 5.6 and price each answer.
 
     python tools/bench/consult/run.py --confirm-spend --properties keys.txt --out consults.json
 
 It sends each case of cases.json at each effort level, --runs times. The instruction comes from ConsultAsk in the
-backend, so the bench asks what the server asks. The key is the ANTHROPIC_API_KEY line of --properties, or the
-environment variable. The default 12 requests cost $0.15 on 2026-12-23. A run stops when one more request could pass --cap.
+backend. The model, the headers, and the request shape are copied from backend/app/anthropic/opus_consult.rb. The key
+is the ANTHROPIC_API_KEY line of --properties, or the environment variable. The default 12 requests cost $0.15 on
+2026-12-23. A run stops when one more request could pass --cap.
 """
 
 from __future__ import annotations
