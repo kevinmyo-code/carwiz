@@ -17,6 +17,7 @@ internal class SaidTurn(private val said: String) {
 
     val onlyHesitates: Boolean get() = spokenCount == 0
     val isAWordOrTwo: Boolean get() = spokenCount <= 2
+    val someoneIsHurtOrGone: Boolean get() = SaidTurnWords.HURT_OR_GONE.containsMatchIn(words)
     val isSmallTalk: Boolean get() = split(opening).size <= MOST_SMALL_TALK_WORDS && SaidTurnWords.SMALL_TALK.matches(SaidTurnWords.withoutLeadInsBeforeAGreeting(words))
     val speaksOfDrivingOn: Boolean get() = SaidTurnWords.DRIVING_ON.containsMatchIn(words)
     val namesADanger: Boolean get() = SafetyCondition.namedIn(said) && !sentenceOpensLikeAQuestion && !wantsAYesOrNo

@@ -12,6 +12,28 @@ class AckChoiceTest {
     fun aTurnWithNothingSaidYetGetsNone() = assertAllGet(said = listOf("", "Um.", "Uh, hmm...", "Mm. Ah.", "Hm.", "Er, erm..."))
 
     @Test
+    fun someoneHurtOrGoneGetsNoSound() = assertAllGet(
+        said = listOf(
+            "It was my dad's truck, he passed away in June",
+            "My grandma died and left me the Buick",
+            "My brother just passed",
+            "I'm driving to the hospital",
+            "It's the car we took to the funeral",
+            "Somebody ran the light and my wife got hurt",
+            "I'm hurt, the car rolled",
+            "Two people were badly injured in the accident",
+            "Can you check it? She's been hurt.",
+            "He's died, so it's my car now",
+        ),
+    )
+
+    @Test
+    fun aCarThatDiedIsNoPersonWhoDied() = assertAllGet(
+        ClipKind.UpsetAck,
+        said = listOf("It died at a light", "My Grand Cherokee died on the highway", "My wife's car died last night"),
+    )
+
+    @Test
     fun aCallOutOrSmallTalkGetsNone() = assertAllGet(
         said = listOf("Hello?", "Hey Otto", "You there?", "Hey Otto, can you hear me?", "How are you?", "What's up, Otto?", "Um, good morning.", "Hi, are you still there?", "You hear me?", "Okay, hello?", "Oh hi Otto"),
     )
@@ -171,6 +193,18 @@ class AckChoiceTest {
             "Ugh, I'm so sick of this rattle",
             "Somebody rear-ended me last night",
             "No, it won\u2019t start",
+            "It's just not starting",
+            "The battery is dead",
+            "It stalled twice today and keeps dying",
+            "The van got towed",
+            "I'm stuck at the mall",
+            "A truck hit my door",
+            "Someone stole the catalytic converter",
+            "They broke into it on Friday",
+            "I have a flat tire",
+            "I think the engine blew up",
+            "It blew a fuse again",
+            "It failed inspection",
         ),
     )
 
@@ -181,7 +215,7 @@ class AckChoiceTest {
     fun badNewsThatNeverHappenedIsNoBadNews() = assertAllGet(
         ClipKind.Ack,
         ClipKind.NotedAck,
-        said = listOf("It's never been in an accident", "It hasn't died since Tuesday", "The thermostat is stuck open"),
+        said = listOf("It's never been in an accident", "It hasn't died since Tuesday", "The thermostat is stuck open", "The battery isn't dead", "That fuse is not blown"),
     )
 
     @Test

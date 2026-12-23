@@ -2,6 +2,7 @@ package app.otto.voice
 
 internal enum class AckChoice(private vararg val kinds: ClipKind, private val fits: SaidTurn.() -> Boolean) {
     SaidNothingYet(fits = { onlyHesitates }),
+    SomeoneIsHurtOrGone(fits = { someoneIsHurtOrGone }),
     CallsOut(fits = { isSmallTalk }),
     WantsItAgain(fits = { UserCues.asksToRepeat(words) }),
     SpeaksOfDrivingOn(ClipKind.QuestionAck, fits = { speaksOfDrivingOn }),
