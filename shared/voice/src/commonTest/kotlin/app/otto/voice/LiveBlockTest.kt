@@ -69,10 +69,29 @@ class LiveBlockTest {
     }
 
     @Test
-    fun askingForTheReadingsNamesEveryOneTheCarLacksAndSoDoesTheSummary() {
-        val everyOne = "Not supported by this car: fuel level, throttle position.\n"
-        assertTrue(everyOne in block(idling, "What are all the readings?"), block(idling, "What are all the readings?"))
-        assertTrue(everyOne in LiveReport.summary(idling, 30), LiveReport.summary(idling, 30))
+    fun anEngineWithOneBankGivesItsTrimsAndNeverNamesTheSecondBank() {
+        val oneBank = idling.copy(state = LiveState.Sampling(listOf("short term fuel trim bank 2", "long term fuel trim bank 2")))
+        val text = block(oneBank, "How do my fuel trims look?")
+        assertTrue("- long term fuel trim bank 1: normal, +3.1 %\n" in text, text)
+        assertTrue("Not supported" !in text && "bank 2" !in text, text)
+    }
+
+    @Test
+    fun aReadingTheCarHasCountsEvenWhenItsLastReadFailed() {
+        val trim = LiveSeries("long term fuel trim bank 1", "%", 1, listOf(LivePoint.Failed(secondsIn(9), "timed out")), signed = true)
+        val live = LiveWindow(secondsIn(10), LiveState.Sampling(listOf("long term fuel trim bank 2")), listOf(trim))
+        assertEquals(
+            "$heading\nWhat the live readings mean right now:\n- long term fuel trim bank 1: not read (timed out)",
+            block(live, "How do my fuel trims look?"),
+        )
+    }
+
+    @Test
+    fun askingForAllTheReadingsGivesTheOnesTheCarHasAndOnlyTheSummaryNamesTheRest() {
+        val text = block(idling, "What are all the readings?")
+        assertTrue("- engine load: 22 %\n" in text, text)
+        assertTrue("Not supported" !in text, text)
+        assertTrue("Not supported by this car: fuel level, throttle position.\n" in LiveReport.summary(idling, 30), LiveReport.summary(idling, 30))
     }
 
     @Test

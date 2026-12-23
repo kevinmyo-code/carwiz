@@ -23,7 +23,7 @@ internal object LiveReport {
             add(if (live.state is LiveState.Sampling && newest.isNotEmpty()) MEANINGS_FOLLOW else stateLine(live.state) + lastReadings(age))
             newest.filter { (series, _) -> series !in unjudged }.forEach { (series, point) -> add("- ${series.name}: ${series.said(point, series.name in asked)}") }
             if (unjudged.isNotEmpty()) add("Also read, with no normal range to judge them by: ${unjudged.joinToString { it.name }}.")
-            notSupportedLine(live.state.namesNotSupported.filter { it in asked })?.let(::add)
+            if (live.series.none { it.name in asked }) notSupportedLine(live.state.namesNotSupported.filter { it in asked })?.let(::add)
             if (read.isNotEmpty()) add(if (read.any { it.name in asked }) SAY_THE_NUMBER else NO_NUMBERS)
         }.joinToString("\n")
         return LiveBlock(text, age, live.state)
