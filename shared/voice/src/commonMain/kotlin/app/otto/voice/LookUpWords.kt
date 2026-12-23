@@ -56,7 +56,7 @@ internal object LookUpWords {
         "boost", "readings?", "numbers", "data", "codes?", "transmission", "(it|she|he|everything|the car|the truck|my car|my truck) (do|doing|run|running|been)", "she's been",
         "(any|some)thing",
     )
-    val HISTORY = saysAnyPhrase("(the|my|its|car's|truck's) history(?! (of|report|channel))", "(drive|driving|trip) history", "(past|last|previous|recent|recorded) (drives?|trips?)")
+    val HISTORY = saysAnyPhrase("(the|its|car's|truck's) history(?! (of|report|channel|homework|class|test))", "(drive|driving|trip) history", "(past|last|previous|recent|recorded) (drives?|trips?)")
     val NOW = saysAnyPhrase("right (now|this second)", "currently", "next (week|month|time)", "going to", "gonna", "supposed to")
 
     private const val CAME_ON = "(came on|come on|set|set off|trip(ped)?|lit( up)?|popped( up)?|threw|flagged|trigger(ed)?|hit|logged|showed( up)?|happened|came up|turned on|" +

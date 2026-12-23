@@ -129,7 +129,7 @@ class AskedLookUpTest {
         assertLookedUp(
             emptyList(),
             "Is it running hot right now?", "It was running hot yesterday.", "Is the battery I had put in yesterday supposed to read 12 volts?", "Did you sleep last night?",
-            "What's the history of this car?", "Do you have the service history?",
+            "What's the history of this car?", "Do you have the service history?", "Can you help me with my history homework?",
         )
     }
 
