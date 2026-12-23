@@ -13,7 +13,7 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 | Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
 | Gemini | A link to the AI Studio spend page. Google has no spend API for AI Studio. | Not read |
 | Users, calls, talk minutes, consults, estimated cost per day and per user, caps hit, feedback, diagnostic log batches today | `GET /admin/metrics`, from the backend's own tables | Every minute |
-| [App check](app-check.md): which platforms are set up, the switch, how many active phones passed, and the commonest reasons why the others did not | `GET /admin/metrics` | Every minute |
+| [App check](app-check.md): which platforms are set up, the switch, how many active phones passed, how many look like robots, and the commonest reasons why phones did not pass | `GET /admin/metrics` | Every minute |
 | Who opened the data: how often each kind of data was opened with the admin key in the last 30 days, how many rows that showed, and when it was last opened | `GET /admin/metrics` | Every minute |
 | Revenue, estimated cost, and estimated profit this month. Revenue reads "not charging yet" until Otto charges. | `GET /admin/metrics` | Every minute |
 
@@ -35,7 +35,9 @@ Open cases and Tester requests hold people's data, and the server records each t
 
 Who opened the data counts the openings. It cannot say who it was, because everybody uses the same key, and it does not see somebody who connects to the database itself. See [who opened the data](../backend/README.md#who-opened-the-data).
 
-Google Play's test devices are left out of the diagnoses, the user counts, and the charts and shown as one Test devices count. See [test devices](../backend/README.md#test-devices). A vendor without its key shows as not set up. A vendor that refuses or does not answer shows as unavailable with the reason, never as $0. The backend tables and the endpoints are described in [the backend readme](../backend/README.md#the-business-dashboard).
+Google Play tries each new build on machines of its own, and each one looks like a new user. The page calls them robots. It leaves them out of the diagnoses, the repair data, the user counts, and the charts, and counts them under **Robots**. This month's cost and profit still count them, because their calls were paid for. [Robots](../backend/README.md#robots) says how the backend tells them from people, and [the app check guide](app-check.md#check-that-it-records) explains **Robots, active 7d**.
+
+A vendor without its key shows as not set up. A vendor that refuses or does not answer shows as unavailable with the reason, never as $0. The backend tables and the endpoints are described in [the backend readme](../backend/README.md#the-business-dashboard).
 
 AWS usage is the cost before credits and refunds, because the request to Cost Explorer leaves both out. On the Free plan the credits cover it, so the bill stays at $0 until the credits run out.
 
