@@ -118,9 +118,9 @@ python tools/fixed_clips/render_fixed_clips.py --dry-run
 python tools/fixed_clips/render_fixed_clips.py --confirm-spend
 ```
 
-The set of 57 clips was rendered on 2026-12-18 for about $0.09. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
+The set holds 68 clips. On 2026-12-23, 40 of them were rendered again for about $0.04, because their words, their tones, or their number of takes had changed. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
 
-The dry run on 2026-12-18 planned 57 clips at about $0.08, and $0.32 if every clip needs every retry, under the default cap of $0.40. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. The script needs `ffmpeg` on the PATH, because it saves each clip as 64 kbps AAC-LC in an M4A, which both phones decode natively. It cuts the encoder's 1,024 samples of priming out of the clip's leading silence, so a decoder that keeps the priming plays the same lead-in as before. It decodes each file back once and refuses one that comes out short or garbled. Commit the M4A files and `manifest.json` in `fixed_clips`. `FixedClipsAssetsTest` fails if a kind is only partly rendered.
+The dry run lists the stale clips and their cost, and the cost if every clip needs every retry. The default cap is $0.40. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. The script needs `ffmpeg` on the PATH, because it saves each clip as 64 kbps AAC-LC in an M4A, which both phones decode natively. It cuts the encoder's 1,024 samples of priming out of the clip's leading silence, so a decoder that keeps the priming plays the same lead-in as before. It decodes each file back once and refuses one that comes out short or garbled. Commit the M4A files and `manifest.json` in `fixed_clips`. `FixedClipsAssetsTest` fails if a kind is only partly rendered.
 
 ## When an account runs out
 
