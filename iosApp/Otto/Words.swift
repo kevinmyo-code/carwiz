@@ -714,10 +714,10 @@ enum Words {
     static func driveCodeSet(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1) set at \(a2)" }
     static let aiConsentTitle = "Before you talk to Otto"
     static let aiConsentLead = "Otto's voice and answers come from AI services run by other companies. To talk with Otto, the app sends them:"
-    static let aiConsentCartesia = "Cartesia: the sound of your voice during a call, to turn it into text, and Otto's replies, to speak them."
+    static let aiConsentCartesia = "Cartesia: your voice during a call, to turn it into text, and Otto's replies, to speak them."
     static let aiConsentClaude = "Anthropic, which runs Claude: what you say or type, photos you send, and your car's details, codes, and readings, to write Otto's answers."
-    static let aiConsentAmazon = "Amazon Bedrock, which also runs Claude: the same, when Anthropic can't answer, and the text of a call after it ends, so that Otto can remember it."
-    static let aiConsentDeeperLook = "If you say yes to a deeper look, your car's facts and your question go through Otto's server to Claude, or to Google's Gemini when Claude is busy."
+    static let aiConsentAmazon = "Amazon Bedrock, which also runs Claude: the same, when Anthropic can't answer, and a call's text after it ends, so Otto can remember it."
+    static let aiConsentDeeperLook = "If you say yes to a deeper look, Otto's server sends your car's facts and your question to Claude, or to Google's Gemini if Claude is busy."
     static let aiConsentFooter = "Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Otto has turned off Cartesia training its models on your calls."
     static let privacyPolicy = "Privacy policy"
     static let aiConsentAgree = "Agree and continue"
