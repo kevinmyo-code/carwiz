@@ -215,6 +215,7 @@ def main(argv: list[str], models: dict[str, Model] = MODELS) -> int:
     parser.add_argument("--case", action="append", default=[], help="with --answers, check only this gate; repeat for more")
     parser.add_argument("--runs", type=int, default=1, help="with --answers, how often each gate is asked (default 1)")
     parser.add_argument("--brief", type=Path, help="a text file whose lines are added to the end of the brief")
+    parser.add_argument("--questions", type=Path, default=QUESTIONS, help="a JSON list of other questions to ask inside the same call")
     parser.add_argument("--cap", type=float, default=DEFAULT_CAP_USD, help=f"stop at this many US dollars (default {DEFAULT_CAP_USD:.2f})")
     parser.add_argument("--properties", type=Path, default=REPO / "local.properties")
     parser.add_argument("--aws-profile", default="carwiz")
@@ -235,7 +236,7 @@ def main(argv: list[str], models: dict[str, Model] = MODELS) -> int:
         if args.answers:
             bench.gates(repeated(gates, args.runs))
         else:
-            bench.questions(gates[0]["body"], json.loads(QUESTIONS.read_text(encoding="utf-8")))
+            bench.questions(gates[0]["body"], json.loads(args.questions.read_text(encoding="utf-8-sig")))
     except prices.OverBudget as e:
         print(f"stopped: {e}")
     finally:

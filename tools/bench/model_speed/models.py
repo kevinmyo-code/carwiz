@@ -232,6 +232,7 @@ MODELS = {model.name: model for model in (
     Model(TODAY, f"https://bedrock-runtime.{REGION}.amazonaws.com", prices.HAIKU_MODEL, ("AWS_LOGIN",), bedrock_post, bedrock_events),
     Model("haiku-4.5-anthropic", ANTHROPIC, "claude-haiku-4-5", ("ANTHROPIC_API_KEY",), anthropic_post({}), anthropic_events),
     Model("haiku-5.5-anthropic", ANTHROPIC, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",), anthropic_post(NO_THINKING), anthropic_events),
-    Model("haiku-5.5-low", ANTHROPIC, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",), anthropic_post({**NO_THINKING, "output_config": {"effort": "low"}}), anthropic_events),
+    *(Model(f"haiku-5.5-{effort}", ANTHROPIC, "claude-haiku-5-5", ("ANTHROPIC_API_KEY",),
+            anthropic_post({**NO_THINKING, "output_config": {"effort": effort}}), anthropic_events) for effort in ("low", "high")),
     Model("phonellm-mini", "https://api.cloudflare.com", "@cf/daily-co/phonellm-mini-alpha-2", ("CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"), cloudflare_post, chat_events),
 )}
