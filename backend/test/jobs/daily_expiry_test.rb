@@ -98,6 +98,14 @@ class DailyExpiryTest < ActiveSupport::TestCase
     end
   end
 
+  test "a record of who opened the data is deleted after a year and a younger one is kept" do
+    [ 364, 366 ].each { DataRead.record("feedbacks", rows: it, at: it.days.ago) }
+
+    DailyExpiry.delete_expired("data_read_expiry")
+
+    assert_equal [ 364 ], DataRead.pluck(:rows)
+  end
+
   test "a consult's answer and findings are cleared after 7 days, though the install never consults again" do
     old, failed, recent = [ [ 8.days, "The coil." ], [ 8.days, nil ], [ 6.days, "The coil." ] ].map do |age, answer|
       @install.consults.create!(why: "user_asked", day: age.ago.to_date, answer:, failed: answer.nil?, findings_hmac: "a" * 64, created_at: age.ago)

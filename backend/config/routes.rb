@@ -54,4 +54,5 @@ Rails.application.routes.draw do
   post "tester_requests" => "tester_requests#create"
   get "admin/tester_requests" => "admin_tester_requests#index"
   delete "admin/tester_requests/:id" => "admin_tester_requests#destroy", constraints: { id: /\d{1,18}/ }
+  get "admin/open_cases" => "admin_open_cases#index"
 end

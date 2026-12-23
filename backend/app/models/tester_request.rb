@@ -1,5 +1,5 @@
 class TesterRequest < ApplicationRecord
-  KEPT_FOR = 1.year
+  KEPT_FOR = 365.days
   MOST = 2_000
 
   scope :expired, ->(now = Time.current) { where(asked_at: ...(now - KEPT_FOR)) }
