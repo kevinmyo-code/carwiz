@@ -39,7 +39,7 @@ internal class Phone3dParts(http: Http, install: InstallToken?, backendUrl: Stri
     val shelf = Car3dShelf(models, builds, scope)
     val walking = CarWalking(walks, scope, builds::forget)
     val leftovers: Map<CarLeftover, suspend (CarId) -> Unit> = mapOf(
-        CarLeftover.Model3d to { car -> models.remove(car) },
+        CarLeftover.Model3d to { car -> shelf.remove(car) },
         CarLeftover.Walk to { car -> builds.forget(car).also { walks.remove(car) } },
     )
 

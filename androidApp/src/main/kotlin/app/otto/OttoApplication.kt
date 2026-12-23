@@ -224,7 +224,7 @@ open class OttoApplication : Application(), BackgroundHost {
             ::units,
             { mode, car, parts -> phoneCall(this, vendorWiring, parts, clips.decoded(), turnModels, debugLog, mode, car, voiceSetting.voice::value) },
             cameraShot(this)::delete,
-            mapOf(CarLeftover.Photo to { carPhotos.remove(it) }, CarLeftover.Model3d to { car3d.remove(it) }, CarLeftover.Walk to { car -> carBuilds.forget(car).also { carWalks.remove(car) } }),
+            mapOf(CarLeftover.Photo to { carPhotos.remove(it) }, CarLeftover.Model3d to { car3dShelf.remove(it) }, CarLeftover.Walk to { car -> carBuilds.forget(car).also { carWalks.remove(car) } }),
             debugLog,
             pendingLog,
             log,
@@ -277,7 +277,7 @@ open class OttoApplication : Application(), BackgroundHost {
     val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher())) }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3d, carWalks, carBuilds, dongleCompanion, debugLog)
+        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3dShelf, carWalks, carBuilds, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), phoneSync, own, Dispatchers.IO)
     }
 
