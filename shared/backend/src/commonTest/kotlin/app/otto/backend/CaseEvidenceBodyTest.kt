@@ -6,6 +6,7 @@ import app.otto.garage.DiagnosisOutcome
 import app.otto.garage.FixGrade
 import app.otto.garage.FixProof
 import app.otto.garage.FixResult
+import app.otto.garage.GuessOrigin
 import app.otto.garage.OutcomeEvidence
 import app.otto.garage.OutcomeSent
 import app.otto.garage.OutcomeStage
@@ -24,6 +25,7 @@ import app.otto.obd.LivePid
 import app.otto.obd.OutsideAir
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -56,6 +58,8 @@ class CaseEvidenceBodyTest {
         grade = FixGrade.Gold,
         evidence = evidence,
     )
+
+    private val linked = outcome.copy(origin = GuessOrigin("0.9.0", asOf))
 
     private fun bodies(): List<JsonObject> = http.sent.map { Json.parseToJsonElement(checkNotNull(it.json)).jsonObject }
 
@@ -99,6 +103,20 @@ class CaseEvidenceBodyTest {
     }
 
     @Test
+    fun anOlderServerGetsTheCaseWithoutItsCallAndAnEvenOlderOneWithoutItsEvidenceToo() = runTest {
+        listOf(1, 2).forEach { refusals ->
+            http.sent.clear()
+            repeat(refusals) { http.answer(400) }
+            http.answer(201)
+            assertEquals(OutcomeSent.Stored, uploads.upload(linked))
+            val full = bodies().first()
+            val withoutItsCall = JsonObject(full - "call_id" - "guess_version")
+            assertEquals(listOf(full, withoutItsCall, withoutItsCall - "evidence").take(refusals + 1), bodies())
+            assertTrue(full.keys.containsAll(setOf("evidence", "call_id", "guess_version")), full.keys.toString())
+        }
+    }
+
+    @Test
     fun aCaseRefusedWithoutItsEvidenceTooIsRefusedAndAServerThatIsDownIsAskedOnce() = runTest {
         http.answer(400)
         http.answer(400)
@@ -108,6 +126,17 @@ class CaseEvidenceBodyTest {
         http.answer(503)
         assertEquals(OutcomeSent.Failed("http_503"), uploads.upload(outcome))
         assertEquals(3, http.sent.size)
+    }
+
+    @Test
+    fun aServerThatGoesDownBetweenTwoTriesIsNotAskedForAShorterCase() = runTest {
+        listOf(0, 1).forEach { refusals ->
+            http.sent.clear()
+            repeat(refusals) { http.answer(400) }
+            http.answer(503)
+            assertEquals(OutcomeSent.Failed("http_503"), uploads.upload(linked))
+            assertEquals(refusals + 1, http.sent.size)
+        }
     }
 
     @Test

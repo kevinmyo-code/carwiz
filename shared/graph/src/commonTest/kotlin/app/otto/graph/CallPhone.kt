@@ -49,23 +49,31 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecoder: VinDecoder = VinDecoder { VinDecode.UnknownVin }, knowledge: VehicleKnowledge = VehicleKnowledge { KnowledgeLookup.NotMatched }) {
+internal class CallPhone(
+    private val test: TestScope,
+    plugged: FakeCar,
+    vinDecoder: VinDecoder = VinDecoder { VinDecode.UnknownVin },
+    knowledge: VehicleKnowledge = VehicleKnowledge { KnowledgeLookup.NotMatched },
+    memory: MemoryFiles? = null,
+    outcomes: OutcomeUploads? = null,
+) {
     private val adapter = NearbyAdapter("00:11", "OBDLink CX")
     private val dongle = OneDongle(plugged)
     private val model = AskedModel()
     val photosRemoved = mutableListOf<CarId>()
     val remembers = MutableStateFlow(true)
+    val helpImprove = MutableStateFlow(true)
     val changes = mutableListOf<SettingChange>()
 
     val graph = OttoGraph(
         GraphScopes(screen = test.backgroundScope, calls = test.backgroundScope, work = test.backgroundScope),
-        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), null, Text()),
+        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
         dongle,
         FakePhoneSetup(),
         OTTO_VERSION,
         vinDecoder,
-        BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, knowledge),
-        UserSwitches(remembers, MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)) { change ->
+        BackendPorts(outcomes != null, CountedUploads(), outcomes ?: OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, knowledge),
+        UserSwitches(remembers, helpImprove, MutableStateFlow(true), MutableStateFlow(true)) { change ->
             changes += change
             if (change is SettingChange.Switched && change.switch == AppSwitch.Remembers) remembers.value = change.on
         },
@@ -95,6 +103,11 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecod
 
     fun call() {
         graph.currentCall.start(AudioMode.ChatOnly, graph.callCar())
+        wait(20.seconds)
+    }
+
+    fun hangUp() {
+        graph.currentCall.end()
         wait(20.seconds)
     }
 
