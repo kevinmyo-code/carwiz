@@ -92,10 +92,49 @@ class JapaneseTunerPlaybooksTest {
     }
 
     @Test
+    fun aMiataGetsMazdasBulletinOnlyInTheYearsItCovers() {
+        fun yearsWith(number: String, code: String) = (1996..2023).filter { number in bulletinsFor(code, car("Mazda", "MX-5 Miata", it)) }
+        assertEquals(listOf(1996), yearsWith("012/96", "P1794"))
+        assertEquals(listOf(2004, 2005), yearsWith("01-055/06", "P2004"))
+        assertEquals(listOf(2006), yearsWith("01-037/06", "P2407"))
+        assertEquals(listOf(2006, 2007, 2008), yearsWith("01-003/09", "P0441"))
+        assertEquals(emptyList(), bulletinsFor("P2407", car("Mazda", "Mazda3", 2006)))
+    }
+
+    @Test
+    fun aMiataWithTheFuelPumpRecallHearsAboutTheLongerWarrantyToo() {
+        val finding = Playbooks.variantsFor(code("P061B"), car("Mazda", "MX-5 Miata", 2019)).first().finding
+        assertTrue("21V-875" in finding && "15 years" in finding)
+    }
+
+    @Test
     fun aZc31SwiftSportWithACatalystCodeIsToldTheConverterIsMostlyNotTheAnswer() {
         val findings = Playbooks.variantsFor(code("P0420"), car("Suzuki", "Swift Sport", 2008)).map { it.finding }
         assertTrue(findings.single().contains("a new catalytic converter is mostly not the answer"))
         assertEquals(emptyList(), Playbooks.variantsFor(code("P0420"), car("Suzuki", "Swift", 2008, 1.3)))
+    }
+
+    @Test
+    fun aSuzukiPowerFeedOrDataLineCodeHasAPlaybookOnSuzukisOnly() {
+        assertTrue(assertNotNull(Playbooks.forCar(code("P1510"), "Suzuki")).fix.contains("RADIO fuse"))
+        assertEquals(Playbooks.forCar(code("P1674"), "Suzuki"), Playbooks.forCar(code("P1685"), "Suzuki"))
+        assertNull(Playbooks.forCar(code("P1674"), "Honda"))
+    }
+
+    @Test
+    fun onlyASwiftSportBuiltInTheCvtExtensionYearsHearsAboutTheValveBody() {
+        val withExtension = (2011..2020).filter { bulletinsFor("P0841", car("Suzuki", "Swift Sport", it)).isNotEmpty() }
+        assertEquals(listOf(2013, 2014, 2015, 2016), withExtension)
+        assertEquals(1, bulletinsFor("P0965", car("Suzuki", "Swift", 2014, 1.6)).size)
+        assertEquals(emptyList(), bulletinsFor("P0965", car("Suzuki", "Swift", 2014, 1.2)))
+    }
+
+    @Test
+    fun aLeanCodeOnAZc31SwiftSportPointsToTheAirFlowSensor() {
+        assertEquals(1, ownerReportsFor("P0171", car("Suzuki", "Swift Sport", 2008)).size)
+        assertEquals(emptyList(), ownerReportsFor("P0171", car("Suzuki", "Swift Sport", 2014)))
+        assertEquals(emptyList(), ownerReportsFor("P0171", car("Suzuki", "Swift", 2008, 1.3)))
+        assertEquals(emptyList(), ownerReportsFor("P0171", car("Suzuki", "Swift+", 2008, 1.6)))
     }
 
     @Test

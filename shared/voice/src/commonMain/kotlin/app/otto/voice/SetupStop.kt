@@ -5,14 +5,20 @@ enum class SetupStop(private val ask: String, val adapterAnswered: Boolean = fal
     BluetoothOff("Bluetooth is off on the phone. Ask the user to turn it on, then try again."),
     PermissionMissing(
         "The app does not have the Bluetooth permission it needs to find the adapter, so the call screen is showing " +
-            "Android's prompt for it now. Say only \"Tap Allow on your screen.\"",
+            "the phone's prompt for it now. Say only \"Tap Allow on your screen.\"",
         waitsForPermission = true,
     ),
-    PermissionInSettings(
+    PermissionInAndroidSettings(
         "The app does not have the Bluetooth permission it needs to find the adapter, and Android will not ask for it " +
             "again, so the call screen shows an App settings button. Say in a few words that the setting is in the app " +
             "settings, under Permissions: Nearby devices on Android 12 and later, and location on older versions. Do not " +
             "say it is set or fixed.",
+        waitsForPermission = true,
+    ),
+    PermissionInIphoneSettings(
+        "The app does not have the Bluetooth permission it needs to find the adapter, and the iPhone will not ask for it " +
+            "again, so the call screen shows an App settings button. Say in a few words that the button opens this app's page in " +
+            "the iPhone's Settings, where they turn on Bluetooth. Do not say it is set or fixed.",
         waitsForPermission = true,
     ),
     LocationOff("Location is off, and this phone finds Bluetooth devices only with location on. Ask the user to turn it on, then try again."),

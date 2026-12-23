@@ -12,6 +12,7 @@ import app.otto.voice.Feedback
 import app.otto.voice.FeedbackBox
 import app.otto.voice.FeedbackSent
 import app.otto.voice.FeedbackType
+import app.otto.voice.KnowledgeLookup
 import app.otto.voice.PastCall
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.TrainingCopy
@@ -109,6 +110,7 @@ class OttoGraphTest {
                 FeedbackSent.Sent
             },
             NoPushServer,
+            { KnowledgeLookup.NotMatched },
         ),
     )
 }

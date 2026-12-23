@@ -27,6 +27,7 @@ Each number comes from a picture or a drawing in a factory manual, read on 2026-
 These engines have a leak list but no layout in the table. Their leak card shows a typical engine.
 
 - Honda B-series and D-series. [The 2010 Accord page](https://charm.li/Honda/2010/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Specifications/Mechanical%20Specifications/Ignition%20System/Firing%20Order/) numbers them too: cylinder 1 is at the belt end, which is the driver side. That is the other side from the K-series, so do not reuse its row.
+- BMW B46 and B48. The engine sits lengthwise in most of these cars and crosswise in the X1, X2, and 2 Series Gran Coupe, so it needs two rows.
 - Mazda BP 1.8.
 - Mitsubishi 4B11T, 4B12, and 6B31.
 - Nissan KA24DE.

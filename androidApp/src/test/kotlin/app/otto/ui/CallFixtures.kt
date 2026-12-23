@@ -5,6 +5,7 @@ import app.otto.voice.AdapterSeen
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.model.Units
+import app.otto.model.Vin
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
@@ -12,6 +13,7 @@ import app.otto.voice.Clip
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
+import app.otto.voice.GuestVin
 import app.otto.voice.id
 import app.otto.voice.AdapterSetup
 import app.otto.voice.NoAdapterSetup
@@ -22,6 +24,7 @@ import app.otto.voice.NoMaintenance
 import app.otto.voice.NoPortLocations
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
+import app.otto.voicetest.checkup
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlin.time.TimeSource
@@ -68,6 +71,8 @@ class BrokenSpeaker : Speaker {
 }
 
 val noGuestReads = object : GuestReads {
+    override suspend fun lookUp(vin: Vin): GuestVin = error("this test looks up no VIN")
+
     override suspend fun read(checklist: GuestChecklist): GuestRead = error("this test reads no guest car")
 
     override suspend fun movedToGuest() = Unit
@@ -92,4 +97,5 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapt
     ownCar = { car.id },
     clearing = NoCodeClears,
     history = NoDriveHistory,
+    checkup = checkup(),
 )

@@ -13,6 +13,7 @@ struct TakeCarCover: ViewModifier {
                 .accessibilityHidden(handover.taking != nil)
             if let taking = handover.taking {
                 TakeCarScreen(taking: taking, distanceSymbol: distanceSymbol, actions: handover.takeActions(callLive: callLive))
+                    .modifier(PageMotion(turn: .forward, arrives: true))
             }
         }
         .onChange(of: handover.added, initial: true) { _, car in

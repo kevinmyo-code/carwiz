@@ -6,9 +6,6 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
-import android.location.LocationManager
-import android.os.Build
-import androidx.core.location.LocationManagerCompat
 import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
 import app.otto.garage.GattLink
@@ -28,7 +25,7 @@ class BleRadio(private val context: Context, private val log: DebugLog) : Adapte
     override fun readiness(): RadioReadiness = when {
         !context.grants(bluetoothPermissions()) -> RadioReadiness.NotAllowed
         bluetooth?.isEnabled != true -> RadioReadiness.Off
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S && !locationOn() -> RadioReadiness.LocationOff
+        context.locationHidesBluetooth() -> RadioReadiness.LocationOff
         else -> RadioReadiness.Ready
     }
 
@@ -92,7 +89,4 @@ class BleRadio(private val context: Context, private val log: DebugLog) : Adapte
             peer.close()
         }
     }
-
-    private fun locationOn(): Boolean =
-        context.getSystemService(LocationManager::class.java)?.let(LocationManagerCompat::isLocationEnabled) == true
 }

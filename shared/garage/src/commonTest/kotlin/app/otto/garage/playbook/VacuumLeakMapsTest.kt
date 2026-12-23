@@ -54,6 +54,14 @@ class VacuumLeakMapsTest {
     }
 
     @Test
+    fun aTwoLiterBSeriesBmwGetsItsOwnListAndAnN20DoesNot() {
+        assertEquals("BMW B46 or B48", engineOf(car("BMW", "330i", 2018, 2.0, Induction.Turbocharged)))
+        assertEquals("BMW B46 or B48", engineOf(car("BMW", "X1", 2016, 2.0, Induction.Turbocharged)))
+        assertEquals("BMW B58", engineOf(car("BMW", "X3", 2019, 3.0, Induction.Turbocharged)))
+        assertEquals("Any engine", engineOf(car("BMW", "328i", 2016, 2.0, Induction.Turbocharged)))
+    }
+
+    @Test
     fun theSpotsKeepTheOrderOfTheNote() {
         val n52 = VacuumLeakMaps.of(car("BMW", "328i", 2009, 3.0))
         assertEquals(

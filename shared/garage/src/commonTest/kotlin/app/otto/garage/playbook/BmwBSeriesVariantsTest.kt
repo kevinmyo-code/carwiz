@@ -51,6 +51,31 @@ class BmwBSeriesVariantsTest {
     }
 
     @Test
+    fun aFourCylinderMisfireGetsItsOwnReport() {
+        assertTrue(ownerFindings("P0303", car("330i", 2018, 2.0)).single().startsWith("On the B46 and B48"))
+        assertTrue(ownerFindings("P0303", car("X3", 2019, 3.0)).single().startsWith("On the B58"))
+        assertEquals(emptyList(), ownerFindings("P0305", car("330i", 2018, 2.0)))
+    }
+
+    @Test
+    fun lowVoltageNamesTheBeltFaultOfThatCar() {
+        assertEquals(setOf("SI B11 05 21"), bulletins("P0562", car("M340i", 2021, 3.0)))
+        assertEquals(setOf("SI B11 01 19"), bulletins("P0562", car("330i", 2018, 2.0)))
+        assertEquals(setOf("SI B11 01 19"), bulletins("P0562", car("X5", 2019, 3.0)))
+        assertEquals(emptySet(), bulletins("P0562", car("330i", 2019, 2.0)))
+        assertEquals(emptySet(), bulletins("P0562", car("330i", 2021, 2.0)))
+        assertEquals(emptySet(), bulletins("P0562", car("M340i", 2022, 3.0)))
+    }
+
+    @Test
+    fun onlyTheFirstX3GetsTheRubbedVentLine() {
+        assertTrue("SI B13 02 19" in bulletins("P0455", car("X3", 2018, 2.0)))
+        assertTrue("SI B13 02 19" in bulletins("P0442", car("X3", 2018, 3.0)))
+        assertFalse("SI B13 02 19" in bulletins("P0455", car("X3", 2020, 2.0)))
+        assertFalse("SI B13 02 19" in bulletins("P0455", car("X4", 2019, 2.0)))
+    }
+
+    @Test
     fun aSupraGetsTheB58ReportsAndNoBmwBulletin() {
         val supra = car("GR Supra", 2021, 3.0, make = "Toyota")
         assertEquals(1, ownerFindings("P0299", supra).size)

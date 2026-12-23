@@ -39,10 +39,10 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 | Mazda MX-5 | P0171 for 2016-2023, P0172 for 2016-2018 | The NB and NC have EVAP bulletins only. |
 | Jeep Cherokee XJ | P0420 for the 1996 4.0L and 1997-1998 2.5L, from [emissions recall E22](https://charm.li/Jeep/1996/Cherokee%204WD%20L6-242%204.0L%20VIN%20S%20MFI/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Recalls/Emissions/Recall%20-%20PCM%20Reflash%2FInspect%2FReplace%20Catalytic%20Converter/Overview/) | It replaced an entry that knew only of an ended converter warranty, NHTSA 10018993. E22 is an EPA recall, so NHTSA's recall lookup does not list it. |
 | BMW N52 sixes | P0300 to P0306 from SI B12 18 14. P0011 to P0017, P0340, and P0341 from SI B12 14 12. | The generic codes are mapped from BMW's own fault codes. See [BMW bulletins](#bmw-bulletins). |
-| BMW E36 and E46 | 16 bulletins since 2026-12-22 | See [the E36 and E46 note](bmw-e36-e46.md#bulletins). |
+| BMW E36 and E46 | 23 bulletins since 2026-12-22 | See [the E36 and E46 note](bmw-e36-e46.md#bulletins). |
 | BMW B46, B48, B58 | 22 findings from 29 bulletins since 2026-12-22 | See [the B46, B48, and B58 note](bmw-b48-b58.md#findings-from-bmw-bulletins). |
 | Other Chrysler, Dodge, Jeep, and Plymouth cars | 5 recalls and 4 bulletins since 2026-12-22 | See [the table below](#chrysler-recalls-and-bulletins). |
-| Suzuki Swift Sport | None | Not sold in the US, so NHTSA has nothing. |
+| Suzuki Swift Sport ZC32S | P0841, P0965 | From Suzuki Japan, in [the Suzuki section](honda-mazda-suzuki-sources.md#suzuki). The car was not sold in the US, so NHTSA has nothing. |
 
 Three of these cars got many more entries on 2026-12-21, in files of their own. See [Mitsubishi](mitsubishi-coverage.md), [Jeep Cherokee XJ](jeep-xj-coverage.md), and [Nissan S13 and 240SX](nissan-s13-coverage.md).
 

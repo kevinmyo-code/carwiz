@@ -22,7 +22,7 @@ internal val JEEP_FLUID_LEAKS = listOf(
         cars = XJ_SIX,
         look = "Look along the edge of the valve cover on top of the engine, mostly at the back. Oil from here runs down to the bell housing " +
             "and looks like a rear main seal leak.",
-        guide = "xj-find-oil-leak",
+        guide = "xj-valve-cover-gasket",
         source = "https://www.cherokeeforum.com/f2/rear-main-seal-oil-filter-adapter-question-257548",
     ),
     FluidLeak(

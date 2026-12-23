@@ -41,7 +41,7 @@ internal object LiveReport {
         }.joinToString("\n")
     }
 
-    private fun stateLine(state: LiveState, hasValues: Boolean): String {
+    fun stateLine(state: LiveState, hasValues: Boolean): String {
         val last = if (hasValues) " These are the last values read." else ""
         return when (state) {
             LiveState.Starting -> "Live data is still starting. Answer from what you already know for now. Fresh values will be ready later in the call.$last"

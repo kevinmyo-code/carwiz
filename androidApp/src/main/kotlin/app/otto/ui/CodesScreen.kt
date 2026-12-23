@@ -51,8 +51,8 @@ fun CodesRoute(
 ) {
     val page = remember(car.id) { open(car.id) }
     val step by page.step.collectAsStateWithLifecycle()
-    LaunchedEffect(page) {
-        start?.let(page::start)
+    LaunchedEffect(page, start) {
+        page.start(start ?: return@LaunchedEffect)
         onStarted()
     }
     val actions = remember(page) { CodesActions(page::scan, page::askToClear, page::confirm, page::cancel) }

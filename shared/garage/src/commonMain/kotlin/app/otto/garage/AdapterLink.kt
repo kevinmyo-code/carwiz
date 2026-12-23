@@ -4,6 +4,7 @@ import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterStart
 import app.otto.obd.DebugLog
 import app.otto.obd.FrameWanted
+import app.otto.obd.LinkEnd
 import app.otto.obd.LogTopic
 import app.otto.obd.ReadyAdapter
 import app.otto.obd.ScanAsks
@@ -33,6 +34,7 @@ import kotlinx.coroutines.sync.withLock
 class AdapterLink(
     private val radio: AdapterRadio,
     private val time: TimeSource,
+    private val drops: LinkDrops,
     private val log: DebugLog = DebugLog.Off,
     private val allowed: Flow<Boolean> = flowOf(true),
     private val uses: List<StateFlow<Boolean>> = emptyList(),
@@ -205,6 +207,7 @@ class AdapterLink(
     }
 
     private suspend fun connectOnce(hold: Hold, known: AdapterProfile?, opened: (ReadyAdapter) -> Unit): ScanProblem {
+        var served = false
         val connection = radio.connect(hold.adapter) { link ->
             link.openAdapter(known, log) { start ->
                 when (start) {
@@ -214,25 +217,30 @@ class AdapterLink(
                         opened(start.adapter)
                         log(hold.adapter, "connected")
                         onOpen()
+                        served = true
+                        drops.connected(hold.adapter)
                         current.value = LinkState.Connected(hold.adapter)
                         open.value = start.adapter
-                        try {
+                        val end = try {
                             hold.serve(start.adapter)
                         } finally {
                             open.value = null
                             hold.tries.linkEnded(start.adapter.hung)
                             onDrop()
                         }
-                        log(hold.adapter, "dropped")
+                        log(hold.adapter, "dropped: $end")
+                        drops.dropped(hold.adapter, end)
                         ScanProblem.LinkLost
                     }
                 }
             }
         }
-        return when (connection) {
+        val problem = when (connection) {
             is Connection.Failed -> connection.problem
             is Connection.Open -> connection.value
         }
+        if (!served) drops.tryFailed(hold.adapter, problem)
+        return problem
     }
 
     private fun log(adapter: NearbyAdapter, message: String) = log.write(LogTopic.Ble, "link ${adapter.address} $message")
@@ -262,7 +270,7 @@ class AdapterLink(
             return taken
         }
 
-        suspend fun serve(ready: ReadyAdapter) = coroutineScope {
+        suspend fun serve(ready: ReadyAdapter): LinkEnd = coroutineScope {
             val answering = launch {
                 for (asked in requests) {
                     try {
@@ -272,8 +280,7 @@ class AdapterLink(
                     }
                 }
             }
-            ready.awaitClosed()
-            answering.cancel()
+            ready.awaitClosed().also { answering.cancel() }
         }
 
         fun failWaiting(problem: ScanProblem) {

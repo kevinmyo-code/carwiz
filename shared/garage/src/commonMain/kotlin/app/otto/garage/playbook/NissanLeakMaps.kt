@@ -1,8 +1,15 @@
 package app.otto.garage.playbook
 
 import app.otto.model.EngineLayout
+import app.otto.model.Induction
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
+
+private val SR20DET_CARS = listOf(
+    CarMatch("Nissan", setOf("240SX", "240SX S13", "S13 240SX", "S13"), 1989..1994, liters = 2.0),
+    CarMatch("Nissan", setOf("Silvia", "Silvia S13", "S13 Silvia"), 1991..1993, liters = 2.0, induction = Induction.Turbocharged),
+    CarMatch("Nissan", setOf("180SX", "180SX S13", "S13 180SX"), 1991..1998, liters = 2.0, induction = Induction.Turbocharged),
+)
 
 internal val NISSAN_LEAK_MAPS: List<VacuumLeakMap> = listOf(
     VacuumLeakMap(
@@ -41,6 +48,36 @@ internal val NISSAN_LEAK_MAPS: List<VacuumLeakMap> = listOf(
             listOf(
                 "https://www.nicoclub.com/?p=4862",
                 "https://forums.nicoclub.com/vacuum-leak-issue-t171446.html",
+            ),
+        ),
+    ),
+    VacuumLeakMap(
+        engine = "Nissan SR20DET",
+        cars = SR20DET_CARS,
+        layout = EngineLayout.Inline4,
+        turbo = true,
+        spots = listOf(
+            LeakSpot(
+                "Couplers and pipe between the turbo and the intercooler",
+                LeakZone.ChargePipe,
+                "Check for a pipe that slid off or hangs low, and for a loose clamp. $BOOST_LEAK_TEST",
+            ),
+            LeakSpot(
+                "Couplers at the intercooler",
+                LeakZone.Intercooler,
+                "With the engine off and cool, try to twist each coupler by hand. A good one does not move.",
+            ),
+            LeakSpot(
+                "Couplers and pipe from the intercooler to the throttle body",
+                LeakZone.ChargePipe,
+                "Look for a split coupler, a loose clamp, or a pipe that slid off. A pipe that comes right off can make the engine stall.",
+            ),
+        ),
+        source = OwnerReports(
+            listOf(
+                "https://www.240sxforums.com/threads/sr20det-problems-help.97424/",
+                "https://www.240sxforums.com/threads/sr20det-no-boost-bogging-horribly.105786/",
+                "https://turboboostleaktesters.com/how-to-boost-leak-test/",
             ),
         ),
     ),
