@@ -17,9 +17,10 @@ The first audio is when the user hears it. The answer waits behind an ack or a f
 gives that wait as behind_sound_ms. Older logs lack the field, and their audio counts from when it reached the speaker.
 
 A turn also shows its ack, the short clip that plays while the answer is on its way. The first sound is the ack or the
-answer, whichever came first. connection is the part of the model request that Bedrock did not count as its own, so the
-phone's connection took it. tools lists the look-ups that the model asked for before Otto spoke, and ahead lists the
-ones that the app ran before it asked the model.
+answer, whichever came first. connection is the part of the model request that the model's service did not count as its
+own, so the phone's connection took it. tools lists the look-ups that the model asked for before Otto spoke, and ahead
+lists the ones that the app ran before it asked the model. by=stand_in marks an answer that the stand-in model gave,
+because the first model was away. When the first model kept the turn's first request waiting, model holds that wait too.
 
 It prints only numbers and wire words from the log lines in TIMING. An error prints as the name of its type. So the
 output holds no turn, tool argument or error text, and is safe to paste. It spends nothing and sends no request.
@@ -31,7 +32,7 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from statistics import median
@@ -39,18 +40,21 @@ from statistics import median
 TARGET_MS = 800
 STAGES = ("ask", "model", "held", "words", "voice")
 NOT_SPOKEN = ("typed_turn", "app_turn")
-WIRE_WORD = re.compile(r"-?\d+(?:\.\d+)?|[A-Za-z][A-Za-z_]*")
+WIRE_WORD = re.compile(r"-?\d+(?:\.\d+)?|status_\d+|[A-Za-z][A-Za-z_]*")
+STAND_IN_CALL = "bedrock_call"
+MODEL_CALLS = ("anthropic_call", STAND_IN_CALL)
 TIMING = frozenset({
-    "ack_played", "apology_played", "barge_in_stop", "bedrock_call", "bedrock_prime", "cartesia_open", "end_of_turn",
-    "filler_played", "filler_skipped", "first_audio", "greeting_cut", "greeting_heard", "heard_no_words", "mic off",
-    "mic on", "model_first_token", "model_prime", "model_prime failed", "model_request start", "model_rewarm",
-    "model_rewarm failed", "model_round_empty", "model_tool_refused", "opening_skipped", "pickup", "playback_end",
-    "reply_cut", "resume_resay", "resume_resay dropped", "route", "speaker off", "speaker on", "speculation discarded",
-    "speculation kept", "speculation start", "speculation start on_pause", "still_there", "stt_activity_end sent",
-    "stt_final", "stt_final_from_interim", "stt_final_piece", "stt_interim", "stt_set_up_wait", "stt_warm replaced",
-    "timed_out", "tone", "tone_guard", "tool", "tool_answer", "tts_first_text", "tts_socket replaced", "turn_dropped",
-    "turn_end_check_failed", "turn_let_go", "turn_listener_failed", "turn_over", "turn_start",
-    "typed_turn", "user_cue", "vendor_failed",
+    "ack_played", "anthropic_call", "anthropic_prime", "apology_played", "barge_in_stop", "bedrock_call",
+    "bedrock_prime", "cartesia_open", "end_of_turn", "filler_played", "filler_skipped", "first_audio", "greeting_cut",
+    "greeting_heard", "heard_no_words", "mic off", "mic on", "model_first_token", "model_prime", "model_prime failed",
+    "model_request start", "model_rewarm", "model_rewarm failed", "model_round_empty", "model_stand_in",
+    "model_tool_refused", "opening_skipped", "pickup", "playback_end", "reply_cut", "resume_resay",
+    "resume_resay dropped", "route", "speaker off", "speaker on", "speculation discarded", "speculation kept",
+    "speculation start", "speculation start on_pause", "still_there", "stt_activity_end sent", "stt_final",
+    "stt_final_from_interim", "stt_final_piece", "stt_interim", "stt_set_up_wait", "stt_warm replaced", "timed_out",
+    "tone", "tone_guard", "tool", "tool_answer", "tts_first_text", "tts_socket replaced", "turn_dropped",
+    "turn_end_check_failed", "turn_let_go", "turn_listener_failed", "turn_over", "turn_start", "typed_turn", "user_cue",
+    "vendor_failed",
 })
 
 
@@ -72,6 +76,8 @@ class Asked:
     prompt: int | None
     cached: int | None
     connection: int | None
+    finished: bool
+    stand_in: bool
 
 
 @dataclass
@@ -90,6 +96,7 @@ class Turn:
     tools: list[str] = field(default_factory=list)
     asked_at: int | None = None
     asked: Asked | None = None
+    by_stand_in: bool = False
 
     def first_sound(self) -> int:
         return min(at for at in (self.ack, self.audio) if at is not None) - self.last_word
@@ -119,17 +126,37 @@ def parsed(entry: dict) -> Line:
 
 
 def requests(lines: list[Line]) -> list[Asked]:
-    calls = [line for line in lines if line.kind == "bedrock_call" and line.ms("total_ms") is not None]
-    found = [
-        Asked(line.at - line.ms("total_ms"), line.ms("first_chunk_ms"), line.ms("prompt_tokens"), line.ms("cached_tokens"), on_the_connection(line))
-        for line in calls
-    ]
+    turned_at = next((line.at for line in lines if line.kind == "model_stand_in"), None)
+    found = []
+    for line in lines:
+        if line.kind not in MODEL_CALLS or line.ms("total_ms") is None:
+            continue
+        at = line.at - line.ms("total_ms")
+        found.append(Asked(
+            at, line.ms("first_chunk_ms"), line.ms("prompt_tokens"), line.ms("cached_tokens"), on_the_connection(line),
+            finished=line.values.get("status") == "ok",
+            stand_in=line.kind == STAND_IN_CALL and turned_at is not None and at >= turned_at,
+        ))
     return sorted(found, key=lambda asked: asked.at)
 
 
 def on_the_connection(call: Line) -> int | None:
     server = call.ms("server_ms")
     return None if server is None else call.ms("total_ms") - server
+
+
+def first_request(turn: Turn, asked: list[Asked]) -> Asked | None:
+    """The turn's first request. When the stand-in had to answer it, it lasts until the stand-in's first chunk."""
+    match asked:
+        case [first, relief, *_] if not first.finished and relief.stand_in and came_before_the_words(relief, turn):
+            return replace(relief, at=first.at, first_chunk=relief.at + relief.first_chunk - first.at)
+        case [first, *_]:
+            return first
+    return None
+
+
+def came_before_the_words(asked: Asked, turn: Turn) -> bool:
+    return asked.first_chunk is not None and turn.text is not None and asked.at <= turn.text
 
 
 def turns(lines: list[Line]) -> list[Turn]:
@@ -172,7 +199,10 @@ def turns(lines: list[Line]) -> list[Turn]:
     sent = requests(lines)
     for turn in found:
         if turn.asked_at is not None:
-            turn.asked = next((asked for asked in sent if asked.at >= turn.asked_at), None)
+            asked = [each for each in sent if each.at >= turn.asked_at]
+            turn.asked = first_request(turn, asked)
+            before_the_words = [each for each in asked if came_before_the_words(each, turn)]
+            turn.by_stand_in = bool(before_the_words) and before_the_words[-1].stand_in
     return found
 
 
@@ -186,6 +216,7 @@ def shown(name: str, number: int, turn: Turn) -> str:
     return (
         f"{name} turn={number} audio={audio} ack={ack} {spent} end={turn.end - turn.last_word}/{turn.reason} "
         f"last_words={final} guesses={turn.guesses} saved={'-' if turn.saved is None else turn.saved} cached={cached} connection={connection}{looked_up}"
+        f"{' by=stand_in' if turn.by_stand_in else ''}"
     )
 
 
@@ -199,7 +230,8 @@ def summary(label: str, found: list[Turn]) -> str:
     connections = [turn.asked.connection for turn, _ in measured if turn.asked.connection is not None]
     connection = f"{median(connections):.0f}" if connections else "-"
     return (
-        f"{label}: {len(audio)} turns, audio median={median(audio):.0f} best={min(audio)} worst={max(audio)}, {under_target(audio)}, "
+        f"{label}: {len(audio)} turns, {sum(turn.by_stand_in for turn, _ in measured)} by the stand-in, "
+        f"audio median={median(audio):.0f} best={min(audio)} worst={max(audio)}, {under_target(audio)}, "
         f"first sound median={median(sound):.0f}, {under_target(sound)}, medians {middle} connection={connection}"
     )
 
