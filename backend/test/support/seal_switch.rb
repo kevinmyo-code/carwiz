@@ -2,11 +2,11 @@ module SealSwitch
   module_function
 
   def with_seal(on)
-    kept = Rails.configuration.x.seal_new_rows
-    Rails.configuration.x.seal_new_rows = on
+    kept = Rails.configuration.x.second_lock_on
+    Rails.configuration.x.second_lock_on = on
     yield
   ensure
-    Rails.configuration.x.seal_new_rows = kept
+    Rails.configuration.x.second_lock_on = kept
   end
 
   def with_secret_key_base(secret)

@@ -5,7 +5,7 @@ module PlainRowSealing
   module_function
 
   def seal_all
-    return Rails.logger.info("seal_plain_rows skipped why=switched_off") unless Rails.configuration.x.seal_new_rows
+    return Rails.logger.info("seal_plain_rows skipped why=switched_off") unless Rails.configuration.x.second_lock_on
     MODELS.call.each { seal_table(it) }
   end
 

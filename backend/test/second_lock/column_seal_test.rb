@@ -74,8 +74,10 @@ class ColumnSealTest < ActiveSupport::TestCase
     end
   end
 
-  test "a null byte is refused with the switch on, as Postgres refuses it with the switch off" do
-    [ true, false ].each { |on| with_seal(on) { assert_raises(ArgumentError) { said("a\0b") } } }
+  test "text that a plain column refuses is refused with the switch on too" do
+    { "a null byte" => "a\0b", "a broken character" => "a\xFFb" }.each do |name, text|
+      [ true, false ].each { |on| with_seal(on) { assert_raises(ArgumentError, "#{name}, #{on}") { said(text) } } }
+    end
   end
 
   test "a list is sealed inside its jsonb column and read back from it, and so is an empty default" do
@@ -119,7 +121,7 @@ class ColumnSealTest < ActiveSupport::TestCase
         assert_equal "It hisses.", Feedback.find(row.id).user_said
         newer = with_seal(true) { said("It hums.") }
         assert_equal "It hums.", Feedback.find(newer.id).user_said
-        with_seal(true) { Feedback.find(row.id).encrypt }
+        with_seal(true) { Feedback.find_each { |kept| kept.with_lock { kept.encrypt } } }
       end
       assert_equal "It hisses.", Feedback.find(row.id).user_said
     end

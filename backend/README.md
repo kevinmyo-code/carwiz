@@ -272,10 +272,10 @@ The lock comes in two releases, because old and new code run side by side during
 2. Once the first release is live and works, change this line in `config/application.rb` and ship it in the next one. A rollback then lands on code that opens what was sealed.
 
 	```ruby
-	config.x.seal_new_rows = true
+	config.x.second_lock_on = true
 	```
 
-[The daily expiry](#the-daily-expiry) then seals the rows that are still plain, the first time when the new server boots. `PlainRowSealing` does it one row at a time. It gives a transcript its counts and a tester request its digest first, and it changes no time. When two requests have the same email, the newer one stays. Each table logs `seal_plain_rows table=<table> sealed=<count> failed=<count>`. A row that fails logs its id and the error's class, never its text, and the next run tries it again.
+[The daily expiry](#the-daily-expiry) then seals the rows that are still plain, the first time when the new server boots. `PlainRowSealing` does it one row at a time. It gives a transcript its counts and a tester request its digest first, and it changes no time. Each table logs `seal_plain_rows table=<table> sealed=<count> failed=<count>`. A row that fails logs its id and the error's class, never its text, and the next run tries it again.
 
 From then on, [a rollback must not go past the first release](../docs/server-down.md#roll-back-the-server).
 
@@ -805,7 +805,7 @@ The test cannot tell whether a label is right. It also takes the catalog's word 
 | `APP_CHECK_ENFORCED_FROM` | A UTC date such as `2027-01-15`. Installs registered on or after it need a passed app check for voice keys and consults. Optional, and unset nobody is refused. It refuses to boot without both values above. Kevin decides when to set it. See [refuse phones that have not passed](../docs/app-check.md#refuse-phones-that-have-not-passed). |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each of up to 5 consults holds a Puma thread for up to 36 seconds while the model answers. |
 
-One setting is a line in `config/application.rb`, not a variable, so that a rollback also brings its old value back. `config.x.seal_new_rows` says whether the server seals what it writes. It starts as `false`. See [turn it on](#turn-it-on).
+One setting is a line in `config/application.rb`, not a variable, so that a rollback also brings its old value back. `config.x.second_lock_on` says whether the server seals what it writes. It starts as `false`. See [turn it on](#turn-it-on).
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.
 
@@ -833,11 +833,11 @@ bundle install
 RAILS_ENV=test bin/rails db:prepare test
 ```
 
-To run the same tests with [the second lock](#the-second-lock) on, set `SEAL_NEW_ROWS=1`. Only `config/environments/test.rb` reads it.
+To run the same tests with [the second lock](#the-second-lock) on, set `SECOND_LOCK_ON=1`. Only `config/environments/test.rb` reads it.
 
 ```
 cd backend
-SEAL_NEW_ROWS=1 RAILS_ENV=test bin/rails test
+SECOND_LOCK_ON=1 RAILS_ENV=test bin/rails test
 ```
 
 The security checks need no database.

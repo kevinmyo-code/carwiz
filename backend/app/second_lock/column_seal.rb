@@ -21,13 +21,13 @@ class ColumnSeal < ActiveRecord::Encryption::Encryptor
     def secrets = [ Rails.application.key_generator.generate_key(PURPOSE, 32) ]
   end
 
-  def self.plain_sql(type, column)
+  def self.plain_condition(type, column)
     type == :jsonb ? "jsonb_typeof(#{column}) <> 'object'" : "#{column} !~ '^#{SHAPE}$'"
   end
 
   def encrypt(text, **)
-    raise ArgumentError, "string contains null byte" if text.include?("\0")
-    Rails.configuration.x.seal_new_rows || encrypted?(text) ? super : text
+    raise ArgumentError, "the text holds a null byte or is not valid UTF-8" unless text.valid_encoding? && text.exclude?("\0")
+    Rails.configuration.x.second_lock_on || encrypted?(text) ? super : text
   end
 
   def decrypt(text, **) = encrypted?(text) ? super : text

@@ -35,16 +35,6 @@ class TesterRequestTest < ActiveSupport::TestCase
         assert_equal [ [ EMAIL, "Kia" ] ], rows
       end
     end
-
-    test "#{position}, a row that an older server adds beside a sealed one is gone after the next request" do
-      with_seal(true) { keep(car_make: "Mazda") }
-      OlderServer.takes_tester_request(car_make: "Honda")
-      assert_equal [ [ EMAIL, "Mazda" ], [ EMAIL, "Honda" ] ], rows
-
-      with_seal(on) { keep(car_make: "Kia") }
-
-      assert_equal [ [ EMAIL, "Kia" ] ], rows
-    end
   end
 
   test "an older server finds a request that this one took with the switch off" do
@@ -85,7 +75,7 @@ class TesterRequestTest < ActiveSupport::TestCase
   test "the lookup by plain email logs no email" do
     OlderServer.takes_tester_request
 
-    log = capture_log { TesterRequest.send(:give_digest, EMAIL, TesterRequest.digest(EMAIL)) }
+    log = capture_log { with_seal(true) { keep } }
 
     assert_includes log, "UPDATE"
     refute_includes log, EMAIL

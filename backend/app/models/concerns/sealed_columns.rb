@@ -5,7 +5,7 @@ module SealedColumns
     def seals(*columns) = encrypts(*columns, encryptor: ColumnSeal.new, key_provider: ColumnSeal::Keys)
 
     def holding_plain_text
-      encrypted_attributes.map { |column| where(ColumnSeal.plain_sql(type_for_attribute(column).type, "#{quoted_table_name}.#{column}")) }.reduce(:or)
+      encrypted_attributes.map { |column| where(ColumnSeal.plain_condition(type_for_attribute(column).type, "#{quoted_table_name}.#{column}")) }.reduce(:or)
     end
   end
 

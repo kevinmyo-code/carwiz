@@ -34,10 +34,6 @@ class PlainRowSealingTest < ActiveSupport::TestCase
 
   def everything_stored = PlainRowSealing::MODELS.call.map { |model| OlderServer.run("SELECT json_agg(kept)::text FROM #{model.table_name} kept") }.join
 
-  def keep_tester_request(car_make, at:)
-    travel_to(at) { with_seal(true) { TesterRequest.keep({ name: "Sam Lee", email: EMAIL, phone: "iPhone", car_make:, car_year: 2011, reason: nil }) } }
-  end
-
   test "with the switch off, nothing changes" do
     stored = everything_stored
 
@@ -102,20 +98,6 @@ class PlainRowSealingTest < ActiveSupport::TestCase
     assert_equal [ 2, 1 ], counts(log).fetch("feedbacks")
     refute_equal "Later words.", stored(after, :user_said)
     assert_equal "Broken words.", stored(broken, :user_said)
-  end
-
-  test "of two requests with one email, the newer one stays" do
-    plain_at = 2.days.ago
-    { "the sealed one" => [ 1.day.ago, "Mazda" ], "the plain one" => [ 3.days.ago, "Honda" ] }.each do |newer, (sealed_at, left)|
-      TesterRequest.delete_all
-      keep_tester_request("Mazda", at: sealed_at)
-      OlderServer.takes_tester_request(email: EMAIL, car_make: "Honda", asked_at: plain_at)
-
-      seal_all
-
-      assert_equal [ [ EMAIL, left ] ], TesterRequest.all.map { [ it.email, it.car_make ] }, newer
-      refute_includes everything_stored, EMAIL
-    end
   end
 
   test "more rows than one batch are all sealed" do

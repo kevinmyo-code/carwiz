@@ -42,7 +42,7 @@ Lightsail keeps the latest 50 deployment versions, so an older one can start aga
 
 6. Revert or fix the change on `dev`, then [ship a release](release.md#how-a-release-ships).
 
-Once [the second lock](../backend/README.md#the-second-lock) is on, do not roll back past the release that brought it, the first one with `backend/app/second_lock/`. Older code cannot open sealed text, so it would send that text to phones and file it as GitHub issues. Fix the problem on `dev` instead, or roll back to that release or a later one. The version that you pick must also have the same `SECRET_KEY_BASE` as the one that failed. The lock is on when `config.x.seal_new_rows` is `true` in `backend/config/application.rb`.
+Once [the second lock](../backend/README.md#the-second-lock) is on, do not roll back past the release that brought it, the first one with `backend/app/second_lock/`. Older code cannot open sealed text, so it would send that text to phones and file it as GitHub issues. Fix the problem on `dev` instead, or roll back to that release or a later one. The version that you pick must also have the same `SECRET_KEY_BASE` as the one that failed. The lock is on when `config.x.second_lock_on` is `true` in `backend/config/application.rb`.
 
 The database keeps its newer schema. The older server works with it, because [a schema change must not break the code that is already running](aws-setup.md#deploy-the-backend). A local test on 2026-12-22 ran the server of release `v0.1.93` on the schema of `dev` at `238fbc0`. The server started and registered an install.
 
