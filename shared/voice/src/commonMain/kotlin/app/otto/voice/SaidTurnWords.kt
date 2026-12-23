@@ -39,6 +39,7 @@ internal object SaidTurnWords {
     val UNFINISHED_ENDING = Regex("(^| )(um|uh|and|but|or|because|like|(?!(think|thought|believe|guess|hope|say|says|said) )[a-z0-9']+ so)$")
     val OTTO = saysAnyPhrase("you(?! know)", "yours?", "yourself", "otto('s)?(?= )")
     val SAYS_NO = Regex("^(no|nope|nah|not|never|((i|it|that|there|they|he|she) )?(don't|doesn't|didn't|can't|won't|isn't|aren't|wasn't|haven't|hasn't)|there's (no|none|nothing))\\b")
+    val DOES_NOT_KNOW = saysAnyPhrase("(not|no|[a-z]+n't)( (have|got|really|even|exactly|quite|any|a)){0,2} (know|sure|idea|clue|get|understand|figure out|tell)( (exactly|really))? (what|how|why|when|where|which|who)")
 
     fun withoutLeadInsBeforeAGreeting(words: String): String = words.replaceFirst(BEFORE_A_GREETING, "")
 

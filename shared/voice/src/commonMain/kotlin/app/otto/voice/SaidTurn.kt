@@ -33,7 +33,7 @@ internal class SaidTurn(private val said: String) {
     val speaksOfOtto: Boolean get() = told.any { SaidTurnWords.OTTO.containsMatchIn(SaidTurnWords.withoutLeadInsBeforeANo(UserCues.wordsOf(it))) }
     val saysItDidNotHelp: Boolean get() = SaidDoubtWords.DID_NOT_HELP.containsMatchIn(clauses)
     val tellsOfAProblem: Boolean get() = SaidTroubleWords.A_PROBLEM.containsMatchIn(stillWrong)
-    val saysNo: Boolean get() = SaidTurnWords.SAYS_NO.containsMatchIn(opening)
+    val saysNo: Boolean get() = SaidTurnWords.SAYS_NO.containsMatchIn(opening) && !SaidTurnWords.DOES_NOT_KNOW.containsMatchIn(words)
 
     private fun anySentenceHas(phrases: Regex): Boolean = sentences.any { phrases.containsMatchIn(UserCues.wordsOf(it)) }
 

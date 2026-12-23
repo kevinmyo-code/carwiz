@@ -144,6 +144,12 @@ class AckForTroubleTest {
     )
 
     @Test
+    fun aUserWhoIsLostForAnAnswerHasAProblemNotJustANo() = assertAllHear(
+        Hmm, Okay, Mm, Right,
+        said = listOf("No, I don't know what that is", "I can't figure out why it does that", "No idea what that means", "Not yet, I'm not sure where to look"),
+    )
+
+    @Test
     fun aLightThatIsBackIsBadNews() = assertAllGet(
         ClipKind.UpsetAck,
         said = listOf("The light's back", "The light is back on", "The codes are back", "Check engine light came on again"),

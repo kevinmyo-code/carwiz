@@ -144,6 +144,10 @@ class AckChoiceTest {
             "I need to know if it can wait till Friday",
             "Just tell me if it can wait",
             "I was wondering how often I should change the oil",
+            "No, I'm asking what the code means",
+            "No, the question is whether I need a new one",
+            "I'm trying to find out where it leaks",
+            "I'd rather know what it costs first",
         ),
     )
 

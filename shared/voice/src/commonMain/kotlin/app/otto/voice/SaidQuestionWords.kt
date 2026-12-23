@@ -21,11 +21,11 @@ internal object SaidQuestionWords {
         "is it", "(is|was) (that|this) $A_STATE", "(will|would|can|could|should) (it|that|this|i|we)", "do (i|we) (need|have)", "does (it|that|this) (matter|mean)",
     )
     val ASKS_YES_OR_NO = Regex(
-        "(^|(^| )(?!$NO_QUESTION_AFTER )[a-z0-9']+ )$TURNED_AROUND(?![a-z0-9'])|(^| )(wonder|wondering|know|sure|tell me|ask|ask you|curious|(want|wanna|wanted|like)( to)? see) (if|whether) ",
+        "(^|(^| )(?!$NO_QUESTION_AFTER )[a-z0-9']+ )$TURNED_AROUND(?![a-z0-9'])|(^| )(wonder|wondering|know|sure|tell me|(ask|asking)( you)?|curious|to find out|question (is|was)|(want|wanna|wanted|like)( to)? see) (if|whether) ",
     )
     val ASKS_INSIDE = saysAnyPhrase(
         "(what|how|why) (is|are|does|do|did|should|can|could|would|will|much|many|long|bad|often|far|come)", "what's", "how's",
-        "(wonder|wondering|to know|tell me|ask|ask you|ask about|curious) (what|how|why|when|where|which|who)",
+        "(wonder|wondering|(to|rather) know|to find out|tell me|(ask|asking)( you)?|ask about|curious|any idea|looking for) (what|how|why|when|where|which|who)",
     )
 
     private const val A_PLACE_OR_A_NUMBER = "(front|rear|back|left|right|driver|drivers|driver's|passenger|same|first|second|other|[a-z]*[0-9][a-z0-9]*)"
