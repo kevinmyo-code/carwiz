@@ -100,7 +100,7 @@ A start that fails now tries again 0.5, 2.1, and 4.2 s after the first failure, 
 
 ### A shorter pause before the flush
 
-The phone sends `finalize` at 192 ms of quiet (`EndOfTurnPolicy.QUIET_MS`), and the model request waits for the words that Ink sends back. A shorter pause would bring those words sooner, but it also flushes Ink inside more sentences. On 2026-12-21 `tools/bench/pause_flush/run.py` compared three pauses on 20 recorded sentences of people talking freely, 426 words in all. The phone's own voice detector marked their pauses. The run cost about $0.09 of Cartesia credits.
+The phone sends `finalize` at 192 ms of quiet (`EndOfTurnPolicy.QUIET_MS`), and the model request waits for the words that Ink sends back. A shorter pause would bring those words sooner, but it also flushes Ink inside more sentences. On 2026-12-21 an earlier version of `tools/bench/pause_flush/run.py` compared three pauses on 20 recorded sentences of people talking freely, 426 words in all. The phone's own voice detector marked their pauses. The run cost about $0.09 of Cartesia credits.
 
 | Pause | Last word to Ink's words, median | Flushes while the speaker was still talking | Wrong words | Words that differ from the first run |
 | --- | --- | --- | --- | --- |
@@ -112,3 +112,22 @@ The phone sends `finalize` at 192 ms of quiet (`EndOfTurnPolicy.QUIET_MS`), and 
 The count of wrong words hardly moves, and 426 words are too few to read more into it. The words that differ are the problem. At 96 ms, "no" came back as "now" and "yeah" as "you know", both at the start of a sentence and just before a short pause. Otto asks many yes or no questions, and one misheard answer costs the user a whole turn, while the shorter pause saves 0.09 s.
 
 The rule was set before the run: take a shorter pause only if its words match the first run as well as the second run at 192 ms does. Neither pause met it, so `QUIET_MS` stays at 192 ms. The run had no car noise and no answers of a single word. A flush that comes early only after a longer stretch of speech might keep a lone "no" whole, but that needs another paid run on other sentences.
+
+### A model that hears the turn is over
+
+Since 2026-12-23 turn-1-mini, a model of 7 MB on the phone, listens during each turn. It does two things.
+
+- **It asks for the last words sooner.** The phone sends `finalize` after 64 ms of quiet (`EndOfTurnPolicy.EARLY_QUIET_MS`) when the score is 0.1 or more. Even a perfect detector saves at most 0.19 s, because the model request waits for Ink's last words.
+- **It keeps Otto from cutting in.** Smart Turn ends a turn of 1.5 s of speech or more only when the score is at least 0.08.
+
+A free replay of 1,198 recorded turns from callers to phone agents (`livekit/eot-bench-data`) gave these numbers. The thresholds were picked on one half of the turns, and the table shows the other half. These callers pause a lot, so Kevin's calls should have fewer cut-offs.
+
+| | Silero and Smart Turn | With turn-1-mini |
+| --- | --- | --- |
+| Quiet before `finalize`, mean | 192 ms | 103 ms |
+| Turns ended while the caller still had more to say, per 100 turns | 47 | 36 |
+| Finished turns held for 700 ms or more | 26% | 31% |
+
+turn-1-mini scores many lone answers, such as "no" or "yes", as unfinished. When its score counted on every turn, 15 of 31 such answers that Smart Turn called finished would have waited up to 1.2 s. So turns under 1.5 s of speech end on Smart Turn alone.
+
+Ink has not been checked with the early `finalize` yet. `tools/bench/pause_flush/run.py` now compares it with the 192 ms rule on the same 20 sentences and on 53 short answers, for about $0.10. The rule is set before the run: the early `finalize` stays only if its words match the first run at 192 ms as well as the second run at 192 ms does, for the sentences and for the short answers. Otherwise `finalize` goes back to 192 ms, and only the second job stays.
