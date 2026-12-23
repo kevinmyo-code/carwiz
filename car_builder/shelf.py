@@ -74,13 +74,14 @@ class Shelf:
             arriving.replace(self.car_of(build_id))
 
     def drop(self, build_id: str) -> None:
-        shutil.rmtree(self.place(build_id), ignore_errors=True)
+        shutil.rmtree(self.photos_of(build_id), ignore_errors=True)
+        self.car_of(build_id).unlink(missing_ok=True)
 
     def sweep(self, now: float | None = None) -> int:
         now = time.time() if now is None else now
         old = [place for place in self.root.iterdir() if BUILD_ID.fullmatch(place.name) and self.is_old(place, now)]
         for place in old:
-            self.drop(place.name)
+            shutil.rmtree(place, ignore_errors=True)
         return len(old)
 
     def is_old(self, place: Path, now: float) -> bool:

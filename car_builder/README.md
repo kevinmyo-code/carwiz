@@ -49,7 +49,7 @@ It reads the repository secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`. The z
 | `DELETE /builds/:id` | `car` | Deletes the zip. |
 
 - A pass is `<expiry>.<signature>`, sent as `Authorization: Bearer`. It opens one build for one purpose.
-- The photos are deleted when the build ends, also when it fails. The sweep deletes photos of a build that never ended after 1 day, and a car that no phone took after 7 days.
+- The photos are deleted when the build ends, also when it fails. The sweep deletes photos of a build that never ended after 1 day, and a car that no phone took after 7 days. The mark that a build started stays for 1 day after its files are gone, so a pass starts one build.
 - The log holds stages, reasons, and seconds. It holds no build id and no photo.
 
 ## Put it online

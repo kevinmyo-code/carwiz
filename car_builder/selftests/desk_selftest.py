@@ -63,6 +63,15 @@ class DeskSelftest(unittest.TestCase):
         self.assertEqual((self.hired, self.saves), ([BUILD], 1))
         self.assertEqual((self.shelf.photos_of(BUILD) / SHOTS[0].file).read_bytes(), JPEG)
 
+    def test_one_build_starts_on_a_pass_also_when_its_files_are_gone(self) -> None:
+        shown = self.shown("photos")
+        self.send_walk()
+        self.assertEqual(self.ask("POST", f"/builds/{BUILD}/start", shown=shown)[0], 202)
+        self.shelf.drop(BUILD)
+        self.assertEqual(self.ask("PUT", f"/builds/{BUILD}/photos/{WALK_JSON}", WALK, shown)[0], 409)
+        self.assertEqual(self.ask("POST", f"/builds/{BUILD}/start", shown=shown)[0], 409)
+        self.assertEqual(self.hired, [BUILD])
+
     def test_a_start_names_the_photos_that_did_not_arrive(self) -> None:
         self.assertEqual(json.loads(self.ask("POST", f"/builds/{BUILD}/start")[1])["missing"], [WALK_JSON])
         self.ask("PUT", f"/builds/{BUILD}/photos/{WALK_JSON}", WALK)
@@ -99,7 +108,7 @@ class DeskSelftest(unittest.TestCase):
         self.shelf.car_of(BUILD).write_bytes(b"zip")
         self.assertEqual(self.ask("GET", f"/builds/{BUILD}"), (200, b"zip"))
         self.assertEqual(self.ask("DELETE", f"/builds/{BUILD}")[0], 204)
-        self.assertFalse(self.shelf.place(BUILD).exists())
+        self.assertEqual(self.ask("GET", f"/builds/{BUILD}")[0], 404)
 
     def test_the_sweep_drops_photos_after_a_day_and_cars_after_a_week(self) -> None:
         for build, age, car in (("p" * 22, PHOTOS_KEPT_SECONDS, False), ("c" * 22, CAR_KEPT_SECONDS, True), ("k" * 22, PHOTOS_KEPT_SECONDS, True)):
