@@ -1,0 +1,40 @@
+name: deploy-car-builder
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-car-builder
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      CAR_BUILDER_SECRET: ${{ secrets.CAR_BUILDER_SECRET }}
+      OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
+    steps:
+      - name: Check the secrets and variables
+        run: |
+          missing=0
+          for name in MODAL_TOKEN_ID MODAL_TOKEN_SECRET CAR_BUILDER_SECRET OTTO_BACKEND_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set. See car_builder/README.md, Put it online."
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Modal
+        run: python -m pip install --quiet modal==1.7.1
+      - name: Deploy the builder
+        run: modal deploy -m car_builder.service

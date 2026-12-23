@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000112) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_000010) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000112) do
     t.check_constraint "log_withheld >= 0", name: "log_withheld_is_not_negative"
     t.check_constraint "tool_answers_withheld >= 0", name: "tool_answers_withheld_is_not_negative"
     t.check_constraint "turns_withheld >= 0", name: "withheld_is_not_negative"
+  end
+
+  create_table "car_builds", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "build_id", limit: 22, null: false
+    t.string "state", limit: 7, default: "waiting", null: false
+    t.string "reason", limit: 40
+    t.integer "photos", null: false
+    t.integer "seconds"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.index ["build_id"], name: "index_car_builds_on_build_id", unique: true
+    t.index ["created_at"], name: "index_car_builds_on_created_at"
+    t.index ["install_id"], name: "index_car_builds_on_install_id"
+    t.check_constraint "(state::text = 'failed'::text) = (reason IS NOT NULL)", name: "reason_only_when_failed"
+    t.check_constraint "(state::text = 'waiting'::text) = (finished_at IS NULL)", name: "waiting_until_finished"
   end
 
   create_table "car_transfers", force: :cascade do |t|
@@ -357,6 +373,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000112) do
 
   add_foreign_key "app_checks", "installs", on_delete: :cascade
   add_foreign_key "call_transcripts", "installs", on_delete: :cascade
+  add_foreign_key "car_builds", "installs", on_delete: :cascade
   add_foreign_key "car_transfers", "installs", on_delete: :cascade
   add_foreign_key "consults", "installs", on_delete: :cascade
   add_foreign_key "diagnosis_outcomes", "installs", on_delete: :cascade
