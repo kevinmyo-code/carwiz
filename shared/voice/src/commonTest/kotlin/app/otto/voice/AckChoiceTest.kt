@@ -32,6 +32,11 @@ class AckChoiceTest {
             "The brakes are grinding, how do I stop it?",
             "I smell fumes in here, tell me what to do",
             "I smell gas in the car",
+            "I smell petrol in the cabin",
+            "There's petrol leaking under the car",
+            "I've got a petrol leak",
+            "The cabin reeks of gas",
+            "It stinks of petrol in here",
             "I think there's smoke coming from the hood",
             "So it's smoking again",
         ),
@@ -123,6 +128,8 @@ class AckChoiceTest {
             "The brakes are grinding, but it's normal.",
             "It ran hot. The coolant temp is okay.",
             "The brakes are fine.",
+            "I smell petrol but it drives fine",
+            "It reeks of gas but it drives fine",
         ),
     )
 
