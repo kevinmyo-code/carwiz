@@ -16,7 +16,7 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
   setup do
     @kept_key = Rails.configuration.x.feedback_read_key
     Rails.configuration.x.feedback_read_key = KEY
-    travel_to Time.utc(2026, 12, 19, 15)
+    travel_to Time.utc(2027, 9, 1, 15)
     @phone = Install.register.first
   end
 
@@ -27,7 +27,7 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
       result: "confirmed", proof: "scan", days_to_result: 15, app_version: "0.9.0", platform: "android", created_at: at, uploaded_at: }.merge(fields))
   end
 
-  def keep_open(**) = keep(result: "open", fixed: nil, proof: nil, days_to_result: nil, **)
+  def keep_open(*, **) = keep(*, result: "open", fixed: nil, proof: nil, days_to_result: nil, **)
 
   def diagnoses
     get "/admin/metrics", headers: { "X-Otto-Admin-Key" => KEY }
@@ -87,15 +87,15 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
   end
 
   test "open cases list the oldest first with what each one waits for, and name no install" do
-    keep(at: Time.utc(2026, 12, 10, 9), codes: [], symptom: "leak", ranked: [ "valve_cover_gasket" ], fixed: "valve_cover_gasket", result: "fixed", proof: "driver", days_to_result: nil)
-    keep_open(at: Time.utc(2026, 12, 1, 23), uploaded_at: Time.utc(2026, 12, 18))
+    keep(at: Time.utc(2027, 8, 23, 9), codes: [], symptom: "leak", ranked: [ "valve_cover_gasket" ], fixed: "valve_cover_gasket", result: "fixed", proof: "driver", days_to_result: nil)
+    keep_open(at: Time.utc(2027, 8, 14, 23), uploaded_at: Time.utc(2027, 8, 31))
     keep
 
     assert_equal [
       { "car" => "2006 BMW 330i", "codes" => [ "P0301" ], "symptom" => nil, "first_guess" => "ignition_coil", "result" => "open", "fixed" => nil,
-        "driver_says_fixed" => false, "grade" => nil, "opened_on" => "2026-12-01", "days_open" => 18 },
+        "driver_says_fixed" => false, "grade" => nil, "opened_on" => "2027-08-14", "days_open" => 18 },
       { "car" => "2006 BMW 330i", "codes" => [], "symptom" => "leak", "first_guess" => "valve_cover_gasket", "result" => "fixed", "fixed" => "valve_cover_gasket",
-        "driver_says_fixed" => true, "grade" => "bronze", "opened_on" => "2026-12-10", "days_open" => 9 }
+        "driver_says_fixed" => true, "grade" => "bronze", "opened_on" => "2027-08-23", "days_open" => 9 }
     ], open_cases
     assert_equal "no-store", response.headers["Cache-Control"]
     refute_includes response.body, @phone.id.first(8)
@@ -108,6 +108,39 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
 
     assert_equal [ 200 ], open_cases.map { it["days_open"] }
     assert_equal [ { "right" => 1, "decided" => 1 }, 1 ], diagnoses.values_at("first_guess", "waiting")
+  end
+
+  test "a make is one car however it is written, and a case with no readable code counts under unknown" do
+    keep
+    keep(car: BMW.merge("make" => " bmw "), codes: [ "p0301", "P0301" ])
+    keep(codes: [ "<script>" ])
+    keep_open(codes: [ "<script>" ])
+
+    board = diagnoses
+
+    assert_equal [ { "name" => "2006 BMW 330i", "right" => 3, "decided" => 3 } ], board["by_car"]
+    assert_equal [ { "name" => "P03", "right" => 2, "decided" => 2 }, { "name" => "unknown", "right" => 1, "decided" => 1 } ], board["by_problem"]
+    assert_equal [ [ [], nil ] ], open_cases.map { it.values_at("codes", "symptom") }
+  end
+
+  test "a case counts by code and by car only as the privacy policy said when it was sent" do
+    keep(at: Time.utc(2026, 12, 19, 15))
+    keep(at: Time.utc(2026, 12, 20))
+    keep_open(at: Time.utc(2026, 12, 20), uploaded_at: Time.current)
+    keep(at: Time.utc(2026, 12, 23), fixed: "spark_plugs")
+
+    board = diagnoses
+
+    assert_equal [ { "right" => 1, "decided" => 2 }, [ [ "P03", 1, 2 ] ] ], [ board["first_guess"], board["by_problem"].map(&:values) ]
+    assert_equal [ [ [ "2006 BMW 330i", 0, 1 ] ], 0 ], [ board["by_car"].map(&:values), board["waiting"] ]
+    assert_empty open_cases
+  end
+
+  test "one diagnosis that two phones sent counts once" do
+    first = keep
+    keep_open(Install.register.first, outcome_id: first.outcome_id, at: 1.minute.from_now)
+
+    assert_equal [ { "right" => 1, "decided" => 1 }, 0 ], diagnoses.values_at("first_guess", "waiting")
   end
 
   test "test devices stay out of the scores and the open cases" do

@@ -20,6 +20,8 @@ GRADLE_PATHS = (
 
 BACKEND_PATHS = (
     "backend/",
+    "docs/privacy-policy.md",
+    "tools/evals/repair_cases_answer.json",
     "tools/evals/score_cases.json",
     ".github/workflows/checks.yml",
     "tools/checks/ci_paths.py",

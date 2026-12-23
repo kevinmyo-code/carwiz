@@ -1,8 +1,8 @@
 # Eval cases from real calls
 
-These tools turn the call transcripts that users upload under **Help improve Otto** into sim cases, and run the cases on one build or on two builds side by side. They are step E3 of [the eval set plan](../../docs/proposals/eval-set.md#e3-turn-uploads-into-private-cases-and-run-them). `score.py` prints Otto's diagnosis score from the diagnosis outcomes that phones upload, step E6.
+These tools turn the call transcripts that users upload under **Help improve Otto** into sim cases, and run the cases on one build or on two builds side by side. They are step E3 of [the eval set plan](../../docs/proposals/eval-set.md#e3-turn-uploads-into-private-cases-and-run-them). `score.py` prints Otto's diagnosis score from the repair cases that phones upload, step E6. `export_repairs.py` writes the same cases as a dataset.
 
-The cases live in the private repository `kevinmyo-code/otto-evals`, in its `cases` folder. This repository is public, so never commit an upload, a draft, or a case here. `pull.py` and `draft_case.py` refuse a folder inside this repository.
+The cases live in the private repository `kevinmyo-code/otto-evals`, in its `cases` folder. This repository is public, so never commit an upload, a draft, or a case here. `pull.py`, `draft_case.py`, and `export_repairs.py` refuse a folder inside this repository.
 
 ## Pull the uploads
 
@@ -69,14 +69,14 @@ python tools/evals/ab.py --old ../otto-old --new . --cases ../otto-evals/cases -
 
 ## Score the diagnoses
 
-Under **Help improve Otto**, the phone uploads each of Otto's diagnoses as a case: the car without its VIN, the codes or the symptom, Otto's ranked repair kinds, the repair, and whether it worked. See [diagnosis outcomes](../../backend/README.md#diagnosis-outcomes). `score.py` reads the cases with the same `local.properties` settings as `pull.py`. It spends nothing.
+Under **Help improve Otto**, the phone uploads each of Otto's diagnoses as a case: the car without its VIN, the codes or the symptom, Otto's ranked repair kinds, the repair, and whether it worked. See [diagnosis outcomes](../../backend/README.md#diagnosis-outcomes). `score.py` reads the cases that allow `score_by_code`, from [`GET /repair_cases`](../../backend/README.md#read-the-repair-cases), with the same `local.properties` settings as `pull.py`. It spends nothing.
 
 ```
-python tools/evals/score.py                       # the cases uploaded or changed in the last 30 days
+python tools/evals/score.py                       # the cases sent or changed in the last 30 days
 python tools/evals/score.py --days 365            # every case that the backend keeps
 python tools/evals/score.py --since 2026-12-01T00:00:00Z
-python tools/evals/score.py --days 365 --save ../outcomes.json
-python tools/evals/score.py --file ../outcomes.json  # a saved list of cases, with no request
+python tools/evals/score.py --days 365 --save ../cases.json
+python tools/evals/score.py --file ../cases.json  # a saved list of cases, with no request
 ```
 
 `--save` writes the cases that it read as a JSON list, which `--file` reads back. It refuses a path inside this repository, because the repository is public.
@@ -92,14 +92,39 @@ leak        1/1 100%     1/1 100%
 all         3/7  43%     5/6  83%
 ```
 
-- Each cell shows right over decided, then the rate. [The scoring rule](../../backend/README.md#the-scoring-rule) says when a case is right, wrong, or undecided. The backend's `/admin` page uses the same rule.
+- Each cell shows right over decided, then the rate. [The scoring rule](../../backend/README.md#the-scoring-rule) says when a case is right, wrong, or undecided. The backend's `/admin` page uses the same rule on the same cases, so both show the same score over `--days 365`.
 - Only `gold` and `silver` results count. See [the grades](../../backend/README.md#the-grades).
 - Open and fixed cases are left out, because nothing has proved their repair yet. The heading counts them, and the `bronze` and `set_aside` results.
 - A case whose codes span two families, such as P0301 and P0171, counts in both rows and once in `all`.
-- The `/admin` page leaves out Google Play's test devices. The cases that `score.py` reads do not name the device, so it cannot.
+- Google Play's test devices are left out, and a diagnosis that two phones sent counts once.
 - The table above is the self-test's invented data. The friends beta logs few fixes, so expect months before a problem's counts mean anything.
 
 `score_cases.json` lists invented cases with their expected verdicts. The self-test and the backend's tests both run it, so a change to the rule in one language fails the other.
+
+## Export the repair cases
+
+`export_repairs.py` writes the cases that allow one use as a dataset, for a spreadsheet or a script. It uses the same `local.properties` settings as `pull.py` and spends nothing.
+
+```
+python tools/evals/export_repairs.py                      # the cases that allow learn_repairs, to ../otto-repairs
+python tools/evals/export_repairs.py --use score_by_car --out ~/otto-repairs
+```
+
+| File | What it holds |
+| --- | --- |
+| `repairs.csv` | One row for each case. |
+| `readings.csv` | One row for each engine reading of a case, from before or after the repair, with its unit. |
+| `fields.csv` | One row for each column of the two files: its type, its unit, what it means, and what a blank means. |
+| `README.md` | What the files hold, how many cases were left out, the wordings of the privacy policy, the grades, and the limits. |
+
+- A case is in the files only if [its owner agreed to that use](../../backend/README.md#what-a-case-may-be-used-for). A use that no wording of the policy allows gives files with only their headers.
+- Each run rewrites all four files, so a case that somebody deleted is gone after the next run. Run it again or delete the folder within 7 days. `README.md` names the day.
+- A run that fails while it reads leaves the old files as they were. A run that fails while it replaces them says so, and some of them may then be new. Close any program that has one open, such as Excel, and run it again.
+- Never share the files or commit them. A rare car can point to one person.
+- The units come from `LivePid.kt` in `shared/obd`. A reading that it does not list gets a blank unit and a warning.
+- It prints counts and the folder, and never a case or the key, so its output is safe to paste.
+
+`repair_cases_answer.json` holds one invented answer of the backend. The self-test exports it, and a backend test compares the real route with it, so a change on one side fails the other.
 
 ## See where each reply's delay goes
 
@@ -141,4 +166,5 @@ python tools/evals/replay_fixture_selftest.py
 python tools/evals/reply_latency_selftest.py
 python tools/evals/ab_selftest.py
 python tools/evals/score_selftest.py
+python tools/evals/export_repairs_selftest.py
 ```

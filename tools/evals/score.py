@@ -1,13 +1,13 @@
 """Print Otto's diagnosis score: how often his first guess was right, and how often the fix was in his top three.
 
-    python tools/evals/score.py                      # the outcomes uploaded in the last 30 days
+    python tools/evals/score.py                      # the cases sent in the last 30 days
     python tools/evals/score.py --days 365
     python tools/evals/score.py --since 2026-12-01T00:00:00Z
-    python tools/evals/score.py --file outcomes.json  # a saved list of outcomes, with no request
-    python tools/evals/score.py --save ../outcomes.json  # also keep the outcomes read, for --file
+    python tools/evals/score.py --file cases.json    # a saved list of cases, with no request
+    python tools/evals/score.py --save ../cases.json  # also keep the cases read, for --file
 
 It reads OTTO_BACKEND_URL and FEEDBACK_READ_KEY from local.properties at the repository root, as
-tools/feedback/read_feedback.py does. Each row is a problem, then "all". A problem is a code family, the first three
+tools/feedback/read_feedback.py does, and asks for the clean repair cases that allow score_by_code. Each row is a problem, then "all". A problem is a code family, the first three
 characters of a code, such as P01 for the fuel and air codes, or the symptom of a case with no codes, such as leak.
 A case with codes in two families counts in each, and once in "all". An open or fixed case is left out, because
 nothing has proved its repair yet. Only gold and silver results count, and the heading says how many bronze and
@@ -26,10 +26,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "feedback"))
 import read_feedback
 
+import repair_cases
 from pull import REPO, inside_repo
 
-ROUTE = "diagnosis_outcomes"
+USE = "score_by_code"
 ALL = "all"
+UNKNOWN = "unknown"
 OTHER = "other"
 FAMILY_CHARS = 3
 TOP = 3
@@ -66,6 +68,10 @@ class Tally:
     def add(self, outcome: dict) -> None:
         self.first_guess.add(first_guess_verdict(outcome))
         self.top_three.add(top_three_verdict(outcome))
+
+
+def scorable(case: dict) -> dict:
+    return {**case, "ranked": case["guesses"], "fixed": case["repair"]}
 
 
 def waiting(outcome: dict) -> bool:
@@ -105,7 +111,7 @@ def top_three_verdict(outcome: dict) -> str:
 
 
 def problems(outcome: dict) -> list[str]:
-    return sorted({code[:FAMILY_CHARS].upper() for code in outcome["codes"]}) or [outcome["symptom"]]
+    return sorted({code[:FAMILY_CHARS].upper() for code in outcome["codes"]}) or [outcome["symptom"] or UNKNOWN]
 
 
 def tallies(outcomes: list[dict]) -> dict[str, Tally]:
@@ -142,22 +148,22 @@ def heading(outcomes: list[dict], source: str) -> str:
             f"Left out: {bronze} bronze, {set_aside} set aside, {len(outcomes) - len(judged)} open or fixed.")
 
 
-def save(path: Path, outcomes: list[dict]) -> None:
-    path.write_text(json.dumps(outcomes, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+def save(path: Path, cases: list[dict]) -> None:
+    path.write_text(json.dumps(cases, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     path.chmod(0o600)
 
 
 def from_file(path: Path) -> list[dict]:
     loaded = json.loads(path.read_text(encoding="utf-8"))
-    return loaded["outcomes"] if isinstance(loaded, dict) else loaded
+    return loaded["cases"] if isinstance(loaded, dict) else loaded
 
 
 def arguments(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Print Otto's diagnosis score by problem.")
     parser.add_argument("--since", help="an ISO 8601 time, such as 2026-12-01T00:00:00Z")
     parser.add_argument("--days", type=int, default=30, help="how many days back to read, when --since is not given")
-    parser.add_argument("--file", type=Path, help="a JSON list of outcomes, or a saved answer of GET /diagnosis_outcomes, read instead of the backend")
-    parser.add_argument("--save", type=Path, help="write the outcomes read to this file, outside the repository, as a JSON list that --file reads")
+    parser.add_argument("--file", type=Path, help="a JSON list of cases, or a saved answer of GET /repair_cases, read instead of the backend")
+    parser.add_argument("--save", type=Path, help="write the cases read to this file, outside the repository, as a JSON list that --file reads")
     args = parser.parse_args(argv)
     if args.save and inside_repo(args.save):
         parser.error(f"{args.save} is inside the repository, which is public. Pick a file outside {REPO}.")
@@ -168,10 +174,11 @@ def main(argv: list[str], path: Path = read_feedback.PROPERTIES) -> int:
     args = arguments(argv)
     if args.file:
         try:
-            outcomes = from_file(args.file)
+            cases = from_file(args.file)
+            outcomes = [scorable(case) for case in cases]
             scores = tallies(outcomes)
         except read_feedback.READ_ERRORS as error:
-            print(f"Could not read the outcomes in {args.file}: {type(error).__name__}.", file=sys.stderr)
+            print(f"Could not read the cases in {args.file}: {type(error).__name__}.", file=sys.stderr)
             return 1
         source = str(args.file)
     else:
@@ -182,17 +189,18 @@ def main(argv: list[str], path: Path = read_feedback.PROPERTIES) -> int:
             return 2
         since = read_feedback.since_of(args)
         try:
-            outcomes = read_feedback.pages(settings["OTTO_BACKEND_URL"], settings["FEEDBACK_READ_KEY"], ROUTE, "outcomes", since)
+            cases = repair_cases.read(settings, USE, since).cases
+            outcomes = [scorable(case) for case in cases]
             scores = tallies(outcomes)
         except read_feedback.READ_ERRORS as error:
             print(read_feedback.failure(error), file=sys.stderr)
             return 1
-        source = f"uploaded since {since}"
+        source = f"sent since {since}"
     if args.save:
         try:
-            save(args.save.expanduser(), outcomes)
+            save(args.save.expanduser(), cases)
         except OSError as error:
-            print(f"Could not save the outcomes to {args.save}: {type(error).__name__}.", file=sys.stderr)
+            print(f"Could not save the cases to {args.save}: {type(error).__name__}.", file=sys.stderr)
             return 1
     print(heading(outcomes, source))
     print(table(scores))

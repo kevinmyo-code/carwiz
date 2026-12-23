@@ -68,6 +68,14 @@ class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
     assert_equal 25, response.parsed_body["complaints"]["total"]
   end
 
+  test "a make typed without NHTSA's hyphen gets its recalls" do
+    look_up("Mercedes Benz", "C300", 2015)
+
+    assert_response :ok
+    assert_equal [ "C-CLASS", "C-CLASS SAB", "C300" ], response.parsed_body["nhtsa_models"]
+    assert_equal 11, response.parsed_body["recalls"].length
+  end
+
   test "each recall names every NHTSA model it was filed under" do
     look_up("BMW", "3 Series", 2004)
 
