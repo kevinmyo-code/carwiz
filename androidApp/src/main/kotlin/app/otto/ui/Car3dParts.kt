@@ -31,14 +31,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.otto.R
-import app.otto.car3d.Car3dModel
 import app.otto.car3d.Car3dStage
-import app.otto.car3d.CarSpot
 import app.otto.car3d.StagePhase
 import app.otto.garage.CarPart
 import app.otto.garage.CarSide
 import app.otto.garage.PartHistory
 import app.otto.garage.SavedCar
+import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.CarSpot
+import app.otto.garage.model3d.dueSpots
 import app.otto.garage.partHistory
 import app.otto.model.Units
 import app.otto.theme.OttoColors
@@ -55,7 +56,7 @@ fun Car3dParts(model: Car3dModel, car: SavedCar, units: Units, modifier: Modifie
     var tries by remember(model) { mutableIntStateOf(0) }
     val stage = remember(model, tries) { Car3dStage(model) }
     val histories = remember(car) { Clock.System.now().let { now -> CarPart.entries.associateWith { car.partHistory(it, now) } } }
-    val due = model.spots.filter { spot -> histories.getValue(spot.part).due.any { it.needsWork() } }.toSet()
+    val due = remember(model, car) { car.dueSpots(model, Clock.System.now()) }
     LaunchedEffect(stage, stage.phase, due) {
         if (stage.phase == StagePhase.Ready) stage.markDue(due)
     }

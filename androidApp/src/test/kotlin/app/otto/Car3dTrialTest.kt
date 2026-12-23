@@ -59,6 +59,8 @@ class Car3dTrialTest {
 
     private fun scrollTo(text: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
 
+    private fun waitFor(assertion: () -> Unit) = compose.waitUntil(READ_WITHIN) { runCatching(assertion).isSuccess }
+
     private fun assertNoHintOnTheCar() {
         openTheCar()
         scrollTo("Repair guides")
@@ -99,11 +101,11 @@ class Car3dTrialTest {
         compose.onNodeWithText(SHEET).assertDoesNotExist()
         assertTrue(app.savedTrialLock.open.value)
         openTheCar()
-        scrollTo("Or make it a 3D car")
+        waitFor { scrollTo("Or make it a 3D car") }
         compose.onNodeWithText("Or make it a 3D car").performClick()
-        compose.waitUntil(READ_WITHIN) { runCatching { compose.onNodeWithText("Choose a 3D car file").assertExists() }.isSuccess }
+        waitFor { compose.onNodeWithText("Choose a 3D car file").assertExists() }
         compose.onNodeWithText("Photograph your car").performClick()
-        compose.waitUntil(READ_WITHIN) { runCatching { compose.onNodeWithText("Start").assertExists() }.isSuccess }
+        waitFor { compose.onNodeWithText("Start").assertExists() }
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Choose a 3D car file").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()

@@ -16,7 +16,9 @@ import androidx.compose.ui.test.performScrollTo
 import app.otto.garage.CarSide
 import app.otto.garage.walk.CarWalk
 import app.otto.garage.walk.WalkHint
+import app.otto.garage.walk.WalkPhase
 import app.otto.garage.walk.WalkRing
+import app.otto.garage.walk.WalkTrouble
 import app.otto.garage.walk.WalkWay
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme

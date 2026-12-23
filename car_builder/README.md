@@ -32,7 +32,7 @@ It reads the repository secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`. The z
 
 ## How the app reaches it
 
-`service.py` puts three functions on Modal: `desk`, the web address that the phone uploads to, `build_car`, which builds one car on a graphics card, and `sweep`, which runs once a day. Photos never pass through Otto's own backend. The backend says who may build a car, and it signs a pass that the desk checks.
+`service.py` puts three functions on Modal: `desk`, the web address that the phone uploads to, `build_car`, which builds one car on a graphics card, and `sweep`, which runs every hour. Photos never pass through Otto's own backend. The backend says who may build a car, and it signs a pass that the desk checks.
 
 1. The phone asks the backend with `POST /car_builds`, and gets the desk's address for this build and a pass. See [the backend's side](../backend/README.md#build-a-3d-car).
 2. It sends each photo and `walk.json` to the desk, then `start`.

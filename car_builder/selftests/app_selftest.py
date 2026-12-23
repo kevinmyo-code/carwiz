@@ -7,7 +7,7 @@ from car_builder.spots import SPOTS
 from car_builder.walk import RINGS, SLOTS
 
 ROOT = Path(__file__).resolve().parents[2]
-CAR_3D = ROOT / "androidApp/src/main/kotlin/app/otto/car3d"
+CAR_3D = ROOT / "shared/garage/src/commonMain/kotlin/app/otto/garage/model3d"
 WALK = ROOT / "shared/garage/src/commonMain/kotlin/app/otto/garage/walk"
 
 

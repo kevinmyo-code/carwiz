@@ -16,9 +16,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.otto.car3d.Car3dModel
 import app.otto.car3d.Car3dStage
 import app.otto.car3d.StagePhase
+import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.Car3dShelf
+import app.otto.garage.model3d.Car3dState
 import app.otto.model.CarId
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
@@ -26,7 +28,7 @@ import app.otto.theme.OttoTheme
 private val stageHeight = 200.dp
 
 @Composable
-fun CarScan(car: CarId, models: Car3dViewModel) {
+fun CarScan(car: CarId, models: Car3dShelf) {
     val states by models.states.collectAsStateWithLifecycle()
     LaunchedEffect(models, car) { models.load(car) }
     when (val state = states[car]) {

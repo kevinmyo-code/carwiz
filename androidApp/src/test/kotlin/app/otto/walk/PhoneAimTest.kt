@@ -3,6 +3,7 @@ package app.otto.walk
 import android.graphics.Rect
 import android.util.Size
 import android.util.SizeF
+import app.otto.garage.walk.LookDirection
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.test.Test

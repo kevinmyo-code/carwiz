@@ -87,6 +87,8 @@
     <string name="trial_code">Code</string>
     <string name="trial_code_open">Open</string>
     <string name="trial_code_wrong">That code didn\'t work.</string>
+    <string name="car_3d_of">3D car of %1$s</string>
+    <string name="car_3d_open">Open the 3D car</string>
     <string name="walk_build">Make the 3D car</string>
     <string name="walk_build_title">Send the photos to Otto?</string>
     <string name="walk_build_body">Otto\'s server at Modal, a cloud company, builds the 3D car. The photos can show your license plate and your home. They are deleted from the server when the build ends.</string>

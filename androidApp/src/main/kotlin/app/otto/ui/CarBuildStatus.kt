@@ -34,13 +34,6 @@ fun titleOf(progress: CarBuildProgress): Int = when (progress) {
     is CarBuildProgress.Stopped -> R.string.build_stopped
 }
 
-val BuildStop.triesAgain: Boolean
-    get() = when (this) {
-        BuildStop.PhotosNotRead -> false
-        BuildStop.NotSaved, is BuildStop.Refused -> true
-        is BuildStop.Failed -> why == BuildFailure.BuilderBroke
-    }
-
 @StringRes
 private fun reasonOf(stop: BuildStop): Int = when (stop) {
     BuildStop.PhotosNotRead -> R.string.build_photos_unreadable

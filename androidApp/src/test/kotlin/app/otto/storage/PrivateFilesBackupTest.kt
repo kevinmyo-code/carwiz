@@ -6,6 +6,9 @@ import app.otto.OttoApplication
 import app.otto.R
 import app.otto.backend.PrefsAccountStore
 import app.otto.garage.DRIVE_FOLDER
+import app.otto.garage.model3d.Car3dFolder
+import app.otto.garage.model3d.CarBuildFolder
+import app.otto.garage.walk.CarWalkFolder
 import app.otto.settings.SavedTrialLock
 import app.otto.ui.pastCall
 import app.otto.voice.CallHistory
