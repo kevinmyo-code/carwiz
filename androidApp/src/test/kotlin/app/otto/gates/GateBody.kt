@@ -60,6 +60,7 @@ object GateBody {
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
             { GateCar.zone },
             names = HeldName(case.userName),
+            now = { CALL_ON },
         )
         answerer.warmUp()
         case.opening.forEach(answerer::said)
