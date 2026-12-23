@@ -40,13 +40,13 @@ class OttoCallTest {
     }
 
     @Test
-    fun aCallLooksTheCarUpOnceAtTheStartAndTheToolAnswersFromThatLookup() = runTest {
+    fun aCallLooksTheCarUpOnceAtTheStartAndARecallQuestionIsAnsweredFromThatLookup() = runTest {
         val parts = OttoCallParts(
             this,
             AudioMode.ChatOnly,
             tools = LiveCarTools(FakeCarReadings(), m3Car),
             knowledge = FakeVehicleKnowledge(KnowledgeLookup.Found(m3Pack), takesMs = 1_500),
-            rounds = listOf(listOf(ModelEvent.ToolCall("look_up_known_issues", emptyMap())), listOf(ModelEvent.Text("BMW recalled the driver's air bag."))),
+            rounds = listOf(listOf(ModelEvent.Text("BMW recalled the driver's air bag."))),
         )
         val calling = launch { parts.call.run() }
         delay(2_000)

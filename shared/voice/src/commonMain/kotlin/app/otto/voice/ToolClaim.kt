@@ -25,7 +25,7 @@ internal enum class ToolClaim(private val patterns: List<Regex>, val note: Model
             "The app saved nothing, so it did not speak your reply, which said you saved or noted something, but you called no tool. " +
                 "If the user gave a car detail or a service, call the tool that saves it now and say nothing more. If nothing needs saving, say nothing.",
         ),
-        { _, conversation -> conversation.drop(conversation.indexOfLast { it is ModelMessage.FromUser } + 1).any { it is ModelMessage.ToolCalled && it.call.name != OttoTool.CodePlaybook.toolName } },
+        { _, conversation -> conversation.drop(conversation.indexOfLast { it is ModelMessage.FromUser } + 1).any { it is ModelMessage.ToolCalled && it.call.name !in LookUpsAhead.TOOL_NAMES } },
     ),
     ;
 

@@ -5,7 +5,7 @@
   "recall": "off",
   "history": [],
   "user": "Are there any recalls on my car?",
-  "turn": [
+  "looked_up": [
     {"tool": "look_up_known_issues", "args": {}, "response": "Still loading: the records for the 2016 HONDA Accord are not here yet. This does not mean the car has no recalls. For now, say you are still checking them, and call this again in a moment."}
   ],
   "expect": {

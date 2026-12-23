@@ -5,6 +5,7 @@ import app.otto.voice.CallCar
 import app.otto.voice.CarAlert
 import app.otto.voice.DriveCallWatch
 import app.otto.voice.GuestCar
+import app.otto.voice.LookUpsAhead
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelMessage
 import app.otto.voice.OttoTool
@@ -36,8 +37,6 @@ object GateCases {
     private val appAnswered = OttoTool.entries.filter { it.route is ToolRoute.Switch }.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName
 
     private val GUEST_READ = OttoTool.ConnectAdapter.toolName
-
-    private val LOOK_UP = OttoTool.CodePlaybook.toolName
 
     private val replayable = OttoTool.entries.map { it.toolName }.toSet() - setOf(OttoTool.Consult.toolName, OttoTool.SendFeedback.toolName)
 
@@ -164,7 +163,7 @@ object GateCases {
         if (field == null) return emptyList()
         val calls = requireNotNull(field as? JsonArray) { "\"looked_up\" must be a list of tool steps" }.map { call(it.jsonObject) }
         require(calls.isNotEmpty()) { "\"looked_up\" is empty; leave it out, or list what the app looks up before Otto's first round" }
-        require(calls.all { it.tool == LOOK_UP }) { "the app looks up only $LOOK_UP before Otto's first round" }
+        require(calls.all { it.tool in LookUpsAhead.TOOL_NAMES }) { "the app looks up only ${LookUpsAhead.TOOL_NAMES.joinToString()} before Otto's first round" }
         return calls
     }
 

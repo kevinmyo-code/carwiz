@@ -56,7 +56,7 @@ class GateLookUpTest {
     @Test
     fun everyCopiedPlaybookAndRepairGuideAnswerMatchesTheAppsText() = runBlocking {
         val cases = GateCases.all().associateBy { it.name }
-        val copies = listOf("H10" to cases.getValue("H10").lookedUp, "H14" to cases.getValue("H14").turn.flatMap { it.calls })
+        val copies = listOf("H10", "H14").map { it to cases.getValue(it).lookedUp }
         copies.forEach { (name, calls) ->
             assertTrue(calls.isNotEmpty(), name)
             calls.forEach { copy ->

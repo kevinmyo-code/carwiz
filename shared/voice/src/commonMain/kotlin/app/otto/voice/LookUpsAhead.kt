@@ -12,10 +12,16 @@ class LookUpsAhead(private val calls: List<ModelEvent.ToolCall>, private val loo
 
     suspend fun lookedUp(): List<LookedUp> = asking.withLock { held ?: atOnce().also { held = it } }
 
-    private suspend fun atOnce(): List<LookedUp> = try {
-        withTimeoutOrNull(AT_ONCE) { calls.map { lookUp(it) } }.orEmpty()
+    private suspend fun atOnce(): List<LookedUp> {
+        val inTime = mutableListOf<LookedUp>()
+        withTimeoutOrNull(AT_ONCE) { calls.forEach { call -> found(call)?.let { inTime += it } } }
+        return inTime
+    }
+
+    private suspend fun found(call: ModelEvent.ToolCall): LookedUp? = try {
+        lookUp(call)
     } catch (_: VendorTrouble) {
-        emptyList()
+        null
     }
 
     suspend fun messages(): List<ModelMessage> = lookedUp().let { all ->
@@ -26,6 +32,7 @@ class LookUpsAhead(private val calls: List<ModelEvent.ToolCall>, private val loo
 
     companion object {
         val AT_ONCE = 100.milliseconds
+        val TOOL_NAMES: Set<String> = (AskedLookUp.entries.map { it.tool } + OttoTool.CodePlaybook).map { it.toolName }.toSet()
         val None = LookUpsAhead(emptyList()) { error("there is nothing to look up") }
     }
 }
