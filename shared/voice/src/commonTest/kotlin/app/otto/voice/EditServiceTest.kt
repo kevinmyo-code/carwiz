@@ -2,10 +2,13 @@ package app.otto.voice
 
 import app.otto.model.DoneWhen
 import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -14,8 +17,10 @@ class EditServiceTest {
     private val now = Instant.parse("2026-12-13T09:00:00Z")
     private val book = RecordingMaintenance(logged = listOf(oilInSeptember, tiresInNovember))
 
+    private val details = RecordingBook(last = OdometerReading(Miles(64_000), now - 7.days, OdometerSource.Told))
+
     private suspend fun edit(vararg arguments: Pair<String, String>, car: CarSnapshot = gtiLogged(oilInSeptember, tiresInNovember), units: Units = Units.UsCustomary) =
-        OttoTool.answer(ModelEvent.ToolCall("edit_service", mapOf(*arguments)), toolPorts(car = car, maintenance = book), units, now, TimeZone.UTC).told
+        OttoTool.answer(ModelEvent.ToolCall("edit_service", mapOf(*arguments)), toolPorts(car = car, book = details, maintenance = book), units, now, TimeZone.UTC).told
 
     @Test
     fun aCorrectedMileageChangesOnlyTheMileageOfThatEntry() = runTest {
@@ -25,6 +30,27 @@ class EditServiceTest {
             "Changed entry #1 in the maintenance log. It now reads: oil change on 2026-09-01, at 62000 miles. Tell the user what it says now.",
             told,
         )
+    }
+
+    @Test
+    fun aCorrectedMileageTheCarCouldNotShowIsReadBackAndSavedOnlyOnceConfirmed() = runTest {
+        assertEquals(
+            "Not saved yet: 620000 miles is more than the car could show, since the odometer read 64000 miles told by the user on 2026-12-06. Read the entry back to the " +
+                "user: oil change on 2026-09-01, at 620000 miles. Ask whether it is right. If they confirm it, send it again with confirmed true.",
+            edit("entry" to "1", "mileage_miles" to "620000"),
+        )
+        assertEquals(listOf(oilInSeptember, tiresInNovember), book.entries)
+        edit("entry" to "1", "mileage_miles" to "620000", "confirmed" to "true")
+        assertEquals(Miles(620_000), book.entries[0].mileage)
+    }
+
+    @Test
+    fun aCorrectionWithNoMileageIsNotHeldForTheMileageAlreadySaved() = runTest {
+        val tooHigh = oilInSeptember.copy(mileage = Miles(620_000))
+        val held = RecordingMaintenance(logged = listOf(tooHigh))
+        val call = ModelEvent.ToolCall("edit_service", mapOf("entry" to "1", "cost" to "50"))
+        OttoTool.answer(call, toolPorts(car = gtiLogged(tooHigh), book = details, maintenance = held), Units.UsCustomary, now, TimeZone.UTC)
+        assertEquals(5_000L, held.entries[0].details.cost?.cents)
     }
 
     @Test
