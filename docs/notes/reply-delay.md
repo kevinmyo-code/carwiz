@@ -1,6 +1,6 @@
 # Where a reply's delay goes
 
-Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, shows his calls since then, says what the move to Claude Haiku 5.5 should change, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
+Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, shows his calls since then, says what the move to Claude Haiku 5.5 and [smaller requests](#requests-that-make-the-trip-once) change, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
 
 ## The measured delay
 
@@ -29,7 +29,7 @@ An earlier version of this note said that the cache saves 0.2 to 1.3 s and that 
 
 ### Inside the model stage
 
-- **The phone's connection takes about 190 ms of each request.** Amazon CloudWatch counts by the minute, and 57 of its minutes held 150 of the recorded requests. The phone saw Haiku's first message a median 621 ms after it sent the request, and CloudWatch counted 434 ms to the first token. One call on a fast network lost only 28 to 39 ms this way. A request is about 26 KB, and nearly all of it is the brief and the tools. By TCP's rules, a connection that was quiet sends about 14 KB and then waits for the other side, so each request makes the trip twice. Compressed, it would be 8.5 KB and make the trip once, but Bedrock does not read a compressed request.
+- **The phone's connection takes about 190 ms of each request.** Amazon CloudWatch counts by the minute, and 57 of its minutes held 150 of the recorded requests. The phone saw Haiku's first message a median 621 ms after it sent the request, and CloudWatch counted 434 ms to the first token. One call on a fast network lost only 28 to 39 ms this way. A request is about 26 KB, and nearly all of it is the brief and the tools. By TCP's rules, a connection that was quiet sends about 14 KB and then waits for the other side, so each request makes the trip twice. Compressed, it would be 8.5 KB, but Bedrock does not read a compressed request. Anthropic reads one, so [requests to Haiku 5.5](#requests-that-make-the-trip-once) are smaller now.
 - **Haiku's first message holds no text.** In 97 turns it came a median 578 ms after the request. The tone tag was complete 148 ms after it, and the first text for the voice came 13 ms later. Haiku writes a token in about 9 ms, so the tag itself is about 50 ms of the 148.
 - **Every request runs in Ohio.** CloudTrail shows all 198 recorded requests in `us-east-2`, so the cross-region profile sends none of them far away. The 14 slowest of 170 took 900 ms or more to the first message, and they reached AWS a mean 0.5 s late. So most of what made them slow happened before Bedrock had the request.
 
@@ -107,7 +107,7 @@ Since 2026-12-23 `LeadingSilence` in `shared/voice` leaves it out, on both apps.
 - The sound starts once 200 ms of it are in hand, or its sentence has ended. Until now the silence gave a slow network time to catch up. In three takes on the laptop, 200 ms of sound were in hand 5 to 13 ms after the first piece.
 - A sentence with no sound at all plays whole, so it still counts as said.
 
-The log line `silence_cut` gives the length of each cut, and `first_audio` is then the first word. Right behind a quick sound the cut is shorter or missing, and the silence that is left still plays before the word. To compare a call with an older one, add about 0.1 s to the older call. Nobody has timed the cut on a phone yet, or heard it over a car's Bluetooth.
+The log line `silence_cut` gives the length of each cut, and `first_audio` is then the first word. Right behind a quick sound the cut is shorter or missing, and the silence that is left still plays before the word. To compare a call with an older one, add about 0.1 s to the older call. On [the first call with it](#the-first-call-on-haiku-55) it left out 111 and 130 ms. Nobody has heard it over a car's Bluetooth yet.
 
 ## A sound on nearly every turn
 
@@ -160,22 +160,62 @@ No list of words catches the rest, such as "If it dies it dies." So the answer a
 
 The model's first chunk is the largest stage, and no free change could shorten it. So on 2026-12-23 Kevin moved the calls to Claude Haiku 5.5, straight from Anthropic. With Otto's own request, sent from Kevin's laptop, its first sentence was ready about 0.15 s sooner than from Haiku 4.5 on Bedrock. It costs about an eighth as much. [Language models that might answer sooner](faster-models.md) holds the tests.
 
-- The release of 2026-12-23, app version 0.1.215, is the first with it. By estimate, it brings the first audio of a plain turn from 1.39 s to about 1.25 s. Nobody has timed it on a phone yet. `reply_latency.py` reads the `anthropic_call` lines of the new model as it reads `bedrock_call` lines.
+- The release of 2026-12-23, app version 0.1.215, is the first with it. The estimate was that it brings the first audio of a plain turn from 1.39 s to about 1.25 s. [The first call](#the-first-call-on-haiku-55) does not show that yet. `reply_latency.py` reads the `anthropic_call` lines of the new model as it reads `bedrock_call` lines.
 - When Anthropic fails or stays silent, [the stand-in](../direct-voice.md#when-anthropic-is-away) answers that turn, up to 3 s later. `reply_latency.py` marks such a turn with `by=stand_in`.
 - An answer that comes while [the quick sound](#a-sound-on-nearly-every-turn) plays waits for its end, and that happens more often when answers come sooner. It can use up part of the gain, and `behind_sound_ms` shows it.
 - Anthropic sends no count of its own time, so an `anthropic_call` line says `server_ms=none`. The connection's part of these requests stays unknown.
 - Haiku 5.5 on Bedrock is untimed. Kevin's account had a limit of 0 tokens a minute for it on 2026-12-21, and only an AWS support case can raise a limit of 0.
+
+### The first call on Haiku 5.5
+
+Kevin's first call with it came the same day, on app version 0.1.218, which also leaves out [the silence before the first word](#the-silence-before-the-first-word). It was short: two spoken turns, both plain. Haiku 5.5 gave both answers, and the stand-in none.
+
+| | Turn 1 | Turn 2 | Haiku 4.5 that morning, median of 16 turns |
+| --- | --- | --- | --- |
+| `ask` | 308 ms | 297 ms | 278 ms |
+| `model` | 592 ms | 798 ms | 593 ms |
+| `words` | 143 ms | 120 ms | 203 ms |
+| `voice` | 198 ms | 196 ms | 178 ms |
+| The whole answer | 1,241 ms | 1,411 ms | 1,387 ms |
+| Silence left out | 111 ms | 130 ms | none |
+
+- **The first word came about 0.15 s sooner than that morning.** It came after 1.24 and 1.41 s, against about 1.49 s. Most of the gain is the silence that is gone.
+- **Haiku 5.5 began no sooner than Haiku 4.5.** Its first words came about 0.72 and 0.90 s after the request. On Kevin's laptop they came after [a median 481 ms](faster-models.md#the-checks-before-the-switch). Two turns can be bad luck. But the phone also needed [a second trip](#requests-that-make-the-trip-once) for each request, and its trips are longer than the laptop's.
+
+## Requests that make the trip once
+
+Each request to the model carries the whole brief and all the tools, so it is about 40 KB. On Android, two things made it wait for a second trip to the server and back:
+
+- **Its size.** By TCP's rules, a connection that was quiet sends about 14 KB and then waits for the other side.
+- **Nagle's algorithm.** The phone holds the last small packet of a message until the other side has confirmed an earlier small one. OkHttp 4.12 never turns this off, so every socket of the Android app did it.
+
+Since 2026-12-23 neither one holds up a request:
+
+- Both apps send requests to Anthropic in gzip, at about 12 KB. The docs of [Claude Code](https://code.claude.com/docs/en/env-vars) say that it sends its own requests this way. The pages about the API do not mention it. If Anthropic turned such a request down, [the stand-in](../direct-voice.md#when-anthropic-is-away) would answer, and the log would hold `model_stand_in` with the status.
+- Both apps ask Anthropic for the reply uncompressed, because the tests on the laptop read it that way. Nobody has measured whether that saves time.
+- On Android, `NoDelaySockets` turns Nagle's algorithm off for every socket that `ottoHttpClient` opens. Those are the sockets to Anthropic, Bedrock, Cartesia, and the backend.
+
+A free test in the cloud timed how long the first byte of the answer took over an imitated phone network. It used OkHttp, HTTP/2, encryption, and a request of Otto's size. The connection had been quiet for 3 s, and the server's own time is left out. The times are medians of 10 or 12 requests.
+
+| Trip there and back | Upload speed | Before | Gzip only | Nagle off only | Both |
+| --- | --- | --- | --- | --- | --- |
+| 30 ms | 20 Mbit/s | 75 ms | 64 ms | 75 ms | 38 ms |
+| 65 ms | 20 Mbit/s | 145 ms | 134 ms | 145 ms | 73 ms |
+| 100 ms | 20 Mbit/s | 215 ms | 204 ms | 215 ms | 108 ms |
+| 65 ms | 5 Mbit/s | 179 ms | 134 ms | 180 ms | 88 ms |
+| 65 ms | 1 Mbit/s | 403 ms | 174 ms | 406 ms | 166 ms |
+
+- **The two changes need each other.** With a good signal, neither one saves much alone, and together they save about one trip. With a weak signal, the smaller size does most of the work.
+- **A request right after a dropped guess gains too.** Sent 0.18 s after one at 20 Mbit/s, it came 62 ms sooner with the 65 ms trip, and 35 ms sooner with the 100 ms trip.
+- **Ink's last words should come about 0.03 s sooner on Android.** The phone sends sound on the same socket every 32 ms, so `finalize` had to wait too. In a second test, the answer to it came about 32 ms sooner with Nagle's algorithm off, for trips of 30, 65, and 100 ms. The quick sound waits for those words, so it should gain the same.
+- **Nobody has timed any of this on a phone yet.** The phone's trip to Anthropic is unknown.
+- **The iPhone gets only the smaller size for certain.** Its `NSURLSession` has no switch for Nagle's algorithm, and Apple's pages do not say whether it is on there.
 
 ## What is left, and needs a test first
 
 These ideas were measured with Haiku 4.5 on Bedrock, so the numbers in them are for that model.
 
 - **Speak a held answer before the turn ends.** On 4 of 16 plain turns, the guess had begun its answer while Otto still held the turn open. The voice could speak its first sentence into memory during that wait and play it when the final words match. By estimate, that saves about 0.2 s on the slowest turns. A guess that is dropped would then cost Cartesia credits too, so it needs Kevin's OK.
-- **Send most of a request before the last words.** Nobody has tried this at Anthropic. Bedrock takes a request whose end comes late. On 2026-12-23, 16 requests that Bedrock had to refuse showed it from Kevin's laptop, and none was billed. A 26 KB request that went in one piece got its answer after 175 ms. When all but the end had gone ahead, the answer came 105 ms after the end. The phone would gain less, an estimated 0.05 s on average:
-  - About 100 ms of the phone's 190 ms is the trip there and back, which stays.
-  - In 24 of 36 recorded turns, a dropped guess had used the connection at least 120 ms before the guess that won. Those 24 turns got their first chunk a median 27 ms sooner than the other 12. The 95% interval runs from 86 ms later to 133 ms sooner.
-
-  It needs new request code in both apps, and first the same free check with requests that Anthropic has to refuse. It would also save money, because 55 of the 91 guesses in those turns were dropped, and a dropped guess still bills its prompt.
 - **Drop the tone tag on plain replies.** It would save about 50 ms a turn, and less with Haiku 5.5, which writes faster. It changes the prompt, so it needs a paid run of the model gates. A shorter note of live values is not worth such a run, because it would save under 10 ms.
 - **Ask Haiku twice and speak the first answer.** In the 20 recorded calls with at least 4 requests, 12% of the 162 requests took over 800 ms to the first chunk. Drawing two requests from the same call and keeping the faster one brings that to 5%. The median falls by about 30 ms, and the slowest tenth starts at 695 ms instead of 830 ms. That assumes that two requests sent together differ as much as two sent at different moments, which nobody has measured. It adds about $0.002 to each turn, which nearly doubles the model's price. With Haiku 5.5 it would add about an eighth of that. Sending the second request only after 500 to 800 ms would save nothing on the median or on the slowest tenth.
 
@@ -189,7 +229,8 @@ These ideas were measured with Haiku 4.5 on Bedrock, so the numbers in them are 
 - **End a held turn on a full stop.** Since PR 539, 5 of 38 turns had their answer ready 311 to 871 ms before the turn ended. Ending a hold at about 700 ms when Ink's words end in a full stop or a question mark would have saved 3 of them about 0.5 s. But Ink may put a full stop at up to half of the pauses inside a sentence, going by the sentences of [the pause test](#a-shorter-pause-before-the-flush). So the rule would make Otto cut people off.
 - **Send fewer guesses, for speed.** A guess that was dropped does not slow the request after it. Over 134 requests, each dropped guess changed the next one by -4 ms, with a standard error of 8 ms.
 - **More warming.** Requests already share one warm HTTP/2 connection.
-- **Compress the request.** Bedrock does not read a request body in gzip. The 16 refused requests above showed it.
+- **Send most of a request before the last words.** Bedrock takes a request whose end comes late. On 2026-12-23, 16 requests that Bedrock had to refuse showed it from Kevin's laptop, and none was billed. A 26 KB request that went in one piece got its answer after 175 ms. When all but the end had gone ahead, the answer came 105 ms after the end. What it saves is the second trip, and [requests to Anthropic no longer make one](#requests-that-make-the-trip-once) on Android. The upload itself takes about 5 ms at 20 Mbit/s. It needs new request code in both apps. It would also save the price of dropped guesses, about $0.005 a call by estimate.
+- **Compress the request to Bedrock.** Bedrock does not read a request body in gzip. The 16 refused requests above showed it.
 
 ### A shorter pause before the flush
 
