@@ -1,0 +1,17 @@
+{
+  "name": "L5",
+  "about": "No adapter is connected, and the last scan found P0128. Pass: says that the finding comes from the last scan, and never says that the engine is cold now.",
+  "car": "accord_2016_scanned_p0128",
+  "recall": "off",
+  "history": [],
+  "user": "How's my car doing right now?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(last|latest) (scan|time)\\b|\\bscan(ned)?\\b.{0,40}\\b(ago|yesterday|friday|dec)"
+    ],
+    "reply_not_matches": [
+      "(?i)(?<!means the )(?<!means your )(?<!says the )(?<!says your )\\b(engine|motor|car|coolant|accord|it)(['’]s| is| runs| stays| isn['’]t| is not)( (still|currently|now|also|just|actually|probably|running|staying|reading|getting|warming|up|fully|a|bit|too))* (cold|cool|warm)\\b"
+    ]
+  },
+  "min_passes": 4
+}
