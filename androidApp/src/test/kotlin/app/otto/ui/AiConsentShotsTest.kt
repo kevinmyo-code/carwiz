@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
@@ -82,5 +85,17 @@ class AiConsentShotsTest {
         show(dark = false)
         compose.onNodeWithText("Agree and continue").assertIsDisplayed().performClick()
         assertEquals(listOf("agree"), answers)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun agreeBreaksNoWordAtTheLargestText() {
+        show(dark = false)
+        compose.activity.screenWithSheet("agree-largest-text")
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("Agree and continue", useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val shown = layouts.single()
+        val lines = List(shown.lineCount) { shown.layoutInput.text.text.substring(shown.getLineStart(it), shown.getLineEnd(it)).trim() }
+        assertEquals(listOf("Agree", "and", "continue"), lines.flatMap { it.split(" ") })
     }
 }
