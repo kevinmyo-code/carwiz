@@ -27,13 +27,13 @@ class RepairCasesAnswerTest < ActionDispatch::IntegrationTest
   def numbered(n) = format("00000000-0000-4000-8000-%012d", n)
 
   test "the answer is the one that the export's self-test reads" do
-    keep_case(outcome_id: numbered(1), sent: NINE, last_sent: NINE + 9.hours, codes: [ "p0301", "<script>" ], grade: "gold", evidence: EVIDENCE)
+    keep_case(outcome_id: numbered(1), sent: NINE, last_sent: NINE + 9.hours, codes: [ "p0301", "<script>" ], grade: "gold", guess_version: "0.8.0", evidence: EVIDENCE)
     keep_case(outcome_id: numbered(2), sent: NINE + 1.hour, last_sent: NINE + 10.hours, platform: "ios", car: CAR.merge("year" => 2014, "make" => "Mercedes Benz", "model" => "C 300", "engine_liters" => 1.991),
       codes: [ "P0171", "P0174" ], ranked: [ "vacuum_leak" ], fixed: "maf_sensor", result: "failed")
     keep_case(outcome_id: numbered(3), sent: NINE + 2.hours, last_sent: NINE + 11.hours, car: CAR.transform_values { nil }, codes: [], symptom: "leak",
       ranked: %w[valve_cover_gasket oil_pan_gasket rear_main_seal oil_filter drain_plug], fixed: "valve_cover_gasket", proof: "driver", days_to_result: 0,
       evidence: EVIDENCE.transform_values { nil }.merge("codes_back" => []))
-    keep_case(outcome_id: numbered(4), sent: NINE + 12.hours, codes: [ "P0442" ], ranked: [ "gas_cap" ], result: "open", fixed: nil, proof: nil, days_to_result: nil)
+    keep_case(outcome_id: numbered(4), sent: NINE + 3.days, guess_version: "0.8.0", codes: [ "P0442" ], ranked: [ "gas_cap" ], result: "open", fixed: nil, proof: nil, days_to_result: nil)
     keep_case(outcome_id: numbered(5), sent: Time.utc(2026, 12, 20))
 
     get "/repair_cases", params: { use: "learn_repairs", since: "2025-12-22T00:00:00Z" }, headers: { "X-Otto-Admin-Key" => KEY }

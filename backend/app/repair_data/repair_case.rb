@@ -2,6 +2,7 @@ class RepairCase
   CODE = /\A[PCBU][0-3][0-9A-F]{3}\z/
   SNAPSHOTS = %w[before after].freeze
   SNAPSHOT_CODES = %w[stored pending permanent].freeze
+  UNKNOWN_CAR = "Unknown car"
 
   delegate :symptom, :result, :proof, :fixed, :first_guess, :first_guess_verdict, :top_three_verdict, :earned_grade, :waiting?, :first_sent_at, :last_sent_at, to: :outcome
 
@@ -16,6 +17,8 @@ class RepairCase
       last_sent_at: last_sent_at.utc.iso8601,
       platform: outcome.platform,
       app_version: outcome.app_version,
+      guess_version:,
+      transcript_id:,
       permission:,
       car:,
       codes:,
@@ -40,7 +43,13 @@ class RepairCase
 
   def model = outcome.car["model"]&.squish.presence
 
+  def car_name = make ? [ year, make, model ].compact.join(" ") : UNKNOWN_CAR
+
   def codes = clean_codes(outcome.codes)
+
+  def guess_version = (outcome.guess_version if checkable?)
+
+  def transcript_id = (outcome.call_transcript_id if checkable?)
 
   private
 
@@ -48,11 +57,15 @@ class RepairCase
 
   def evidence = outcome.evidence || {}
 
+  def allows = SharingTerms.allowed(first_sent_at, last_sent_at)
+
+  def checkable? = allows.include?("check_guesses")
+
   def permission
     {
       first_sent_under: SharingTerms.at(first_sent_at)&.number,
       last_sent_under: SharingTerms.at(last_sent_at)&.number,
-      allows: SharingTerms.allowed(first_sent_at, last_sent_at)
+      allows:
     }
   end
 

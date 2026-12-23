@@ -55,7 +55,7 @@ class RepairCasesReadTest < ActionDispatch::IntegrationTest
       answer = ask(use:)
 
       assert_response :bad_request, use.inspect
-      assert_equal "use must be one of score_by_code, score_by_car, learn_repairs, answer_owners, train_model, share_outside, keep_long_term", answer["error"]
+      assert_equal "use must be one of score_by_code, score_by_car, check_guesses, learn_repairs, answer_owners, train_model, share_outside, keep_long_term", answer["error"]
     end
     assert_equal 0, DataRead.count
   end
