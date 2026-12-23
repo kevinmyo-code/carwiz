@@ -2,14 +2,9 @@ package app.otto.walk
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.hardware.camera2.CameraCaptureSession
-import android.hardware.camera2.CaptureRequest
-import android.hardware.camera2.CaptureResult
-import android.hardware.camera2.TotalCaptureResult
 import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
-import androidx.camera.camera2.interop.applyCamera2InteropAsync
 import androidx.camera.camera2.interop.cameraCharacteristics
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.Camera
@@ -49,9 +44,7 @@ private const val JPEG_QUALITY = 90
 private fun fourByThree() = ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
 
 class CameraXWalkCamera(private val context: Context) : WalkCamera {
-    private enum class Colors { Changing, Settled, Kept }
-
-    private class Open(val camera: Camera, val capture: ImageCapture, val lens: Lens?, var colors: Colors = Colors.Changing)
+    private class Open(val capture: ImageCapture, val lens: Lens?)
 
     private val surfaces = MutableStateFlow<SurfaceRequest?>(null)
     private val mainThread: Executor = ContextCompat.getMainExecutor(context)
@@ -76,7 +69,7 @@ class CameraXWalkCamera(private val context: Context) : WalkCamera {
             .build()
         try {
             val camera = cameras.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
-            open = Open(camera, capture, Lens.of(camera.cameraInfo.cameraCharacteristics)).apply { watchColors() }
+            open = Open(capture, Lens.of(camera.cameraInfo.cameraCharacteristics))
             return camera.failure(owner)
         } finally {
             open = null
@@ -87,7 +80,6 @@ class CameraXWalkCamera(private val context: Context) : WalkCamera {
 
     override suspend fun take(into: File): WalkFrame {
         val using = open ?: throw WalkCameraFailure("the camera is closed")
-        using.keepSettledColors()
         suspendCancellableCoroutine { saved ->
             using.capture.takePicture(
                 ImageCapture.OutputFileOptions.Builder(into).build(),
@@ -109,24 +101,6 @@ class CameraXWalkCamera(private val context: Context) : WalkCamera {
     override fun Picture(modifier: Modifier) {
         val surface by surfaces.collectAsStateWithLifecycle()
         surface?.let { CameraXViewfinder(it, modifier, contentScale = ContentScale.Fit) }
-    }
-
-    @OptIn(ExperimentalCamera2Interop::class)
-    private fun Open.watchColors() {
-        val watch = object : CameraCaptureSession.CaptureCallback() {
-            override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
-                val settled = result[CaptureResult.CONTROL_AWB_STATE] == CaptureResult.CONTROL_AWB_STATE_CONVERGED
-                if (settled && colors == Colors.Changing) colors = Colors.Settled
-            }
-        }
-        camera.cameraControl.applyCamera2InteropAsync { setRepeatingCaptureCallback(mainThread, watch) }
-    }
-
-    @OptIn(ExperimentalCamera2Interop::class)
-    private fun Open.keepSettledColors() {
-        if (colors != Colors.Settled) return
-        camera.cameraControl.applyCamera2InteropAsync { setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, true) }
-        colors = Colors.Kept
     }
 
     private suspend fun Camera.failure(owner: LifecycleOwner): WalkCameraFailure = suspendCancellableCoroutine { failed ->
