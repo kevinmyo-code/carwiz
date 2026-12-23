@@ -59,6 +59,10 @@ class Car3dStage(private val model: Car3dModel) {
 
     fun sweep(@ColorInt color: Int) = run("window.sweep('${"#%06x".format(Locale.ROOT, color and 0xffffff)}')")
 
+    fun rest() = run("window.rest()")
+
+    fun turn(across: Float) = run("window.turn($across)")
+
     fun markDue(spots: Set<CarSpot>) = run("window.markDue(${JsonArray(spots.map { JsonPrimitive(it.id) })})")
 
     private fun run(script: String) {

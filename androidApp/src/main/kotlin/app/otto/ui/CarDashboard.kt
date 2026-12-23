@@ -67,7 +67,7 @@ fun CarDashboard(
     scan: ScanState,
     callLive: Boolean,
     synced: Boolean,
-    opens3d: Boolean,
+    in3d: CarIn3d?,
     actions: CarActions,
     onGo: (Route) -> Unit,
     modifier: Modifier = Modifier,
@@ -87,7 +87,7 @@ fun CarDashboard(
         modifier = modifier,
         contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.section),
     ) {
-        item { CarStage(car.name, photo, actions.photo, onOpen3d = { onGo(Route.Car3d(car.id)) }.takeIf { opens3d }) }
+        item { CarStage(car.name, photo, actions.photo, in3d) }
         item { CarHealth(car, units, below) }
         item { MissingDetailsMarker(gaps, onOpen = { onGo(Route.EditDetails(car.id)) }, below) }
         asks?.let { item { Box(below) { it() } } }
@@ -185,7 +185,7 @@ private fun CarPreview() {
             scan = ScanState.Idle,
             callLive = false,
             synced = false,
-            opens3d = false,
+            in3d = null,
             actions = CarActions(
                 CarPhotoActions({}, {}, {}, {}),
                 ScanActions({}, {}, {}, {}, {}),

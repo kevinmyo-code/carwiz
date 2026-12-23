@@ -55,7 +55,7 @@ fun Car3dParts(model: Car3dModel, car: SavedCar, units: Units, modifier: Modifie
     var tries by remember(model) { mutableIntStateOf(0) }
     val stage = remember(model, tries) { Car3dStage(model) }
     val histories = remember(car) { Clock.System.now().let { now -> CarPart.entries.associateWith { car.partHistory(it, now) } } }
-    val due = model.spots.filter { spot -> histories.getValue(spot.part).due.any { it.needsWork() } }.toSet()
+    val due = remember(model, car) { car.dueSpots(model) }
     LaunchedEffect(stage, stage.phase, due) {
         if (stage.phase == StagePhase.Ready) stage.markDue(due)
     }
