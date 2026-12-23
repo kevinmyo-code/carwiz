@@ -70,7 +70,7 @@ internal class OttoReplies(
             }
         }
         replying.invokeOnCompletion { notices.quiet() }
-        OttoTalk(replying, count, asker, onCut, canResume = canResume(), silence = { speaking?.cancel() }, tellHeard = tellHeard)
+        OttoTalk(replying, count, asker, onCut, canResume = canResume(), silence = { speaking?.cancel() }, tellHeard = tellHeard, answering = { answered })
     }
 
     suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, heard: Deferred<String>?, speaking: (Job) -> Unit) {
@@ -81,6 +81,7 @@ internal class OttoReplies(
                 speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken, count.guard, asker, heard) { showState(CallState.Speaking) } })
                 try {
                     answer.collect { words.send(it) }
+                    count.allWritten()
                 } finally {
                     words.close()
                 }

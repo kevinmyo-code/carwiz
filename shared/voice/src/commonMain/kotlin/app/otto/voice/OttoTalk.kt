@@ -13,6 +13,7 @@ class OttoTalk(
     private val silence: () -> Unit = {},
     private val floor: Int = 0,
     val tellHeard: (spokenChars: Int, heardChars: Int) -> Unit = { _, _ -> },
+    val answering: () -> ModelMessage.FromUser? = { null },
 ) {
     private var pausedAt: TimeMark? = null
     var cut = false
