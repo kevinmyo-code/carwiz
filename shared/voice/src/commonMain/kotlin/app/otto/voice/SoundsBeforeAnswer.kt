@@ -15,7 +15,7 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
     private var fillerPlayed = false
     private var opener: DoubledOpener? = null
 
-    suspend fun play(heard: Deferred<HeardWords>?, userDone: suspend () -> Unit) {
+    suspend fun play(heard: Deferred<FinalWords>?, userDone: suspend () -> Unit) {
         val started = timer.stopwatch()
         val words = withTimeoutOrNull(FILLER_AFTER_TURN_END) { heard?.await() }
         val said = words?.text
@@ -24,7 +24,7 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
             fillerDue = false
             return
         }
-        if (words?.answerReady == true) withTimeoutOrNull(READY_TEXT_COMES_WITHIN) { firstText.await() }
+        if (words?.guessReady == true) withTimeoutOrNull(GUESS_TEXT_COMES_WITHIN) { firstText.await() }
         val quickSound = if (said == null || choice == null || textCame) null else clips.quickSound(choice.kinds, said)
         if (quickSound == null) {
             delay(FILLER_AFTER_TURN_END - started.elapsedNow())
@@ -68,7 +68,7 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
     }
 
     companion object {
-        val READY_TEXT_COMES_WITHIN = 200.milliseconds
+        val GUESS_TEXT_COMES_WITHIN = 200.milliseconds
         val FILLER_AFTER_TURN_END = 1_500.milliseconds
         val SILENCE_AFTER_QUICK_SOUND = 1_000.milliseconds
     }

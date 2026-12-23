@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
-class OpeningSilenceTest {
+class LeadingSilenceTest {
     private class Parts(scope: TestScope, clips: ClipLibrary = FakeClipLibrary(), sounds: suspend FlowCollector<SpeechSound>.() -> Unit) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val marks = RecordedMarks()
@@ -33,7 +33,7 @@ class OpeningSilenceTest {
                 delay(TEXT_AFTER_QUICK_SOUND_MS)
                 emit(ReplyText("You have one code.", Tone.Advisor))
             },
-            heard = CompletableDeferred(HeardWords("Why is the car shaking at idle?")),
+            heard = CompletableDeferred(FinalWords("Why is the car shaking at idle?", guessReady = false)),
         ) {}
     }
 
@@ -47,8 +47,6 @@ class OpeningSilenceTest {
 
     private suspend fun FlowCollector<SpeechSound>.sentenceEnd() = emit(SpeechSound.SentenceEnd)
 
-    private fun ShortArray.lastTenMs() = copyOfRange(size - KEPT_SAMPLES, size)
-
     @Test
     fun theFirstWordPlaysWithoutTheSilenceBeforeItAndTheMarksSaySo() = runTest {
         val parts = Parts(this) {
@@ -58,9 +56,9 @@ class OpeningSilenceTest {
         parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
         parts.speak()
         assertEquals(listOf(100L), parts.audioAtMs)
-        assertContentEquals(silence(125).lastTenMs() + sound(300), parts.speaker.audio.single().pcm)
+        assertContentEquals(silence(10) + sound(300), parts.speaker.playedAudio.single().pcm)
         assertEquals(
-            listOf(TurnMark.SilenceCut(Playback.lasts(silence(125).size - KEPT_SAMPLES)), TurnMark.FirstAudio(400.milliseconds, Duration.ZERO)),
+            listOf(TurnMark.SilenceCut(Playback.lasts(silence(115).size)), TurnMark.FirstAudio(400.milliseconds, Duration.ZERO)),
             parts.marks.marks.filter { it is TurnMark.SilenceCut || it is TurnMark.FirstAudio },
         )
         assertEquals(listOf(115L), parts.cutsMs)
@@ -79,7 +77,7 @@ class OpeningSilenceTest {
         assertEquals(0, parts.spoken.size)
         speaking.join()
         assertEquals(listOf(50L), parts.audioAtMs)
-        assertContentEquals(silence(100).lastTenMs() + sound(250), parts.speaker.audio.single().pcm)
+        assertContentEquals(silence(10) + sound(250), parts.speaker.playedAudio.single().pcm)
         assertEquals(1, parts.spoken.size)
     }
 
@@ -94,8 +92,8 @@ class OpeningSilenceTest {
         }
         parts.speak()
         assertEquals(listOf(40L, 60L), parts.audioAtMs)
-        assertContentEquals(silence(50).lastTenMs() + sound(100) + sound(60) + sound(60), parts.speaker.audio.first().pcm)
-        assertContentEquals(sound(60), parts.speaker.audio.last().pcm)
+        assertContentEquals(silence(10) + sound(100) + sound(60) + sound(60), parts.speaker.playedAudio.first().pcm)
+        assertContentEquals(sound(60), parts.speaker.playedAudio.last().pcm)
     }
 
     @Test
@@ -108,7 +106,7 @@ class OpeningSilenceTest {
         }
         parts.speak()
         assertEquals(listOf(30L), parts.audioAtMs)
-        assertContentEquals(silence(50).lastTenMs() + sound(80), parts.speaker.audio.single().pcm)
+        assertContentEquals(silence(10) + sound(80), parts.speaker.playedAudio.single().pcm)
     }
 
     @Test
@@ -145,19 +143,19 @@ class OpeningSilenceTest {
         parts.speakAfterAQuickSound()
         assertEquals(1, parts.marks.all<TurnMark.AckPlayed>().size)
         assertEquals(listOf(TEXT_AFTER_QUICK_SOUND_MS + 100, TEXT_AFTER_QUICK_SOUND_MS + 150), parts.audioAtMs)
-        assertContentEquals(silence(125), parts.speaker.audio.first().pcm)
+        assertContentEquals(silence(125), parts.speaker.playedAudio.first().pcm)
         assertEquals(emptyList(), parts.cutsMs)
     }
 
     @Test
     fun thirtyMillisecondsAfterAQuickSoundEndedThirtyAreCut() = runTest {
         val parts = Parts(this) {
-            delay(QUICK_SOUND_MS - TEXT_AFTER_QUICK_SOUND_MS + 30)
+            delay(FakeSpeaker.CLIP_MS - TEXT_AFTER_QUICK_SOUND_MS + 30)
             audio(silence(125), sound(300))
         }
         parts.speakAfterAQuickSound()
         assertEquals(1, parts.marks.all<TurnMark.AckPlayed>().size)
-        assertContentEquals(silence(95) + sound(300), parts.speaker.audio.single().pcm)
+        assertContentEquals(silence(95) + sound(300), parts.speaker.playedAudio.single().pcm)
         assertEquals(listOf(30L), parts.cutsMs)
     }
 
@@ -165,7 +163,7 @@ class OpeningSilenceTest {
     fun aSoftStartJustOverTheLevelStaysAndTheNoiseAtTheLevelGoes() = runTest {
         val parts = Parts(this) { audio(level(50, 100), level(60, 101), sound(200)) }
         parts.speak()
-        assertContentEquals(level(50, 100).lastTenMs() + level(60, 101) + sound(200), parts.speaker.audio.single().pcm)
+        assertContentEquals(level(10, 100) + level(60, 101) + sound(200), parts.speaker.playedAudio.single().pcm)
     }
 
     @Test
@@ -178,7 +176,7 @@ class OpeningSilenceTest {
         }
         parts.speak()
         assertEquals(listOf(20L), parts.audioAtMs)
-        assertContentEquals(silence(400), parts.speaker.audio.single().pcm)
+        assertContentEquals(silence(400), parts.speaker.playedAudio.single().pcm)
         assertEquals("You have one code.".length, parts.spoken.single().chars)
         assertEquals(emptyList(), parts.cutsMs)
     }
@@ -193,7 +191,7 @@ class OpeningSilenceTest {
             sentenceEnd()
         }
         parts.speak(replyOf("One. Two."))
-        assertContentEquals(silence(125) + sound(300), parts.speaker.audio.last().pcm)
+        assertContentEquals(silence(125) + sound(300), parts.speaker.playedAudio.last().pcm)
         assertEquals(listOf(115L), parts.cutsMs)
     }
 
@@ -224,7 +222,7 @@ class OpeningSilenceTest {
         delay(2_000)
         parts.speech.say(OttoLine.Spoken("Want the details?", Tone.Advisor)) {}
         assertEquals(listOf(115L, 115L), parts.cutsMs)
-        assertContentEquals(silence(125).lastTenMs() + sound(300), parts.speaker.audio.last().pcm)
+        assertContentEquals(silence(10) + sound(300), parts.speaker.playedAudio.last().pcm)
     }
 
     @Test
@@ -256,8 +254,6 @@ class OpeningSilenceTest {
 
     private companion object {
         const val SAMPLES_IN_TEN_MS = 252
-        const val KEPT_SAMPLES = 240
-        const val QUICK_SOUND_MS = 800L
         const val TEXT_AFTER_QUICK_SOUND_MS = 10L
     }
 }

@@ -9,7 +9,7 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
     data class Volume(val atMs: Long, val share: Float)
 
     val played = mutableListOf<Played>()
-    val audio = mutableListOf<ReplyAudio>()
+    val playedAudio = mutableListOf<ReplyAudio>()
     val volumes = mutableListOf<Volume>()
     val stoppedAtMs = mutableListOf<Long>()
     private var busyUntil = 0L
@@ -21,7 +21,7 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
     override fun play(clip: Clip) = start(clip.id, CLIP_MS)
 
     override fun play(audio: ReplyAudio) {
-        this.audio += audio
+        playedAudio += audio
         start("audio", lengthMs(audio))
     }
 
@@ -43,7 +43,7 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
     private fun lengthMs(audio: ReplyAudio): Long =
         if (audio.pcm.isEmpty()) audioMs else Playback.lasts(audio.pcm.size).inWholeMilliseconds
 
-    private companion object {
+    companion object {
         const val CLIP_MS = 800L
     }
 }

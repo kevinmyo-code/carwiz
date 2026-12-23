@@ -6,26 +6,26 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
-internal fun Flow<SpeechSound>.withoutOpeningSilence(quietFor: () -> Duration, onCut: (Duration) -> Unit): Flow<SpeechSound> = flow {
-    var held: HeldOpening? = HeldOpening(ShortArray(0))
+internal fun Flow<SpeechSound>.withoutLeadingSilence(quietFor: () -> Duration, onCut: (Duration) -> Unit): Flow<SpeechSound> = flow {
+    var held: HeldStart? = HeldStart(ShortArray(0))
 
-    suspend fun letGo(opening: HeldOpening) {
+    suspend fun letGo(start: HeldStart) {
         held = null
-        val cut = opening.cutAfter(quietFor())
+        val cut = start.cutAfter(quietFor())
         if (cut > 0) onCut(Playback.lasts(cut))
-        emit(SpeechSound.Audio(ReplyAudio(opening.pcm.copyOfRange(cut, opening.pcm.size))))
+        emit(SpeechSound.Audio(ReplyAudio(start.pcm.copyOfRange(cut, start.pcm.size))))
     }
 
     collect { sound ->
-        val opening = held
+        val start = held
         when {
-            opening == null -> emit(sound)
+            start == null -> emit(sound)
             sound is SpeechSound.Audio -> {
-                val longer = HeldOpening(opening.pcm + sound.audio.pcm)
+                val longer = HeldStart(start.pcm + sound.audio.pcm)
                 if (longer.waitsAfter(quietFor())) held = longer else letGo(longer)
             }
             else -> {
-                if (opening.pcm.isNotEmpty()) letGo(opening)
+                if (start.pcm.isNotEmpty()) letGo(start)
                 emit(sound)
             }
         }
@@ -33,7 +33,7 @@ internal fun Flow<SpeechSound>.withoutOpeningSilence(quietFor: () -> Duration, o
     held?.takeIf { it.pcm.isNotEmpty() }?.let { letGo(it) }
 }
 
-private class HeldOpening(val pcm: ShortArray) {
+private class HeldStart(val pcm: ShortArray) {
     private val firstSound = pcm.indexOfFirst { abs(it.toInt()) > LOUDEST_SILENCE }
     private val hasSound = firstSound >= 0
     private val silence = if (hasSound) maxOf(0, firstSound - KEPT_BEFORE_SOUND) else pcm.size
@@ -44,7 +44,7 @@ private class HeldOpening(val pcm: ShortArray) {
 
     private companion object {
         const val LOUDEST_SILENCE = 100
-        const val KEPT_BEFORE_SOUND = ReplyAudio.SAMPLE_RATE_HZ / 100
+        val KEPT_BEFORE_SOUND = Playback.samplesIn(10.milliseconds)
         val IN_HAND = Playback.samplesIn(200.milliseconds)
     }
 }

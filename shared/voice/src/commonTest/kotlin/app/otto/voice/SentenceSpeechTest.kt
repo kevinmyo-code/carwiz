@@ -135,10 +135,10 @@ class SentenceSpeechTest {
     fun theUsersFinalWordsBringAQuickAcknowledgementBeforeTheAnswer() = runTest {
         val parts = parts()
         parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
-        val heard = CompletableDeferred<HeardWords>()
+        val heard = CompletableDeferred<FinalWords>()
         launch {
             delay(350)
-            heard.complete(HeardWords("My check engine light came on"))
+            heard.complete(FinalWords("My check engine light came on", guessReady = false))
         }
         parts.speech.speak(flow { delay(400); emit(ReplyText("One.", Tone.Advisor)) }, heard = heard) {}
         val ack = parts.speaker.played.first()
@@ -151,10 +151,10 @@ class SentenceSpeechTest {
     @Test
     fun answerTextThatCameBeforeTheWordsWereFinalSkipsTheAcknowledgement() = runTest {
         val parts = parts(firstAudioMs = 700)
-        val heard = CompletableDeferred<HeardWords>()
+        val heard = CompletableDeferred<FinalWords>()
         launch {
             delay(500)
-            heard.complete(HeardWords("My check engine light came on"))
+            heard.complete(FinalWords("My check engine light came on", guessReady = false))
         }
         parts.speech.speak(flow { delay(200); emit(ReplyText("One.", Tone.Advisor)) }, heard = heard) {}
         assertEquals(listOf(900L), parts.speaker.played.map { it.atMs })

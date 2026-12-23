@@ -22,7 +22,7 @@ interface SpeechOut {
         onSpoken: (SpokenSentence) -> Unit = {},
         guard: ToneGuard = ToneGuard(),
         asker: TurnAsker = TurnAsker.User,
-        heard: Deferred<HeardWords>? = null,
+        heard: Deferred<FinalWords>? = null,
         userDone: suspend () -> Unit = {},
         onAudio: () -> Unit,
     )

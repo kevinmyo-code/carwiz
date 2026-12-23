@@ -53,7 +53,7 @@ class SentenceSpeech(
         onSpoken: (SpokenSentence) -> Unit,
         guard: ToneGuard,
         asker: TurnAsker,
-        heard: Deferred<HeardWords>?,
+        heard: Deferred<FinalWords>?,
         userDone: suspend () -> Unit,
         onAudio: () -> Unit,
     ): Unit = coroutineScope {
@@ -141,7 +141,7 @@ class SentenceSpeech(
         var countedTo = countedBefore
         var sentence = first
         var spoken: SpokenSentence? = null
-        sounds.eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).withoutOpeningSilence(speaker::quietFor, timer::silenceCut).collect { sound ->
+        sounds.eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).withoutLeadingSilence(speaker::quietFor, timer::silenceCut).collect { sound ->
             when (sound) {
                 SpeechSound.SentenceEnd -> {
                     spoken = null

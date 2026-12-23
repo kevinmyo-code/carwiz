@@ -267,7 +267,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
             call.coordinator.type("Is it safe to drive?")
         }
         call.coordinator.call()
-        assertEquals(listOf<Deferred<HeardWords>?>(null), call.speechOut.heards)
+        assertEquals(listOf<Deferred<FinalWords>?>(null), call.speechOut.heards)
     }
 
     @Test
