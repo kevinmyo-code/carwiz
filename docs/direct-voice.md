@@ -204,6 +204,38 @@ To update the stack in the console:
 
 The update keeps the IAM user `otto-voice-keys` and its access key, so the GitHub secrets stay valid. To update from the laptop instead, run the `aws cloudformation deploy` command in step 2 again.
 
+### Claude Haiku 5.5 on Anthropic
+
+Kevin chose Claude Haiku 5.5, straight from Anthropic, as the call's model on 2026-12-23. The apps do not ask for it yet, so this section changes no call until they do. See [faster models](notes/faster-models.md).
+
+The phone will call Anthropic itself, as it calls Bedrock, so it needs a key that ends soon. The backend gets one through Anthropic's [Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation). The backend holds a private key, and Anthropic holds the public half. For each `POST /voice_tokens`, the backend signs a short note and trades it for a token that lasts 10 minutes. The token can make model requests in one workspace, and nothing else. Without this setup, or when Anthropic refuses, the answer has no Anthropic token, and the call uses Claude Haiku 4.5 on Bedrock.
+
+You need the admin role in the Anthropic organization. Run the commands in Git Bash, at the root of the repository.
+
+1. Open the [organization settings](https://platform.claude.com/settings/organization). An individual account must set up an organization there first. Copy the organization ID.
+2. Make a [workspace](https://platform.claude.com/settings/workspaces) for the phones alone, such as `otto-phones`. Under [spend limits](https://platform.claude.com/spending/spend-limits), give it a monthly limit. At the limit, calls go on with Haiku 4.5.
+3. Under [rate limits](https://platform.claude.com/spending/rate-limits), pick that workspace and set each model except Claude Haiku 5.5 to 0. Then nobody can use a token from a phone on a model that costs more.
+4. Make the key. The command prints the values for step 5.
+
+	```sh
+	python tools/setup/anthropic_sign_in.py make ../otto-phone.pem
+	```
+
+5. Open [workload identity](https://platform.claude.com/keys/workload-identity), choose **Connect workload**, then **Custom OIDC**, and enter the printed values. Paste the public key set instead of giving an address for it, because `otto.kevinwin.dev` serves no keys. Change the scope to `workspace:inference`, because the Console fills in a wider one. Let the rule work in the workspace of step 2 alone, because the backend names no workspace.
+6. Copy the ID of the new rule, which starts with `fdrl_`, and save the key.
+
+	```sh
+	python tools/setup/anthropic_sign_in.py save ../otto-phone.pem --organization <organization id> --rule <rule id>
+	```
+
+	The command first signs in with the key and asks for the model, which costs nothing. Then it saves the GitHub secret `ANTHROPIC_PHONE_SIGN_IN` and deletes the key file. If Anthropic refuses, the [sign-in history](https://platform.claude.com/keys/workload-identity?tab=history) says why. One reason is that the new [service account](https://platform.claude.com/keys/service-accounts) is not in the workspace yet.
+
+7. Run the **Deploy backend** workflow.
+
+After the deploy, `GET /voice_tokens` answers with `anthropic.ready`. An `anthropic_token outcome=refused` line in the backend's log means that Anthropic gave no token, and its `why` says the reason.
+
+To replace the key, run `make` again, paste the new key set into the issuer in the Console, run `save` with the same IDs, and deploy. Until the deploy ends, calls use Haiku 4.5. To stop at once, archive the rule in the Console. The tokens that phones hold then end within 10 minutes.
+
 ### The deeper look on Anthropic
 
 The backend runs [a deeper look](architecture.md#a-deeper-look-on-claude-opus) on Claude Opus 5.6 with an Anthropic API key that only the backend holds. A phone's Bedrock key cannot call Opus, so a phone cannot get around the backend's cap of 3 consults a day. Calls work without the Anthropic key, and every consult then goes to `gemini-4-neon`.
