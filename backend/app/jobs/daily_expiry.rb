@@ -16,6 +16,8 @@ module DailyExpiry
     "data_read_expiry" => -> { DataRead.expired }
   }.freeze
 
+  extend SurvivingRun
+
   module_function
 
   def start(every: EVERY)
@@ -34,14 +36,6 @@ module DailyExpiry
     run("feedback_issue_deletes") { FeedbackIssueRemoval.remove_queued }
     run("apple_revocations") { AppleRevoker.revoke_queued }
     run("seal_plain_rows") { PlainRowSealing.seal_all }
-  end
-
-  def run(name)
-    yield
-  rescue SignalException, SystemExit
-    raise
-  rescue Exception => error
-    Rails.logger.error("#{name} failed error=#{error.class}")
   end
 
   def delete_expired(name)

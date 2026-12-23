@@ -3,6 +3,7 @@ package app.otto.backend
 import app.otto.voice.VehicleKey
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -21,6 +22,8 @@ class BackendPushRegistrations(
     private val withInstall = BearerCalls(http, token)
 
     private val registration = "${backend.trimEnd('/')}/push_registration"
+
+    override val timesInstallForgotten: StateFlow<Int> = token.timesForgotten
 
     override suspend fun register(signup: PushSignup): PushSent {
         val request = HttpRequest(HttpMethod.Put, registration, json = body(signup).toString(), answer = AnswerUse.StatusOnly)

@@ -22,7 +22,14 @@ import kotlinx.coroutines.test.runTest
 class PushSyncTest {
     private val sent = mutableListOf<PushSignup>()
     private val answers = ArrayDeque<PushSent>()
-    private val server = PushRegistrations { signup -> sent += signup; answers.removeFirstOrNull() ?: PushSent.Stored }
+    private val server = object : PushRegistrations {
+        override val timesInstallForgotten = MutableStateFlow(0)
+
+        override suspend fun register(signup: PushSignup): PushSent {
+            sent += signup
+            return answers.removeFirstOrNull() ?: PushSent.Stored
+        }
+    }
     private val token = MutableStateFlow<String?>(null)
     private val garage = MutableStateFlow<Garage?>(Garage(listOf(car("f150", "Ford", "F-150", 2015), car("mystery", null, null, null))))
     private val recallAlerts = MutableStateFlow(true)
@@ -65,6 +72,25 @@ class PushSyncTest {
             sent.map { it.token to it.cars.single().model },
         )
         assertEquals(false, sent.last().recallAlerts)
+    }
+
+    @Test
+    fun aNewInstallIsRegisteredWithTheSameCarsAndAFailureThereWaitsAsAnyOther() = runTest {
+        token.value = "fcm-1"
+        started()
+        answers += PushSent.Failed("http_401")
+
+        server.timesInstallForgotten.value = 1
+        runCurrent()
+        assertEquals(2, sent.size)
+        server.timesInstallForgotten.value = 2
+        runCurrent()
+        assertEquals(2, sent.size)
+
+        advanceTimeBy(10.seconds)
+        runCurrent()
+        assertEquals(listOf(sent.first()), sent.distinct())
+        assertEquals(3, sent.size)
     }
 
     @Test

@@ -156,6 +156,38 @@ class CarTransfersTest < ActionDispatch::IntegrationTest
     assert_equal({ "error" => "too_many_open" }, response.parsed_body)
   end
 
+  test "once all installs together offer 500 cars in a UTC day, a new one is refused until the next day, and a waiting car still reaches its buyer" do
+    travel_to Time.utc(2026, 12, 14, 18)
+    waiting = offered
+    CarTransfer.insert_all(Array.new(499) { |n| { install_id: Install.authenticate(@stranger).id, code: "other-#{n}", claim_digest: "0" * 64, sealed: SEALED, app_confirmed: false, created_at: Time.current } })
+
+    offer
+
+    assert_response :too_many_requests
+    assert_equal({ "error" => "all_installs_limit" }, response.parsed_body)
+    assert_equal 500, CarTransfer.count
+    claim(:take, waiting)
+    assert_response :no_content
+
+    travel_to Time.utc(2026, 12, 15, 0, 1)
+    offered
+  end
+
+  test "once all installs together fill a UTC day's bytes with waiting cars, a new one is refused until a buyer has one of them" do
+    stub_const(CarTransfer, :ALL_INSTALLS_DAILY_BYTES, 60.kilobytes) do
+      code = offered(sealed: SecureRandom.random_bytes(60.kilobytes))
+
+      offer(as: @stranger)
+      assert_response :too_many_requests
+      assert_equal({ "error" => "all_installs_limit" }, response.parsed_body)
+
+      claim(:take, code)
+      claim(:received, code)
+      offer(as: @stranger)
+      assert_response :created
+    end
+  end
+
   test "an offer that is not a sealed car is refused" do
     [ {}, { claim: CLAIM }, { claim: CLAIM, sealed: "not base64!" }, { claim: CLAIM, sealed: [ "x" * 28 ].pack("m0") }, { claim: "short", sealed: [ SEALED ].pack("m0") }, { claim: CLAIM, sealed: [ SEALED ].pack("m0"), vin: "1" } ].each do |body|
       post "/car_transfers", params: body, headers: bearer(@seller), as: :json
@@ -190,10 +222,10 @@ class CarTransfersTest < ActionDispatch::IntegrationTest
 
   private
 
-  def offer = post("/car_transfers", params: { claim: CLAIM, sealed: [ SEALED ].pack("m0") }, headers: bearer(@seller), as: :json)
+  def offer(sealed: SEALED, as: @seller) = post("/car_transfers", params: { claim: CLAIM, sealed: [ sealed ].pack("m0") }, headers: bearer(as), as: :json)
 
-  def offered
-    offer
+  def offered(**)
+    offer(**)
     assert_response :created
     response.parsed_body["code"]
   end
