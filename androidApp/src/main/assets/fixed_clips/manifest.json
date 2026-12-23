@@ -384,6 +384,26 @@
       "sha256": "5bd89b78e712fc37fb614f18375f0e02700f7c2d961677e04ed555a4de1c1351"
     },
     {
+      "id": "upset_ack_oh_man_0",
+      "kind": "UpsetAck",
+      "words": "Oh man.",
+      "take": 0,
+      "style": "{\"emotion\":\"sympathetic\",\"speed\":1.5}",
+      "file": "upset_ack_oh_man_0.m4a",
+      "ms": 752,
+      "sha256": "de976c968303f4ea86d6f31a646f78ea68c7275dae6c32d13d91efdad163af51"
+    },
+    {
+      "id": "upset_ack_oh_man_1",
+      "kind": "UpsetAck",
+      "words": "Oh man.",
+      "take": 1,
+      "style": "{\"emotion\":\"sympathetic\",\"speed\":1.5}",
+      "file": "upset_ack_oh_man_1.m4a",
+      "ms": 840,
+      "sha256": "c0dbb09eb5aa1de944fb937878ede79c194753f2489ca636b960dc2c581d10d7"
+    },
+    {
       "id": "upset_ack_ugh_0",
       "kind": "UpsetAck",
       "words": "Ugh.",
