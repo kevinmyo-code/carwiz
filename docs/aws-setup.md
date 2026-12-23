@@ -468,7 +468,7 @@ The master user is `postgres` unless you changed it in step 6.
 
 ### Keep a copy of the keys that open data
 
-GitHub never shows a secret again after you set it. Two of them open data that nothing else opens. `SYNC_KEY_SECRET` opens the sync key of each account. `SECRET_KEY_BASE` opens what people said, once [the second lock](../backend/README.md#the-second-lock) is on. The running server has both, so copy them from there into your password manager:
+GitHub never shows a secret again after you set it. Two of them open data that nothing else opens. `SYNC_KEY_SECRET` opens the sync key of each account. `SECRET_KEY_BASE` opens what people said, once [the second lock](../backend/README.md#the-second-lock) is on. The running server has each one that is set, so copy them from there into your password manager:
 
 1. On the laptop, sign in to AWS as [step 2](#2-protect-the-root-user) says.
 2. Copy the first key to the clipboard. The command does not show it.
@@ -478,7 +478,7 @@ GitHub never shows a secret again after you set it. Two of them open data that n
 	```
 
 3. Paste it into a new entry in the password manager, and name the entry after the secret.
-4. Do steps 2 and 3 again with `SYNC_KEY_SECRET` in the command.
+4. Do steps 2 and 3 again with `SYNC_KEY_SECRET` in the command. If the clipboard holds `None`, that secret is not set yet, so do this again once it is.
 5. Copy any other text, so that the key leaves the clipboard.
 
 Never put a key into a chat, an issue, or a file in this repository.
