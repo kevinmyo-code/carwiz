@@ -187,6 +187,7 @@ class ModelAndTools(
                         modelSpoke = true
                         sayModelWords(hold.feed(stop.feed(tag.feed(event.delta))), tag, said)
                     }
+                    ModelEvent.ToolCallStarted -> Unit
                     is ModelEvent.ToolCall -> if (toolUse == ToolUse.Allowed) calls += event else refused = event.name
                     is ModelEvent.Finished -> finish = event.reason
                 }

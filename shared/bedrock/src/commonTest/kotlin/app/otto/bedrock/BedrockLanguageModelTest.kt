@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.TestTimeSource
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 
@@ -113,12 +114,29 @@ class BedrockLanguageModelTest {
         assertEquals(
             listOf(
                 ModelEvent.Text("Let me look."),
+                ModelEvent.ToolCallStarted,
+                ModelEvent.ToolCallStarted,
                 ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "30", "fresh" to "true")),
                 ModelEvent.ToolCall("read_freeze_frame", emptyMap()),
                 ModelEvent.Finished(ModelFinish.Stop),
             ),
             events,
         )
+    }
+
+    @Test
+    fun aToolCallIsToldAsSoonAsTheModelStartsItAndATextBlockIsNot() = runTest {
+        val callStillBeingWritten = FakeConverseStream(
+            listOf(
+                EventFrames.event("contentBlockStart", """{"contentBlockIndex":0,"start":{}}"""),
+                EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"Let me look."}}"""),
+                EventFrames.event("contentBlockStart", """{"contentBlockIndex":1,"start":{"toolUse":{"toolUseId":"tooluse_a","name":"summarize_live_data"}}}"""),
+            ),
+        )
+
+        val events = model(callStillBeingWritten).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).take(2).toList()
+
+        assertEquals(listOf(ModelEvent.Text("Let me look."), ModelEvent.ToolCallStarted), events)
     }
 
     @Test
@@ -129,7 +147,7 @@ class BedrockLanguageModelTest {
             EventFrames.event("messageStop", """{"stopReason":"tool_use"}"""),
         )
 
-        assertEquals(listOf<ModelEvent>(ModelEvent.Finished(ModelFinish.MalformedToolCall)), events)
+        assertEquals(listOf(ModelEvent.ToolCallStarted, ModelEvent.Finished(ModelFinish.MalformedToolCall)), events)
     }
 
     @Test
