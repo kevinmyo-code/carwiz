@@ -48,7 +48,7 @@ Drive alerts show as iPhone notifications. `DriveAlerts` in `shared/graph` picks
 
 OBD adapter has Share debug log, as on Android. `RollingLog` in `shared/garage` holds the size rule for both apps: 3 parts of at most 1 MB. The iPhone keeps the parts in `logs` under Application Support, which iOS is asked to leave out of backups. A shared copy goes to `logs` in the temporary folder, and a logbook PDF goes to `logbooks` there. Delete my data removes both.
 
-While a call is live and the call screen is closed, a jade call bar shows at the top of every screen, and a tap returns to the call. When Otto needs Bluetooth in a call and the user has turned it off for the app, the call screen shows a notice with an App settings button. A scan from a car's screen files on that car, and a scan that matched a car opens that car.
+While a call is live and the call screen is closed, a jade call bar shows at the top of every screen, and a tap returns to the call. When Otto needs Bluetooth in a call and the user has turned it off for the app, the call screen shows a notice with an App settings button. A scan from a car's screen files on that car. A scan that matched a car opens that car when the user is on a page that shows the scan, which is Home, the car, Add car, or OBD adapter, and leaves any other page open.
 
 Text follows the system text size, up to `xxxLarge`. Home and First run stop at `xxLarge`, because Home does not scroll. `TextSizeLimit.swift` holds both limits.
 
