@@ -225,7 +225,7 @@ Our team reads the reports. Nobody replies to them. The **Help improve Otto** sw
 
 ### A debug log, only when you choose
 
-The garage screen has a **Share debug log** button. It opens your phone's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log file on its own. While **Help improve Otto** is on, Otto sends some of the same lines to our server. See [diagnostic logs](#diagnostic-logs).
+The OBD adapter screen has a **Share debug log** button. It opens your phone's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log file on its own. While **Help improve Otto** is on, Otto sends some of the same lines to our server. See [diagnostic logs](#diagnostic-logs).
 
 ### If you ask to join the test on our website
 
