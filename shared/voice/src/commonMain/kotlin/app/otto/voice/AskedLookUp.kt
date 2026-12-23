@@ -38,7 +38,7 @@ internal enum class AskedLookUp(
         OttoTool.CheckFluidLeak,
         leaking(LeakingFluid.BrakeFluid),
         fits = { _, _ -> true },
-        isAsked = { tellsOfALeak && says(LookUpWords.BRAKE_LEAK) && !says(LookUpWords.WET_FOR_ANOTHER_REASON) },
+        isAsked = { tellsOfALeak && says(LookUpWords.BRAKE_LEAK) && !says(LookUpWords.NOT_A_BRAKE_LEAK) },
     ),
     Port(
         OttoTool.FindObdPort,
@@ -50,7 +50,7 @@ internal enum class AskedLookUp(
         fits = { car, _ -> car.ownSetup != null },
         isAsked = {
             wantsToKnow && !says(LookUpWords.NOW) &&
-                (says(LookUpWords.HISTORY) || says(LookUpWords.PAST) && says(LookUpWords.DID) && says(LookUpWords.READING))
+                (says(LookUpWords.HISTORY) || says(LookUpWords.PAST) && says(LookUpWords.LOOKS_BACK) && says(LookUpWords.READING))
         },
     ),
     ;

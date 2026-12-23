@@ -10,8 +10,9 @@ internal object LookUpWords {
     val LOST = saysAnyPhrase("(no idea|don't know|not sure|can't find|cannot find|couldn't find|can't figure out)")
     val DECLINED = saysAnyPhrase(
         "(don't|do not|no) (need|want)", "(don't|do not) (give|walk|show|tell|teach|check|look)", "never mind", "forget (it|that)",
-        "what('s| is) an?( recall| freeze frame| snapshot| misfire)", "what does an?$WORDS{1,3} (even )?mean",
-        "what('s| is| does) an?$WORDS{1,4} look like",
+    )
+    val DEFINITION = saysAnyPhrase(
+        "what('s| is) an?( recall| freeze frame| snapshot| misfire)", "what does an?$WORDS{1,3} (even )?mean", "what('s| is| does) an?$WORDS{1,4} look like",
     )
 
     private const val THINGS = "(issue|problem|fault|failure|complaint|trouble|weak (point|spot))s?"
@@ -49,7 +50,7 @@ internal object LookUpWords {
         "(last|past|previous|recent) (drives?|trips?|commute|weekend|$DAY)", DAY, "past week", "lately", "recently", "the other day", "days? (ago|back|over day)", "all week",
         "earlier today", "(on|during|from) (the|my|our) (way|drive|trip|commute|ride)", "drive home",
     )
-    val DID = saysAnyPhrase("did", "was", "were", "has", "have", "had", "been", "she's been", "it's been", "from", "since", "look back", "recent", "worse", "seen")
+    val LOOKS_BACK = saysAnyPhrase("did", "was", "were", "has", "have", "had", "been", "she's been", "it's been", "from", "since", "look back", "recent", "worse", "seen")
     val READING = saysAnyPhrase(
         "temps?", "temperatures?", "coolant", "hot", "warm", "overheat(ed|ing)?", "trims?", "mixture", "lean", "voltage", "volts", "battery", "charging", "alternator", "rpms?",
         "boost", "readings?", "numbers", "data", "codes?", "transmission", "(it|she|he|everything|the car|the truck|my car|my truck) (do|doing|run|running|been)", "she's been",
@@ -94,7 +95,7 @@ internal object LookUpWords {
         "$HOLDS_BRAKE_FLUID${upToInOneClause(4)}$GETS_OUT", "$GETS_OUT${upToInOneClause(4)}$HOLDS_BRAKE_FLUID",
         "brakes?( (is|are))?( (still|also|definitely|probably))? $LEAKS", "$LEAKS (from|out of)$WORDS{0,3} brakes?(?! (light|pedal|dust))",
     )
-    val WET_FOR_ANOTHER_REASON = saysAnyPhrase("oil", "coolant", "antifreeze", "water", "rain(ing|y)?", "transmission", "power steering", "bleed(ing)?")
+    val NOT_A_BRAKE_LEAK = saysAnyPhrase("oil", "coolant", "antifreeze", "water", "rain(ing|y)?", "transmission", "power steering", "bleed(ing)?")
     val NO_LEAK = saysAnyPhrase(
         "(no|not|isn't|doesn't|don't|never|without|nothing|nothing's|if it ever)${upToInOneClause(3)}($SMELLS|$LEAKS|fluid)",
         "(fixed|patched|repaired|replaced|used to|spilled|spilling)", "(out of|low on|enough) (gas|fuel|petrol)",
