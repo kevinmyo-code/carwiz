@@ -10,12 +10,12 @@ class SharingTermsTest < ActiveSupport::TestCase
   CODE = "score_by_code"
   CAR_TOO = [ CODE, "score_by_car" ].freeze
   REPAIRS_TOO = [ *CAR_TOO, "learn_repairs" ].freeze
-  OWNERS_TOO = [ *REPAIRS_TOO, "answer_owners" ].freeze
+  CALLS_AND_OWNERS_TOO = [ *CAR_TOO, "check_guesses", "learn_repairs", "answer_owners" ].freeze
 
   test "the newest wording is the one in the privacy policy" do
     assert_includes POLICY.read, SharingTerms::WORDINGS.last.text, <<~SAY
       docs/privacy-policy.md no longer says what the newest wording in SharingTerms says.
-      Add the new sentence to SharingTerms::WORDINGS with the uses that it allows. Give it a `from` that is after the merge, such as the end of that day,
+      Add the new text to SharingTerms::WORDINGS with the uses that it allows. Give it a `from` that is after the merge, such as the end of that day,
       because a case that a phone sends before people could read the new wording must not count under it.
     SAY
   end
@@ -39,7 +39,7 @@ class SharingTermsTest < ActiveSupport::TestCase
       [ SECOND, THIRD ] => CAR_TOO,
       [ THIRD, THIRD ] => REPAIRS_TOO,
       [ THIRD, FOURTH ] => REPAIRS_TOO,
-      [ FOURTH, FOURTH ] => OWNERS_TOO,
+      [ FOURTH, FOURTH ] => CALLS_AND_OWNERS_TOO,
       [ THIRD, FIRST ] => [ CODE ]
     }.each { |(first_sent, last_sent), uses| assert_equal uses, SharingTerms.allowed(first_sent, last_sent), [ first_sent, last_sent ].inspect }
   end
@@ -53,13 +53,13 @@ class SharingTermsTest < ActiveSupport::TestCase
       assert_equal by_rule.map(&:id), RepairCases.allowing(use).order(:id).ids, use
       assert_equal kept.size - by_rule.size, RepairCases.without_permission(use), use
     end
-    assert_equal [ 121, 64, 25, 4, 0, 0, 0 ], SharingTerms::USES.keys.map { RepairCases.allowing(it).count }
+    assert_equal [ 121, 64, 4, 25, 4, 0, 0, 0 ], SharingTerms::USES.keys.map { RepairCases.allowing(it).count }
   end
 
   test "a use that is not in the list is refused" do
     [ nil, "", "sell", :score_by_code, [ CODE ] ].each do |use|
       error = assert_raises(SharingTerms::UnknownUse, use.inspect) { SharingTerms.periods(use) }
-      assert_includes error.message, "score_by_code, score_by_car, learn_repairs, answer_owners, train_model, share_outside, keep_long_term"
+      assert_includes error.message, "score_by_code, score_by_car, check_guesses, learn_repairs, answer_owners, train_model, share_outside, keep_long_term"
     end
   end
 end

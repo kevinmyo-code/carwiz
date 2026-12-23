@@ -1,6 +1,7 @@
 require "test_helper"
 
 class TesterRequestRaceTest < ActiveSupport::TestCase
+  include LockRace
   include SealSwitch
 
   self.use_transactional_tests = false
@@ -14,20 +15,6 @@ class TesterRequestRaceTest < ActiveSupport::TestCase
   end
 
   def rows = TesterRequest.order(:id).map { [ it.email, it.car_make ] }
-
-  def waiting? = ApplicationRecord.uncached { ApplicationRecord.connection.select_value("SELECT COUNT(*) FROM pg_locks WHERE NOT granted").positive? }
-
-  def while_uncommitted(first, second)
-    TesterRequest.transaction do
-      first.call
-      Thread.new { ApplicationRecord.connection_pool.with_connection { second.call } }.tap do |thread|
-        deadline = 5.seconds.from_now
-        sleep 0.01 until waiting? || Time.current > deadline
-        assert waiting?, "the second request did not wait for the first"
-        thread
-      end
-    end.value
-  end
 
   [ true, false ].each do |on|
     position = "with the switch #{on ? "on" : "off"}"

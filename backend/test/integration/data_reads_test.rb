@@ -4,6 +4,7 @@ class DataReadsTest < ActionDispatch::IntegrationTest
   KEY = "test-admin-key-0123456789abcdef".freeze
   SETTINGS = %i[feedback_read_key cartesia_admin_api_key aws_cost_access_key_id aws_cost_secret_access_key].freeze
   COUNTS_ONLY = %w[admin_metrics#show admin_bills#show].freeze
+  SHOWS_BOTH_CASES = "repair_cases#index".freeze
   ERRORS_AS_IN_PRODUCTION = { "action_dispatch.show_exceptions" => :all, "action_dispatch.show_detailed_exceptions" => false }.freeze
 
   setup do
@@ -22,7 +23,9 @@ class DataReadsTest < ActionDispatch::IntegrationTest
     install.feedbacks.create!(**phone, kind: "suggestion", summary: "Show fuel economy.", user_said: "Show fuel economy.")
     install.call_transcripts.create!(**phone, call_id: "1", turns: [], turns_withheld: 0, tools: [], started_at: Time.current, length_ms: 1_000, uploaded_at: Time.current)
     install.diagnostic_logs.create!(**phone, batch_id: "batch-0001", dropped: 0, lines: [], lines_withheld: 0, first_at: Time.current, last_at: Time.current, uploaded_at: Time.current)
-    install.diagnosis_outcomes.create!(**phone, outcome_id: SecureRandom.uuid, car: {}, codes: [ "P0301" ], ranked: [ "ignition_coil" ], result: "open", uploaded_at: Time.current)
+    open_case = { outcome_id: SecureRandom.uuid, car: {}, codes: [ "P0301" ], ranked: [ "ignition_coil" ], result: "open", uploaded_at: Time.current, **phone.except(:id) }
+    wrong_guess = open_case.merge(outcome_id: SecureRandom.uuid, result: "failed", fixed: "ignition_coil", proof: "scan", days_to_result: 15)
+    install.diagnosis_outcomes.create!([ open_case, wrong_guess ])
     TesterRequest.create!(id: 1, name: "Sam Lee", email: "sam@example.com", phone: "Android", car_make: "Honda", car_year: 2009, asked_at: Time.current)
   end
 
@@ -58,8 +61,8 @@ class DataReadsTest < ActionDispatch::IntegrationTest
       visit path
 
       assert_response :ok, "#{action} must show a row here. Keep a row with the id 1 for it in keep_one_row_of_each_dataset"
-      assert_equal [ [ 1, 1 ] ], DataRead.pluck(:reads, :rows),
-        "#{action} showed 1 row and did not record that. Read it with `page`, or call `opened` before the answer. If it shows only counts, name it in COUNTS_ONLY"
+      assert_equal [ [ 1, action == SHOWS_BOTH_CASES ? 2 : 1 ] ], DataRead.pluck(:reads, :rows),
+        "#{action} showed people's data and did not record that, or recorded the wrong number of rows. Read it with `page`, or call `opened` before the answer. If it shows only counts, name it in COUNTS_ONLY"
     end
   end
 

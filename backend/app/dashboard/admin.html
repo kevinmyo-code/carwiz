@@ -49,6 +49,14 @@
     .stack td.empty { display:block; text-align:left; }
     .stack td.empty::before { content:none; }
   }
+  dialog { width:min(720px, calc(100% - 32px)); max-height:85vh; padding:16px; border:0; border-radius:12px; background:var(--card); color:var(--ink); }
+  dialog::backdrop { background:rgba(0, 0, 0, .5); }
+  dialog header { align-items:center; }
+  dialog h2 { margin:0; }
+  .line { margin:12px 0; overflow-wrap:anywhere; white-space:pre-wrap; }
+  .line b, .line summary { color:var(--muted); font-size:12px; font-weight:500; }
+  .line b { display:block; }
+  .line summary { cursor:pointer; }
   form { background:var(--card); border-radius:12px; padding:16px; display:flex; gap:8px; flex-wrap:wrap; }
   input { flex:1; min-width:200px; padding:10px; border-radius:8px; border:1px solid var(--muted); background:var(--sunk); color:var(--ink); font:inherit; }
   button { padding:10px 16px; border-radius:8px; border:0; background:var(--ink); color:var(--page); font:inherit; cursor:pointer; }
@@ -86,7 +94,12 @@
         <thead><tr><th>Problem</th><th class="num">First guess right</th></tr></thead>
         <tbody id="by-problem"></tbody>
       </table>
+      <table>
+        <thead><tr><th>Version of Otto</th><th class="num">First guess right</th></tr></thead>
+        <tbody id="by-version"></tbody>
+      </table>
     </div>
+    <p class="muted">The versions count only the cases that say which version guessed.</p>
 
     <h2>Repair data</h2>
     <div class="tiles" id="repair-data"></div>
@@ -104,6 +117,13 @@
       <tbody id="open-cases"></tbody>
     </table>
     <p class="muted">This list loads when the page opens. Reload the page to see new cases.</p>
+
+    <h2>Wrong guesses</h2>
+    <table class="stack">
+      <thead><tr><th>Car</th><th>Problem</th><th>Otto's first guess</th><th>Repair</th><th>Version of Otto</th><th>Call</th></tr></thead>
+      <tbody id="wrong-guesses"></tbody>
+    </table>
+    <p class="muted">Up to <span id="wrong-guesses-listed"></span> guesses that a repair proved wrong, the newest first. A case is here only if the privacy policy named this use when the phone first sent it. This list loads when the page opens.</p>
 
     <h2>Tester requests</h2>
     <table class="stack requests">
@@ -152,8 +172,17 @@
 
     <h2>Caps and rates</h2>
     <div class="tiles" id="caps"></div>
-    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. The page refreshes every minute, except Open cases and Tester requests, which load when it opens.</p>
+    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. The page refreshes every minute, except Open cases, Wrong guesses and Tester requests, which load when it opens.</p>
   </section>
+
+  <dialog id="call" aria-labelledby="call-title">
+    <header>
+      <h2 id="call-title"></h2>
+      <button class="link" id="close-call" type="button">Close</button>
+    </header>
+    <p class="muted" id="call-facts"></p>
+    <div id="call-lines"></div>
+  </dialog>
 </main>
 <script>
 (() => {
@@ -218,8 +247,9 @@
     }
   }
 
+  const spaced = (kind) => kind.replaceAll("_", " ");
   const words = (kind) => {
-    const text = kind.replaceAll("_", " ");
+    const text = spaced(kind);
     return text.charAt(0).toUpperCase() + text.slice(1);
   };
   const outOf = (score) => score.decided ? score.right + " of " + score.decided : "no results yet";
@@ -263,6 +293,7 @@
     $("too-few").hidden = d.first_guess.decided >= d.quotable_at;
     fill($("by-car"), d.by_car.map((c) => [c.name, outOf(c)]), "No results yet.");
     fill($("by-problem"), d.by_problem.map((p) => [words(p.name), outOf(p)]), "No results yet.");
+    fill($("by-version"), d.by_version.map((v) => [v.name, outOf(v)]), "No results yet.");
   }
 
   function renderRepairData(r) {
@@ -275,10 +306,74 @@
     fill($("repair-data-uses"), r.uses.map((u) => [u.words, u.cases]), "No uses.");
   }
 
+  const problem = (c) => c.codes.length ? c.codes.join(", ") : words(c.symptom ?? "unknown");
+
   function renderOpenCases(cases) {
     fill($("open-cases"), cases.map((c) => [
-      c.car, c.codes.length ? c.codes.join(", ") : words(c.symptom ?? "unknown"), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.grade ? words(c.grade) : "None yet", c.days_open
+      c.car, problem(c), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.grade ? words(c.grade) : "None yet", c.days_open
     ]), "No open cases.");
+  }
+
+  const clock = (ms) => Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
+
+  function callLine(turn) {
+    const line = document.createElement("div");
+    line.className = "line";
+    const who = document.createElement("b");
+    who.textContent = (turn.who === "user" ? "Driver" : "Otto") + ", " + clock(turn.at_ms);
+    line.append(who, turn.photo ? "Sent a photo." : turn.text);
+    return line;
+  }
+
+  function toolLine(answer) {
+    const line = document.createElement("details");
+    line.className = "line";
+    const tool = document.createElement("summary");
+    tool.textContent = "What Otto read with " + answer.tool + ", " + clock(answer.at_ms);
+    line.append(tool, answer.answer);
+    return line;
+  }
+
+  function showCall(call) {
+    const withheld = call.turns_withheld + call.tool_answers_withheld;
+    const facts = [new Date(call.started_at).toLocaleString(), clock(call.length_ms) + " long", "Otto " + call.app_version + " on " + words(call.platform)];
+    if (call.rating) facts.push("Rated " + [call.rating, call.rating_why].filter(Boolean).map(spaced).join(": "));
+    if (withheld) facts.push("Left out because it looked like a VIN: " + withheld);
+    $("call-title").textContent = "Call " + call.id;
+    $("call-facts").textContent = facts.join(". ") + ".";
+    const lines = [...call.turns.map((t) => [t.at_ms, callLine(t)]), ...call.tool_answers.map((a) => [a.at_ms, toolLine(a)])];
+    $("call-lines").replaceChildren(...lines.sort(([a], [b]) => a - b).map(([, line]) => line));
+    if (!$("call").open) $("call").showModal();
+  }
+
+  let lastPressed = null;
+
+  function readCallButton(id) {
+    const label = "Read call " + id;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "link";
+    button.textContent = label;
+    button.addEventListener("click", async () => {
+      lastPressed = button;
+      button.disabled = true;
+      try {
+        const call = await read("/call_transcripts/" + id, "call " + id, localStorage.getItem(KEY));
+        button.textContent = label;
+        if (lastPressed === button) showCall(call);
+      } catch (failure) {
+        button.textContent = "Not opened: " + failure.message;
+      }
+      button.disabled = false;
+    });
+    return button;
+  }
+
+  function renderWrongGuesses(answer) {
+    fill($("wrong-guesses"), answer.wrong_guesses.map((c) => [
+      c.car, problem(c), words(c.first_guess), words(c.fixed) + (c.result === "confirmed" ? " fixed it" : " did not fix it"), c.guess_version ?? "Not said", c.transcript_id ? readCallButton(c.transcript_id) : "No text"
+    ]), "No wrong guesses.");
+    $("wrong-guesses-listed").textContent = answer.listed_at_most;
   }
 
   let testerRequests = [];
@@ -434,6 +529,7 @@
 
   const loadedOnce = [
     { path: "/admin/open_cases", name: "open cases", show: (answer) => renderOpenCases(answer.open_cases) },
+    { path: "/admin/wrong_guesses", name: "wrong guesses", show: renderWrongGuesses },
     { path: "/admin/tester_requests", name: "tester requests", show: (answer) => renderTesterRequests(answer.tester_requests) }
   ];
   let notLoadedYet = loadedOnce;
@@ -471,7 +567,13 @@
     }
   }
 
+  function closeCall() {
+    lastPressed = null;
+    $("call").close();
+  }
+
   function showSignIn(message) {
+    closeCall();
     $("board").hidden = true;
     $("forget").hidden = true;
     $("sign-in").hidden = false;
@@ -487,6 +589,11 @@
     $("key").value = "";
     notLoadedYet = loadedOnce;
     load();
+  });
+  $("close-call").addEventListener("click", () => $("call").close());
+  $("call").addEventListener("close", () => {
+    ["call-title", "call-facts", "call-lines"].forEach((part) => $(part).replaceChildren());
+    lastPressed?.focus();
   });
   $("copy-emails").addEventListener("click", async () => {
     await navigator.clipboard.writeText(androidEmails().join(", "));
