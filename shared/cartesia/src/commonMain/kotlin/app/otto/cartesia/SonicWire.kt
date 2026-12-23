@@ -38,18 +38,18 @@ object SonicWire {
     const val FIRST_PIECE_BUFFER_MS = 0
     const val WRITING_BUFFER_MS = 200
 
-    fun words(context: String, words: String, tone: Tone, first: Boolean): String =
-        if (first) request(context, SonicVoice.of(tone).opensWith + words, tone, bufferMs = FIRST_PIECE_BUFFER_MS) else request(context, words, tone)
+    fun words(context: String, words: String, tone: Tone, speaker: SonicSpeaker, first: Boolean): String =
+        if (first) request(context, SonicVoice.of(tone).opensWith + words, tone, speaker, bufferMs = FIRST_PIECE_BUFFER_MS) else request(context, words, tone, speaker)
 
-    fun flush(context: String, tone: Tone): String = request(context, "", tone, flush = true)
+    fun flush(context: String, tone: Tone, speaker: SonicSpeaker): String = request(context, "", tone, speaker, flush = true)
 
-    fun end(context: String, tone: Tone): String = request(context, "", tone, more = false)
+    fun end(context: String, tone: Tone, speaker: SonicSpeaker): String = request(context, "", tone, speaker, more = false)
 
-    private fun request(context: String, words: String, tone: Tone, more: Boolean = true, flush: Boolean = false, bufferMs: Int = WRITING_BUFFER_MS): String = buildJsonObject {
+    private fun request(context: String, words: String, tone: Tone, speaker: SonicSpeaker, more: Boolean = true, flush: Boolean = false, bufferMs: Int = WRITING_BUFFER_MS): String = buildJsonObject {
         val voice = SonicVoice.of(tone)
         put("model_id", MODEL)
         put("transcript", words)
-        putJsonObject("voice") { put("id", SonicVoice.VOICE) }
+        putJsonObject("voice") { put("id", speaker.voiceId) }
         putJsonObject("output_format") {
             put("container", "raw")
             put("encoding", "pcm_s16le")
@@ -62,7 +62,7 @@ object SonicWire {
         put("max_buffer_delay_ms", bufferMs)
         putJsonObject("generation_config") {
             voice.emotion?.let { put("emotion", it) }
-            put("speed", voice.speed)
+            put("speed", speaker.speed(voice))
         }
     }.toString()
 

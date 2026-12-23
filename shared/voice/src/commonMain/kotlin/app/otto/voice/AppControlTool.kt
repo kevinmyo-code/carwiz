@@ -102,7 +102,15 @@ class AppControlTool(
             app.change(change)
             AppControlWords.look(change.look)
         }
+        is SettingChange.Voice -> speakAs(change)
         is SettingChange.Switched -> switch(change, turn, userSaid)
+    }
+
+    private suspend fun speakAs(change: SettingChange.Voice): String {
+        if (change.voice !in app.offeredVoices()) return AppControlWords.VOICE_NOT_OFFERED
+        if (change.voice == app.voice()) return AppControlWords.alreadyIn(change.voice)
+        app.change(change)
+        return if (app.voice() == change.voice) AppControlWords.voice(change.voice) else AppControlWords.SETTING_STUCK
     }
 
     private suspend fun switch(change: SettingChange.Switched, turn: Int, userSaid: String?): String {

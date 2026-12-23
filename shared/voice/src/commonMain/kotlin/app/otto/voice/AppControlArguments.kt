@@ -27,14 +27,15 @@ internal object AppControlArguments {
     private const val SETTING = "setting"
     private const val VALUE = "value"
     private const val APPEARANCE = "appearance"
+    private const val VOICE = "voice"
     private const val ON = "on"
     private const val OFF = "off"
 
     val parameters: List<ToolParameter> = listOf(
         ToolParameter(ACTION, ParameterType.OneOf(ControlAction.entries.map { it.wire }), "hang_up only when the user asks to end the call. find_adapter lists the adapters nearby."),
         ToolParameter(SCREEN, ParameterType.OneOf(AskedScreen.entries.map { it.wire } + AskedCarScreen.entries.map { it.wire }), "For open_screen. home shows the user's cars, their garage. own_tests is what the car's own tests found.", required = false),
-        ToolParameter(SETTING, ParameterType.OneOf(listOf(APPEARANCE) + AppSwitch.entries.map { it.wire }), "For set_setting. remember is whether you keep notes from calls.", required = false),
-        ToolParameter(VALUE, ParameterType.OneOf(listOf(ON, OFF) + AppLook.entries.map { it.wire }), "For set_setting: on or off, or the look for appearance.", required = false),
+        ToolParameter(SETTING, ParameterType.OneOf(listOf(APPEARANCE, VOICE) + AppSwitch.entries.map { it.wire }), "For set_setting. remember is whether you keep notes from calls.", required = false),
+        ToolParameter(VALUE, ParameterType.OneOf(listOf(ON, OFF) + AppLook.entries.map { it.wire } + OttoVoice.entries.map { it.key }), "For set_setting: on or off, the look for appearance, or your own voice for voice. standard is your American voice.", required = false),
     )
 
     fun action(arguments: Map<String, String>): ControlAction? = ControlAction.entries.firstOrNull { it.wire == arguments[ACTION] }
@@ -48,6 +49,7 @@ internal object AppControlArguments {
     fun change(arguments: Map<String, String>): SettingChange? {
         val value = arguments[VALUE]
         if (arguments[SETTING] == APPEARANCE) return AppLook.entries.firstOrNull { it.wire == value }?.let(SettingChange::Look)
+        if (arguments[SETTING] == VOICE) return value?.let(OttoVoice::ofKey)?.let(SettingChange::Voice)
         val switch = AppSwitch.entries.firstOrNull { it.wire == arguments[SETTING] } ?: return null
         return when (value) {
             ON -> SettingChange.Switched(switch, on = true)

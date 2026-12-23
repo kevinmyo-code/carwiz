@@ -24,6 +24,7 @@ struct AppPage: View {
     @EnvironmentObject private var account: AccountModel
     @EnvironmentObject private var push: PushModel
     @EnvironmentObject private var handover: HandoverModel
+    @EnvironmentObject private var ottoVoice: OttoVoiceModel
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
 
     var body: some View {
@@ -158,6 +159,9 @@ struct AppPage: View {
                 accountActions: account.actions,
                 appearance: Appearance(rawValue: appearanceKey) ?? .light,
                 onChoose: { appearanceKey = $0.rawValue },
+                voice: ottoVoice.voice,
+                voices: ottoVoice.offered,
+                onChooseVoice: ottoVoice.choose,
                 lastCall: pastCalls.shown.lastLine,
                 onPastCalls: { onGo(.pastCalls) },
                 helpImprove: helpImprove.on,

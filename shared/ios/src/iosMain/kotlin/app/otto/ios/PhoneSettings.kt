@@ -2,6 +2,7 @@ package app.otto.ios
 
 import app.otto.voice.AppLook
 import app.otto.voice.AppSwitch
+import app.otto.voice.OttoVoice
 import app.otto.voice.SettingChange
 
 interface PhoneSettings {
@@ -18,6 +19,8 @@ interface PhoneSettings {
     fun chooseHelpImprove(on: Boolean)
 
     fun chooseRemembers(on: Boolean)
+
+    fun chooseVoice(voice: OttoVoice)
 }
 
 class PhoneSettingsHand internal constructor() {
@@ -35,6 +38,7 @@ class PhoneSettingsHand internal constructor() {
                 AppLook.Dark -> settings.lookDark()
                 AppLook.Light -> settings.lookLight()
             }
+            is SettingChange.Voice -> settings.chooseVoice(change.voice)
             is SettingChange.Switched -> when (change.switch) {
                 AppSwitch.RecallAlerts -> settings.chooseRecallAlerts(change.on)
                 AppSwitch.CarAlerts -> settings.chooseCarAlerts(change.on)

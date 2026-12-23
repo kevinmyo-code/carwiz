@@ -628,6 +628,11 @@
     <string name="appearance_dark_about">For night and the garage</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_light_about">For daylight</string>
+    <string name="voice">Otto\'s voice</string>
+    <string name="voice_standard">American</string>
+    <string name="voice_standard_about">Otto\'s original voice.</string>
+    <string name="voice_singaporean">Singaporean</string>
+    <string name="voice_singaporean_about">The first choice on phones in Singapore.</string>
     <string name="home_return">Return to call</string>
     <string name="update_required_title">Update Otto to keep going</string>
     <string name="update_required_line">This version is too old to work. Your garage and past calls stay on your phone.</string>

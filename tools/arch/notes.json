@@ -367,6 +367,7 @@
   "NameBook": "Reads and saves the name the user asked Otto to use.",
   "AlertLedger": "Counts one spoken driving alert against the daily alert cap.",
   "PastCallsFile": "Reads and writes the saved call history.",
+  "PickedVoice": "Reads and saves which of Otto's voices the user picked.",
   "PhoneSetup": "Reads the phone's own state for app and adapter trouble in a call: the app version, a waiting update, the Bluetooth, notification and microphone permissions, and battery limits.",
   "PortLocations": "Looks up where a car's OBD port is.",
   "RepairGuideBook": "Lists the checked do-it-yourself repair guides that fit a car.",

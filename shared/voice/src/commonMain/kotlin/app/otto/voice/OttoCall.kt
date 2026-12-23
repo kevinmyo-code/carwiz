@@ -81,6 +81,7 @@ class OttoCall(
             names,
             AppControlTool(app, modes, hangUp, carTools, log),
             forget,
+            vendors.voice,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         timer,

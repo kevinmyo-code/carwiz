@@ -8,5 +8,5 @@ private const val REGION_LENGTH = 2
 
 fun unitsFor(locale: Locale): Units = Units.ofRegion(regionOf(locale))
 
-private fun regionOf(locale: Locale): String =
+internal fun regionOf(locale: Locale): String =
     locale.getUnicodeLocaleType(REGION_OVERRIDE)?.take(REGION_LENGTH)?.uppercase(Locale.ROOT) ?: locale.country

@@ -22,11 +22,13 @@ import app.otto.cartesia.CartesiaTextToSpeech
 import app.otto.cartesia.CartesiaTokens
 import app.otto.cartesia.CartesiaWire
 import app.otto.cartesia.InkWire
+import app.otto.cartesia.SonicSpeaker
 import app.otto.cartesia.SonicWire
 import app.otto.voice.AlertCap
 import app.otto.voice.CallDistiller
 import app.otto.voice.FeedbackBox
 import app.otto.voice.LanguageModel
+import app.otto.voice.OttoVoice
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
 import app.otto.voice.VoiceLog
@@ -62,12 +64,12 @@ class DirectVoice(
 
     val feedback: FeedbackBox = BackendFeedbackBox(backend, backendUrl, app.version, app.platform)
 
-    fun vendors(turn: TurnModels, log: VoiceLog): VoiceVendors {
-        log.write(VENDORS)
+    fun vendors(turn: TurnModels, voice: () -> OttoVoice, log: VoiceLog): VoiceVendors {
+        log.write("$VENDORS voice=${voice().key}")
         return VoiceVendors(
             speechToText = CartesiaSpeechToText(links.cartesia(CartesiaWire.SPEECH_TO_TEXT, log), cartesia, work, log),
             model = model(log),
-            textToSpeech = CartesiaTextToSpeech(links.cartesia(CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log),
+            textToSpeech = CartesiaTextToSpeech(links.cartesia(CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log) { speakerOf(voice()) },
             voiceActivity = SileroVoiceActivity(turn.silero),
             turnEndModel = SmartTurnEnd(turn.smartTurn),
             consultant = BackendConsultant(backend, backendUrl),
@@ -75,6 +77,7 @@ class DirectVoice(
             talkLedger = BackendTalkLedger(backend, backendUrl, work, log),
             alertCap = alertCap,
             turnListener = TurnOneListener(turn.turnOne),
+            voice = voice,
         )
     }
 
@@ -89,6 +92,8 @@ class DirectVoice(
     }
 
     fun distiller(log: VoiceLog): CallDistiller = BedrockCallDistiller(links.converse, bedrock, log)
+
+    private fun speakerOf(voice: OttoVoice): SonicSpeaker = checkNotNull(SonicSpeaker.of(voice)) { "the ${voice.key} voice has no Cartesia voice yet" }
 
     private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(links.converse, bedrock, TimeSource.Monotonic, log)
 

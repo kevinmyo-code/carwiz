@@ -29,6 +29,7 @@ class ModelAndTools(
     names: NameBook = NoNameBook,
     private val control: AppControlTool = AppControlTool(NoAppControl, NoLineControl, CallHangUp(), tools, log),
     forget: ForgetDesk = NoForgetDesk,
+    private val voice: () -> OttoVoice = { OttoVoice.Standard },
 ) : Answerer {
     private val name = CallName(names, log)
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
@@ -56,7 +57,7 @@ class ModelAndTools(
 
     override suspend fun warmUp() = model.warmUp()
 
-    override suspend fun prime() = model.prime(PromptStart.of(BriefState(tools.car(), tools.adapter(), tools.units()), conversation))
+    override suspend fun prime() = model.prime(PromptStart.of(BriefState(tools.car(), tools.adapter(), tools.units(), voice()), conversation))
 
     override suspend fun opening(): Opening {
         val recall = memory.recall()
@@ -258,7 +259,7 @@ class ModelAndTools(
 
     private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?, ahead: PlaybooksAhead = PlaybooksAhead.None): suspend () -> ModelRequest {
         val car = quickCheck.seen(tools.car())
-        val state = BriefState(car, tools.adapter(), tools.units())
+        val state = BriefState(car, tools.adapter(), tools.units(), voice())
         val knownIssues = issues.glance(car)
         val zone = zone()
         return {

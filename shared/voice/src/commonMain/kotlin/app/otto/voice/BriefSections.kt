@@ -266,6 +266,7 @@ internal object BriefSections {
         BriefSection("units", { true }) {
             "Give distances in ${it.units.distance.spoken}, speeds in ${it.units.speed.spoken}, and temperatures in ${it.units.temperature.spoken}."
         },
+        BriefSection("local-words", { LocalWords.guide(it.voice) != null }) { LocalWords.guide(it.voice).orEmpty() },
         BriefSection.always("no-live-data", NO_LIVE_DATA),
         BriefSection.always("driving", DRIVING),
         BriefSection("watch-drive", ::liveReadable) { WATCH_DRIVE },
