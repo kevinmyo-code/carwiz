@@ -69,13 +69,15 @@ internal class CallLines(
                 telling?.spoken(sentence)
                 Unit
             }
-            speechOut.say(line, onSpoken) {
-                ready = true
-                lines.ottoSaid(line.words)
-                count.shown(ReplyText(line.words, line.tone))
-                if (textOnly()) {
-                    ask()
-                    telling?.shown()
+            recovery.sayAgainOnceWarm({ ready }) {
+                speechOut.say(line, onSpoken) {
+                    ready = true
+                    lines.ottoSaid(line.words)
+                    count.shown(ReplyText(line.words, line.tone))
+                    if (textOnly()) {
+                        ask()
+                        telling?.shown()
+                    }
                 }
             }
         }

@@ -14,7 +14,8 @@ of a turn add up to its first audio:
     voice   the first text to the first audio
 
 A turn also shows its ack, the short clip that plays while the answer is on its way. The first sound is the ack or the
-answer, whichever came first. tools lists the look-ups that the model asked for before Otto spoke, and ahead lists the
+answer, whichever came first. connection is the part of the model request that Bedrock did not count as its own, so the
+phone's connection took it. tools lists the look-ups that the model asked for before Otto spoke, and ahead lists the
 ones that the app ran before it asked the model.
 
 It prints only numbers and wire words from the log lines in TIMING. An error prints as the name of its type. So the
@@ -66,6 +67,7 @@ class Asked:
     first_chunk: int | None
     prompt: int | None
     cached: int | None
+    connection: int | None
 
 
 @dataclass
@@ -114,8 +116,16 @@ def parsed(entry: dict) -> Line:
 
 def requests(lines: list[Line]) -> list[Asked]:
     calls = [line for line in lines if line.kind == "bedrock_call" and line.ms("total_ms") is not None]
-    found = [Asked(line.at - line.ms("total_ms"), line.ms("first_chunk_ms"), line.ms("prompt_tokens"), line.ms("cached_tokens")) for line in calls]
+    found = [
+        Asked(line.at - line.ms("total_ms"), line.ms("first_chunk_ms"), line.ms("prompt_tokens"), line.ms("cached_tokens"), on_the_connection(line))
+        for line in calls
+    ]
     return sorted(found, key=lambda asked: asked.at)
+
+
+def on_the_connection(call: Line) -> int | None:
+    server = call.ms("server_ms")
+    return None if server is None else call.ms("total_ms") - server
 
 
 def turns(lines: list[Line]) -> list[Turn]:
@@ -167,10 +177,11 @@ def shown(name: str, number: int, turn: Turn) -> str:
     spent = " ".join(f"{stage}={'-' if stages is None else stages[stage]}" for stage in STAGES)
     audio, ack, final = ("-" if at is None else at - turn.last_word for at in (turn.audio, turn.ack, turn.final))
     cached = "-" if stages is None else f"{turn.asked.cached}/{turn.asked.prompt}"
+    connection = "-" if turn.asked is None or turn.asked.connection is None else turn.asked.connection
     looked_up = "".join(f" {when}={'+'.join(names)}" for when, names in (("ahead", turn.ahead), ("tools", turn.tools)) if names)
     return (
         f"{name} turn={number} audio={audio} ack={ack} {spent} end={turn.end - turn.last_word}/{turn.reason} "
-        f"last_words={final} guesses={turn.guesses} saved={'-' if turn.saved is None else turn.saved} cached={cached}{looked_up}"
+        f"last_words={final} guesses={turn.guesses} saved={'-' if turn.saved is None else turn.saved} cached={cached} connection={connection}{looked_up}"
     )
 
 
@@ -181,9 +192,11 @@ def summary(label: str, found: list[Turn]) -> str:
     audio = [turn.audio - turn.last_word for turn, _ in measured]
     sound = [turn.first_sound() for turn, _ in measured]
     middle = " ".join(f"{stage}={median(stages[stage] for _, stages in measured):.0f}" for stage in STAGES)
+    connections = [turn.asked.connection for turn, _ in measured if turn.asked.connection is not None]
+    connection = f"{median(connections):.0f}" if connections else "-"
     return (
         f"{label}: {len(audio)} turns, audio median={median(audio):.0f} best={min(audio)} worst={max(audio)}, {under_target(audio)}, "
-        f"first sound median={median(sound):.0f}, {under_target(sound)}, medians {middle}"
+        f"first sound median={median(sound):.0f}, {under_target(sound)}, medians {middle} connection={connection}"
     )
 
 

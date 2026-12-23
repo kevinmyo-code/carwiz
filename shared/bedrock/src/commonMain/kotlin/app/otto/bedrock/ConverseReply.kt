@@ -17,6 +17,8 @@ class ConverseReply {
 
     var usage: ConverseUsage? = null
         private set
+    var serverMs: Int? = null
+        private set
 
     fun take(message: EventMessage): List<ModelEvent> {
         when (message.messageType) {
@@ -64,6 +66,7 @@ class ConverseReply {
 
     private fun metadata(event: JsonObject): List<ModelEvent> {
         (event["usage"] as? JsonObject)?.let { usage = ConverseUsage.of(it) }
+        serverMs = ((event["metrics"] as? JsonObject)?.get("latencyMs") as? JsonPrimitive)?.intOrNull
         return emptyList()
     }
 
