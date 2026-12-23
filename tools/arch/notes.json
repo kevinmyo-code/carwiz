@@ -39,7 +39,7 @@
     "link": "rails",
     "what": "A Rails API. It registers installs, hands out short-lived voice keys, counts talk minutes, and stores transcripts and feedback.",
     "why": "No vendor key ships in the app. The backend holds the keys.",
-    "talks": "The phone, Cartesia and AWS to make the voice keys, Google to read an Android app check, Gemini, NHTSA and its Postgres database.",
+    "talks": "The phone, Cartesia and AWS to make the voice keys, Google to read an Android app check, Anthropic and Gemini for the deeper look, NHTSA and its Postgres database.",
     "sub": "Rails API, holds the keys"
    },
    {
@@ -64,12 +64,12 @@
    },
    {
     "id": "gemini",
-    "name": "Gemini",
+    "name": "Anthropic, Gemini",
     "kind": "vendor",
-    "what": "Google's models. The backend asks a stronger Gemini model for a deeper look when Bedrock refuses.",
-    "why": "Kevin ruled to stop calling Gemini. Until AWS lifts the Opus quota, only the backend still calls it.",
-    "talks": "The backend. `OpusConsult` asks for the deeper look, with `NeonConsult` when Bedrock refuses.",
-    "sub": "Google's models"
+    "what": "The stronger models behind a deeper look: Claude Opus 5.6 at Anthropic, and Google's `gemini-4-neon` when Anthropic refuses the request or no Anthropic key is set.",
+    "why": "A hard diagnosis can go to a stronger model than the one that runs the call. Kevin ruled to stop calling Gemini, so it stays only as the fallback.",
+    "talks": "The backend. `OpusConsult` asks Anthropic on the Messages API, and `NeonConsult` asks Gemini when Anthropic refuses.",
+    "sub": "deeper look"
    },
    {
     "id": "nhtsa",
@@ -113,7 +113,7 @@
    {"from": "ci", "to": "stores", "verb": "releases the bundle"},
    {"from": "stores", "to": "phone", "verb": "installs the app"}
   ],
-  "caption": "Otto is the phone app and its backend, drawn filled. The phone reads the car through the dongle, talks to Cartesia and Bedrock itself, and reaches Gemini through the backend."
+  "caption": "Otto is the phone app and its backend, drawn filled. The phone reads the car through the dongle, talks to Cartesia and Bedrock itself, and reaches Anthropic and Gemini through the backend."
  },
  "containers": {
   "title": "What runs where",
@@ -157,7 +157,7 @@
     "link": "rails",
     "what": "The API routes, the voice keys and the consult.",
     "why": "Holds the vendor keys, the talk limit and the uploaded data.",
-    "talks": "Postgres, Cartesia and AWS for the voice keys, Gemini and NHTSA.",
+    "talks": "Postgres, Cartesia and AWS for the voice keys, Anthropic, Gemini and NHTSA.",
     "short": "Rails on Puma"
    },
    {
@@ -195,7 +195,7 @@
    {"from": "backend", "to": "nhtsa", "verb": "fetches recalls"},
    {"from": "tools", "to": "backend", "verb": "tests and deploys"}
   ],
-  "caption": "Both apps run the same shared core and reach the dongle over Bluetooth LE. The shared adapters talk to Cartesia and Bedrock through each app's sockets, and Gemini sits behind the backend."
+  "caption": "Both apps run the same shared core and reach the dongle over Bluetooth LE. The shared adapters talk to Cartesia and Bedrock through each app's sockets, and Anthropic and Gemini sit behind the backend."
  },
  "modules": {
   "androidApp": {
@@ -563,8 +563,8 @@
  },
  "backend": {
   "GeminiUpstream": "The backend's connection to Gemini.",
-  "NeonConsult": "Asks Gemini for a deeper look when Bedrock refuses Opus.",
-  "OpusConsult": "Asks the stronger model for a deeper look.",
+  "NeonConsult": "Asks Gemini for a deeper look when Anthropic refuses or no Anthropic key is set.",
+  "OpusConsult": "Asks Claude Opus 5.6 at Anthropic for a deeper look.",
   "VoiceKeys": "Makes the short-lived voice keys: a Cartesia access token and a Bedrock short-term key.",
   "CartesiaAccessToken": "Asks Cartesia for an access token that lasts 10 minutes.",
   "BedrockShortTermKey": "Signs a Bedrock short-term key with the backend's AWS key.",
