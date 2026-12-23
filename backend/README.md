@@ -34,12 +34,12 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `GET /diagnostic_logs?since=<time>` and `GET /diagnostic_logs/<id>` with `X-Otto-Admin-Key` | `200` with a page of batches, or one batch with its lines, for the admin key. `404` without it. See [read the diagnostic logs](#read-the-diagnostic-logs). |
 | `PUT /diagnosis_outcomes/<outcome_id>` with one diagnosis case | `201` when the case is new, `200` when it replaces the install's stored copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing changes. `429` with `outcomes_today` and `daily_outcome_limit` for a new case after 20 new ones in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
 | `POST /diagnosis_outcomes` with one judged outcome | The route of app versions before the `PUT`. `201` when it is stored, `200` when that `outcome_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `outcomes_today` and `daily_outcome_limit` after 20 new outcomes in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
-| `GET /diagnosis_outcomes?since=<time>` with `X-Otto-Admin-Key` | `200` with a page of outcomes for the admin key. `404` without it. See [read the outcomes](#read-the-outcomes). |
+| `GET /repair_cases?use=<use>&since=<time>` with `X-Otto-Admin-Key` | `200` with a page of clean repair cases that allow the use. `400` for an unknown use or a bad `since`. `404` without the key. See [read the repair cases](#read-the-repair-cases). |
 | `GET /voice_tokens` | `200` with `bedrock.region`, where the next voice key works, and `app_check` with a `challenge` and its `nonce` when the backend wants an [app check](#app-check). It mints no key and counts nothing. The phone asks it when the home screen opens. `403` with `why: test_device` for a [test device](#test-devices). |
 | `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Bedrock short-term key in `bedrock.key` with its `bedrock.region`, `voice_keys_today`, `daily_voice_key_limit`, `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. A minted answer also holds `spend_cents_this_month` and `monthly_spend_cap_cents`, and `app_check` with a `challenge` and its `nonce` when the backend wants an [app check](#app-check). `403` with `why: app_check` and the same `app_check` when the app check refuses the install. `429` with `why` once this month's estimated spend reaches the cap (`spend_limit`), today's talk reaches the daily minutes (`talk_limit`), after 48 keys in a UTC day (`daily_limit`), after 500 keys for all installs together in a UTC day (`all_installs_limit`), or after 120 requests from one address in a clock hour (`address_limit`), each with `resets_at`. `502` when Cartesia refuses or does not answer. `503` naming the missing secrets when the deploy lacks `CARTESIA_API_KEY` or the Bedrock secrets. See [direct voice keys](#direct-voice-keys). |
 | `POST /app_checks` with `platform`, `challenge`, and a proof | `200` with `outcome`, `passed`, `failed`, or `undecided`. `400` with `error` when the body is not valid, or when the challenge is another install's or more than 10 minutes old. `429` with `error: too_many_app_checks` after 20 in an hour from the install or 60 from one address. See [app check](#app-check). |
 | `POST /voice_talk` with `call_id` and `seconds` | `200` with `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. The phone reports how long a direct voice call has talked so far. See [direct voice keys](#direct-voice-keys). |
-| `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, how often Otto's diagnoses were right, how many cases are open, feedback counts, the app check, [who opened the data](#who-opened-the-data), and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
+| `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, how often Otto's diagnoses were right, how many cases are open, what the repair data holds and allows, feedback counts, the app check, [who opened the data](#who-opened-the-data), and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
 | `GET /admin/bills` with `X-Otto-Admin-Key` | `200` with this month's Cartesia credits and AWS costs, each `ok`, `not_set_up`, or `unavailable` with its reason. `404` without the key. See [the business dashboard](#the-business-dashboard). |
 | `GET /admin/open_cases` with `X-Otto-Admin-Key` | `200` with `open_cases`, every case that still waits for a repair or its proof, oldest first. `404` without the key. See [the business dashboard](#the-business-dashboard). |
 | `POST /report_seals` with `sha256` | `201` with `seal`, a signed text that holds the fingerprint, the time, and whether the install has passed the [app check](#app-check). `400` with `error` when `sha256` is not 64 lowercase hex characters. `429` after 20 in an hour from the install or 60 from one address. Nothing is stored. See [report seals](#report-seals). |
@@ -53,7 +53,7 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `DELETE /push_registration` | `204` after the install's push registration and watched cars are deleted. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /app_versions/<platform>`, `GET /report`, `POST /report_checks`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /admin/open_cases`, `POST /tester_requests`, `GET /admin/tester_requests`, `DELETE /admin/tester_requests/<id>`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A body is a JSON object in UTF-8 with fewer than 1,000 digits in a row, and anything else gets `400`. It is read only once the token and any limit by address or install have passed. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. Puma closes the connection of a sender that goes over 16,000,000 bytes, `RequestBodyLimit::CUT_OFF_BYTES`. A day is a UTC day.
+Every request except `POST /installs`, `GET /app_versions/<platform>`, `GET /report`, `POST /report_checks`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /admin/open_cases`, `POST /tester_requests`, `GET /admin/tester_requests`, `DELETE /admin/tester_requests/<id>`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, `GET /repair_cases`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A body is a JSON object in UTF-8 with fewer than 1,000 digits in a row, and anything else gets `400`. It is read only once the token and any limit by address or install have passed. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. Puma closes the connection of a sender that goes over 16,000,000 bytes, `RequestBodyLimit::CUT_OFF_BYTES`. A day is a UTC day.
 
 When you add a field to a request, check the length or the exact format of its text before you convert, search, or tidy the text. The time that those steps take can grow with the square of the length. For example, `Time.iso8601` needs several seconds to read a time with 100,000 decimals.
 
@@ -217,16 +217,17 @@ Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each U
 
 ## The business dashboard
 
-`GET /admin` serves the [control center](../docs/control-center.md), one page that asks for the admin key, `FEEDBACK_READ_KEY`, keeps it in the browser's local storage, and reads `GET /admin/metrics` and `GET /admin/bills` every minute. It reads `GET /admin/open_cases` and `GET /admin/tester_requests` once, when it opens or after a sign-in, because [each of those reads is recorded](#who-opened-the-data). It shows how often Otto's diagnoses were right, the cases that still wait for a repair or its proof, this month's vendor bills, installs, active installs, new and returning installs, calls, talk minutes, consults, estimated spend for the month and each of the last 30 days, the 10 installs with the most estimated spend this month, feedback by kind for 7 days, diagnostic log batches uploaded today, how active phones did in the [app check](#app-check), who opened the data, and how many installs hit a cap.
+`GET /admin` serves the [control center](../docs/control-center.md), one page that asks for the admin key, `FEEDBACK_READ_KEY`, keeps it in the browser's local storage, and reads `GET /admin/metrics` and `GET /admin/bills` every minute. It reads `GET /admin/open_cases` and `GET /admin/tester_requests` once, when it opens or after a sign-in, because [each of those reads is recorded](#who-opened-the-data). It shows how often Otto's diagnoses were right, what the repair data holds and what it may be used for, the cases that still wait for a repair or its proof, this month's vendor bills, installs, active installs, new and returning installs, calls, talk minutes, consults, estimated spend for the month and each of the last 30 days, the 10 installs with the most estimated spend this month, feedback by kind for 7 days, diagnostic log batches uploaded today, how active phones did in the [app check](#app-check), who opened the data, and how many installs hit a cap.
 
 - An install is active on a day when it counted a usage turn, which is an alert turn or a voice key, or reported talk that day. Opening the app does not count. It did until 2026-12-22, because the home screen took a voice key. Returning installs were made more than 7 days ago and were active in the last 7 days.
 - A call is one `call_id` of one install in `voice_talks`. A call that talks across midnight UTC counts once in the month and on each day it talked.
 - The per-install spend is the estimate in [the monthly spend cap](#the-monthly-spend-cap), not a bill. The cost per active user divides the last 30 days' estimate by the installs active on those days.
-- `diagnoses` comes from `DiagnosisScoreboard`, over every outcome that the backend keeps. `first_guess` and `top_three` each hold `right` and `decided`, by [the scoring rule](#the-scoring-rule). `by_car` and `by_problem` hold the first guess's `right` and `decided` for each `name`, the most decided first, without the names that have nothing decided. A problem is a code family, the first three characters of a code, such as `P03`, or the symptom of a case with no codes. A case with codes in two families counts in each. A car with no make is `Unknown car`.
+- `diagnoses` comes from `DiagnosisScoreboard`, over [the clean repair cases](#read-the-repair-cases) that the backend keeps. `by_car`, `waiting`, and the open cases count the cases that allow `score_by_car`. The rest count the ones that allow `score_by_code`. See [what a case may be used for](#what-a-case-may-be-used-for). `first_guess` and `top_three` each hold `right` and `decided`, by [the scoring rule](#the-scoring-rule). `by_car` and `by_problem` hold the first guess's `right` and `decided` for each `name`, the most decided first, without the names that have nothing decided. A problem is a code family, the first three characters of a code, such as `P03`, or the symptom of a case with no codes. A case with codes in two families counts in each. A case with no readable code and no symptom counts under `unknown`, and a car with no make is `Unknown car`.
 - `diagnoses.left_out` counts the confirmed and failed cases that the scores leave out, as `bronze` and `set_aside`.
 - An open case is one whose `result` is `open` or `fixed`. `diagnoses.waiting` counts them, and `GET /admin/open_cases` lists them, oldest first. Each holds `car`, `codes`, `symptom`, `first_guess`, `result`, `fixed`, `driver_says_fixed`, `grade`, `opened_on`, and `days_open`, and no install id. A case leaves the count and the list 90 days after its last upload, `DiagnosisScoreboard::OPEN_FOR`.
+- `repair_data` comes from `RepairDataSummary`, over every case of a real phone, whatever the case allows. It holds only counts: `cases`, `grades`, `waiting`, `readings_before_and_after` for the cases with engine readings from both times, and `uses`, with the plain `words` and the number of `cases` for each use. Its `waiting` has no 90-day limit, so it can be higher than `diagnoses.waiting`.
 - `diagnoses.quotable_at` is 30. Until that many first guesses are decided, the page says that the rate is too early to quote.
-- Google Play test devices stay out of users, calls, charts, top users, diagnoses, open cases, signals, and caps, and show only as the `test_devices` count. See [test devices](#test-devices).
+- Google Play test devices stay out of users, calls, charts, top users, diagnoses, repair data, open cases, signals, and caps, and show only as the `test_devices` count. See [test devices](#test-devices).
 - `app_check` holds which platforms are set up, the switch's date, the phones active in the last 7 days by outcome, and their five commonest reasons. With a date set, it also counts the phones registered since then, how many of them passed, and the five commonest reasons why the others did not.
 - `data_reads` holds `dataset`, `reads`, `rows`, and `last_at` for each table that was opened in the last 30 days, the most recently opened first. See [who opened the data](#who-opened-the-data).
 - `money` holds this month's revenue, estimated cost, and estimated profit. Otto charges nothing yet, so `charging` is `false` and `revenue_cents` is `0`. The cost counts every install, test devices included, because their calls were paid for.
@@ -310,7 +311,7 @@ Each name the first rule finds then widens once through the alias and family rul
 | BMW | A series, such as `3 Series` | Each model number in it, such as `328I` and `335I XDRIVE` |
 | Mercedes-Benz | A model number, such as `C300` | Its class, such as `C-CLASS` |
 
-`VehicleAliases::MAKES` maps `Chevy`, `VW`, `Mercedes`, and `Benz` to NHTSA's make names.
+`VehicleAliases.make` gives a make the one name that NHTSA files it under. It compares letters and digits only, so `Mercedes Benz` and `mercedes-benz` are both `MERCEDES-BENZ`. `VehicleAliases::MAKES` also maps `Chevy`, `VW`, `Mercedes`, and `Benz`. A make that is not in that table stays as it was typed, in capitals.
 
 The rules exist because NHTSA files one car under different names. The recall API knows the 2013 F-150 as `F-150`, while the complaint API and the model list know it by its cab, such as `F-150 SUPERCAB`. The recall API knows the 2004 330i as `330I`, while its complaints sit under `3 SERIES`. Rails asks both APIs for every name in `nhtsa_models` and counts a recall or a complaint once, by its campaign number or its complaint id.
 
@@ -604,9 +605,51 @@ The top three count confirmed gold and silver cases only, without those where th
 
 `tools/evals/score.py` holds the same rule in Python. `tools/evals/score_cases.json` lists cases with their expected verdicts, and `test/integration/diagnosis_scoreboard_test.rb` and `tools/evals/score_selftest.py` both run it. Change the rule in both places and in that file together.
 
-### Read the outcomes
+### What a case may be used for
 
-`GET /diagnosis_outcomes?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `outcomes`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is. Each row holds `id`, `uploaded_at`, `created_at`, `outcome_id`, and the fields above, without the install id. A replaced case moves to its new `uploaded_at`, so a reader that continues from its last `since` gets the new copy. The key is `FEEDBACK_READ_KEY`. `tools/evals/score.py` reads the rows, prints the score, and saves them with `--save`.
+A case may be used only as [the privacy policy](../docs/privacy-policy.md) said when the phone sent it. [`SharingTerms`](app/repair_data/sharing_terms.rb) lists each wording of that sentence, the time it was published, and the uses it allows. It also names four uses that no wording allows yet, so asking for one answers no case.
+
+- A use is allowed for a case only if the policy allowed it both times: when the server first got the case from any phone, and when it last did. So neither a phone that sends an old case again nor a new phone that sends an old phone's case widens what its owner agreed to, and a stricter wording narrows it. A case from before the first wording allows nothing.
+- The rule guards `GET /repair_cases`, `GET /admin/open_cases`, and the scores of `GET /admin/metrics`. It does not guard the database. Somebody who connects to it can read every row.
+
+When the sentence in the policy changes, `test/repair_data/sharing_terms_test.rb` fails until the new wording is in the list:
+
+1. Add a `Wording` with the next number, the exact sentence, and the uses that it allows.
+2. Set `from` to a time after the merge, such as the end of that day. A case that a phone sends before people could read the new wording must not count under it.
+
+### Read the repair cases
+
+`GET /repair_cases?use=<use>&since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with the cases that allow that use. The key is `FEEDBACK_READ_KEY`. `tools/evals/score.py` and `tools/evals/export_repairs.py` read it.
+
+| Field | What it holds |
+| --- | --- |
+| `use` | The use that was asked for. |
+| `wordings` | Each wording of the policy, with its `number`, `from`, `text`, and `uses`. |
+| `without_permission` | How many cases of real phones do not allow the use, whenever they were sent. |
+| `cases` | Up to 200 clean cases last sent from `since` on, the oldest first. A case names no install. |
+| `next` | Where the next page starts, as in [the feedback](#read-the-feedback), or `null`. Send the same `use` with it. |
+
+- A missing or unknown `use` gets `400` with the known ones. A use that no wording allows gets `200` with no cases.
+- [Test devices](#test-devices) stay out.
+- Two phones can send one diagnosis, such as two phones of one account or a restored phone. `RepairCases` answers it as one case. The first and the last send count over all its copies. The rest comes from one copy, a judged one before a waiting one, because a restored phone can hold an older state. Of two such copies the last sent wins.
+- A case that a phone sends again moves to its new time, so a reader can see it on two pages. The copy with the newest `last_sent_at` is the right one.
+
+`RepairCase` cleans a case, and nothing after it cleans one again. [The fields of a case](#diagnosis-outcomes) say what most values mean. These differ:
+
+| Field | What the clean case holds |
+| --- | --- |
+| `case_id`, `first_sent_at`, `last_sent_at` | The `outcome_id`, the earliest `created_at` of its copies, and the latest `uploaded_at`. |
+| `permission` | The number of the wording at the first send and at the last send, or `null` before the first wording, and the uses that both allow. |
+| `car` | The make under [its one name](#name-matching), the model without extra spaces, `model_key` for grouping, the engine size with one decimal, and the `gearbox`, `speeds`, and `miles` of the evidence. |
+| `guesses`, `repair` | `ranked` and `fixed`. |
+| `grade` | The grade, or what the proof earns when the phone sent none. |
+| Each list of codes | Upper case, sorted, and each code once. Text that is not a trouble code is left out. |
+| `freeze_frame` | `null` when its code is not a trouble code. |
+| `codes_dropped` | How many codes were left out, in the whole case. |
+
+`null` means not known, not read, or never sent. `[]` means that the list was read and was empty.
+
+`tools/evals/repair_cases_answer.json` holds one answer with invented cases. `test/integration/repair_cases_answer_test.rb` compares the route with it, and the export's self-test reads it. A change to the answer changes that file too.
 
 ## Push notifications
 

@@ -83,6 +83,7 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
                 onShare = { go(Route.ShareScan(Route.Codes(car.id))) },
                 onBack = back,
                 modifier = modifier,
+                scanning = { if (view.trialOpen) CarScan(car.id, models.car3d.models) else DrawnScan() },
             )
         }
         is Route.HealthHistory -> view.ForCar(route.car) { car ->

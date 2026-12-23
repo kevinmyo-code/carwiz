@@ -1,0 +1,124 @@
+{
+  "status": 200,
+  "body": {
+    "Count": 19,
+    "Message": "Results returned successfully",
+    "SearchCriteria": "Make:MERCEDES-BENZ | ModelYear:2015",
+    "Results": [
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 1703,
+        "Model_Name": "Sprinter"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 1703,
+        "Model_Name": "Sprinter"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 1703,
+        "Model_Name": "Sprinter"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 1703,
+        "Model_Name": "Sprinter"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2079,
+        "Model_Name": "SL-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2080,
+        "Model_Name": "SLK-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2081,
+        "Model_Name": "E-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2082,
+        "Model_Name": "CLS-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2083,
+        "Model_Name": "CLA-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2084,
+        "Model_Name": "GLA-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2084,
+        "Model_Name": "GLA-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2085,
+        "Model_Name": "C-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2086,
+        "Model_Name": "S-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2087,
+        "Model_Name": "SLS-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2113,
+        "Model_Name": "B-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2130,
+        "Model_Name": "GL-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2131,
+        "Model_Name": "G-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 2132,
+        "Model_Name": "GLK-Class"
+      },
+      {
+        "Make_ID": 449,
+        "Make_Name": "MERCEDES-BENZ",
+        "Model_ID": 13819,
+        "Model_Name": "ML-Class"
+      }
+    ]
+  }
+}

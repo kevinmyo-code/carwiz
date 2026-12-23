@@ -594,6 +594,8 @@
   "FeedbackReadsController": "Lets the team read feedback with a read key.",
   "CallTranscriptsController": "Stores and deletes uploaded call transcripts.",
   "CallTranscriptReadsController": "Lets the team read uploaded transcripts with a read key.",
+  "RepairCasesController": "Lets the team read the clean repair cases that allow one use, with a read key.",
+  "SharingTerms": "What each wording of the privacy policy lets Otto do with a repair case, and from when.",
   "AdminOnly": "The admin key check for the team's routes.",
   "AdminRead": "Pages the team's read routes and records each read of people's data.",
   "TurnId": "Checks that a turn id has the right shape.",

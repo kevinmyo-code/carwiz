@@ -81,6 +81,8 @@ jobs:
         run: python tools/evals/ab_selftest.py
       - name: Diagnosis score self-test
         run: python tools/evals/score_selftest.py
+      - name: Repair cases export self-test
+        run: python tools/evals/export_repairs_selftest.py
       - name: Play release notes self-test
         run: python tools/release/play_release_notes_selftest.py
       - name: Play release notes check

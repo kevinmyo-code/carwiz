@@ -7,6 +7,7 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 | Section | Source | Fresh |
 | --- | --- | --- |
 | How often Otto is right: his first guess and his top three, by car and by problem, how many results are left out by grade, and how many cases wait | `GET /admin/metrics`, from the diagnosis cases that phones send under **Help improve Otto** | Every minute |
+| Repair data: how many cases the server holds, by grade, how many wait for a result, how many have engine readings from before and after the repair, and how many allow each use | `GET /admin/metrics`, from the same cases | Every minute |
 | Open cases: each case that waits for a repair or its proof, with its grade | `GET /admin/open_cases`, from the same cases | Once, when the page opens |
 | Tester requests: who asked on the website to join the test, with a button that deletes one and a button that copies the Android emails for Play Console | `GET /admin/tester_requests` | Once, when the page opens |
 | Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
@@ -17,6 +18,8 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 | Revenue, estimated cost, and estimated profit this month. Revenue reads "not charging yet" until Otto charges. | `GET /admin/metrics` | Every minute |
 
 "7 of 9" means that 9 repairs settled whether Otto's first guess was right, and that it was right 7 times. Only gold and silver results count. [The grades](../backend/README.md#the-grades) say how well a result is proven. The page says "Too few to quote yet" until 30 are settled. [The scoring rule](../backend/README.md#the-scoring-rule) says which cases count.
+
+Repair data counts every case. The scores above it count only the cases that allow scoring, so the two can differ. A case allows what the privacy policy said when the phone sent it. A use that the policy has never named stays at 0 until the policy has new wording. See [what a case may be used for](../backend/README.md#what-a-case-may-be-used-for).
 
 An open case waits for something. Its state says what.
 
