@@ -1,9 +1,10 @@
-"""Render Otto's fixed clips in his own voice: the pickups, the fillers and the spoken failure lines.
+"""Render Otto's fixed clips in one of his voices: the pickups, the fillers and the spoken failure lines.
 
-The clips are in the direct path's Cartesia Sonic voice, so a call does not change voice between a clip and
+The clips are in the direct path's Cartesia Sonic voices, so a call does not change voice between a clip and
 a reply. The words come from androidApp/src/main/assets/fixed_clips/lines.json, the one list of them, and so
-does the tone of each kind. The voice, the model and each tone's emotion and speed come from
-shared/cartesia, as sonic_speech.py reads them. A clip is stale when its model, voice or style changes, and a
+does the tone of each kind. The standard voice's clips are in fixed_clips, and another voice's are in the
+subfolder of its key. The voice, the model and each tone's emotion and speed come from shared/cartesia, as
+sonic_speech.py reads them. A clip is stale when its model, voice or style changes, and a
 run renders it again (#197).
 
 Each clip is saved as AAC-LC in an M4A, which ffmpeg encodes, so ffmpeg must be on the PATH. The
@@ -13,6 +14,7 @@ encoder's priming is taken out of the clip's leading silence, and each file is d
     python tools/fixed_clips/render_fixed_clips.py --confirm-spend           # render missing or stale clips
     python tools/fixed_clips/render_fixed_clips.py --confirm-spend --force   # render every clip again
     python tools/fixed_clips/render_fixed_clips.py --manifest-only
+    python tools/fixed_clips/render_fixed_clips.py --voice singaporean --dry-run
 
 The key is CARTESIA_API_KEY in the environment, or its line in local.properties. local.properties is
 OTTO_LOCAL_PROPERTIES or --properties, default ./local.properties. No key is ever printed. The spend estimate
@@ -72,17 +74,18 @@ class ClipVoice:
     encode: Callable[[bytes, int], bytes] = clip_audio.m4a
 
 
-def sonic_voice(folder: Path = CLIPS, lines: Path = CLIPS / "lines.json", speak=sonic_speech.speak, environ=os.environ,
+def sonic_voice(key: str, clips: Path = CLIPS, sources: Path = sonic_speech.CARTESIA, speak=sonic_speech.speak, environ=os.environ,
                 encode=clip_audio.m4a) -> ClipVoice:
+    folder = clips if key == sonic_speech.STANDARD else clips / key
+    voice, settings = sonic_speech.speaker(key, sources)
     model = sonic_speech.constant(sonic_speech.CARTESIA / "SonicWire.kt", "MODEL")
-    voice = sonic_speech.constant(sonic_speech.CARTESIA / "SonicVoice.kt", "VOICE")
     version = sonic_speech.constant(sonic_speech.CARTESIA / "CartesiaWire.kt", "VERSION")
     rate = int(sonic_speech.constant(REPLY_AUDIO, "SAMPLE_RATE_HZ"))
-    styles = {tone: sonic_speech.style(setting) for tone, setting in sonic_speech.tone_settings(sonic_speech.CARTESIA / "SonicVoice.kt").items()}
+    styles = {tone: sonic_speech.style(setting) for tone, setting in settings.items()}
 
-    def say(key: str, words: str, style: str) -> tuple[bytes, float]:
-        return speak(key, version, sonic_speech.body(model, voice, rate, words, style)), sonic_speech.usd(words)
-    return ClipVoice(folder, lines, model, voice, rate, styles, lambda properties: sonic_speech.read_key(properties, environ), say, sonic_speech.usd, encode)
+    def say(api_key: str, words: str, style: str) -> tuple[bytes, float]:
+        return speak(api_key, version, sonic_speech.body(model, voice, rate, words, style)), sonic_speech.usd(words)
+    return ClipVoice(folder, clips / "lines.json", model, voice, rate, styles, lambda properties: sonic_speech.read_key(properties, environ), say, sonic_speech.usd, encode)
 
 
 
@@ -194,6 +197,7 @@ def encoded_clip(clip: dict, pcm: bytes | None, voice: ClipVoice) -> bytes | Non
 
 def arguments(argv: list[str]) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--voice", choices=sonic_speech.voice_keys(), default=sonic_speech.STANDARD, help="which of Otto's voices to render (default %(default)s)")
     ap.add_argument("--dry-run", action="store_true", help="plan, estimate and read the key; no request, no file written")
     ap.add_argument("--force", action="store_true", help="render every clip again, not only missing or stale ones")
     ap.add_argument("--cap-usd", type=float, default=0.40, help="stop before the worst case can spend more than this")
@@ -207,9 +211,13 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     return args
 
 
-def main(argv: list[str], clip_voice: Callable[[], ClipVoice] = sonic_voice) -> int:
+def main(argv: list[str], clip_voice: Callable[[str], ClipVoice] = sonic_voice) -> int:
     args = arguments(argv)
-    voice = clip_voice()
+    try:
+        voice = clip_voice(args.voice)
+    except REFUSALS as e:
+        print(f"nothing to render: {e}")
+        return 2
     lines = json.loads(voice.lines.read_text(encoding="utf-8"))
     clips = plan(lines, voice.styles)
     if args.manifest_only:

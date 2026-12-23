@@ -29,6 +29,7 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
 import app.otto.voice.CallCar
+import app.otto.voice.OttoVoice
 import app.otto.voice.PastCalls
 import app.otto.voice.openIssues
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +55,9 @@ fun OttoApp(
     companion: DongleCompanion,
     appearance: Appearance,
     onChooseAppearance: (Appearance) -> Unit,
+    voice: OttoVoice,
+    voices: List<OttoVoice>,
+    onChooseVoice: (OttoVoice) -> Unit,
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
     recallAlerts: Boolean,
@@ -151,7 +155,7 @@ fun OttoApp(
         garage = garage,
         home = home,
         notMine = picked as? HomeCar.Another,
-        choices = AppChoices(units, appearance, helpImprove, recallAlerts, carAlerts, remembers),
+        choices = AppChoices(units, appearance, voice, voices, helpImprove, recallAlerts, carAlerts, remembers),
         callLive = callLive,
         scan = scan,
         link = link,
@@ -194,7 +198,7 @@ fun OttoApp(
         scan = scanActions,
         adapter = adapterActions,
         check = rememberCarCheckActions(checked.checker, viewModel, companion, onGo = go),
-        choose = AppChoose(onChooseAppearance, onHelpImprove, onRecallAlerts, onCarAlerts, onRemembers),
+        choose = AppChoose(onChooseAppearance, onChooseVoice, onHelpImprove, onRecallAlerts, onCarAlerts, onRemembers),
     )
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
         Box(modifier.fillMaxSize().background(OttoTheme.colors.page)) {

@@ -187,14 +187,14 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 
-    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels): VoiceVendors {
+    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels, voice: () -> OttoVoice): VoiceVendors {
         log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")
         if (backend == null) {
             log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
             return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox)
         }
         log.write("voice route=backend url=$backend")
-        return directVoice(context, backend).vendors(turnModels, log)
+        return directVoice(context, backend).vendors(turnModels, voice, log)
     }
 
     fun callDistiller(context: Context, log: VoiceLog): CallDistiller =

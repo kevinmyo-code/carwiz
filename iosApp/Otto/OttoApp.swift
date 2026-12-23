@@ -28,6 +28,7 @@ struct OttoApp: App {
     @StateObject private var account: AccountModel
     @StateObject private var push: PushModel
     @StateObject private var handover: HandoverModel
+    @StateObject private var ottoVoice: OttoVoiceModel
     @StateObject private var carChecks: OwnCarChecksModel
     private let phone: OttoPhone
 
@@ -67,6 +68,7 @@ struct OttoApp: App {
         _account = StateObject(wrappedValue: AccountModel(phone: phone))
         _push = StateObject(wrappedValue: PushModel(phone: phone))
         _handover = StateObject(wrappedValue: HandoverModel(phone: phone))
+        _ottoVoice = StateObject(wrappedValue: OttoVoiceModel(phone: phone))
         _carChecks = StateObject(wrappedValue: OwnCarChecksModel(phone: phone))
     }
 
@@ -99,9 +101,10 @@ struct OttoApp: App {
                         GoogleAccountSignIn.handle(url)
                     }
                 }
+                .environmentObject(ottoVoice)
                 .onAppear {
                     pushDelegate.attach(push)
-                    phone.voiceSettings.attach(settings: VoiceSettings(push: push, helpImprove: helpImprove, memory: memory))
+                    phone.voiceSettings.attach(settings: VoiceSettings(push: push, helpImprove: helpImprove, memory: memory, ottoVoice: ottoVoice))
                     notificationPresenter.onTap = push.tapped
                 }
         }

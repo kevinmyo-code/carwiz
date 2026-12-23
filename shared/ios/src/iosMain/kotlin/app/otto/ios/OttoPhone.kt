@@ -29,6 +29,7 @@ import app.otto.backend.NoTranscriptServer
 import app.otto.backend.NoWantedBuilds
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
+import app.otto.cartesia.SonicSpeaker
 import app.otto.cartools.GarageNameBook
 import app.otto.garage.CarHandovers
 import app.otto.garage.CarLeftover
@@ -55,7 +56,6 @@ import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
-import app.otto.voice.CallClips
 import app.otto.voice.CallLog
 import app.otto.voice.ClipsAhead
 import app.otto.voice.DeleteOutcome
@@ -64,6 +64,7 @@ import app.otto.voice.FeedbackSent
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.OttoCall
+import app.otto.voice.OttoVoice
 import app.otto.voice.PastCallEdits
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
@@ -71,6 +72,7 @@ import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
+import app.otto.voice.VoiceSetting
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
@@ -122,7 +124,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val consent = DefaultsAiConsent()
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
-    private val clips = ClipsAhead(background, log) { BundleClipFiles().let { CallClips.of(FixedClips.load(it, AvAudioClipDecoder(it), log), Random.Default) } }
+    private val voiceSetting = VoiceSetting(DefaultsPickedVoice(), setOf(region()), SonicSpeaker.ready)
+    private val clips = ClipsAhead(background, log, voiceSetting.voice, Random.Default) { voice -> BundleClipFiles().let { FixedClips.load(voice, it, AvAudioClipDecoder(it), log) } }
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val recallAlerting = DefaultsRecallAlerts()
@@ -152,10 +155,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoPushServer,
             knowledge = knowledge,
         ),
-        UserSwitches(remembering.on, helping.on, recallAlerting.on, carAlerting.on, voiceSettings::choose),
+        UserSwitches(remembering.on, helping.on, recallAlerting.on, carAlerting.on, voiceSetting, voiceSettings::choose),
         linkOpen = flowOf(true),
         appShown = shown,
-        { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
+        { Units.ofRegion(region()) },
         ::newCall,
         forgetLeftoverShot = {},
         carFiles = car3dParts.leftovers + (CarLeftover.Photo to { car -> withContext(Dispatchers.IO) { carPhotos.remove(car) } }),
@@ -229,6 +232,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     val helpsImprove: Boolean get() = helping.on.value
 
     val recallAlerts: Boolean get() = recallAlerting.on.value
+
+    val voice: OttoVoice get() = voiceSetting.voice.value
+
+    val offeredVoices: List<OttoVoice> get() = voiceSetting.offered
 
     val carAlerts: Boolean get() = carAlerting.on.value
 
@@ -304,6 +311,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     fun helpImprove(on: Boolean) = helping.choose(on)
 
     fun recallAlert(on: Boolean) = recallAlerting.choose(on)
+
+    fun chooseVoice(voice: OttoVoice) = voiceSetting.choose(voice)
 
     fun carAlert(on: Boolean) = carAlerting.choose(on)
 
@@ -418,12 +427,14 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox)
         }
         callLog.write("voice route=backend")
-        return direct.vendors(turnModels, callLog)
+        return direct.vendors(turnModels, voiceSetting.voice::value, callLog)
     }
 
     private fun homePreconnect(): SpeechPreconnect = direct?.preconnect { consent.agreed } ?: SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
+
+    private fun region(): String = NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()
 
     private companion object {
         const val GARAGE = "garage"

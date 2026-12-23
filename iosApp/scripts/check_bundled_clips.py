@@ -27,7 +27,8 @@ def missing_set(folder: Path) -> list[str]:
 def missing_clips(app: Path) -> list[str]:
     lines = app / CLIPS / "lines.json"
     problems = [] if lines.is_file() else [f"{lines} is not in the app bundle"]
-    return problems + missing_set(app / CLIPS)
+    voices = sorted(folder for folder in (app / CLIPS).glob("*") if folder.is_dir())
+    return problems + [problem for folder in [app / CLIPS, *voices] for problem in missing_set(folder)]
 
 
 def main() -> int:
@@ -40,7 +41,7 @@ def main() -> int:
         print(problem, file=sys.stderr)
     if problems:
         return 1
-    print(f"{app}: every clip that the manifest lists is bundled")
+    print(f"{app}: every clip that each voice's manifest lists is bundled")
     return 0
 
 

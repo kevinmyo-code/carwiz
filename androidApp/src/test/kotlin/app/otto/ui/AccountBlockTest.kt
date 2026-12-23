@@ -24,6 +24,7 @@ import app.otto.backend.SignInProvider
 import app.otto.settings.Appearance
 import app.otto.sync.SyncState
 import app.otto.theme.OttoTheme
+import app.otto.voice.OttoVoice
 import app.otto.voice.PastCalls
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,6 +55,9 @@ class AccountBlockTest {
                 SettingsScreen(
                     appearance = Appearance.FollowSystem,
                     onChoose = {},
+                    voice = OttoVoice.Standard,
+                    voices = emptyList(),
+                    onChooseVoice = {},
                     helpImprove = true,
                     onHelpImprove = {},
                     recallAlerts = true,

@@ -24,11 +24,13 @@ import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoTool
+import app.otto.voice.OttoVoice
 import app.otto.voice.ReplyAudio
 import app.otto.voice.SettingChange
 import app.otto.voice.Speaker
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
+import app.otto.voice.VoiceSetting
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
@@ -65,6 +67,8 @@ internal class CallPhone(
     val helpImprove = MutableStateFlow(true)
     val changes = mutableListOf<SettingChange>()
 
+    val voice = VoiceSetting(FakePickedVoice(), setOf("US"), OttoVoice.entries)
+
     val graph = OttoGraph(
         GraphScopes(screen = test.backgroundScope, calls = test.backgroundScope, work = test.backgroundScope),
         PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
@@ -73,9 +77,10 @@ internal class CallPhone(
         OTTO_VERSION,
         vinDecoder,
         BackendPorts(outcomes != null, CountedUploads(), outcomes ?: OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, knowledge),
-        UserSwitches(remembers, helpImprove, MutableStateFlow(true), MutableStateFlow(true)) { change ->
+        UserSwitches(remembers, helpImprove, MutableStateFlow(true), MutableStateFlow(true), voice) { change ->
             changes += change
             if (change is SettingChange.Switched && change.switch == AppSwitch.Remembers) remembers.value = change.on
+            if (change is SettingChange.Voice) voice.choose(change.voice)
         },
         MutableStateFlow(true),
         MutableStateFlow(true),

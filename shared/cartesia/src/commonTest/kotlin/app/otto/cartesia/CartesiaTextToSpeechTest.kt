@@ -2,6 +2,7 @@ package app.otto.cartesia
 
 import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
+import app.otto.voice.OttoVoice
 import app.otto.voice.ReplyAudio
 import app.otto.voice.SpeechSound
 import app.otto.voice.Tone
@@ -35,11 +36,18 @@ import kotlinx.serialization.json.jsonPrimitive
 class CartesiaTextToSpeechTest {
     private val sockets = FakeCartesiaSockets()
     private val log = mutableListOf<String>()
-    private val tts = CartesiaTextToSpeech(sockets, { "tts-token" }, VoiceLog { log += it })
+    private val wade = checkNotNull(SonicSpeaker.of(OttoVoice.Standard))
+    private val another = SonicSpeaker("another-voice", ownPace = 1.1)
+    private var speaker = wade
+    private val tts = CartesiaTextToSpeech(sockets, { "tts-token" }, VoiceLog { log += it }) { speaker }
 
     private fun chunk(context: String, vararg bytes: Byte) = """{"type":"chunk","data":"${Base64.encode(bytes)}","done":false,"status_code":206,"step_time":1,"context_id":"$context"}"""
 
     private fun done(context: String) = """{"type":"done","done":true,"status_code":206,"context_id":"$context"}"""
+
+    private fun JsonObject.voiceId() = getValue("voice").jsonObject.getValue("id").jsonPrimitive.content
+
+    private fun JsonObject.speed() = getValue("generation_config").jsonObject.getValue("speed").jsonPrimitive.content
 
     private fun flushed(context: String, id: Int) = """{"type":"flush_done","done":false,"flush_done":true,"flush_id":$id,"status_code":206,"context_id":"$context"}"""
 
@@ -65,7 +73,7 @@ class CartesiaTextToSpeechTest {
         val asked = sent()
         assertEquals("sonic-3.6", asked.getValue("model_id").jsonPrimitive.content)
         assertEquals("One code.", asked.getValue("transcript").jsonPrimitive.content)
-        assertEquals(SonicVoice.VOICE, asked.getValue("voice").jsonObject.getValue("id").jsonPrimitive.content)
+        assertEquals(SonicVoice.VOICE, asked.voiceId())
         assertEquals("""{"container":"raw","encoding":"pcm_s16le","sample_rate":${ReplyAudio.SAMPLE_RATE_HZ}}""", asked.getValue("output_format").toString())
         assertEquals("true", asked.getValue("continue").jsonPrimitive.content)
         assertEquals("""{"emotion":"confident","speed":1.5}""", asked.getValue("generation_config").toString())
@@ -299,6 +307,40 @@ class CartesiaTextToSpeechTest {
         val changing = setOf("transcript", "continue", "flush", "max_buffer_delay_ms")
         assertEquals(1, sent.map { it - changing }.toSet().size)
         audio.cancel()
+    }
+
+    @Test
+    fun aVoiceChosenBetweenRunsIsHeardOnTheNextRunAtItsOwnPace() = runTest {
+        val first = async { tts.speak("One code.", Tone.Advisor).toList() }
+        runCurrent()
+        speaker = another
+        val second = async { tts.speak("It is P0420.", Tone.Concerned).toList() }
+        val slower = async { tts.speak("Once more.", Tone.Slower).toList() }
+        runCurrent()
+
+        val opened = List(3) { sentTo("otto-$it").first() }
+        assertEquals(listOf(SonicVoice.VOICE, "another-voice", "another-voice"), opened.map { it.voiceId() })
+        assertEquals(listOf(SonicVoice.Advisor.speed.toString(), "1.1", "1.0"), opened.map { it.speed() })
+        assertEquals("sympathetic", opened[1].getValue("generation_config").jsonObject.getValue("emotion").jsonPrimitive.content)
+        listOf(first, second, slower).forEach { it.cancel() }
+    }
+
+    @Test
+    fun aVoiceChosenWhileARunIsWrittenWaitsForTheNextOne() = runTest {
+        val sentences = Channel<String>(Channel.UNLIMITED)
+        val audio = async { tts.speak(sentences.consumeAsFlow(), Tone.Advisor).toList() }
+        sentences.send("Your car has one code.")
+        runCurrent()
+        speaker = another
+        sentences.send("It is P0420.")
+        sentences.close()
+        runCurrent()
+        val next = async { tts.speak("Clear it?", Tone.Advisor).toList() }
+        runCurrent()
+
+        assertEquals(setOf(SonicVoice.VOICE), sentTo("otto-0").map { it.voiceId() }.toSet())
+        assertEquals(setOf("another-voice"), sentTo("otto-1").map { it.voiceId() }.toSet())
+        listOf(audio, next).forEach { it.cancel() }
     }
 
     @Test
