@@ -69,6 +69,7 @@ extension Words {
     static let checkSelfChecks = "Self-checks"
     static func checkSelfChecksLeft(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "\(a1) of \(a2) not finished" }
     static let checkSelfChecksDone = "All finished"
+    static let checkSelfChecksNone = "The car doesn't report any"
     static let checkLastCleared = "Codes cleared"
     static func checkAgo(_ a1: some CustomStringConvertible) -> String { "\(a1) ago" }
     static func checkOverAgo(_ a1: some CustomStringConvertible) -> String { "Over \(a1) ago" }

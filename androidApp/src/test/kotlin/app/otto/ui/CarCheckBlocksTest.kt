@@ -24,6 +24,7 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.GuestOdometer
 import app.otto.voice.GuestReason
 import app.otto.voice.GuestVin
+import app.otto.voice.MonitorTally
 import app.otto.voice.SetupStop
 import app.otto.voice.VinLookup
 import app.otto.voice.VinLookupProblem
@@ -140,6 +141,14 @@ class CarCheckBlocksTest {
         show(checked(scan = clearedRecently))
         assertShown("Codes cleared 12\u00A0mi ago", "3 of 8 not finished", "84,209 mi", "Matches what you typed", "Read it again")
         assertNotShown("6 recalls to check")
+    }
+
+    @Test
+    fun aCarWithNoSelfChecksIsNotSaidToHaveFinishedThem() {
+        val none = clearedRecently.prePurchase?.copy(monitors = MonitorTally(incomplete = 0, supported = 0))
+        show(checked(scan = clearedRecently.copy(prePurchase = none)))
+        assertShown("The car doesn't report any")
+        assertNotShown("All finished", "0 of 0")
     }
 
     @Test

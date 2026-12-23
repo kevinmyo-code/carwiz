@@ -28,6 +28,8 @@ enum HealthHistoryWords {
             return Words.healthNoteClear(at)
         case let .stillChecking(ready, supported):
             return Words.healthNoteStillChecking(at, ready, supported)
+        case .noMonitors:
+            return Words.healthNoteNoMonitors(at)
         case .codesFound:
             return Words.healthNoteCodes(at)
         case .engineLight:

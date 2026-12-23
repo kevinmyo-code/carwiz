@@ -756,7 +756,9 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 
 #### A car that is still checking itself
 
-Clearing the codes, or a dead battery, resets the readiness monitors, which are the car's own checks. Until they finish, a scan finds no codes even when the fault is still there. So a car says "All clear" only when a scan read no codes, the engine light is off, and at most one monitor is not ready. The [EPA guidelines](https://dmv.ny.gov/brochure/what-do-you-mean-my-cars-not-ready) let a car from 2001 or later pass an emissions test with one monitor not ready, and some cars rarely finish their last one.
+Clearing the codes, or a dead battery, resets the readiness monitors, which are the car's own checks. Until they finish, a scan finds no codes even when the fault is still there. So a car says "All clear" only when a scan read no codes, the engine light is off, the car lists at least one monitor, and at most one is not ready. The [EPA guidelines](https://dmv.ny.gov/brochure/what-do-you-mean-my-cars-not-ready) let a car from 2001 or later pass an emissions test with one monitor not ready, and some cars rarely finish their last one.
+
+Some cars list no monitors at all, so a scan cannot tell. The health word is then "No codes so far" too, with the usual line of the last scan and the mileage. Health history says "The car lists no readiness monitors, so a problem could still be hidden." (`health_note_no_monitors`), and the car check says "The car doesn't report any" (`check_self_checks_none`) beside "Self-checks". Otto wrote these words, and Kevin has not signed them off.
 
 With two or more monitors not ready, the health word is "No codes so far", on Home. It takes the `card` fill and no icon.
 

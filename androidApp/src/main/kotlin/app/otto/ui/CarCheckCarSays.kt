@@ -21,6 +21,7 @@ import app.otto.voice.BmwEngineCodes
 import app.otto.voice.CarCode
 import app.otto.voice.GuestOdometer
 import app.otto.voice.GuestScan
+import app.otto.voice.MonitorTally
 import app.otto.voice.check.CarCheck
 import app.otto.voice.check.CheckStep
 import app.otto.voice.check.SinceClear
@@ -43,10 +44,7 @@ fun CarSaysBlock(check: CarCheck.Known, scan: ScanState, units: Units, callLive:
     }
     ListBlock(head = stringResource(R.string.vin_from_car)) {
         CodeRows(read, check.guest.details)
-        read.prePurchase?.monitors?.let { left ->
-            val finished = left.incomplete == 0
-            FactRow(stringResource(R.string.check_self_checks), if (finished) stringResource(R.string.check_self_checks_done) else stringResource(R.string.check_self_checks_left, left.incomplete, left.supported))
-        }
+        read.prePurchase?.monitors?.let { FactRow(stringResource(R.string.check_self_checks), selfChecksText(it)) }
         read.sinceClear?.let { FactRow(stringResource(R.string.check_last_cleared), sinceClearText(it, units)) }
         FactRow(stringResource(R.string.check_mileage), mileageText(read.odometer, units))
         check.guest.vinNote?.let { FactRow(stringResource(R.string.detail_vin), stringResource(vinNoteText(it))) }
@@ -90,6 +88,13 @@ private fun CodeRows(read: GuestScan, car: CarDetails) {
 private fun foundMeaning(code: CarCode, car: CarDetails): String {
     val shared = DtcCode.parse(code.code)
     return if (shared != null) codeMeaning(shared, car.make) else BmwCode.parse(code.code)?.let { bmwCodeMeaning(it, car) } ?: code.meaning
+}
+
+@Composable
+private fun selfChecksText(monitors: MonitorTally): String = when {
+    monitors.supported == 0 -> stringResource(R.string.check_self_checks_none)
+    monitors.incomplete == 0 -> stringResource(R.string.check_self_checks_done)
+    else -> stringResource(R.string.check_self_checks_left, monitors.incomplete, monitors.supported)
 }
 
 @Composable

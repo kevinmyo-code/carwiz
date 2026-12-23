@@ -82,6 +82,7 @@
     <string name="check_self_checks">Self-checks</string>
     <string name="check_self_checks_left">%1$d of %2$d not finished</string>
     <string name="check_self_checks_done">All finished</string>
+    <string name="check_self_checks_none">The car doesn\'t report any</string>
     <string name="check_last_cleared">Codes cleared</string>
     <string name="check_ago">%1$s ago</string>
     <string name="check_over_ago">Over %1$s ago</string>
