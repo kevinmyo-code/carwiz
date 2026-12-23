@@ -241,5 +241,5 @@ private val CarLeftover.trouble: CarPhotoTrouble?
         CarLeftover.Photo -> CarPhotoTrouble.NotRemoved
         CarLeftover.Model3d -> CarPhotoTrouble.ModelNotRemoved
         CarLeftover.Walk -> CarPhotoTrouble.WalkNotRemoved
-        CarLeftover.Notes, CarLeftover.Drives -> null
+        CarLeftover.Notes, CarLeftover.Drives, CarLeftover.Reports -> null
     }

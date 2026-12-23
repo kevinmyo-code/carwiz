@@ -162,7 +162,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         { Units.ofRegion(region()) },
         ::newCall,
         forgetLeftoverShot = {},
-        carFiles = car3dParts.leftovers + (CarLeftover.Photo to { car -> withContext(Dispatchers.IO) { carPhotos.remove(car) } }),
+        carFiles = car3dParts.leftovers + mapOf(
+            CarLeftover.Photo to { car -> withContext(Dispatchers.IO) { carPhotos.remove(car) } },
+            CarLeftover.Reports to { withContext(Dispatchers.IO) { sharedFiles.erasePdfs() } },
+        ),
         garageLog,
         pendingLog,
         log,

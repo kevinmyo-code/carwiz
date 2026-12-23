@@ -47,6 +47,6 @@ private suspend fun deleteIfThere(file: File) {
     withContext(Dispatchers.IO) { Files.deleteIfExists(file.toPath()) }
 }
 
-private suspend fun deleteFolder(folder: File) {
+suspend fun deleteFolder(folder: File) {
     withContext(Dispatchers.IO) { check(folder.deleteRecursively()) { "$folder not deleted" } }
 }

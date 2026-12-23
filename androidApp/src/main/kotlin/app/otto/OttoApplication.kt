@@ -56,6 +56,7 @@ import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.privacy.androidFiles
+import app.otto.privacy.deleteFolder
 import app.otto.push.fetchPushToken
 import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
@@ -230,7 +231,12 @@ open class OttoApplication : Application(), BackgroundHost {
             ::units,
             { mode, car, parts -> phoneCall(this, vendorWiring, parts, clips.decoded(), turnModels, debugLog, mode, car, voiceSetting.voice::value) },
             cameraShot(this)::delete,
-            mapOf(CarLeftover.Photo to { carPhotos.remove(it) }, CarLeftover.Model3d to { car3d.remove(it) }, CarLeftover.Walk to { car -> carBuilds.forget(car).also { carWalks.remove(car) } }),
+            mapOf(
+                CarLeftover.Photo to { carPhotos.remove(it) },
+                CarLeftover.Model3d to { car3d.remove(it) },
+                CarLeftover.Walk to { car -> carBuilds.forget(car).also { carWalks.remove(car) } },
+                CarLeftover.Reports to { deleteFolder(sharedPdfs(this)) },
+            ),
             debugLog,
             pendingLog,
             log,
