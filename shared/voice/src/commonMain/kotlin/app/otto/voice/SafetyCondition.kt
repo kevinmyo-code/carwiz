@@ -9,9 +9,9 @@ internal enum class SafetyCondition(vararg patterns: String) {
     OilPressure("oil (pressure|light)"),
     Brakes("brak(e|es|ing)\\b(?!\\s+(lights?|pads?)\\b)"),
     FlashingLight("(flash|blink)(ing|es|s)?\\b.*\\blights?|\\blights?\\b.*\\b(flash|blink)(ing|es|s)?"),
-    Smoke("smok(e|es|ing)"),
+    Smoke("smok(e|es|ing)(?! tests?)"),
     Fire(
-        "fires?", "(fuel|gas|gasoline) (leak|smell)s?", "smell(s|ed|ing)?( (of|like))? (fuel|gas|gasoline)", "(leak|drip)(s|ing|ping)? (fuel|gas|gasoline)",
+        "fires?(?! (away|(it|her|him|right) up))", "(fuel|gas|gasoline) (leak|smell)s?", "smell(s|ed|ing)?( (of|like))? (fuel|gas|gasoline)", "(leak|drip)(s|ing|ping)? (fuel|gas|gasoline)",
         "(fuel|gas|gasoline)( is|'s)? (leaking|dripping)", "burning smell", "smell(s|ed|ing)?( [\\w']+){0,2} burning",
     ),
     Burns("scald\\w*", "burn (you|yourself)"),
@@ -19,7 +19,10 @@ internal enum class SafetyCondition(vararg patterns: String) {
     HighVoltage("high[- ]voltage", "electric shocks?", "electrocut\\w*"),
     Airbag("air ?bags?"),
     LostControl("steering( \\w+){0,2} (locked|locks|failed|quit)", "(can't|couldn't) steer"),
-    LooseWheel("wheels?( \\w+){0,4} (fall|fell|falling|come|came|coming) off", "wheel( \\w+)? wobbl\\w*", "loose (wheel|lug nut)s?", "lug nuts?( \\w+)? (loose|missing)"),
+    LooseWheel(
+        "wheels?( [\\w']+){0,3} (fell|falling|coming) off", "wheels? (just )?came off", "wheels?('s)?( (is|are|might|could|may|can|will|gonna|going|about|to|almost)){1,5} (come|fall) off",
+        "wheel( \\w+)? wobbl\\w*", "loose (wheel|lug nut)s?", "lug nuts?( \\w+)? (loose|missing)",
+    ),
     LiftedCar("jack ?stands?"),
     ;
 
