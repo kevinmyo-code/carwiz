@@ -2,7 +2,6 @@ package app.otto.voice
 
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -19,7 +18,7 @@ class ModelWithStandIn(
     private val first: LanguageModel,
     private val standIn: LanguageModel,
     private val log: VoiceLog,
-    private val patience: Duration = 3.seconds,
+    private val patience: Duration = ModelAway.PATIENCE,
 ) : LanguageModel {
     @Volatile
     private var standInHoldsTheCall = false
@@ -54,7 +53,7 @@ class ModelWithStandIn(
                 val beganOrLate = CompletableDeferred<Unit>()
                 val deadline = launch {
                     delay(patience)
-                    if (beganOrLate.complete(Unit)) throw ModelAway(SLOW, ModelAway.Until.TheCall)
+                    if (beganOrLate.complete(Unit)) throw ModelAway.slow()
                 }
                 reply.collect { event ->
                     if (!began) {
@@ -80,9 +79,5 @@ class ModelWithStandIn(
 
     private fun standInWorked(away: ModelAway) {
         if (away.until == ModelAway.Until.TheCall) standInHoldsTheCall = true
-    }
-
-    private companion object {
-        const val SLOW = "slow"
     }
 }

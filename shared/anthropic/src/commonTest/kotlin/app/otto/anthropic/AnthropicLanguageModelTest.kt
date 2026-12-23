@@ -8,6 +8,7 @@ import app.otto.anthropic.ReplyEvents.ending
 import app.otto.anthropic.ReplyEvents.oneRead
 import app.otto.anthropic.ReplyEvents.wire
 import app.otto.anthropic.ReplyEvents.words
+import app.otto.voice.ModelAway
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelLinkRefused
@@ -16,23 +17,43 @@ import app.otto.voice.PromptStart
 import app.otto.voice.VoiceLog
 import app.otto.voicetest.FakeModelLink
 import app.otto.voicetest.asked
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AnthropicLanguageModelTest {
+    private class LostConnection : Exception("the connection was lost")
+
     private val logged = mutableListOf<String>()
     private val clock = TestTimeSource()
     private val question = asked(listOf(ModelMessage.UserSaid("Hi")))
     private val said = listOf(START, words("One code, "), words("P0420."), ending("end_turn"), STOP)
     private val saidEvents = listOf(ModelEvent.Text("One code, "), ModelEvent.Text("P0420."), ModelEvent.Finished(ModelFinish.Stop))
 
-    private fun model(link: FakeModelLink) = AnthropicLanguageModel(link, { "token" }, clock, VoiceLog { logged += it })
+    private fun model(link: FakeModelLink, tokens: AnthropicTokens = AnthropicTokens { "token" }) = AnthropicLanguageModel(link, tokens, clock, VoiceLog { logged += it })
+
+    private fun hostThat(answers: suspend () -> Unit) = FakeModelLink(emptyList()).apply { beforePreconnect = answers }
+
+    private suspend fun breaksWhenStopped(): Nothing = try {
+        awaitCancellation()
+    } catch (stopped: CancellationException) {
+        throw LostConnection()
+    }
 
     private suspend fun heard(reads: List<ByteArray>): List<ModelEvent> = model(FakeModelLink(reads)).stream(question).toList()
 
@@ -173,5 +194,68 @@ class AnthropicLanguageModelTest {
             "anthropic_call model=claude-haiku-5-5 status=failed first_chunk_ms=0 first_text_ms=0 total_ms=0 server_ms=none prompt_tokens=5940 cached_tokens=5800 cache_write_tokens=100 output_tokens=1",
             logged.single(),
         )
+    }
+
+    @Test
+    fun aWarmUpGivesUpOnAHostThatStaysSilentForThreeSecondsAndCallsItSlowForTheCall() = runTest {
+        var cut = 0
+        val silent = hostThat {
+            try {
+                awaitCancellation()
+            } finally {
+                cut++
+            }
+        }
+
+        val away = assertFailsWith<ModelAway> { model(silent).warmUp() }
+
+        assertEquals("slow" to ModelAway.Until.TheCall, away.why to away.until)
+        assertEquals(3_000L, currentTime)
+        assertEquals(1, cut)
+    }
+
+    @Test
+    fun aSlowTokenTakesNothingFromTheTimeThatTheHostGets() = runTest {
+        val slowTokens = AnthropicTokens {
+            delay(5.seconds)
+            "token"
+        }
+        val justInTime = hostThat { delay(3.seconds - 1.milliseconds) }
+
+        model(justInTime, slowTokens).warmUp()
+        assertEquals(listOf(AnthropicRoute.HOST), justInTime.preconnected)
+        assertEquals(7_999L, currentTime)
+
+        assertEquals("slow", assertFailsWith<ModelAway> { model(hostThat { awaitCancellation() }, slowTokens).warmUp() }.why)
+        assertEquals(7_999L + 8_000L, currentTime)
+    }
+
+    @Test
+    fun aSilentHostThatBreaksWhenItIsCutOffStillCountsAsSlow() = runTest {
+        val away = assertFailsWith<ModelAway> { model(hostThat { breaksWhenStopped() }).warmUp() }
+
+        assertEquals("slow" to ModelAway.Until.TheCall, away.why to away.until)
+        assertEquals(3_000L, currentTime)
+    }
+
+    @Test
+    fun aCallerThatStopsTheWarmUpGetsItsOwnCancellation() = runTest {
+        for (silent in listOf(hostThat { awaitCancellation() }, hostThat { breaksWhenStopped() })) {
+            var reached: Throwable? = null
+            val warming = launch {
+                try {
+                    model(silent).warmUp()
+                } catch (stopped: Throwable) {
+                    reached = stopped
+                    throw stopped
+                }
+            }
+            advanceTimeBy(1.seconds)
+            warming.cancel(CancellationException("the user hung up"))
+            warming.join()
+
+            assertEquals("the user hung up", assertFailsWith<CancellationException> { throw checkNotNull(reached) }.message)
+        }
+        assertEquals(2_000L, currentTime)
     }
 }

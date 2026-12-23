@@ -2,6 +2,7 @@ package app.otto.anthropic
 
 import app.otto.voice.LanguageModel
 import app.otto.voice.LoggedModelCall
+import app.otto.voice.ModelAway
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelLink
@@ -10,9 +11,12 @@ import app.otto.voice.PromptStart
 import app.otto.voice.VoiceLog
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 
 class AnthropicLanguageModel(
@@ -26,18 +30,23 @@ class AnthropicLanguageModel(
 
     override suspend fun warmUp() {
         token()
-        try {
-            link.preconnect(AnthropicRoute.HOST)
-        } catch (stopped: CancellationException) {
-            throw stopped
-        } catch (failed: Exception) {
-            throw AnthropicAway.because(failed)
-        }
+        withTimeoutOrNull(ModelAway.PATIENCE) { reachHost() } ?: throw ModelAway.slow()
     }
 
     override suspend fun prime(start: PromptStart) = events(primes) { MessagesRequest.primer(start) }.collect()
 
     override fun stream(request: ModelRequest): Flow<ModelEvent> = events(replies) { MessagesRequest.body(request) }
+
+    private suspend fun reachHost() {
+        try {
+            link.preconnect(AnthropicRoute.HOST)
+        } catch (stopped: CancellationException) {
+            throw stopped
+        } catch (failed: Exception) {
+            currentCoroutineContext().ensureActive()
+            throw AnthropicAway.because(failed)
+        }
+    }
 
     private suspend fun token(): String = tokens.current() ?: throw AnthropicAway.noToken()
 

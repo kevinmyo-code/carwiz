@@ -11,8 +11,10 @@ class FakeModelLink(private val chunks: List<ByteArray>, private val beforeEachC
     val asked = mutableListOf<Asked>()
     val preconnected = mutableListOf<String>()
     var failure: Exception? = null
+    var beforePreconnect: suspend () -> Unit = {}
 
     override suspend fun preconnect(url: String) {
+        beforePreconnect()
         failure?.let { throw it }
         preconnected += url
     }

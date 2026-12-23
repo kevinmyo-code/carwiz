@@ -59,13 +59,15 @@ class DirectVoiceTest {
     }
     private val hostsWarmed = mutableListOf<String>()
     private val hostsAsked = mutableListOf<String>()
+    private val hostsOutOfReach = mutableSetOf<String>()
     private val models = object : ModelLink {
         override suspend fun preconnect(url: String) {
+            if (hostOf(url) in hostsOutOfReach) awaitCancellation()
             hostsWarmed += url
         }
 
         override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> {
-            val host = url.removePrefix("https://").substringBefore("/")
+            val host = hostOf(url)
             hostsAsked += host
             return flowOf(if (host == ANTHROPIC) anthropicAnswer else bedrockAnswer)
         }
@@ -85,6 +87,8 @@ class DirectVoiceTest {
         override fun turnOne(path: String, threads: Int) = TurnOneModel { _, state -> TurnOneStep(FloatArray(TurnOneModel.FRAMES) { 0.4f }, state) }
     }
     private val unasked = AppProver { error("the backend offered no check") }
+
+    private fun hostOf(url: String) = url.removePrefix("https://").substringBefore("/")
 
     private fun TestScope.direct(platform: Platform, prover: AppProver = unasked): DirectVoice {
         val links = VendorLinks(models) { _, _ -> CartesiaSockets { _, _ -> error("this test opens no Cartesia socket") } }
@@ -202,6 +206,21 @@ class DirectVoiceTest {
         assertEquals(listOf("bedrock-runtime.us-east-2.amazonaws.com"), hostsAsked)
         assertContains(log, "model_stand_in why=no_token for=call")
         assertEquals(1, sent.size)
+    }
+
+    @Test
+    fun aPhoneThatCannotReachAnthropicStartsTheCallOnBedrockAfterThreeSeconds() = runTest {
+        answers += HttpAnswer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"},"anthropic":{"token":"a"}}""")
+        hostsOutOfReach += ANTHROPIC
+        val model = vendors(Platform.Android).model
+
+        model.warmUp()
+
+        assertEquals(3_000L, currentTime)
+        assertEquals(listOf("https://bedrock-runtime.us-east-2.amazonaws.com/"), hostsWarmed)
+        assertEquals(listOf(ModelEvent.Text("From Bedrock."), ModelEvent.Finished(ModelFinish.Stop)), model.stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList())
+        assertEquals(listOf("bedrock-runtime.us-east-2.amazonaws.com"), hostsAsked)
+        assertContains(log, "model_stand_in why=slow for=call")
     }
 
     @Test
