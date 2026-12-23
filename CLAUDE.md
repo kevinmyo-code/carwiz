@@ -49,14 +49,14 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `.claude/rules/` | Rules that load in every session. |
 | `tools/` | The repository check and its self-tests, the hook script, the server alarm, the fixed clip renderer, the model gates, the call simulations, the simulated car for filming, and the vendoring scripts. The gates, the simulations, and the filming car each have a readme, [gates](tools/gates/README.md), [simulations](tools/sims/README.md), and [filming](tools/promo/README.md). |
 | `scripts/setup-android-sdk.sh` | Installs the Android SDK in a cloud session. |
-| `.github/workflows/` | CI, the direct-push flag, the cleanup of merged branches, the Play bundle for internal testing, the release on each merge to `master` ([release guide](docs/release.md)), the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)), and the server alarm ([when the server is down](docs/server-down.md)). |
+| `.github/workflows/` | CI, the direct-push flag, the cleanup of merged branches, the Play bundle for internal testing, the release on each merge to `master` ([release guide](docs/release.md)), the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)), the copy of every key that each release saves in AWS ([the copies](docs/aws-setup.md#every-key-has-a-copy-in-aws)), and the server alarm ([when the server is down](docs/server-down.md)). |
 | `androidApp/` | The Android app, in Jetpack Compose. Its application id is `com.kevinmyo.otto`. The Kotlin packages stay under `app.otto`. |
 | `shared/` | The Kotlin Multiplatform modules. The module table in `.claude/rules/code-structure.md` says what each holds. |
 | `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |
 | `backend/` | The Rails API app on Postgres. Its readme lists the endpoints. |
 | `car_builder/` | The Python package that turns the photos of a car into its 3D model on a server with a graphics card, and the part that runs it on Modal. The app does not reach it yet. See [its readme](car_builder/README.md). |
 | `site/` | Otto's website, a static page. It is online at otto.kevinwin.dev, and a merge does not update it. See [its readme](site/README.md). |
-| `infra/` | CloudFormation that Kevin applies from the laptop, such as the direct voice key user and budget, and the server alarm. See [direct voice](docs/direct-voice.md#set-it-up) and [the alarms](docs/server-down.md#how-the-alarms-work). |
+| `infra/` | CloudFormation that Kevin applies from the laptop, such as the direct voice key user and budget, the server alarm, and the permission to save the copies of the keys. See [direct voice](docs/direct-voice.md#set-it-up) and [the alarms](docs/server-down.md#how-the-alarms-work). |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
 For Kotlin or Compose work, start at the `using-chrisbanes-skills` skill. It routes to the focused skills.

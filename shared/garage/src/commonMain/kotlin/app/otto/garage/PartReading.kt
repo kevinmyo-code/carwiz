@@ -4,7 +4,6 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.DoneWhen
 import app.otto.model.Miles
-import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.sync.PartKey
@@ -41,7 +40,7 @@ private fun readPiece(names: List<String>, body: JsonElement): CarPiece? {
 }
 
 private fun JsonElement.odometer(source: String): CarPiece? = when (source) {
-    ODOMETER_TOLD -> whole(OdometerRecord.serializer()) { CarPiece.OdometerTold(it.reading(OdometerSource.Told)) }
+    ODOMETER_TOLD -> whole(ToldOdometerRecord.serializer()) { CarPiece.OdometerTold(it.reading(), it.beforeService()) }
     ODOMETER_READ -> whole(OdometerReadRecord.serializer()) { it.odometer() }
     else -> null
 }
@@ -58,7 +57,7 @@ private fun CarDetails.toldAs(field: String): CarPiece.Told? = ToldField.entries
 private fun ServiceInterval.setFor(item: String): CarPiece.Interval? = itemNamed(item)?.let { CarPiece.Interval(it, this) }
 
 private fun CarPiece.inRange(): Boolean = when (this) {
-    is CarPiece.OdometerTold -> reading.miles.inRange()
+    is CarPiece.OdometerTold -> reading.miles.inRange() && beforeService?.told?.miles.inRange()
     is CarPiece.OdometerRead -> reading.miles.inRange()
     is CarPiece.Logged -> entry.inRange() && copies in 1..CarPiece.Logged.MOST_COPIES
     is CarPiece.Cleared -> clear.miles.inRange()

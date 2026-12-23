@@ -120,13 +120,11 @@ class SecondLockRolloutTest < ServerTestCase
     SEALED.each { |model, columns| columns.each { |column| assert_match SENTINEL, stored(model.sole, column).to_s, "#{model}.#{column}" } }
   end
 
-  test "with the switch on, no stored row and no log line holds the text" do
+  test "as it ships, the server puts the text in no stored row and no log line" do
     log = capture_log do
-      with_seal(true) do
-        everything_is_written
-        assert_everything_reads
-        ask_to_test(make: "Mazda")
-      end
+      everything_is_written
+      assert_everything_reads
+      ask_to_test(make: "Mazda")
     end
 
     whole_rows.each { |model, rows| refute_match SENTINEL, rows, model.name }

@@ -17,6 +17,7 @@ import app.otto.garage.Received
 import app.otto.garage.RecordedDrive
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
+import app.otto.garage.deleteService
 import app.otto.garage.editService
 import app.otto.garage.logService
 import app.otto.model.CarId
@@ -202,6 +203,8 @@ internal val oilChange = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange),
 internal fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = logService(id, entry, now, TimeZone.UTC)
 
 internal fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, now, TimeZone.UTC)
+
+internal fun Garage.deleteService(id: CarId, was: ServiceEntry): Garage = deleteService(id, was, now, TimeZone.UTC)
 
 internal fun Garage.scanned(id: CarId, at: Instant, found: List<DtcCode>, monitors: Map<Monitor, MonitorState> = emptyMap()): Garage {
     val readiness = Reading.Read(Readiness(found.isNotEmpty(), found.size, monitors))

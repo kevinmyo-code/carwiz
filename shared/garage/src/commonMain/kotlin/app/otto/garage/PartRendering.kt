@@ -17,7 +17,7 @@ internal fun SavedCar.pieces(): List<CarPiece> = buildList {
     if (name != UNNAMED_CAR) add(CarPiece.Named(name, nameByOtto))
     ToldField.entries.mapNotNullTo(this) { it.of(told) }
     notKnown.mapTo(this) { (detail, at) -> CarPiece.NotKnown(detail, at) }
-    odometers.told?.let { add(CarPiece.OdometerTold(it)) }
+    odometers.told?.let { add(CarPiece.OdometerTold(it, odometers.beforeService)) }
     odometers.car?.let { add(CarPiece.OdometerRead(it, odometers.conflictConfirmed)) }
     maintenance.intervals.mapTo(this) { (item, interval) -> CarPiece.Interval(item, interval) }
     maintenance.notKnown.mapTo(this) { (item, at) -> CarPiece.ServiceNotKnown(item, at) }

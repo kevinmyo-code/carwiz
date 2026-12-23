@@ -6,7 +6,7 @@ On 2026-12-12 an agent created the resources of steps 4 to 7 with the AWS CLI, a
 
 The choices come from "Decided" in [the open decisions](open-decisions.md): Rails on a Lightsail container service with the Micro power, Postgres on RDS `db.t4g.micro` Single-AZ with encryption at rest, S3 for receipt photos, and region `us-east-2`. Each step was checked against the AWS page that it links, read on 2026-12-11. Console labels change, so trust the linked page over this one when they differ.
 
-Commit none of the values that you collect. Passwords and keys go only into GitHub secrets or a password manager. The AWS account ID is not a secret, but it stays out of the repository. [What to hand back](#what-to-hand-back) lists them.
+Commit none of the values that you collect. Passwords and keys go only into GitHub secrets or a password manager. [Each release copies the GitHub secrets to AWS](#every-key-has-a-copy-in-aws). The AWS account ID is not a secret, but it stays out of the repository. [What to hand back](#what-to-hand-back) lists them.
 
 ## What exists
 
@@ -39,6 +39,7 @@ Prices are for US East (Ohio), in USD, for a 730-hour month. The rates come from
 | Public IPv4 address on RDS, only if step 6 fails | Only if needed. The test passed on 2026-12-12. | $3.65 |
 | S3 bucket at 10 users | Checkpoint 3 | $0.03 |
 | The deploy role, Budgets, Cost Anomaly Detection, and Free Tier alerts | Now | $0.00 |
+| [The copies of the keys](#every-key-has-a-copy-in-aws) in Parameter Store | Once they are on | $0.00 |
 | IAM Identity Center, Single-Region instance | At the upgrade to the Paid plan | $0.00 |
 
 The total is $23.98 a month, or $27.63 if the database must be public. The private path test passed on 2026-12-12, so carwiz pays $23.98. Credits pay the bill until they run out or expire. On 2026-12-12 the account showed $140 of credits remaining, which expire on 2027-06-12. Credits change, so read the balance again in step 1. At $23.98 a month, $140 lasts about 5.8 months. On the Free plan, the account closes when the credits run out, so upgrade to the Paid plan before then. See step 1.
@@ -420,7 +421,7 @@ openssl rand -hex 32 | tee /dev/stderr | gh secret set FEEDBACK_READ_KEY --repo 
 openssl rand -hex 32 | gh secret set SYNC_KEY_SECRET --repo kevinmyo-code/carwiz
 ```
 
-`gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE`, `VIN_HASH_KEY`, and `SYNC_KEY_SECRET` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `SECRET_KEY_BASE` once and keep it: once [the second lock](../backend/README.md#the-second-lock) is on, the server seals what people said, their names, and their email addresses with it, and losing it loses them for good. To change it, [keep the old one as a second key](../backend/README.md#change-secret_key_base). Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so a deeper look stored under the old key is not reused. Set `SYNC_KEY_SECRET` once and keep it too: the backend wraps each user's sync key with it, and no phone can sync those accounts with another secret. The deploy workflow reads these nine names. All but `FEEDBACK_READ_KEY` and `SYNC_KEY_SECRET` were set on 2026-12-12. The backend stopped reading `DAILY_TURN_LIMIT` on 2026-12-21, when the Gemini relay went, so `gh variable delete DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz` removes a value nothing uses. Run a line again only to change its value, and never run the `SECRET_KEY_BASE` or the `SYNC_KEY_SECRET` line again.
+`gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE`, `VIN_HASH_KEY`, and `SYNC_KEY_SECRET` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `SECRET_KEY_BASE` once and keep it: [the second lock](../backend/README.md#the-second-lock) seals what people said, their names, and their email addresses with it, and losing it loses them for good. To change it, [keep the old one as a second key](../backend/README.md#change-secret_key_base). Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so a deeper look stored under the old key is not reused. Set `SYNC_KEY_SECRET` once and keep it too: the backend wraps each user's sync key with it, and no phone can sync those accounts with another secret. The deploy workflow reads these nine names. All but `FEEDBACK_READ_KEY` and `SYNC_KEY_SECRET` were set on 2026-12-12. The backend stopped reading `DAILY_TURN_LIMIT` on 2026-12-21, when the Gemini relay went, so `gh variable delete DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz` removes a value nothing uses. Run a line again only to change its value, and never run the `SECRET_KEY_BASE` or the `SYNC_KEY_SECRET` line again.
 
 `FEEDBACK_READ_KEY` is optional. It is the admin key for `GET /feedback`, which Kevin ruled on 2026-12-13, in #200, is the way to read feedback, and for `GET /call_transcripts`, which is how he reads uploaded call transcripts, ruled on 2026-12-13 in #202. Put the value its line printed in `local.properties` on your laptop as `FEEDBACK_READ_KEY=<key>`, for `tools/feedback/read_feedback.py`. Without the secret, the deploy sets no key and `GET /feedback` answers `404` to everyone. See [read the feedback](../backend/README.md#read-the-feedback).
 
@@ -468,11 +469,87 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 
 The master user is `postgres` unless you changed it in step 6.
 
+### Every key has a copy in AWS
+
+GitHub never shows a secret again after you set it, and it keeps no older value. So each release saves a copy of every secret that a workflow reads in [Parameter Store](https://us-east-2.console.aws.amazon.com/systems-manager/parameters/?region=us-east-2), which encrypts it and costs nothing. The `save-keys` workflow does this on each merge to `master`.
+
+- You still set a key in GitHub. The server and the builds read GitHub, never Parameter Store.
+- GitHub can write the copies and cannot read them. An administrator of the AWS account can read all of them, so [keep MFA on](#2-protect-the-root-user).
+- Each key is an entry named `/otto/keys/<name of the secret>`. An entry holds at most 4,096 characters. A longer key, such as `ANDROID_UPLOAD_KEYSTORE_BASE64`, is saved in parts whose names end in `-part-1-of-2` and `-part-2-of-2`. Join them in that order, with nothing between them.
+- Parameter Store keeps the last 100 versions of an entry. Each release adds a version, even when the key did not change. At one release a day, the oldest version is about three months old.
+- An entry stays when you delete its secret in GitHub. Old parts also stay when a key gets longer or shorter, so use the entries with the newest date.
+- A secret that no workflow reads has no copy. `RAILS_S3_ACCESS_KEY_ID` is one until the backend uses the bucket.
+- When a workflow reads a new secret, add that secret to the list in `save-keys.yml`. The workflow self-test fails until you do.
+
+#### Turn the copies on
+
+Kevin runs this once, in PowerShell on the laptop. It lets the deploy role from step 7 write the copies.
+
+```
+irm https://raw.githubusercontent.com/kevinmyo-code/carwiz/dev/infra/key-vault.yaml -OutFile $env:TEMP\key-vault.yaml
+aws cloudformation deploy --profile carwiz --region us-east-2 --stack-name otto-key-vault --template-file $env:TEMP\key-vault.yaml --capabilities CAPABILITY_NAMED_IAM
+```
+
+The last line that it prints is `Successfully created/updated stack - otto-key-vault`. The next release then saves the first copies. To save them again between two releases, run `gh workflow run save-keys.yml --repo kevinmyo-code/carwiz --ref master`. AWS accepts only a run on `master`.
+
+Without this step, `save-keys` fails on each release and names every key with `AccessDeniedException`. The release goes on, because `save-keys` is a workflow of its own.
+
+#### Look up a key
+
+In the browser, open [Parameter Store](https://us-east-2.console.aws.amazon.com/systems-manager/parameters/?region=us-east-2), choose the key, and show its decrypted value. The **History** tab has the older versions.
+
+On the laptop, this command copies a key to the clipboard and does not show it:
+
+```
+aws ssm get-parameter --profile carwiz --region us-east-2 --name /otto/keys/CARTESIA_API_KEY --with-decryption --query Parameter.Value --output text | clip
+```
+
+In Git Bash, put `MSYS_NO_PATHCONV=1` in front of `aws`. Git Bash otherwise turns a name that starts with a slash into a Windows path.
+
+#### Put an old key back
+
+Use Git Bash for these steps.
+
+1. Find out when the secret last changed in GitHub.
+
+	```
+	gh secret list --repo kevinmyo-code/carwiz
+	```
+
+2. List the saved versions with their dates, and pick the newest one from before that change. The command shows no key.
+
+	```
+	MSYS_NO_PATHCONV=1 aws ssm get-parameter-history --profile carwiz --region us-east-2 --name /otto/keys/CARTESIA_API_KEY --query "Parameters[].[Version, LastModifiedDate]" --output table
+	```
+
+3. Set that version in GitHub again. This example uses version 12.
+
+	```
+	key=$(MSYS_NO_PATHCONV=1 aws ssm get-parameter --profile carwiz --region us-east-2 --name /otto/keys/CARTESIA_API_KEY:12 --with-decryption --query Parameter.Value --output text | tr -d '\r')
+	[ -n "$key" ] && printf '%s' "$key" | gh secret set CARTESIA_API_KEY --repo kevinmyo-code/carwiz
+	```
+
+	`gh` says that it set the secret. If AWS finds no such version, `gh` does not run, and GitHub keeps the key that it has.
+
+4. If the server uses the key, [deploy the backend](#deploy-the-backend).
+
+#### See who read a key
+
+AWS logs each read for 90 days. Open the [CloudTrail event history](https://us-east-2.console.aws.amazon.com/cloudtrailv2/home?region=us-east-2#/events), choose **Event source** as the lookup attribute, and enter `ssm.amazonaws.com`. A read is an event whose name starts with `GetParameter`. A save is `PutParameter`.
+
+Sources:
+
+- What a standard entry costs: https://aws.amazon.com/systems-manager/pricing/
+- Its size limit: https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-advanced-parameters.html
+- Its 100 versions: https://docs.aws.amazon.com/systems-manager/latest/userguide/sysman-paramstore-versions.html
+- The key that encrypts it, `aws/ssm`, which every role of the account may use through Parameter Store: https://docs.aws.amazon.com/systems-manager/latest/userguide/sysman-paramstore-access.html
+- The log: https://docs.aws.amazon.com/systems-manager/latest/userguide/monitoring-cloudtrail-logs.html
+
 ### Keep a copy of the keys that open data
 
-GitHub never shows a secret again after you set it. Two of them open data that nothing else opens. `SYNC_KEY_SECRET` opens the sync key of each account. `SECRET_KEY_BASE` opens what people said, once [the second lock](../backend/README.md#the-second-lock) is on. The running server has each one that is set, so copy them from there into your password manager:
+Two keys open data that nothing else opens, so keep a copy of them outside AWS and GitHub too. `SYNC_KEY_SECRET` opens the sync key of each account. `SECRET_KEY_BASE` opens what people said, their names, and their email addresses, which [the second lock](../backend/README.md#the-second-lock) seals. The running server has each one that is set, so copy them from there into your password manager:
 
-1. On the laptop, sign in to AWS as [step 2](#2-protect-the-root-user) says.
+1. On the laptop, sign in to AWS with `aws login --profile carwiz`, as [step 2](#2-protect-the-root-user) says.
 2. Copy the first key to the clipboard. The command does not show it.
 
 	```
@@ -481,7 +558,7 @@ GitHub never shows a secret again after you set it. Two of them open data that n
 
 3. Paste it into a new entry in the password manager, and name the entry after the secret.
 4. Do steps 2 and 3 again with `SYNC_KEY_SECRET` in the command. If the clipboard holds `None`, that secret is not set yet, so do this again once it is.
-5. Copy any other text, so that the key leaves the clipboard.
+5. Copy any other text, so that the key leaves the clipboard. If Windows keeps a clipboard history, press the Windows key and V, and delete the key there too.
 
 Never put a key into a chat, an issue, or a file in this repository.
 

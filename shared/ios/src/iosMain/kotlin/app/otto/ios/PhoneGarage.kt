@@ -144,7 +144,8 @@ class PhoneGarage internal constructor(
         return edited.entry.entryName.value
     }
 
-    fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.entry) }
+    fun deleteService(car: GarageCarView, entry: StoredEntryView) =
+        edit { it.deleteService(car.id, entry.entry, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
     fun sharedScan(car: GarageCarView, vin: Boolean, guesses: Boolean): SharedScanView? =
         saved.garage.value?.car(car.id)?.let { sharedScanView(it, ScanShare(vin, guesses), units) }

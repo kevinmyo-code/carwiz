@@ -5,6 +5,7 @@ import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
@@ -95,5 +96,68 @@ class ServiceOdometerTest {
         val logged = parked.read(48_000, now - 5.days).log(filledIn)
         assertEquals(told(48_000, now - 5.days), logged.edit(filledIn, service(47_800)).odometer)
         assertEquals(told(48_200, now + 1.hours), logged.edit(filledIn, service(48_200)).odometer)
+    }
+
+    private fun Garage.delete(entry: ServiceEntry) = deleteService(civic, entry, now + 1.hours, chicago)
+
+    private fun daysAgo(days: Int) = DoneWhen.On(LocalDate(2026, 12, 22 - days))
+
+    @Test
+    fun deletingTheServiceThatMovedTheOdometerBringsBackTheReadingFromBefore() {
+        val typo = service(48_910)
+        assertEquals(told(48_000, now - 1.days), parked.read(48_000, now - 1.days).log(typo).delete(typo).odometer)
+        assertEquals(null, parked.log(typo).delete(typo).odometer)
+        val scanned = parked.read(48_000, now - 1.days, OdometerSource.Car)
+        assertEquals(scanned.odometer, scanned.log(typo).delete(typo).odometer)
+    }
+
+    @Test
+    fun deletingACorrectedServiceStillBringsBackTheReadingFromBefore() {
+        val typo = service(48_910)
+        val corrected = service(48_190)
+        assertEquals(told(48_000, now - 1.days), parked.read(48_000, now - 1.days).log(typo).edit(typo, corrected).delete(corrected).odometer)
+    }
+
+    @Test
+    fun deletingAServiceFallsBackToTheServicesThatAreLeft() {
+        val first = service(48_200, daysAgo(3))
+        val second = service(48_400, daysAgo(2))
+        val logged = parked.read(48_000, now - 5.days).log(first).log(second)
+        assertEquals(Miles(48_200), logged.delete(second).odometer?.miles)
+        assertEquals(told(48_000, now - 5.days), logged.delete(second).delete(first).odometer)
+        assertEquals(told(48_000, now - 5.days), logged.delete(first).delete(second).odometer)
+    }
+
+    @Test
+    fun deletingAServiceLeavesAReadingThatCameFromElsewhere() {
+        val oil = service(48_310)
+        val read = parked.log(oil).read(48_400, now + 1.hours)
+        assertEquals(told(48_400, now + 1.hours), read.delete(oil).odometer)
+        val filledIn = service(48_000)
+        assertEquals(told(48_000), parked.read(48_000, now).log(filledIn).delete(filledIn).odometer)
+    }
+
+    @Test
+    fun deletingOneOfTwoEqualServicesKeepsTheOdometer() {
+        val oil = service(48_310)
+        assertEquals(told(48_310), parked.log(oil).log(oil).delete(oil).odometer)
+    }
+
+    @Test
+    fun aMileageSavedBeforeOttoKeptTheEarlierOneStays() {
+        val oil = service(48_310)
+        val logged = parked.log(oil)
+        val older = logged.copy(cars = logged.cars.map { it.copy(odometers = OdometerReadings.of(it.odometers.told)) })
+        assertEquals(told(48_310), older.delete(oil).odometer)
+    }
+
+    @Test
+    fun theReadingFromBeforeSurvivesTheGarageFileAndSync() {
+        val typo = service(48_910)
+        val car = parked.read(48_000, now - 1.days).log(typo).car(civic)!!
+        assertEquals(car.odometers, CarRecord.of(car).car().odometers)
+        val piece = car.pieces().filterIsInstance<CarPiece.OdometerTold>().single()
+        assertEquals(piece, (readPart(car.accountId.key(piece), piece.body()) as GaragePart.OfCar).piece)
+        assertEquals(car.odometers, parked.car(civic)!!.placing(listOf(piece)).odometers)
     }
 }
