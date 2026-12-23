@@ -115,17 +115,16 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
-        saved = folder / "outcomes.json"
-        saved.write_text(json.dumps(OUTCOMES))
+        saved = folder / "cases.json"
+        saved.write_text(json.dumps(CLEAN))
         code, printed = run(["--file", str(saved)], folder / "absent.properties")
-        check("a file that an older --save wrote is scored with no settings and no request", code == 0 and EXPECTED in printed and not Backend.seen)
+        check("a saved list is scored with no settings and no request", code == 0 and EXPECTED in printed and not Backend.seen)
         check("the heading says how many results it scored, and how many it left out by grade", "over 7 gold and silver results" in printed and "Left out: 2 bronze, 1 set aside, 2 open or fixed." in printed)
 
         page = folder / "page.json"
-        for answer in ({"cases": CLEAN, "next": None}, {"outcomes": OUTCOMES, "next": None}):
-            page.write_text(json.dumps(answer))
-            code, printed = run(["--file", str(page)], folder / "absent.properties")
-            check(f"a saved answer with {list(answer)[0]} is scored too", code == 0 and EXPECTED in printed)
+        page.write_text(json.dumps({"cases": CLEAN, "next": None}))
+        code, printed = run(["--file", str(page)], folder / "absent.properties")
+        check("a saved answer is scored too", code == 0 and EXPECTED in printed)
 
         broken = folder / "broken.json"
         broken.write_text("[{\"codes\": [\"P0171\"]}]")

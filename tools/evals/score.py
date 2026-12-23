@@ -71,8 +71,6 @@ class Tally:
 
 
 def scorable(case: dict) -> dict:
-    if "ranked" in case:
-        return case
     return {**case, "ranked": case["guesses"], "fixed": case["repair"]}
 
 
@@ -157,9 +155,7 @@ def save(path: Path, cases: list[dict]) -> None:
 
 def from_file(path: Path) -> list[dict]:
     loaded = json.loads(path.read_text(encoding="utf-8"))
-    if isinstance(loaded, dict):
-        return loaded["cases" if "cases" in loaded else "outcomes"]
-    return loaded
+    return loaded["cases"] if isinstance(loaded, dict) else loaded
 
 
 def arguments(argv: list[str]) -> argparse.Namespace:
