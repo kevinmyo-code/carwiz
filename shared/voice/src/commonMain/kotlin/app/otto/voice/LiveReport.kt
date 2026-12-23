@@ -11,7 +11,8 @@ internal object LiveReport {
     private const val MEANINGS_FOLLOW = "What the live readings mean right now:"
     private const val SAY_THE_NUMBER = "The user asked about the reading that has a number. Say what it means first, then that number, rounded."
     private val NO_NUMBERS =
-        "The numbers are left out on purpose: say what a reading means. When the user wants a number, call ${OttoTool.SummarizeLiveData.toolName}."
+        "The numbers are left out on purpose. When the user asks how the car is doing and nothing is off, say so in a few words, and do not go through the readings. " +
+            "When the user wants a number, call ${OttoTool.SummarizeLiveData.toolName}."
 
     fun block(live: LiveWindow, asked: GaugesAsked): LiveBlock {
         val newest = live.series.mapNotNull { series -> series.listed(live.state).lastOrNull()?.let { series to it } }
