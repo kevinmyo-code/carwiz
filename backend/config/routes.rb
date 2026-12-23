@@ -50,6 +50,7 @@ Rails.application.routes.draw do
   get "car/:code" => "car_transfer_pages#show"
   post "car_builds" => "car_builds#create"
   get "car_builds/:build_id" => "car_builds#show"
+  delete "car_builds/:build_id" => "car_builds#destroy"
   post "car_build_outcomes" => "car_build_outcomes#create"
   get "admin" => "admin_dashboard#show"
   get "admin/metrics" => "admin_metrics#show"

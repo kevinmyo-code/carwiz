@@ -95,6 +95,38 @@ class CarBuildsTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test "a build that the phone gives up leaves room for another, and still counts for the day" do
+    %w[a b c].each do |name|
+      ask(name)
+      assert_response :created
+      2.times { give_up(name) }
+      assert_response :no_content
+    end
+
+    assert_equal [ "failed", "given_up" ], seen("a").values_at("state", "reason")
+    ask("d")
+    assert_equal [ 429, "daily_limit" ], refused
+  end
+
+  test "the builder drops the car of a build that the phone gave up" do
+    ask("a")
+    give_up("a")
+    outcome("a", state: "ready")
+
+    assert_response :gone
+    assert_equal "failed", seen("a")["state"]
+  end
+
+  test "a ready car stays ready when its build is given up, and a stranger gives up nothing" do
+    ask("a")
+    give_up("a", as: register)
+    assert_equal [ 404, "no_build" ], refused
+    outcome("a", state: "ready")
+    give_up("a")
+
+    assert_equal "ready", seen("a")["state"]
+  end
+
   test "all installs together have a daily limit" do
     CarBuildDay.take(Date.current) until CarBuildDay.used_up?(Date.current)
 
@@ -191,6 +223,8 @@ class CarBuildsTest < ActionDispatch::IntegrationTest
   def id(name) = name.ljust(22, "0")
 
   def ask(name, as: @phone) = post("/car_builds", params: { build_id: id(name), photos: 84 }, headers: bearer(as), as: :json)
+
+  def give_up(name, as: @phone) = delete("/car_builds/#{id(name)}", headers: bearer(as))
 
   def seen(name, as: @phone)
     get "/car_builds/#{id(name)}", headers: bearer(as)
