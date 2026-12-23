@@ -65,7 +65,7 @@ fun CarStage(car: String, photo: CarPhoto?, actions: CarPhotoActions, in3d: CarI
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (photo == null && in3d == null) NoPicture(picks) else Picture(car, photo, shown, stage, picks, extras)
         when {
-            stage?.phase is StagePhase.Failed -> QuietButton(stringResource(R.string.car_3d_reload), { tries++ })
+            stage?.phase == StagePhase.Failed -> QuietButton(stringResource(R.string.car_3d_reload), { tries++ })
             shown != null && shown.paint == null -> QuietButton(stringResource(R.string.car_3d_paint_pick), { painting = true })
         }
     }
@@ -77,7 +77,7 @@ private class PhotoExtras(val onRemove: (() -> Unit)?, val photoInstead: Boolean
 
 @Composable
 private fun Picture(car: String, photo: CarPhoto?, shown: CarIn3d?, stage: Car3dStage?, picks: PhotoPicks, extras: PhotoExtras) {
-    val turning = stage?.takeUnless { it.phase is StagePhase.Failed }
+    val turning = stage?.takeUnless { it.phase == StagePhase.Failed }
     Box(Modifier.fillMaxWidth().height(OttoSize.carStage).clip(OttoTheme.shapes.card).background(OttoTheme.colors.sunk)) {
         when {
             shown != null && turning != null -> CarTurntable(car, turning, shown.paint ?: CarPaint.UntilPicked, shown.due, Modifier.fillMaxSize())

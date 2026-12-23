@@ -35,7 +35,7 @@ fun androidFiles(
     clearDebugLog = log::clear,
 )
 
-private val walkLeftovers = listOf("car-3d", "car-walk", "car-builds.json")
+internal val walkLeftovers = listOf("car-3d", "car-walk", "car-builds.json")
 
 suspend fun deleteWalkLeftovers(filesDir: File) = walkLeftovers.forEach { deleteFolder(File(filesDir, it)) }
 

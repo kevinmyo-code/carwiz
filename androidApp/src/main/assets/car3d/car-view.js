@@ -15,6 +15,7 @@ export class CarView {
     this.onframe = () => {};
     this.onlost = () => {};
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.eye = new PerspectiveCamera(lens.angle, 1, lens.near, lens.far);
@@ -115,7 +116,6 @@ export class CarView {
 
   render() {
     const { wide, high } = this.aim(), size = this.renderer.getSize(new Vector2());
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     if (size.x !== wide || size.y !== high) this.renderer.setSize(wide, high, false);
     this.renderer.render(this.scene, this.eye);
     this.onframe();

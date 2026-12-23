@@ -910,6 +910,8 @@ Home shows some cars as a 3D model that the user turns, zooms, and taps. A tap o
 
 ### Add a car
 
+Each model is Otto's own work, made in Blender. A model from someone else needs a license that allows it, and an entry in [the notices](../THIRD_PARTY_NOTICES.md).
+
 Put the file in `androidApp/src/main/assets/car3d/cars/`, and add its row to `ReadyCars.kt`. Both apps bundle the folder. `ReadyCarFilesTest` checks each file.
 
 | Rule | Value |

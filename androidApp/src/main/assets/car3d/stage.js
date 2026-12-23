@@ -61,7 +61,7 @@ window.sweep = colour => {
   read.canvas.animate({ clipPath: [until(from), until(to)] }, timing);
   bar.animate({ left: [percent(from), percent(to)] }, timing);
 };
-window.rest = () => { Object.assign(car.camera, atRest(), { yaw: resting.yaw }); car.draw(); };
+const rest = () => { Object.assign(car.camera, atRest(), { yaw: resting.yaw }); car.draw(); };
 window.paint = colour => car.paint(colour);
 window.turn = (across, down) => car.orbit(across, down);
 window.zoom = by => car.zoom(1 / by);
@@ -86,7 +86,7 @@ try {
   let told = false;
   car.onframe = () => { place(); if (read) tint(read); if (!told) { told = true; app.ready(); } };
   car.onlost = () => app.failed('the graphics context was lost');
-  window.rest();
+  rest();
 } catch (error) {
   app.failed(String(error.message ?? error));
 }

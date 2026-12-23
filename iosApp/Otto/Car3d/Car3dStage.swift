@@ -6,7 +6,7 @@ final class Car3dStage: ObservableObject {
     enum Phase: Equatable {
         case loading
         case ready
-        case failed(why: String?)
+        case failed
     }
 
     @Published private(set) var phase = Phase.loading
@@ -77,7 +77,8 @@ final class Car3dStage: ObservableObject {
         case let .tapped(spot):
             tapped = spot
         case let .failed(why):
-            phase = .failed(why: why)
+            NSLog("Otto/Garage 3D car not shown: %@", why)
+            phase = .failed
         }
     }
 
@@ -104,7 +105,7 @@ private final class StageGuard: NSObject, WKScriptMessageHandler, WKNavigationDe
     enum News {
         case ready
         case tapped(String)
-        case failed(String?)
+        case failed(String)
     }
 
     var onNews: (News) -> Void = { _ in }
@@ -128,7 +129,7 @@ private final class StageGuard: NSObject, WKScriptMessageHandler, WKNavigationDe
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        onNews(.failed(nil))
+        onNews(.failed("the page was closed by iOS"))
     }
 }
 

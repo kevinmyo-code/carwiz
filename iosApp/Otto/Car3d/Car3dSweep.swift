@@ -25,7 +25,7 @@ private struct Car3dSweep: View {
     var body: some View {
         let ready = stage.phase == .ready
         ZStack {
-            if !failed {
+            if stage.phase != .failed {
                 Car3dPicture(stage: stage)
                     .frame(height: Car3dSweep.height)
                     .clipShape(RoundedRectangle(cornerRadius: OttoRadius.block))
@@ -43,11 +43,6 @@ private struct Car3dSweep: View {
                 stage.sweep()
             }
         }
-    }
-
-    private var failed: Bool {
-        guard case .failed = stage.phase else { return false }
-        return true
     }
 
     private static let height: CGFloat = 200

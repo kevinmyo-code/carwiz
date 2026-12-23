@@ -4,5 +4,8 @@
     <exclude domain="file" path="memory" />
     <exclude domain="file" path="logs" />
     <exclude domain="file" path="drives" />
+    <exclude domain="file" path="car-3d" />
+    <exclude domain="file" path="car-walk" />
+    <exclude domain="file" path="car-builds.json" />
     <exclude domain="sharedpref" path="account.xml" />
 </full-backup-content>

@@ -43,7 +43,7 @@ private fun Car3dSweep(car: ReadyCar, paint: CarPaint, modifier: Modifier = Modi
     }
     val ready = stage.phase == StagePhase.Ready
     Box(modifier.fillMaxWidth()) {
-        if (stage.phase !is StagePhase.Failed) {
+        if (stage.phase != StagePhase.Failed) {
             AndroidView(
                 factory = { stage.open(it, light.page.toArgb()) },
                 modifier = Modifier.fillMaxWidth().height(stageHeight).clip(OttoTheme.shapes.card).background(light.page).alpha(if (ready) 1f else 0f),

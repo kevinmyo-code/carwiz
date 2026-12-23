@@ -99,6 +99,7 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.TimeSource
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -304,6 +305,8 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private suspend fun deleteWalkLeftoversAtStart() = try {
         deleteWalkLeftovers(filesDir)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: IllegalStateException) {
         debugLog.write(LogTopic.Garage, "photos of an old walk around a car not removed: ${e.message}")
     }
