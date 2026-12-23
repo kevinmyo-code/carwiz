@@ -16,7 +16,7 @@ module RepairCases
   def without_permission(use) = kept.count - allowing(use).count
 
   def kept
-    copies = DiagnosisOutcome.where(install_id: Install.phone.select(:id))
+    copies = DiagnosisOutcome.where(install_id: Install.people.select(:id))
     DiagnosisOutcome.from(copies.select(ONE_ROW_FOR_EACH_CASE).order(*BEST_COPY_FIRST), :diagnosis_outcomes)
   end
 end

@@ -1,5 +1,5 @@
 class Install < ApplicationRecord
-  TEST_DEVICE_GONE_AFTER = 1.day
+  ROBOT_GONE_AFTER = 1.day
 
   class Gone < StandardError; end
 
@@ -21,7 +21,12 @@ class Install < ApplicationRecord
 
   enum :device, { phone: "phone", test_lab: "test_lab", likely_test_lab: "likely_test_lab" }, validate: true
 
-  scope :test_devices, -> { where.not(device: :phone) }
+  scope :marked_by_app_check, -> do
+    joins(:app_check).merge(AppCheck.with_robot_signs)
+      .where("app_checks.checked_at < installs.created_at + make_interval(secs => ?)", ROBOT_GONE_AFTER.to_i)
+  end
+  scope :robots, -> { where.not(device: :phone).or(where(id: marked_by_app_check.select(:id))) }
+  scope :people, -> { where.not(id: robots.select(:id)) }
 
   def self.register(device: :phone)
     token = SecureRandom.base58(32)
@@ -37,7 +42,7 @@ class Install < ApplicationRecord
   end
 
   def settle_device_guess
-    phone! if likely_test_lab? && created_at.before?(TEST_DEVICE_GONE_AFTER.ago)
+    phone! if likely_test_lab? && created_at.before?(ROBOT_GONE_AFTER.ago)
   end
 
   def forget!

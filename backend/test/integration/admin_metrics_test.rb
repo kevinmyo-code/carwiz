@@ -31,7 +31,7 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
       body = metrics
 
       assert_response :ok
-      assert_equal({ "total" => 3, "test_devices" => 0, "new_today" => 1, "new_7d" => 1, "new_30d" => 3, "active_today" => 2, "active_7d" => 2, "active_30d" => 2, "estimated_cents_30d" => 103, "returning_7d" => 1 }, body["users"])
+      assert_equal({ "total" => 3, "robots" => 0, "new_today" => 1, "new_7d" => 1, "new_30d" => 3, "active_today" => 2, "active_7d" => 2, "active_30d" => 2, "estimated_cents_30d" => 103, "returning_7d" => 1 }, body["users"])
       assert_equal({ "starts_on" => "2026-12-01", "calls" => 2, "talk_minutes" => 30.0, "consults" => 1, "estimated_cents" => 103, "installs_at_spend_cap" => 0 }, body["month"])
       today = body["days"].last
       assert_equal 30, body["days"].size
@@ -43,22 +43,32 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "test devices stay out of users, calls, charts and top users, and count in cost and profit" do
+  test "robots stay out of users, calls, charts, top users, signals and caps, and count in cost and profit" do
     travel_to Time.utc(2026, 12, 19, 15) do
+      today = Date.new(2026, 12, 19)
       person = Install.create!(token_digest: "person")
-      robot = Install.create!(token_digest: "robot", device: :test_lab)
-      Install.create!(token_digest: "guessed", device: :likely_test_lab)
-      person.voice_talks.create!(call_id: "a", day: Date.new(2026, 12, 19), seconds: 600)
-      robot.voice_talks.create!(call_id: "b", day: Date.new(2026, 12, 19), seconds: 60)
-      robot.usage_turns.create!(turn_id: "t1", day: Date.new(2026, 12, 19))
+      person.voice_talks.create!(call_id: "a", day: today, seconds: 600)
+      marked = Install.create!(token_digest: "marked")
+      marked.create_app_check!(platform: "android", outcome: :failed, reasons: %w[app_not_evaluated device_not_trusted], evidence: {}, checked_at: Time.current)
+      robots = [ marked, *%i[test_lab likely_test_lab].map { Install.create!(token_digest: it, device: it) } ]
+      robots.each do |robot|
+        robot.voice_talks.create!(call_id: "b", day: today, seconds: 6_000)
+        robot.usage_turns.create!(turn_id: "t1", day: today)
+        robot.consults.create!(why: "user_asked", day: today, answer: "Injector.")
+        robot.feedbacks.create!(kind: "problem", summary: "Cut out.", user_said: "It cut out.", turn_marks: [], app_version: "1", platform: "android")
+        robot.diagnostic_logs.create!(batch_id: "batch-0001", app_version: "1", platform: "android", dropped: 0, lines: [], lines_withheld: 0,
+          first_at: Time.current, last_at: Time.current, uploaded_at: Time.current)
+      end
 
       body = metrics
 
-      assert_equal [ 1, 2, 1, 1 ], body["users"].values_at("total", "test_devices", "new_today", "active_today")
-      assert_equal [ 1, 10.0, 31 ], body["month"].values_at("calls", "talk_minutes", "estimated_cents")
-      assert_equal [ 1, 1, 1 ], body["days"].last.values_at("new_installs", "active_installs", "calls")
+      assert_equal({ "total" => 1, "robots" => 3, "new_today" => 1, "new_7d" => 1, "new_30d" => 1, "active_today" => 1, "active_7d" => 1, "active_30d" => 1, "estimated_cents_30d" => 31, "returning_7d" => 0 }, body["users"])
+      assert_equal({ "starts_on" => "2026-12-01", "calls" => 1, "talk_minutes" => 10.0, "consults" => 0, "estimated_cents" => 31, "installs_at_spend_cap" => 0 }, body["month"])
+      assert_equal({ "day" => "2026-12-19", "new_installs" => 1, "active_installs" => 1, "calls" => 1, "talk_minutes" => 10.0, "consults" => 0, "estimated_cents" => 31 }, body["days"].last)
       assert_equal [ person.id.first(8) ], body["top_spenders"].map { it["install"] }
-      assert_equal({ "charging" => false, "revenue_cents" => 0, "estimated_cost_cents" => 34, "estimated_profit_cents" => -34 }, body["money"])
+      assert_equal({ "feedback_7d" => {}, "diagnostic_logs_today" => 0 }, body["signals"])
+      assert_equal 0, body.dig("caps", "installs_at_talk_cap_today")
+      assert_equal({ "charging" => false, "revenue_cents" => 0, "estimated_cost_cents" => 991, "estimated_profit_cents" => -991 }, body["money"])
     end
   end
 

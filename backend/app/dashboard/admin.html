@@ -118,6 +118,7 @@
 
     <h2>Users</h2>
     <div class="tiles" id="users"></div>
+    <p class="muted">Robots are the machines on which Google Play tries each new build. A new install counts as one when Google does not vouch for its device, or when the device has no working Google Play, until it comes back a day later. Robots are left out of diagnoses, repair data, users, calls, charts, feedback and caps. Cost and profit count them.</p>
 
     <h2>This month</h2>
     <div class="tiles" id="month"></div>
@@ -151,7 +152,7 @@
 
     <h2>Caps and rates</h2>
     <div class="tiles" id="caps"></div>
-    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. Google Play test devices are left out of diagnoses, users, calls and charts, and counted under Test devices. Cost and profit count every install, test devices included. The page refreshes every minute, except Open cases and Tester requests, which load when it opens.</p>
+    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. The page refreshes every minute, except Open cases and Tester requests, which load when it opens.</p>
   </section>
 </main>
 <script>
@@ -359,6 +360,7 @@
     tile(box, "Failed, active 7d", a.active_7d.failed);
     tile(box, "Undecided, active 7d", a.active_7d.undecided);
     tile(box, "Unchecked, active 7d", a.active_7d.unchecked);
+    tile(box, "Robots, active 7d", a.active_7d.robots);
     const since = a.registered_since_enforced;
     if (since) {
       tile(box, "Registered since switch", since.phones);
@@ -382,7 +384,7 @@
     tile($("users"), "Cost per active user, 30 days", u.active_30d ? fineDollars(u.estimated_cents_30d / u.active_30d) : "-");
     tile($("users"), "New 7 days", u.new_7d);
     tile($("users"), "Returning 7 days", u.returning_7d);
-    tile($("users"), "Test devices", u.test_devices);
+    tile($("users"), "Robots", u.robots);
 
     const mo = m.month;
     $("month").replaceChildren();
