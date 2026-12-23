@@ -386,12 +386,11 @@ class CallCoordinator(
         letOttoGo()
     }
 
-    private suspend fun warmUp() {
-        coroutineScope {
-            launch { speechToText.warmUp() }
-            launch { speechOut.warmUp() }
-            launch { answerer.warmUp() }
-        }
+    private suspend fun warmUp() = coroutineScope<Unit> {
+        launch { speechToText.warmUp() }
+        launch { speechOut.warmUp() }
+        launch { answerer.warmUp() }
+        launch { WordRules.build() }
     }
 
     companion object {
