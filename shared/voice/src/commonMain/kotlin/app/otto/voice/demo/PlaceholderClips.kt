@@ -16,7 +16,7 @@ object PlaceholderClips : ClipLibrary, ClipSounds {
         ClipKind.Ack to listOf(Placeholder(Clip("placeholder_ack_1", "Mm-hm."), listOf(480))),
         ClipKind.NotedAck to listOf(Placeholder(Clip("placeholder_noted_ack_1", "Okay."), listOf(500))),
         ClipKind.QuestionAck to listOf(Placeholder(Clip("placeholder_question_ack_1", "Hmm."), listOf(440))),
-        ClipKind.UpsetAck to listOf(Placeholder(Clip("placeholder_upset_ack_1", "Oh, man."), listOf(480, 400))),
+        ClipKind.UpsetAck to listOf(Placeholder(Clip("placeholder_upset_ack_1", "Oh man."), listOf(480, 400))),
         ClipKind.Apology to listOf(Placeholder(Clip("placeholder_apology_1", "Sorry, I lost you there. Say that again?"), listOf(660, 440))),
         ClipKind.AppTurnApology to listOf(Placeholder(Clip("placeholder_app_turn_apology_1", "Sorry, I couldn't check the car just then."), listOf(550, 440))),
         ClipKind.LimitReached to listOf(Placeholder(Clip("placeholder_limit_reached_1", "Sorry, you've reached today's limit. I can help again tomorrow."), listOf(440, 330))),

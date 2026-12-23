@@ -1,4 +1,5 @@
-"""PCM16 mono audio for the fixed clips: trim the voice's edges, measure, and encode it as AAC in an M4A."""
+"""PCM16 mono audio for the fixed clips: keep a sentence's opening, trim the voice's edges, measure, and encode it
+as AAC in an M4A."""
 
 from __future__ import annotations
 
@@ -11,6 +12,10 @@ from pathlib import Path
 SILENCE_LEVEL = 600
 PAD_MS = 60
 FADE_MS = 5
+FRAME_MS = 10
+VOICE_SHARE_OF_LOUDEST = 0.2
+PAUSE_SHARE_OF_LOUDEST = 0.05
+PAUSE_MS = 60
 
 
 def samples(pcm: bytes) -> list[int]:
@@ -31,6 +36,26 @@ def trim(pcm: bytes, rate: int) -> bytes:
         s[i] = s[i] * i // span
         s[-1 - i] = s[-1 - i] * i // span
     return struct.pack(f"<{len(s)}h", *s)
+
+
+def opening(pcm: bytes, rate: int) -> bytes | None:
+    """The audio up to PAUSE_MS into the first pause in the first half of the voice, or None when it has none there.
+
+    A voice that runs over its comma can first go quiet much later, before the "t" of "not", so a late pause is refused.
+    The two shares are of the loudest frame's RMS, because one voice records louder than another. A stop consonant
+    can be as long as a pause, such as the "t" of "Right", so this suits words with no stop inside."""
+    s = samples(pcm)
+    frame = rate * FRAME_MS // 1000
+    levels = [math.sqrt(sum(v * v for v in s[i:i + frame]) / frame) for i in range(0, len(s) - frame + 1, frame)]
+    loudest = max(levels, default=0)
+    if not loudest:
+        return None
+    quiet = [level <= loudest * PAUSE_SHARE_OF_LOUDEST for level in levels]
+    first = next(i for i, level in enumerate(levels) if level >= loudest * VOICE_SHARE_OF_LOUDEST)
+    last = max(i for i, is_quiet in enumerate(quiet) if not is_quiet)
+    pause = PAUSE_MS // FRAME_MS
+    start = next((i for i in range(first, (first + last) // 2) if all(quiet[i:i + pause])), None)
+    return None if start is None else pcm[:(start + pause) * frame * 2]
 
 
 def ms(pcm: bytes, rate: int) -> int:

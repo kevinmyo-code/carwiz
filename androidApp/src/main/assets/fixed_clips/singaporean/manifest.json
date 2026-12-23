@@ -264,6 +264,26 @@
       "sha256": "6ad5b15d47f01fc40e2e22c65d2a2bcbd6691d08ed76b986f167ac43baa54847"
     },
     {
+      "id": "noted_ack_alright_0",
+      "kind": "NotedAck",
+      "words": "Alright.",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "noted_ack_alright_0.m4a",
+      "ms": 608,
+      "sha256": "bf2b3681522ae757d944474150bdf94b57044f659a86ce3e18c390961b840e24"
+    },
+    {
+      "id": "noted_ack_alright_1",
+      "kind": "NotedAck",
+      "words": "Alright.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "noted_ack_alright_1.m4a",
+      "ms": 527,
+      "sha256": "b3bdad7b9f66bb792a544f4e7b478f0beb30bb0c2945a602c3f40912e4096c99"
+    },
+    {
       "id": "question_ack_hmm_0",
       "kind": "QuestionAck",
       "words": "Hmm.",
@@ -282,6 +302,126 @@
       "file": "question_ack_hmm_1.m4a",
       "ms": 755,
       "sha256": "e38bcf582cee993ad208e6e4652a4c5ef5e4a6475c18bcdd9e456897dd8466aa"
+    },
+    {
+      "id": "question_ack_so_0",
+      "kind": "QuestionAck",
+      "words": "So,",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_so_0.m4a",
+      "ms": 523,
+      "sha256": "3e51234e854b6ae83f1feb089d58ac59c9b99d6bbfe63a40510460e8465fb115"
+    },
+    {
+      "id": "question_ack_so_1",
+      "kind": "QuestionAck",
+      "words": "So,",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_so_1.m4a",
+      "ms": 712,
+      "sha256": "d908f57b361db72bd7dbf8856a21e0a911c13b0f2cfa06b116486940ac8babed"
+    },
+    {
+      "id": "question_ack_well_0",
+      "kind": "QuestionAck",
+      "words": "Well,",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_well_0.m4a",
+      "ms": 353,
+      "sha256": "ef767dd649eec8b0497a0ac0bd31dc351c748a3e28b4cbedd91ca2cf3a6ff423"
+    },
+    {
+      "id": "question_ack_well_1",
+      "kind": "QuestionAck",
+      "words": "Well,",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_well_1.m4a",
+      "ms": 297,
+      "sha256": "faa9c5fc13ed53a739dfc844857a3a268f5b5e204d21bd9631ca03c8eabb8115"
+    },
+    {
+      "id": "question_ack_um_0",
+      "kind": "QuestionAck",
+      "words": "Um,",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_um_0.m4a",
+      "ms": 541,
+      "sha256": "4487a7291b7869bc16c043a1d767b3697e25169b5083ca340dc496f1a4cebea9"
+    },
+    {
+      "id": "question_ack_um_1",
+      "kind": "QuestionAck",
+      "words": "Um,",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_um_1.m4a",
+      "ms": 583,
+      "sha256": "08892ef150fb3535968c1897a76bed99bd027a86fe4c36c1d8417b02e9e3c75f"
+    },
+    {
+      "id": "question_ack_uh_0",
+      "kind": "QuestionAck",
+      "words": "Uh,",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_uh_0.m4a",
+      "ms": 619,
+      "sha256": "e6680ea238f37c7cce95a23bac97aa729a0c303598880f965c41239fe403ffbe"
+    },
+    {
+      "id": "question_ack_uh_1",
+      "kind": "QuestionAck",
+      "words": "Uh,",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_uh_1.m4a",
+      "ms": 650,
+      "sha256": "79ac1377bdb9cd71023128c306b988fd050607f878806aab5796bdd66c181283"
+    },
+    {
+      "id": "upset_ack_oh_man_0",
+      "kind": "UpsetAck",
+      "words": "Oh man.",
+      "take": 0,
+      "style": "{\"emotion\":\"sympathetic\",\"speed\":1.5}",
+      "file": "upset_ack_oh_man_0.m4a",
+      "ms": 621,
+      "sha256": "de8e412a6dd534979a61a924a58edf2f0fdc28d8e844014b256e7431cb4b3115"
+    },
+    {
+      "id": "upset_ack_oh_man_1",
+      "kind": "UpsetAck",
+      "words": "Oh man.",
+      "take": 1,
+      "style": "{\"emotion\":\"sympathetic\",\"speed\":1.5}",
+      "file": "upset_ack_oh_man_1.m4a",
+      "ms": 740,
+      "sha256": "7d0c7c2e0614832a045e2a89fa3c6073da1c3e724a6e7a9c1e66aa15208c3ce3"
+    },
+    {
+      "id": "upset_ack_ugh_0",
+      "kind": "UpsetAck",
+      "words": "Ugh.",
+      "take": 0,
+      "style": "{\"emotion\":\"sympathetic\",\"speed\":1.5}",
+      "file": "upset_ack_ugh_0.m4a",
+      "ms": 358,
+      "sha256": "d52f9c97eeb5921e56244207f79dc65915d930c59bfb718c1eccfd2c1570dd51"
+    },
+    {
+      "id": "upset_ack_ugh_1",
+      "kind": "UpsetAck",
+      "words": "Ugh.",
+      "take": 1,
+      "style": "{\"emotion\":\"sympathetic\",\"speed\":1.5}",
+      "file": "upset_ack_ugh_1.m4a",
+      "ms": 415,
+      "sha256": "240dec2f54e10d7f1cba4649f7cbaaf427048c598557348595a3de947e0142e1"
     },
     {
       "id": "apology_sorry_i_lost_you_there_say_0",
