@@ -462,8 +462,8 @@
     <string name="call_mic_off">Otto cannot hear you without the microphone, so this call is chat only. Speaker needs the microphone.</string>
     <string name="call_mic_ask_again">Tap Speaker to allow it.</string>
     <string name="call_photo">Photo</string>
-    <string name="call_photo_camera">Take a photo</string>
-    <string name="call_photo_gallery">Choose a photo</string>
+    <string name="call_photo_camera">Camera</string>
+    <string name="call_photo_gallery">Gallery</string>
     <string name="call_photo_sent">Photo sent to Otto</string>
     <string name="call_photo_unreadable">Otto could not open that photo. Try another one.</string>
     <string name="call_photo_call_over">The call ended before the photo reached Otto. Call him again to send it.</string>
@@ -489,10 +489,10 @@
     <string name="monitor_particulate_filter">Particulate filter</string>
     <string name="monitor_egr_vvt">EGR and VVT system</string>
     <string name="car_details">About this car</string>
-    <string name="car_photo_add">Add a photo</string>
+    <string name="car_photo_add">Add photo</string>
     <string name="car_photo_change">Change photo</string>
     <string name="car_photo_of">Photo of %1$s</string>
-    <string name="remove_photo">Remove photo</string>
+    <string name="remove_photo">Remove</string>
     <string name="car_photo_not_saved">Couldn\'t save the photo. Try again.</string>
     <string name="car_photo_not_removed">Couldn\'t remove the photo. Try again.</string>
     <string name="details_need_vin">Scan the car or type its VIN, and Otto looks up the make, model and engine.</string>

@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -32,7 +33,7 @@ import app.otto.theme.OttoTheme
 @Composable
 fun CarPaintSheet(picked: CarPaint?, onPick: (CarPaint) -> Unit, onDismiss: () -> Unit) {
     Sheet(
-        title = stringResource(R.string.car_3d_paint_title),
+        title = stringResource(R.string.car_3d_paint),
         onDismiss = onDismiss,
         buttons = { SecondButton(stringResource(R.string.done), onDismiss, Modifier.weight(1f)) },
     ) {
@@ -46,18 +47,30 @@ fun CarPaintSheet(picked: CarPaint?, onPick: (CarPaint) -> Unit, onDismiss: () -
 @Composable
 private fun Swatch(paint: CarPaint, selected: Boolean, onPick: () -> Unit) {
     val name = stringResource(paint.label)
-    Box(
+    PaintDot(
+        paint,
         Modifier
             .size(OttoSize.touch)
             .clip(CircleShape)
             .selectable(selected, role = Role.RadioButton, onClick = onPick)
             .semantics { contentDescription = name }
-            .border(OttoStroke.selectedRing, if (selected) OttoTheme.colors.ink else Transparent, CircleShape)
-            .padding(OttoSpace.tight + OttoStroke.selectedRing)
-            .background(Color(paint.hex.toColorInt()), CircleShape)
-            .border(OttoStroke.rule, OttoTheme.colors.muted, CircleShape),
+            .border(OttoStroke.selectedRing, if (selected) OttoTheme.colors.ink else Transparent, CircleShape),
     )
 }
+
+@Composable
+fun PaintKey(paint: CarPaint, onOpen: () -> Unit) {
+    val name = stringResource(R.string.car_3d_paint)
+    PaintDot(paint, Modifier.size(OttoSize.touch).clip(CircleShape).clickable(role = Role.Button, onClick = onOpen).semantics { contentDescription = name })
+}
+
+@Composable
+private fun PaintDot(paint: CarPaint, modifier: Modifier) = Box(
+    modifier
+        .padding(OttoSpace.tight + OttoStroke.selectedRing)
+        .background(Color(paint.hex.toColorInt()), CircleShape)
+        .border(OttoStroke.rule, OttoTheme.colors.muted, CircleShape),
+)
 
 private val CarPaint.label: Int
     @StringRes get() = when (this) {

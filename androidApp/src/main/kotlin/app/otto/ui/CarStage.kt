@@ -1,9 +1,11 @@
 package app.otto.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,31 +54,39 @@ fun CarStage(car: String, photo: CarPhoto?, actions: CarPhotoActions, in3d: CarI
         actions.onNoPhotoApp,
         actions.onCameraRefused,
     )
-    val shown = in3d?.takeUnless { photo != null && it.photoInstead }
+    val shown = in3d?.takeUnless { it.photoInstead }
     var tries by remember(shown?.ready) { mutableIntStateOf(0) }
     val stage = remember(shown?.ready, tries) { shown?.ready?.let(::Car3dStage) }
     var painting by rememberSaveable { mutableStateOf(false) }
-    val extras = PhotoExtras(
-        onRemove = actions.onRemove.takeIf { photo != null },
-        photoInstead = in3d?.photoInstead?.takeIf { photo != null },
-        onPhotoInstead = { in3d?.onPhotoInstead?.invoke(it) },
-        onPaint = { painting = true }.takeIf { shown != null },
-    )
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (photo == null && in3d == null) NoPicture(picks) else Picture(car, photo, shown, stage, picks, extras)
-        when {
-            stage?.phase == StagePhase.Failed -> QuietButton(stringResource(R.string.car_3d_reload), { tries++ })
-            shown != null && shown.paint == null -> QuietButton(stringResource(R.string.car_3d_paint_pick), { painting = true })
-        }
+    val remove = {
+        in3d?.onPhotoInstead?.invoke(false)
+        actions.onRemove()
+    }
+    Column(modifier.fillMaxWidth(), Arrangement.spacedBy(OttoSpace.near), Alignment.CenterHorizontally) {
+        if (photo == null && shown == null) NoPicture(picks) else Picture(car, photo, shown, stage, picks, remove.takeIf { shown == null })
+        in3d?.let { ViewRow(it, onPaint = { painting = true }) }
+        if (stage?.phase == StagePhase.Failed) QuietButton(stringResource(R.string.car_3d_reload), { tries++ })
     }
     stage?.tapped?.let { spot -> CarPartSheet(spot, checkNotNull(in3d).historyOf(spot), units, onDismiss = stage::leave) }
     if (painting && shown != null) CarPaintSheet(shown.paint, shown.onPaint, onDismiss = { painting = false })
 }
 
-private class PhotoExtras(val onRemove: (() -> Unit)?, val photoInstead: Boolean?, val onPhotoInstead: (Boolean) -> Unit, val onPaint: (() -> Unit)?)
+private enum class CarView(@param:StringRes val label: Int) {
+    Photo(R.string.car_view_photo),
+    Model(R.string.car_view_model),
+}
 
 @Composable
-private fun Picture(car: String, photo: CarPhoto?, shown: CarIn3d?, stage: Car3dStage?, picks: PhotoPicks, extras: PhotoExtras) {
+private fun ViewRow(in3d: CarIn3d, onPaint: () -> Unit) {
+    val picked = if (in3d.photoInstead) CarView.Photo else CarView.Model
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(OttoSpace.near), Alignment.CenterVertically) {
+        SegmentedChoice(CarView.entries, picked, word = { stringResource(it.label) }, onPick = { view -> view?.let { in3d.onPhotoInstead(it == CarView.Photo) } }, Modifier.weight(1f))
+        if (picked == CarView.Model) PaintKey(in3d.paint ?: CarPaint.UntilPicked, onPaint)
+    }
+}
+
+@Composable
+private fun Picture(car: String, photo: CarPhoto?, shown: CarIn3d?, stage: Car3dStage?, picks: PhotoPicks, onRemove: (() -> Unit)?) {
     val turning = stage?.takeUnless { it.phase == StagePhase.Failed }
     Box(Modifier.fillMaxWidth().height(OttoSize.carStage).clip(OttoTheme.shapes.card).background(OttoTheme.colors.sunk)) {
         when {
@@ -84,7 +94,7 @@ private fun Picture(car: String, photo: CarPhoto?, shown: CarIn3d?, stage: Car3d
             photo == null -> CarOutline(Modifier.align(Alignment.Center))
             else -> CarPhotoFill(photo, stringResource(R.string.car_photo_of, car), Modifier.fillMaxSize())
         }
-        PhotoMenu(picks, extras, Modifier.align(Alignment.BottomEnd).padding(OttoSpace.row)) { open ->
+        PhotoMenu(picks, onRemove, Modifier.align(Alignment.BottomEnd).padding(OttoSpace.row)) { open ->
             IconButton(onClick = open, Modifier.background(OttoTheme.colors.card, CircleShape)) {
                 Icon(OttoIcons.Camera, contentDescription = stringResource(if (photo == null) R.string.car_photo_add else R.string.car_photo_change), tint = OttoTheme.colors.ink)
             }
@@ -100,7 +110,7 @@ private fun NoPicture(picks: PhotoPicks) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CarOutline()
-        PhotoMenu(picks, extras = null) { open -> MainButton(stringResource(R.string.car_photo_add), open) }
+        PhotoMenu(picks, onRemove = null) { open -> MainButton(stringResource(R.string.car_photo_add), open) }
     }
 }
 
@@ -108,7 +118,7 @@ private fun NoPicture(picks: PhotoPicks) {
 private fun CarOutline(modifier: Modifier = Modifier) = Icon(OttoIcons.Car, contentDescription = null, modifier = modifier.size(OttoSize.carOutline), tint = OttoTheme.colors.muted)
 
 @Composable
-private fun PhotoMenu(picks: PhotoPicks, extras: PhotoExtras?, modifier: Modifier = Modifier, anchor: @Composable (open: () -> Unit) -> Unit) {
+private fun PhotoMenu(picks: PhotoPicks, onRemove: (() -> Unit)?, modifier: Modifier = Modifier, anchor: @Composable (open: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val pick = { action: () -> Unit ->
         open = false
@@ -117,11 +127,9 @@ private fun PhotoMenu(picks: PhotoPicks, extras: PhotoExtras?, modifier: Modifie
     Box(modifier) {
         anchor { open = true }
         Menu(expanded = open, onDismiss = { open = false }) {
-            extras?.photoInstead?.let { MenuRow(stringResource(if (it) R.string.car_3d_show else R.string.car_3d_show_photo), onClick = { pick { extras.onPhotoInstead(!it) } }) }
-            extras?.onPaint?.let { MenuRow(stringResource(R.string.car_3d_paint_change), onClick = { pick(it) }) }
             picks.onCamera?.let { MenuRow(stringResource(R.string.call_photo_camera), onClick = { pick(it) }) }
             MenuRow(stringResource(R.string.call_photo_gallery), onClick = { pick(picks.onGallery) })
-            extras?.onRemove?.let { MenuRow(stringResource(R.string.remove_photo), onClick = { pick(it) }) }
+            onRemove?.let { MenuRow(stringResource(R.string.remove_photo), onClick = { pick(it) }) }
         }
     }
 }
