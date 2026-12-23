@@ -114,7 +114,7 @@ To add a model, put it in `tools/bench/model_speed/models.py` and its price in `
 
 ## Other ways to start sooner
 
-- **Send only the new messages.** Anthropic's API can [keep a conversation](https://platform.claude.com/docs/en/build-with-claude/message-threads) for about 5 minutes, so each later request leaves out the brief and the tools. That would remove nearly all of the 26 KB that the phone uploads for each request. Bedrock does not have this.
+- **Send only the new messages.** Anthropic's API can [keep a conversation](https://platform.claude.com/docs/en/build-with-claude/message-threads) for about 5 minutes, so each later request leaves out the brief and the tools. That would remove nearly all of the 26 KB that the phone uploads for each request. But each answer can be continued only once. Otto sends about 2.5 requests a turn and drops the guesses that the user talks past, so a dropped guess could hold the conversation when the next one needs it. Bedrock does not have this at all.
 - **Bedrock's own faster mode.** It [covers](https://docs.aws.amazon.com/bedrock/latest/userguide/latency-optimized-inference.html) Claude 3.5 Haiku and no newer Haiku.
 
 ## Left out
