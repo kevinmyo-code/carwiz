@@ -136,7 +136,7 @@ class ExactCarFactsTest {
             "You may mention a well-known weak point of an engine or chassis, on the user's car or any car the user names",
             "say it as commonly reported on that engine or chassis, never as a diagnosis of a car",
             "though I can't tell if yours has it without a closer look",
-            "For any car, say whether the weak point comes from your general knowledge, in words like \"from what I know of that engine\", or from NHTSA data",
+            "For any car, say where the weak point comes from: say \"from what I know of that engine\" when no record backs it",
             "name NHTSA only when the car facts give NHTSA data for this car.",
             "If the car facts do not settle which engine or variant the car has, say you are not sure the weak point applies.",
         ).forEach { assertTrue(it in instructions, it) }
