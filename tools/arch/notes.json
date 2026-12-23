@@ -228,6 +228,11 @@
    "why": "Each feature used to be wired twice, once per app. Each app now builds this graph with its own files, radio, scopes and call audio.",
    "talks": "Imports cartools, garage, obd, voice and model, and backend, bedrock and cartesia for `DirectVoice`. androidApp and shared/ios import it."
   },
+  "anthropic": {
+   "what": "The language model that answers a call first: Claude Haiku 5.5 on Anthropic's Messages API, over its server-sent events.",
+   "why": "Kevin moved the call to Haiku 5.5 on 2026-12-23. It sits behind `LanguageModel`, so the call does not know the vendor.",
+   "talks": "Imports voice and model. Reaches the network only through the `ModelLink` port of voice, and gets its token through `AnthropicTokens`."
+  },
   "bedrock": {
    "what": "The call's language model and the memory distil: Claude Haiku 4.5 on Amazon Bedrock, over the ConverseStream API and its event-stream framing, and over the Converse API for the distil.",
    "why": "Every call with a backend asks it for each reply, and every finished call asks it what to remember. It sits behind `LanguageModel` and `CallDistiller`, so the call does not know the vendor.",
@@ -303,6 +308,7 @@
   "TextFile": "Reads and writes one text file. The garage is saved through it.",
   "DriveFiles": "Lists, reads, writes and deletes the small files in the drives folder, one per recorded drive.",
   "VinDecoder": "Turns a VIN into make, model, year and engine.",
+  "AnthropicTokens": "Gives the current Anthropic token, or none when the backend has no Anthropic sign-in.",
   "BedrockKeys": "Gives the current Bedrock short-term key and its region.",
   "ModelReplyReader": "Turns the bytes of a language model's reply into events, and keeps the token counts it reported.",
   "ModelLink": "Sends one request to a language model and returns the raw bytes of its answer. It also warms the connection.",
@@ -483,6 +489,11 @@
   "garage.ScanProblem": "Why a scan failed, such as no car or link lost.",
   "garage.RefreshFiling": "Decides whether a background refresh is filed, kept out, or matches no car. `keepsRefreshOut` blocks it while the link reads a guest car.",
   "garage.ScanUse": "Whether a read is for the user's own car or a guest car.",
+  "anthropic.AnthropicLanguageModel": "The `LanguageModel` on Anthropic's Messages API. It throws `ModelAway` when it fails before the first event of a reply.",
+  "anthropic.MessagesRequest": "Builds the Messages body: the brief, the lines for Haiku 5.5, the tools, the conversation and the three cache points.",
+  "anthropic.HaikuLines": "The lines at the end of the brief that Haiku 5.5 needs and Haiku 4.5 does not get.",
+  "anthropic.ServerSentEvents": "Cuts the bytes of an answer into whole server-sent events.",
+  "anthropic.MessagesReply": "Turns the events into text, tool calls and token counts.",
   "bedrock.BedrockLanguageModel": "The `LanguageModel` on Bedrock. It sends each request with the key from `BedrockKeys` and streams Haiku's text and tool calls.",
   "bedrock.ConverseRequest": "Builds the ConverseStream body: the brief, the tools, the conversation and the two cache points.",
   "bedrock.EventStreamDecoder": "Reads and checks the AWS event-stream frames of an answer.",

@@ -95,6 +95,16 @@ CASES = [
 		"package app.otto.ios\nimport app.otto.cartools.GarageCarTools\nimport app.otto.garage.CarWatch\nimport app.otto.obd.ByteLink\n",
 		set(),
 	),
+	(
+		"shared/anthropic/src/commonMain/kotlin/app/otto/anthropic/Ask.kt",
+		"package app.otto.anthropic\nimport app.otto.model.Units\nimport app.otto.voice.ModelLink\nimport app.otto.bedrock.ConverseRequest\n",
+		{"shared/anthropic/src/commonMain/kotlin/app/otto/anthropic/Ask.kt:4"},
+	),
+	(
+		"shared/graph/src/commonMain/kotlin/app/otto/graph/Vendors.kt",
+		"package app.otto.graph\nimport app.otto.anthropic.AnthropicLanguageModel\nimport app.otto.bedrock.BedrockLanguageModel\n",
+		set(),
+	),
 	("shared/bedrock/src/commonTest/kotlin/app/otto/bedrock/AskTest.kt", "package app.otto.bedrock\nimport app.otto.voicetest.askedAbout\n", set()),
 	(f"{BEDROCK}/Ask.kt", "package app.otto.bedrock\nimport app.otto.voicetest.askedAbout\n", {f"{BEDROCK}/Ask.kt:2"}),
 	("shared/voice/src/commonMain/kotlin/app/otto/voice/demo/Demo.kt", "package app.otto.voice.demo\n", set()),
