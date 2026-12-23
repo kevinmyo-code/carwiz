@@ -10,6 +10,12 @@ internal val bluetoothCallDevices = listOf(
     AudioDeviceInfo.TYPE_BLE_SPEAKER,
 )
 
+internal val wiredCallDevices = listOf(
+    AudioDeviceInfo.TYPE_WIRED_HEADSET,
+    AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+    AudioDeviceInfo.TYPE_USB_HEADSET,
+)
+
 internal const val bluetoothFallback = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
 
 internal fun preferredDevices(mode: AudioMode): List<Int> = when (mode) {
@@ -25,5 +31,8 @@ internal fun deviceName(type: Int): String = when (type) {
     AudioDeviceInfo.TYPE_BLE_SPEAKER -> "ble_speaker"
     AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
     AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "earpiece"
+    AudioDeviceInfo.TYPE_WIRED_HEADSET -> "wired_headset"
+    AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "wired_headphones"
+    AudioDeviceInfo.TYPE_USB_HEADSET -> "usb_headset"
     else -> "type_$type"
 }

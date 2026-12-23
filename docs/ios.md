@@ -24,6 +24,8 @@ The call keys match Android's (#220): Mute, Speaker, and Chat, then Photo and Ap
 
 A call plays through the car when the iPhone is connected to it, as on Android (#195). `AvBluetoothWatch` looks for a hands-free, Bluetooth LE, or CarPlay device among the inputs that the audio session offers, when the call routes and at each route change, and passes the answer through `CallAudio.bluetooth`. `AudioModeSwitch` in `shared/voice` then picks the route for both apps.
 
+The screen goes dark at the ear while the sound plays through the receiver, as in a phone call. `ScreenAtEar` turns on the iPhone's proximity sensor for the call when the audio session's current output is the receiver. It checks again at each route change and turns the sensor off when the call ends.
+
 An audio interruption, such as a phone call or an alarm, puts the call on hold. `AvAudioRouting` reports it as a lasting loss, because iOS does not promise to say when the interruption ends. The screen says "On hold" with "Tap Speaker to resume" under it, as Android does for a lasting loss. The hold ends when iOS reports the end, when the app comes back on screen, or when the user taps Speaker, whichever first gets the audio session back. Any spoken route that works ends the hold, so a switch to Chat and back to Speaker during a hold also resumes. `RouteHolds` in `shared/voice` keeps that rule. When the call ends or switches to Chat, the audio session is released with `notifyOthersOnDeactivation`, so the user's music can start again.
 
 A spoken call sets the audio session's category before `CallAudioGraph` builds the engine, so that echo cancellation starts on the input the call will use. A call that starts as Chat only leaves the session alone.

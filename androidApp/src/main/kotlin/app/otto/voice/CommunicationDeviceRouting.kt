@@ -11,6 +11,7 @@ class CommunicationDeviceRouting(
     private val log: VoiceLog,
     private val bluetoothAllowed: () -> Boolean,
     private val bluetoothRefused: () -> Unit,
+    private val earpiece: (inUse: Boolean) -> Unit,
 ) : AudioRouting {
     override fun route(mode: AudioMode): Boolean {
         if (!mode.spoken) {
@@ -32,6 +33,7 @@ class CommunicationDeviceRouting(
     }
 
     override fun release() {
+        earpiece(false)
         audio.clearCommunicationDevice()
         audio.mode = AudioManager.MODE_NORMAL
         log.write("route released")
@@ -41,6 +43,7 @@ class CommunicationDeviceRouting(
         val routed = audio.communicationDevice?.type == device.type || audio.setCommunicationDevice(device)
         val permission = if (bluetoothAllowed()) "" else " bluetooth_connect=denied"
         log.write("route mode=${mode.name} device=${deviceName(device.type)} ok=$routed$permission")
+        if (routed) earpiece(device.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
         return routed
     }
 }
