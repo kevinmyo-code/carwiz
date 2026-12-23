@@ -5,8 +5,6 @@ enum CarSheet {
     case vin
     case delete
     case options(OptionsSheet)
-    case part(String, onClose: () -> Void)
-    case paint
 }
 
 struct CarSheets: View {
@@ -51,15 +49,6 @@ struct CarSheets: View {
                 },
                 onDismiss: { onOpen(nil) }
             )
-        case let .part(spot, onClose):
-            CarPartSheet(spot: spot, history: actions.in3d?.history(spot), onDismiss: {
-                onOpen(nil)
-                onClose()
-            })
-        case .paint:
-            if let in3d = actions.in3d {
-                CarPaintSheet(picked: in3d.shown.paintPicked ? in3d.shown.paint : nil, onPick: in3d.onPaint, onDismiss: { onOpen(nil) })
-            }
         case let .options(sheet):
             FactoryOptionsSheets(open: sheet, options: car.options, actions: actions.sheet, onOpen: { next in onOpen(next.map(CarSheet.options)) })
         }

@@ -1,6 +1,6 @@
 # The 3D car builder
 
-The app stopped using this builder on 2026-12-23, when Kevin chose [ready-made models](../docs/architecture.md#the-3d-car). It stays online until no released app needs it.
+The app stopped using this builder on 2026-12-23, when Kevin [dropped the photo walk](../docs/architecture.md#what-the-photo-walk-left-on-a-phone). It stays online until no released app needs it.
 
 `car_builder` turns the photos from a walk around a car into the 3D car that the app shows. A folder of photos goes in, and one zip comes out. `machine.py`, `on_modal.py`, and `service.py` are the only files that know the cloud provider.
 

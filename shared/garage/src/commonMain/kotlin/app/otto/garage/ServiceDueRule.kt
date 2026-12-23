@@ -17,6 +17,8 @@ fun serviceDue(log: MaintenanceLog, odometer: OdometerReading?, now: Instant): L
 
 fun SavedCar.serviceDue(now: Instant): List<ServiceDue> = serviceDue(maintenance, odometers.current, now)
 
+val ServiceDue.needsWork: Boolean get() = this is ServiceDue.Overdue || this is ServiceDue.DueSoon
+
 private fun due(item: ServiceItem, interval: ServiceInterval, newest: ServiceEntry, odometer: OdometerReading?, now: Instant): ServiceDue {
     val daysLeft = interval.months?.let { months -> (newest.done.roughly + (months * DAYS_IN_A_MONTH).days - now).inWholeDays.toInt() }
     val milesLeft = interval.miles?.let { miles -> milesSince(newest, odometer)?.let { miles.value - it } }

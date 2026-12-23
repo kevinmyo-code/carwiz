@@ -47,7 +47,6 @@ fun CodesRoute(
     onShare: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    scanning: @Composable () -> Unit = { DrawnScan() },
 ) {
     val page = remember(car.id) { open(car.id) }
     val step by page.step.collectAsStateWithLifecycle()
@@ -56,7 +55,7 @@ fun CodesRoute(
         onStarted()
     }
     val actions = remember(page) { CodesActions(page::scan, page::askToClear, page::confirm, page::cancel) }
-    CodesScreen(car, picked, step, actions, onOpenCode, onShare, onBack, modifier, scanning)
+    CodesScreen(car, picked, step, actions, onOpenCode, onShare, onBack, modifier)
 }
 
 @Composable
@@ -69,7 +68,6 @@ fun CodesScreen(
     onShare: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    scanning: @Composable () -> Unit = { DrawnScan() },
 ) {
     val last = car.scans.lastOrNull()
     val free = !step.busy && step !is CodesStep.Asking
@@ -81,7 +79,7 @@ fun CodesScreen(
             contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
-            if (step.busy) item { scanning() }
+            if (step.busy) item { Block { ScanSweep() } }
             stepNote(step)?.let { item { StepNoteBlock(it) } }
             item { CodesSection(last?.reads, car.details.make, onOpenCode) }
             if (last != null) item { ListBlock { ShareScanRow(onShare) } }
@@ -95,9 +93,6 @@ fun CodesScreen(
     }
     (step as? CodesStep.Asking)?.let { ClearSheet(it.stored, car.details.make, actions) }
 }
-
-@Composable
-fun DrawnScan() = Block { ScanSweep() }
 
 @Composable
 private fun titleLine(step: CodesStep, last: Scan?): String = when (step) {

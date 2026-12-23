@@ -52,7 +52,6 @@ class GarageCarView internal constructor(
     val build: BuildView?,
     val buildOffer: BuildOfferView?,
     val factoryOptions: List<FactoryOptionView>,
-    val in3d: Car3dView?,
 ) {
     val key: String get() = id.value
 }
@@ -147,7 +146,7 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notices: Garage
 }
 
 private fun carView(car: SavedCar, selected: Boolean, openIssues: List<String>, now: Instant, units: Units): GarageCarView =
-    GarageCarView(car.id, car.name, car.vin?.value, car.vinSource == VinSource.Car, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units, now), codesView(car, units), lastScanView(car), healthTimelineView(car, now), maintenanceView(car, units, now), repairGuides(car), takeView(car, openIssues, units, now), repairTapView(car, now), buildView(car), buildOfferView(car), optionViews(car.buildSheet?.options.orEmpty()), car3dView(car, now))
+    GarageCarView(car.id, car.name, car.vin?.value, car.vinSource == VinSource.Car, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units, now), codesView(car, units), lastScanView(car), healthTimelineView(car, now), maintenanceView(car, units, now), repairGuides(car), takeView(car, openIssues, units, now), repairTapView(car, now), buildView(car), buildOfferView(car), optionViews(car.buildSheet?.options.orEmpty()))
 
 private fun homeCar(garage: Garage, cars: List<GarageCarView>): HomeCarView = when (val picked = garage.selected) {
     is SelectedCar.AnotherCar -> HomeAnotherCarView
