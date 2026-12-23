@@ -154,7 +154,7 @@ python tools/evals/reply_latency.py ../otto-evals-uploads/124.json --timeline
 - `connection` is the part of the model request that the model's service did not count as its own, so the phone's connection took it. It shows `-` for a call whose app did not log `server_ms` yet.
 - `by=stand_in` marks an answer from the stand-in, Claude Haiku 4.5 on Bedrock, because Claude Haiku 5.5 was away. The summary counts these answers. When the turn's first request got no answer, `model` counts from that request, so it holds the wait for the stand-in.
 - `ahead` names the look-ups that the app ran before it asked the model. `tools` names the look-ups that the model asked for before Otto spoke, which cost a second model request.
-- `let_go` marks a turn that nothing answered, such as a "yeah" that Otto talked through. `nod_waited` marks a "yeah" that he answered once his sentence was over, and gives the wait. Neither counts in the medians, because its first audio is not a reply time.
+- `let_go` marks a turn that nothing answered, such as a "yeah" that Otto talked through. `nod_waited` marks a "yeah" that he answered once his sentence was over, and gives the wait. A turn can show both. Neither counts in the medians, because its first audio is not a reply time. A question loses its reply time too when the user says "okay" before Otto answers it.
 - `--timeline` prints every timing line of a call instead.
 
 It prints the upload's id, numbers, and wire words. It never prints a turn, a tool argument, or an error's text, so its output is safe to paste.
