@@ -84,8 +84,13 @@ class NodMeaningTest {
     }
 
     @Test
-    fun aNodAnswersWhenOttoHasSaidNothingYetToAHesitationOrANod() {
-        for (said in listOf("Uh", "Erm.", "Okay.")) assertEquals(NodMeaning.Answers, reply(ModelMessage.UserSaid(said)).meaning, said)
+    fun aNodAnswersWhenOttoHasSaidNothingYetToAHesitation() {
+        for (said in listOf("Uh", "Erm.")) assertEquals(NodMeaning.Answers, reply(ModelMessage.UserSaid(said)).meaning, said)
+    }
+
+    @Test
+    fun aSecondYesWhileOttoThinksAboutTheFirstGoesBy() {
+        for (said in listOf("Yes.", "Okay.")) assertEquals(NodMeaning.GoesBy, reply(ModelMessage.UserSaid(said)).meaning, said)
     }
 
     @Test

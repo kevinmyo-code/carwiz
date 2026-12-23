@@ -144,6 +144,14 @@ class NodOverOttoTest {
     }
 
     @Test
+    fun aSecondYeahWhileHeThinksAboutTheFirstLeavesHisAnswerOnItsWay() = runTest {
+        val call = Call(this, 2_600L..2_800L to "Yeah.", question = "Yes.", reply = slowAnswer)
+        call.coordinator.call()
+        assertEquals(slowAnswer.map { it.words }, call.wholeSentences)
+        assertEquals(listOf("Yes."), call.answerer.asked)
+    }
+
+    @Test
     fun anOkayRightAfterAnUhIsTheUsersRealAnswer() {
         for (okay in listOf(2_300L..2_450L, 2_600L..2_800L)) {
             runTest {

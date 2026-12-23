@@ -12,16 +12,16 @@ internal enum class NodMeaning {
             val said = reply.count.takenIn
             return when {
                 '?' in said -> Answers
-                said.isBlank() && !reply.answersAQuestion -> Answers
+                said.isBlank() && !reply.answersTheUser -> Answers
                 reply.active && !reply.count.written -> GoesBy
                 said.length < reply.count.text.trimEnd().length -> GoesBy
                 else -> WaitsForTheEnd
             }
         }
 
-        private val OttoTalk.answersAQuestion: Boolean
+        private val OttoTalk.answersTheUser: Boolean
             get() = when (val turn = answering()) {
-                is ModelMessage.UserSaid -> !NodWords.isNod(turn.text) && !SaidTurn(turn.text).onlyHesitates
+                is ModelMessage.UserSaid -> !SaidTurn(turn.text).onlyHesitates
                 is ModelMessage.UserShowed -> true
                 is ModelMessage.AppNoticed, null -> false
             }
