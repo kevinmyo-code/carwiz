@@ -1,5 +1,5 @@
 class AdminBillsController < ActionController::API
-  include AdminRead
+  include AdminOnly
 
   def show
     render json: VendorBills.read

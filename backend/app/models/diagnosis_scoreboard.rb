@@ -16,14 +16,34 @@ class DiagnosisScoreboard
       left_out:,
       by_car: scores_by { [ car_name(it) ] },
       by_problem: scores_by { problems(it) },
-      open: open_cases,
+      waiting: waiting.size,
       quotable_at: QUOTABLE_AT
     }
+  end
+
+  def open_cases
+    waiting.map do |outcome|
+      opened_on = outcome.created_at.to_date
+      {
+        car: car_name(outcome),
+        codes: outcome.codes,
+        symptom: outcome.symptom,
+        first_guess: outcome.first_guess,
+        result: outcome.result,
+        fixed: outcome.fixed,
+        driver_says_fixed: outcome.proof == "driver",
+        grade: outcome.earned_grade,
+        opened_on: opened_on.iso8601,
+        days_open: (today - opened_on).to_i
+      }
+    end
   end
 
   private
 
   attr_reader :outcomes, :today
+
+  def waiting = outcomes.select { it.waiting? && it.uploaded_at >= OPEN_FOR.ago }
 
   def score(verdicts)
     right = verdicts.count(:right)
@@ -48,24 +68,5 @@ class DiagnosisScoreboard
   def car_name(outcome)
     year, make, model = outcome.car.values_at("year", "make", "model")
     make.present? ? [ year, make, model.presence ].compact.join(" ") : UNKNOWN_CAR
-  end
-
-  def open_cases
-    waiting = outcomes.select { it.waiting? && it.uploaded_at >= OPEN_FOR.ago }
-    waiting.map do |outcome|
-      opened_on = outcome.created_at.to_date
-      {
-        car: car_name(outcome),
-        codes: outcome.codes,
-        symptom: outcome.symptom,
-        first_guess: outcome.first_guess,
-        result: outcome.result,
-        fixed: outcome.fixed,
-        driver_says_fixed: outcome.proof == "driver",
-        grade: outcome.earned_grade,
-        opened_on: opened_on.iso8601,
-        days_open: (today - opened_on).to_i
-      }
-    end
   end
 end
