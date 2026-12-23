@@ -196,7 +196,7 @@ def check_render_writes_clips_and_manifest(fail):
     if FAKE_KEY in out or any(key != FAKE_KEY for key, _, _ in voice.calls):
         fail("the key leaked or was not passed")
     if voice.words().count("Mm.") != sum(1 for c in clips if c["words"] == "Mm.") + 1:
-        fail("a filler over its gate was not rendered again")
+        fail("a quick sound over its gate was not rendered again")
     first = m["clips"][0]
     if not 60 * len(first["words"]) <= first["ms"] <= 60 * len(first["words"]) + 2 * clip_audio.PAD_MS or len(first["sha256"]) != 64:
         fail(f"first manifest entry is {first}")
@@ -214,7 +214,7 @@ def check_a_failed_clip_fails_the_run(fail):
     folder, props = workspace()
     voice = Voice({("Mm.", t): 5000 for t in range(1, 20)})
     code, out = run(["--properties", str(props)], folder, voice)
-    if code != 1 or "filler_mm_0" not in out.splitlines()[-1]:
+    if code != 1 or "ack_mm_0" not in out.splitlines()[-1]:
         fail(f"a clip that never fits gave exit {code}")
 
 
