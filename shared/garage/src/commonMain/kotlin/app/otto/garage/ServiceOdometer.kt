@@ -16,18 +16,31 @@ import kotlinx.datetime.plus
 
 internal fun SavedCar.odometerMovedBy(entry: ServiceEntry, now: Instant, zone: TimeZone): SavedCar {
     val miles = entry.mileage?.takeUnless(::isTheEstimate) ?: return this
-    val reading = OdometerReading(miles, minOf(entry.done.span(zone).endInclusive, now), OdometerSource.Told)
+    val reading = entry.reading(miles, now, zone)
     val estimatedSince = odometers.estimate?.let { it.at > reading.at && it.miles.value >= miles.value } ?: false
-    return if (!estimatedSince && !reading.isOld(now) && reading.movesOn(odometers.lastRead)) readOdometer(reading) else this
+    return if (!estimatedSince && !reading.isOld(now) && reading.movesOn(odometers.lastRead)) withOdometers(odometers.movedByService(reading)) else this
 }
 
 internal fun SavedCar.odometerCorrectedBy(was: ServiceEntry, entry: ServiceEntry, now: Instant, zone: TimeZone): SavedCar {
     if (entry.mileage == was.mileage && entry.done == was.done) return this
     val miles = entry.mileage
-    val cameFromEntry = odometers.told?.takeIf { it.miles == was.mileage && it.at in was.done.span(zone) }
+    val cameFromEntry = readingFrom(was, zone)
     if (cameFromEntry == null || miles == null || miles == was.mileage) return odometerMovedBy(entry, now, zone)
-    return if (checkOdometer(miles, last = null, now) == OdometerCheck.Plausible) readOdometer(cameFromEntry.copy(miles = miles)) else this
+    return if (checkOdometer(miles, last = null, now) == OdometerCheck.Plausible) withOdometers(odometers.correctedByService(cameFromEntry.copy(miles = miles))) else this
 }
+
+internal fun SavedCar.odometerUndoneBy(deleted: ServiceEntry, now: Instant, zone: TimeZone): SavedCar {
+    val before = odometers.beforeService?.takeIf { readingFrom(deleted, zone) != null } ?: return this
+    return maintenance.entries.sortedBy { it.done.span(zone).endInclusive }.fold(copy(odometers = odometers.replacing(told = before.told))) { car, entry ->
+        val reading = entry.mileage?.let { entry.reading(it, now, zone) }
+        if (reading?.movesOn(car.odometers.lastRead) == true) car.withOdometers(car.odometers.movedByService(reading)) else car
+    }
+}
+
+private fun SavedCar.readingFrom(entry: ServiceEntry, zone: TimeZone): OdometerReading? =
+    odometers.told?.takeIf { it.miles == entry.mileage && it.at in entry.done.span(zone) }
+
+private fun ServiceEntry.reading(miles: Miles, now: Instant, zone: TimeZone) = OdometerReading(miles, minOf(done.span(zone).endInclusive, now), OdometerSource.Told)
 
 private const val ESTIMATE_MOVES_WHILE_TYPING_MILES = 15
 

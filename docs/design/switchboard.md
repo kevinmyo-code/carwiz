@@ -1360,7 +1360,7 @@ The Odometer sheet lets a user type the car's current reading by hand, for a car
 - A reading that is not a whole number, or that is over 1,000,000 mi, shows "Type the reading as a whole number." and Save stays off.
 - A reading far below the last one, or more than the car could drive since it, shows a help line and Save stays on, because the dash is the truth: "That is far below the last reading. Check it, then save." or "That is more than the car could drive since the last reading. Check it, then save."
 - The foot holds the tonal "Not now" and the solid "Save". Save closes the sheet and shows the toast "Odometer saved".
-- A service logged in the app or on a call moves the odometer to its mileage, so the user does not type the number twice. The service must be from the last 30 days, newer than the last reading, and at a higher mileage that the car could have driven. A service that adds nothing newer leaves the odometer alone. When the user corrects the mileage of the entry that moved the odometer, the odometer follows. Deleting the entry leaves the odometer as it is.
+- A service logged in the app or on a call moves the odometer to its mileage, so the user does not type the number twice. The service must be from the last 30 days, newer than the last reading, and at a higher mileage that the car could have driven. A service that adds nothing newer leaves the odometer alone. When the user corrects the mileage of the entry that moved the odometer, the odometer follows. Deleting that entry brings back the reading from before it, or from the newest service that is left. A mileage that a service set before Otto kept the earlier reading stays.
 
 The words are proposals that Kevin has not signed off.
 

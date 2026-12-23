@@ -7,6 +7,7 @@ import app.otto.garage.Scan
 import app.otto.garage.SheetCheck
 import app.otto.garage.TypedVin
 import app.otto.garage.VinDecode
+import app.otto.garage.deleteService
 import app.otto.garage.editService
 import app.otto.garage.logService
 import app.otto.model.Build
@@ -79,6 +80,8 @@ fun car(name: String, vararg scans: CarScan) = SavedCar(
 fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = logService(id, entry, Clock.System.now(), TimeZone.UTC)
 
 fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, Clock.System.now(), TimeZone.UTC)
+
+fun Garage.deleteService(id: CarId, was: ServiceEntry): Garage = deleteService(id, was, Clock.System.now(), TimeZone.UTC)
 
 val factoryBuild = Build(drive = Drive.FourWheel, plant = Plant("Dearborn", "Michigan", "United States"), horsepower = 365, cab = Cab.Crew, engineForm = EngineForm.V)
 

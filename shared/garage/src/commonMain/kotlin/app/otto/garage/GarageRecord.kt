@@ -175,7 +175,7 @@ internal data class CarRecord(
         vin?.let(Vin::parse),
         scans.map(ScanRecord::scan),
         decode(),
-        OdometerReadings.saved(odometer.odometerReading(OdometerSource.Told), carOdometer.odometerReading(OdometerSource.Car), odometerConflictConfirmed, counted(), driven()),
+        OdometerReadings.saved(toldOdometer()?.reading(), carOdometer.odometerReading(OdometerSource.Car), odometerConflictConfirmed, counted(), driven(), toldOdometer()?.beforeService()),
         told() ?: CarDetails.None,
         notKnown() ?: emptyMap(),
         maintenance() ?: MaintenanceLog(),
@@ -189,7 +189,7 @@ internal data class CarRecord(
     ).let { it.named(name, byOtto = nameByOtto ?: it.nameFitsDetails) }
 
     fun problems(): List<GarageProblem> =
-        listOfNotNull(vinNotRead(), odometer.odometerNotRead(), carOdometer.odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead(), clearsNotRead(), diagnosesNotRead(), buildSheetNotRead())
+        listOfNotNull(vinNotRead(), odometer.odometerNotRead(ToldOdometerRecord.serializer()), carOdometer.odometerNotRead(OdometerRecord.serializer()), toldNotRead(), notKnownNotRead(), maintenanceNotRead(), clearsNotRead(), diagnosesNotRead(), buildSheetNotRead())
 
     fun dropped(): List<DroppedPart> = listOfNotNull(
         decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") },
@@ -201,6 +201,8 @@ internal data class CarRecord(
     fun losesSyncedParts(): Boolean = of(car()).synced() != synced()
 
     private fun synced() = copy(decode = null, nameByOtto = null, counted = null, driven = null, sent = null)
+
+    private fun toldOdometer(): ToldOdometerRecord? = odometer.readOrNull(ToldOdometerRecord.serializer())
 
     private fun counted(): CountedDistance? = counted.readOrNull(CountedDistanceRecord.serializer())?.counted()
 
@@ -241,8 +243,8 @@ internal data class CarRecord(
     private fun buildSheetNotRead(): GarageProblem.DetailsNotRead? =
         buildSheet?.takeIf { buildSheet() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
-    private fun JsonElement?.odometerNotRead(): GarageProblem.DetailsNotRead? =
-        this?.takeIf { it.readOrNull(OdometerRecord.serializer()) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
+    private fun JsonElement?.odometerNotRead(record: KSerializer<*>): GarageProblem.DetailsNotRead? =
+        this?.takeIf { it.readOrNull(record) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
     companion object {
         fun of(car: SavedCar) = CarRecord(
@@ -251,7 +253,7 @@ internal data class CarRecord(
             car.vin?.value,
             car.scans.map(ScanRecord::of),
             car.decode?.let { recordJson.encodeToJsonElement(DecodeRecord.serializer(), DecodeRecord.of(it)) },
-            car.odometers.told?.let(::odometerElement),
+            car.odometers.told?.let { recordJson.encodeToJsonElement(ToldOdometerRecord.serializer(), ToldOdometerRecord.of(it, car.odometers.beforeService)) },
             car.odometers.car?.let(::odometerElement),
             car.odometers.conflictConfirmed,
             car.told.takeIf { it != CarDetails.None }?.let { recordJson.encodeToJsonElement(ToldRecord.serializer(), ToldRecord.of(it)) },

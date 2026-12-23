@@ -144,7 +144,8 @@ class GarageViewModel(
         changeLogbook(LogbookChange.Edited) { it.editService(id, was, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
     fun deleteService(id: CarId, was: ServiceEntry) {
-        if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) != null) changeLogbook(LogbookChange.Deleted) { it.deleteService(id, was) }
+        if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) == null) return
+        changeLogbook(LogbookChange.Deleted) { it.deleteService(id, was, Clock.System.now(), TimeZone.currentSystemDefault()) }
     }
 
     fun setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>) = changeLogbook(LogbookChange.IntervalsSaved) { it.setIntervals(id, intervals) }

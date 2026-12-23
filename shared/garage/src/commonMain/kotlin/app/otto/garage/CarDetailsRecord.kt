@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.BeforeService
 import app.otto.model.Build
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
@@ -154,6 +155,21 @@ internal data class OdometerRecord(val miles: Int, val at: Long) {
         fun of(reading: OdometerReading) = OdometerRecord(reading.miles.value, reading.at.toEpochMilliseconds())
     }
 }
+
+@Serializable
+internal data class ToldOdometerRecord(val miles: Int, val at: Long, val beforeService: BeforeServiceRecord? = null) {
+    fun reading() = OdometerRecord(miles, at).reading(OdometerSource.Told)
+
+    fun beforeService() = beforeService?.let { BeforeService(it.told?.reading(OdometerSource.Told)) }
+
+    companion object {
+        fun of(reading: OdometerReading, before: BeforeService?) =
+            OdometerRecord.of(reading).let { ToldOdometerRecord(it.miles, it.at, before?.let { known -> BeforeServiceRecord(known.told?.let(OdometerRecord::of)) }) }
+    }
+}
+
+@Serializable
+internal data class BeforeServiceRecord(val told: OdometerRecord? = null)
 
 internal object NotKnownRecord {
     val serializer: KSerializer<Map<String, Long>> = MapSerializer(String.serializer(), Long.serializer())
