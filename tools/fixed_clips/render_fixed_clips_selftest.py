@@ -27,6 +27,11 @@ FAKE_KEY = "fake-cartesia-key-for-the-self-test"
 RATE = 24_000
 
 
+SO = {"kind": "QuestionAck", "words": "So,", "leads_into": "probably not."}
+SO_SENTENCE = "So, probably not."
+PAUSE = bytes(2 * RATE * 150 // 1000)
+
+
 def tone(ms: int, silence_ms: int = 300, hz: int = 440) -> bytes:
     quiet = [0] * (RATE * silence_ms // 1000)
     loud = [int(8000 * math.sin(2 * math.pi * hz * i / RATE)) for i in range(RATE * ms // 1000)]
@@ -36,10 +41,12 @@ def tone(ms: int, silence_ms: int = 300, hz: int = 440) -> bytes:
 
 class Voice:
     """A fake Sonic: a tone as long as the words, or as ms_by_try says for a line's nth try. Each line has its own pitch,
-    because write_manifest knows a clip by its bytes."""
+    because write_manifest knows a clip by its bytes. A sentence with leads_into pauses after its opening words, except on
+    the tries in runs_on, which are one tone."""
 
-    def __init__(self, ms_by_try=None):
+    def __init__(self, ms_by_try=None, runs_on=()):
         self.calls = []
+        self.runs_on = runs_on
         self.ms_by_try = ms_by_try or {}
         self.pitches = {}
 
@@ -48,10 +55,21 @@ class Voice:
         words = request["transcript"]
         tries = sum(1 for _, _, r in self.calls if r["transcript"] == words)
         hz = self.pitches.setdefault(words, 300 + 5 * len(self.pitches))
+        if words in OPENINGS and tries not in self.runs_on:
+            opening = OPENINGS[words]
+            return tone(60 * len(opening), hz=hz) + PAUSE + tone(60 * (len(words) - len(opening)), hz=hz)
         return tone(self.ms_by_try.get((words, tries), 60 * len(words)), hz=hz)
 
     def words(self) -> list[str]:
         return [r["transcript"] for _, _, r in self.calls]
+
+
+def opening_words() -> dict[str, str]:
+    lines = json.loads((render.CLIPS / "lines.json").read_text(encoding="utf-8"))
+    return {render.transcript(row): row["words"] for row in lines["lines"] if "leads_into" in row}
+
+
+OPENINGS = opening_words()
 
 
 def workspace() -> tuple[Path, Path]:
@@ -61,6 +79,15 @@ def workspace() -> tuple[Path, Path]:
     shutil.copy(render.CLIPS / "lines.json", folder / "lines.json")
     props = root / "local.properties"
     props.write_text(f"sdk.dir=/opt/android-sdk\nCARTESIA_API_KEY={FAKE_KEY}\n", encoding="utf-8")
+    return folder, props
+
+
+def workspace_for_so_alone() -> tuple[Path, Path]:
+    folder, props = workspace()
+    lines = json.loads((folder / "lines.json").read_text(encoding="utf-8"))
+    lines["lines"] = [SO]
+    lines["takes"]["QuestionAck"] = 1
+    (folder / "lines.json").write_text(json.dumps(lines), encoding="utf-8")
     return folder, props
 
 
@@ -218,6 +245,63 @@ def check_a_failed_clip_fails_the_run(fail):
         fail(f"a clip that never fits gave exit {code}")
 
 
+def check_an_opening_is_cut_at_its_pause(fail):
+    first, rest = tone(300), tone(700, silence_ms=0)
+    kept = clip_audio.opening(first + rest, RATE)
+    took = clip_audio.ms(clip_audio.trim(kept, RATE), RATE) if kept else 0
+    if not 300 <= took <= 300 + 2 * clip_audio.PAD_MS + 1:
+        fail(f"a 300 ms opening was kept as {took} ms")
+    stop = bytes(2 * RATE * 40 // 1000)
+    for name, pcm in {"silence": bytes(48000), "one sound": tone(500), "a 40 ms stop": tone(300, silence_ms=0) + stop + rest,
+                      "a pause near the end": tone(700, silence_ms=0) + PAUSE + tone(100, silence_ms=0)}.items():
+        if clip_audio.opening(pcm, RATE) is not None:
+            fail(f"{name} was read as a pause after an opening")
+
+
+def check_a_word_that_leads_into_a_sentence_keeps_only_the_word(fail):
+    folder, props = workspace_for_so_alone()
+    voice = Voice()
+    code, out = run(["--properties", str(props)], folder, voice)
+    entry = manifest(folder)["clips"][0]
+    if code != 0 or voice.words() != [SO_SENTENCE]:
+        fail(f"exit {code}, the transcripts sent were {voice.words()}")
+    if (entry["id"], entry["words"]) != ("question_ack_so_0", "So,"):
+        fail(f"the clip is {entry['id']} with the words {entry['words']!r}")
+    if set(entry) != {"id", "kind", "words", "take", "style", "file", "ms", "sha256"}:
+        fail(f"the manifest entry has the fields {sorted(entry)}")
+    if not 180 <= entry["ms"] <= 180 + 2 * clip_audio.PAD_MS + 1:
+        fail(f"the clip lasts {entry['ms']} ms, not the 180 ms of its first word")
+    before = {f.name: f.read_bytes() for f in folder.iterdir()}
+    voice.calls.clear()
+    for argv in (["--properties", str(props)], ["--manifest-only"]):
+        code, out = run(argv, folder, voice)
+        if code != 0 or voice.calls or before != {f.name: f.read_bytes() for f in folder.iterdir()}:
+            fail(f"{argv[0]} changed a rendered clip (exit {code}, {len(voice.calls)} requests)")
+
+
+def check_a_sentence_with_no_pause_is_tried_again(fail):
+    folder, props = workspace_for_so_alone()
+    voice = Voice(runs_on={1})
+    code, out = run(["--properties", str(props)], folder, voice)
+    if code != 0 or len(voice.calls) != 2 or 'try 1 has no pause after "So,"' not in out:
+        fail(f"a sentence with no pause gave exit {code} after {len(voice.calls)} requests: {out}")
+    folder, props = workspace_for_so_alone()
+    voice = Voice(runs_on=range(1, 20))
+    code, out = run(["--properties", str(props)], folder, voice)
+    if code != 1 or len(voice.calls) != render.MAX_TRIES or "question_ack_so_0" not in out.splitlines()[-1] or list(folder.glob("*.m4a")):
+        fail(f"a sentence that never pauses gave exit {code} after {len(voice.calls)} requests: {out}")
+
+
+def check_the_cost_counts_the_whole_sentence(fail):
+    folder, props = workspace_for_so_alone()
+    each = sonic_speech.usd(SO_SENTENCE)
+    code, out = run(["--properties", str(props)], folder, Voice(runs_on={1, 2}))
+    if f"estimate ${each:.4f}, worst case with every retry ${render.MAX_TRIES * each:.4f}" not in out:
+        fail(f"the estimate does not count the whole sentence: {out}")
+    if f"spent about ${3 * each:.4f}" not in out:
+        fail(f"three tries of the whole sentence were not counted: {out}")
+
+
 def check_a_style_change_marks_only_its_clips_stale(fail):
     folder, props = workspace()
     voice = Voice()
@@ -299,7 +383,7 @@ def check_each_request_is_the_phones(fail):
     voice_id = sonic_speech.constant(sonic_speech.CARTESIA / "SonicVoice.kt", "VOICE")
     if code != 0 or (m["model"], m["voice"], m["rate"]) != (model, voice_id, RATE):
         fail(f"render exit {code}, manifest voice is {m['model']} {m['voice']} {m['rate']}")
-    kind_of = {row["words"]: row["kind"] for row in lines["lines"]}
+    kind_of = {render.transcript(row): row["kind"] for row in lines["lines"]}
     for key, version, request in voice.calls:
         setting = tones()[lines["tones"][kind_of[request["transcript"]]]]
         want = {"model_id": model, "voice": {"id": voice_id}, "language": "en", "generation_config": setting,
@@ -396,6 +480,8 @@ def main() -> int:
               check_the_encoder_is_asked_for_aac_and_a_bad_round_trip_fails, check_key_is_read_and_never_printed,
               check_cap_stops_before_any_request, check_no_request_without_the_spend_flag,
               check_render_writes_clips_and_manifest, check_a_failed_clip_fails_the_run,
+              check_an_opening_is_cut_at_its_pause, check_a_word_that_leads_into_a_sentence_keeps_only_the_word,
+              check_a_sentence_with_no_pause_is_tried_again, check_the_cost_counts_the_whole_sentence,
               check_a_style_change_marks_only_its_clips_stale, check_sonic_settings_are_read_from_the_kotlin_table,
               check_a_tone_row_that_cannot_be_read_fails,
               check_the_environments_key_comes_first_and_is_never_printed, check_each_request_is_the_phones,

@@ -1,4 +1,4 @@
-"""Render Otto's fixed clips in one of his voices: the pickups, the fillers and the spoken failure lines.
+"""Render Otto's fixed clips in one of his voices: the pickups, the quick sounds and the spoken failure lines.
 
 The clips are in the direct path's Cartesia Sonic voices, so a call does not change voice between a clip and
 a reply. The words come from androidApp/src/main/assets/fixed_clips/lines.json, the one list of them, and so
@@ -6,6 +6,11 @@ does the tone of each kind. The standard voice's clips are in fixed_clips, and a
 subfolder of its key. The voice, the model and each tone's emotion and speed come from shared/cartesia, as
 sonic_speech.py reads them. A clip is stale when its model, voice or style changes, and a
 run renders it again (#197).
+
+A line with leads_into, such as "So," before "probably not.", is spoken as the start of that sentence, because a
+word alone falls like the end of one. Its clip keeps the sound before the first pause, and a try with no pause is
+rendered again. The estimate counts the whole sentence, which Cartesia bills. The manifest does not record
+leads_into, so after a change to it alone, render with --force.
 
 Each clip is saved as AAC-LC in an M4A, which ffmpeg encodes, so ffmpeg must be on the PATH. The
 encoder's priming is taken out of the clip's leading silence, and each file is decoded back once to check it.
@@ -97,11 +102,16 @@ def slug(words: str) -> str:
     return "_".join(re.findall(r"[a-z0-9]+", words.lower())[:6])
 
 
+def transcript(row: dict) -> str:
+    return f"{row['words']} {row['leads_into']}" if "leads_into" in row else row["words"]
+
+
 def plan(lines: dict, styles: dict) -> list[dict]:
-    """Every clip lines.json asks for, in its order: id, kind, words, take, and the style of its kind's tone."""
+    """Every clip lines.json asks for, in its order: id, kind, words, take, the style of its kind's tone, and the
+    transcript, which is longer than the words when they lead into a sentence."""
     clips = [
         {"id": f"{kind_name(row['kind'])}_{slug(row['words'])}_{take}", "kind": row["kind"], "words": row["words"], "take": take,
-         "style": styles[lines["tones"][row["kind"]]]}
+         "style": styles[lines["tones"][row["kind"]]], "transcript": transcript(row)}
         for row in lines["lines"] for take in range(lines["takes"][row["kind"]])
     ]
     ids = [c["id"] for c in clips]
@@ -131,7 +141,7 @@ def render_one(clip: dict, lines: dict, voice: ClipVoice, key: str) -> tuple[byt
     spent = 0.0
     for attempt in range(1, MAX_TRIES + 1):
         try:
-            raw, cost_usd = voice.speak(key, clip["words"], clip["style"])
+            raw, cost_usd = voice.speak(key, clip["transcript"], clip["style"])
         except urllib.error.HTTPError as e:
             if e.code in FATAL_STATUS:
                 raise Refused(f"{voice.model} refused {clip['id']} with HTTP {e.code}") from None
@@ -142,7 +152,11 @@ def render_one(clip: dict, lines: dict, voice: ClipVoice, key: str) -> tuple[byt
             print(f"  {clip['id']}: try {attempt} failed ({type(e).__name__})")
             continue
         spent += cost_usd
-        pcm = clip_audio.trim(raw, voice.rate)
+        spoken = raw if clip["transcript"] == clip["words"] else clip_audio.opening(raw, voice.rate)
+        if spoken is None:
+            print(f"  {clip['id']}: try {attempt} has no pause after \"{clip['words']}\"")
+            continue
+        pcm = clip_audio.trim(spoken, voice.rate)
         took = clip_audio.ms(pcm, voice.rate)
         if fits(lines, clip, pcm, voice.rate):
             print(f"  {clip['id']}: ok on try {attempt}, {took} ms")
@@ -174,7 +188,8 @@ def write_manifest(voice: ClipVoice, clips: list[dict], fresh: dict[str, int] | 
             style, ms = pinned[sha256].get("style"), pinned[sha256]["ms"]
         else:
             raise ValueError(f"{f.name} is not a clip this script rendered: render it again")
-        entries.append({**c, "style": style, "file": f.name, "ms": ms, "sha256": sha256})
+        recorded = {field: value for field, value in c.items() if field != "transcript"}
+        entries.append({**recorded, "style": style, "file": f.name, "ms": ms, "sha256": sha256})
     named = {e["file"] for e in entries}
     for orphan in sorted(p for p in folder.glob(f"*.{EXTENSION}") if p.name not in named):
         print(f"  removed {orphan.name}: no line in lines.json names it")
@@ -225,7 +240,7 @@ def main(argv: list[str], clip_voice: Callable[[str], ClipVoice] = sonic_voice) 
         print(f"manifest.json lists {write_manifest(voice, clips)} of {len(clips)} clips")
         return 0
     todo, why = to_render(clips, voice, args.force)
-    expected = sum(voice.expected_usd(c["words"]) for c in todo)
+    expected = sum(voice.expected_usd(c["transcript"]) for c in todo)
     worst = expected * MAX_TRIES
     print(f"{voice.model} voice {voice.voice}: {len(todo)} of {len(clips)} clips to render ({why})")
     print(f"estimate ${expected:.4f}, worst case with every retry ${worst:.4f}, cap ${args.cap_usd:.2f}")
@@ -240,7 +255,7 @@ def main(argv: list[str], clip_voice: Callable[[str], ClipVoice] = sonic_voice) 
     print("key read")
     if args.dry_run:
         for c in todo:
-            print(f"  would render {c['id']} ({lines['tones'][c['kind']]}): {c['words']}")
+            print(f"  would render {c['id']} ({lines['tones'][c['kind']]}): {c['transcript']}")
         return 0
     voice.folder.mkdir(parents=True, exist_ok=True)
     for c in todo:
