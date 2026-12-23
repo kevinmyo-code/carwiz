@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_000010) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -143,6 +143,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000010) do
     t.datetime "created_at", null: false
     t.string "grade", limit: 20
     t.jsonb "evidence"
+    t.bigint "call_transcript_id"
+    t.string "guess_version", limit: 40
+    t.index ["call_transcript_id"], name: "index_diagnosis_outcomes_on_call_transcript_id"
     t.index ["install_id", "outcome_id"], name: "index_diagnosis_outcomes_on_install_id_and_outcome_id", unique: true
     t.index ["uploaded_at"], name: "index_diagnosis_outcomes_on_uploaded_at"
     t.check_constraint "days_to_result >= 0", name: "days_to_result_is_not_negative"
@@ -376,6 +379,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000010) do
   add_foreign_key "car_builds", "installs", on_delete: :cascade
   add_foreign_key "car_transfers", "installs", on_delete: :cascade
   add_foreign_key "consults", "installs", on_delete: :cascade
+  add_foreign_key "diagnosis_outcomes", "call_transcripts", on_delete: :nullify
   add_foreign_key "diagnosis_outcomes", "installs", on_delete: :cascade
   add_foreign_key "diagnostic_logs", "installs", on_delete: :cascade
   add_foreign_key "feedbacks", "installs", on_delete: :cascade

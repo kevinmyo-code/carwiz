@@ -19,6 +19,15 @@ class RepairCaseTest < ActiveSupport::TestCase
     assert_equal 0, row["codes_dropped"]
   end
 
+  test "a case names the version that guessed and the text of its call only when the policy named that use at both sends" do
+    text = keep_text.id
+    linked = { call_transcript_id: text, guess_version: "0.8.0" }
+
+    assert_equal [ "0.8.0", text ], clean(**linked).values_at("guess_version", "transcript_id")
+    assert_equal [ nil, nil ], clean(**linked, sent: Time.utc(2026, 12, 23), last_sent: SENT).values_at("guess_version", "transcript_id")
+    assert_equal [ nil, nil ], clean.values_at("guess_version", "transcript_id")
+  end
+
   test "the car has one make name, a tidy model, and one decimal of engine size" do
     car = clean(car: CAR.merge("make" => "mercedes  benz", "model" => "  C 300   4Matic ", "engine_liters" => 1.984))["car"]
 

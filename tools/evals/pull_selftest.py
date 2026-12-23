@@ -10,9 +10,11 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -102,6 +104,20 @@ def main() -> int:
         fetched = [path for path, _ in Backend.seen[before:] if path.count("/") == 2]
         check("a second run fetches only the uploads it lacks", code == 0 and fetched == ["/call_transcripts/9"])
         check("a second run says which it already had", "7  2026-12-02T09:00:00.000000Z  2 turns  already pulled" in printed)
+
+        eight_days_ago = time.time() - 8 * 24 * 3600
+        for name in ("5.json", "6.json.part", "9.json", "notes.txt"):
+            (uploads / name).write_text("{}")
+            os.utime(uploads / name, (eight_days_ago, eight_days_ago))
+        code, printed = run(["--since", "2026-12-01T00:00:00Z", "--out", str(uploads)], good)
+        check("a run deletes what it saved more than 7 days ago, and nothing else", code == 0 and sorted(p.name for p in uploads.iterdir()) == ["7.json", "9.json", "notes.txt"])
+        check("an old upload that the server still keeps is fetched again", json.loads((uploads / "9.json").read_text()) == full(9))
+
+        before = len(Backend.seen)
+        code, printed = run(["--call", "7", "--out", str(folder / "one")], good)
+        check("one call is fetched by its number, and no list", code == 0 and [path for path, _ in Backend.seen[before:]] == ["/call_transcripts/7"])
+        check("one call is saved and printed like the rest",
+              json.loads((folder / "one" / "7.json").read_text()) == full(7) and printed == f"7  2026-12-02T09:00:00.000000Z  1 turns  pulled\n1 pulled to {folder / 'one'}\n")
 
         before = len(Backend.seen)
         code, printed = run(["--out", str(pull.REPO / "build" / "uploads")], good)

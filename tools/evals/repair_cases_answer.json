@@ -31,10 +31,11 @@
     {
       "number": 4,
       "from": "2026-12-24T00:00:00Z",
-      "text": "To measure how often Otto's first guess and his first three guesses were right, by car and by kind of problem, to see which diagnoses still wait for a result, to learn what the car read before and after each repair, and to tell other owners how often a repair fixed the same problem, from at least 5 owners of similar cars.",
+      "text": "To measure how often Otto's first guess and his first three guesses were right, by car, by kind of problem, and by version of Otto. To read the call behind a guess, and to test new versions of Otto on it. To see which diagnoses still wait for a result. To learn what the car read before and after each repair. To tell other owners how often a repair fixed the same problem, from at least 5 owners of similar cars.",
       "uses": [
         "score_by_code",
         "score_by_car",
+        "check_guesses",
         "learn_repairs",
         "answer_owners"
       ]
@@ -48,6 +49,8 @@
       "last_sent_at": "2026-12-22T18:00:00Z",
       "platform": "android",
       "app_version": "0.9.0",
+      "guess_version": null,
+      "transcript_id": null,
       "permission": {
         "first_sent_under": 3,
         "last_sent_under": 3,
@@ -139,6 +142,8 @@
       "last_sent_at": "2026-12-22T19:00:00Z",
       "platform": "ios",
       "app_version": "0.9.0",
+      "guess_version": null,
+      "transcript_id": null,
       "permission": {
         "first_sent_under": 3,
         "last_sent_under": 3,
@@ -184,6 +189,8 @@
       "last_sent_at": "2026-12-22T20:00:00Z",
       "platform": "android",
       "app_version": "0.9.0",
+      "guess_version": null,
+      "transcript_id": null,
       "permission": {
         "first_sent_under": 3,
         "last_sent_under": 3,
@@ -226,17 +233,21 @@
     },
     {
       "case_id": "00000000-0000-4000-8000-000000000004",
-      "first_sent_at": "2026-12-22T21:00:00Z",
-      "last_sent_at": "2026-12-22T21:00:00Z",
+      "first_sent_at": "2026-12-25T09:00:00Z",
+      "last_sent_at": "2026-12-25T09:00:00Z",
       "platform": "android",
       "app_version": "0.9.0",
+      "guess_version": "0.8.0",
+      "transcript_id": null,
       "permission": {
-        "first_sent_under": 3,
-        "last_sent_under": 3,
+        "first_sent_under": 4,
+        "last_sent_under": 4,
         "allows": [
           "score_by_code",
           "score_by_car",
-          "learn_repairs"
+          "check_guesses",
+          "learn_repairs",
+          "answer_owners"
         ]
       },
       "car": {

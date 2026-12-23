@@ -74,6 +74,7 @@ REPAIRS = [
     Column("last_sent_at", "time", "When the server last got the case, in UTC.", "Never blank.", lambda case: case["last_sent_at"]),
     Column("platform", "text", "The kind of phone that the row comes from: android or ios.", "Never blank.", lambda case: case["platform"]),
     Column("app_version", "text", "The version of the app that the row comes from.", "Never blank.", lambda case: case["app_version"]),
+    Column("guess_version", "text", "The version of Otto that made the guesses.", "The app that made the guesses was too old to say, or the case does not allow check_guesses.", lambda case: case["guess_version"]),
     Column("first_sent_under", "whole number", "The number of the privacy policy's wording when the case was first sent. README.md lists the wordings.", "Sent before the first wording.",
            lambda case: case["permission"]["first_sent_under"]),
     Column("last_sent_under", "whole number", "The number of the wording when the case was last sent.", "Sent before the first wording.", lambda case: case["permission"]["last_sent_under"]),

@@ -49,7 +49,7 @@ class RepairDataSummaryTest < ActionDispatch::IntegrationTest
 
     uses = summary["uses"]
 
-    assert_equal({ "score_by_code" => 4, "score_by_car" => 3, "learn_repairs" => 2, "answer_owners" => 1, "train_model" => 0, "share_outside" => 0, "keep_long_term" => 0 },
+    assert_equal({ "score_by_code" => 4, "score_by_car" => 3, "check_guesses" => 1, "learn_repairs" => 2, "answer_owners" => 1, "train_model" => 0, "share_outside" => 0, "keep_long_term" => 0 },
       uses.to_h { it.values_at("use", "cases") })
     assert_equal SharingTerms::USES.values, uses.pluck("words")
   end
