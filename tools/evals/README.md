@@ -52,13 +52,15 @@ Work through the notes file's to-do list before you commit a case.
 
 ## Run the cases
 
-Every run below bills the owner's Bedrock key. Ask Kevin first, with the estimated cost. Never run them for each pull request. See [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run).
+Every run below bills the owner's Anthropic key. Ask Kevin first, with the estimated cost. Never run them for each pull request. See [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run).
 
 | Run | Estimated cost |
 | --- | --- |
-| One 10-turn case, once | about $0.02, measured |
-| 40 cases, once each | about $0.50 to $1 |
-| An A/B over 40 cases at 3 runs a side | about $3 to $5 |
+| One 10-turn case, once | about $0.003 |
+| 40 cases, once each | about $0.06 to $0.13 |
+| An A/B over 40 cases at 3 runs a side | about $0.40 to $0.65 |
+
+The costs are for Claude Haiku 5.5, at an eighth of what Claude Haiku 4.5 cost. A 10-turn case measured $0.02 there.
 
 Run the cases once on this checkout with the sims task. A relative folder is read from the repository root.
 
@@ -68,7 +70,7 @@ Run the cases once on this checkout with the sims task. A relative folder is rea
 
 ## Compare two builds
 
-Check out the build to compare against in a second folder, such as a worktree of `dev`. Both checkouts need the `otto.sims.dir` property, so both must hold this change.
+Check out the build to compare against in a second folder, such as a worktree of `dev`. Both checkouts need the `otto.sims.dir` property, so both must hold this change. A checkout from before 2026-12-23 runs Claude Haiku 4.5 on the Bedrock key, so an A/B against one compares two models, not only two builds.
 
 ```
 git worktree add ../otto-old dev
