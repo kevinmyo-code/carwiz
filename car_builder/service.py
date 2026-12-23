@@ -3,7 +3,7 @@ from pathlib import Path
 
 import modal
 
-from car_builder.machine import GRAPHICS_CARD, LONGEST_BUILD_SECONDS, MEMORY_GIB, PROCESSOR_CORES, builder, image
+from car_builder.machine import GRAPHICS_CARDS, LONGEST_BUILD_SECONDS, MEMORY_GIB, PROCESSOR_CORES, builder, image
 
 BUILDS = Path("/builds")
 STEPS = 30_000
@@ -18,7 +18,7 @@ small = modal.Image.debian_slim(python_version="3.12").add_local_python_source("
 
 @app.function(
     image=image,
-    gpu=GRAPHICS_CARD,
+    gpu=GRAPHICS_CARDS,
     cpu=PROCESSOR_CORES,
     memory=MEMORY_GIB * 1024,
     volumes={str(BUILDS): builds},

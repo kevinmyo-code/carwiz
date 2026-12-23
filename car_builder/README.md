@@ -22,7 +22,7 @@ The first run downloads the model weights. `CAR_BUILDER_WEIGHTS` names the folde
 
 Kevin picked [Modal](https://modal.com) on 2026-12-23 to run the builder. Modal rents graphics cards by the second, and nothing runs between two cars. `machine.py` holds the machine image with the weights in it, the card, and the limits of one build.
 
-The `car-builder-practice` workflow builds one car from public photos of a truck, so it needs no user's photos. It checks that Brush reaches the graphics card, builds the truck, prints the seconds of each stage and the estimated cost, and keeps the zip for 7 days. It costs up to $1.06 of Kevin's Modal credit, so it stops unless `confirm_spend` is on. See [ask before any paid run](../docs/cloud-agents.md#ask-before-any-paid-run).
+The `car-builder-practice` workflow builds one car from public photos of a truck, so it needs no user's photos. It gives up when Modal has no graphics card free for 10 minutes. It checks that Brush reaches the graphics card, builds the truck, prints the seconds of each stage and the estimated cost, and keeps the zip for 7 days. It costs up to $2.31 of Kevin's Modal credit, so it stops unless `confirm_spend` is on. See [ask before any paid run](../docs/cloud-agents.md#ask-before-any-paid-run).
 
 ```
 gh api -X POST repos/kevinmyo-code/carwiz/actions/workflows/car-builder-practice.yml/dispatches -f ref=dev -f "inputs[confirm_spend]=true"
@@ -128,6 +128,7 @@ The tests build a made-up car from made-up photos. They need only numpy, so they
 ## What is not proven
 
 - Brush has not run from this package. The flags and the axes come from its 0.3.0 source.
-- No stage has run on a graphics card.
+- No stage has run on a graphics card. The first practice run, on 2026-12-23, waited two hours for an L4 that Modal did not have, and built nothing. `machine.py` now takes the first card free of `GRAPHICS_CARDS`.
+- Brush trains on photos of at most 1,024 pixels, because the practice runs on a laptop needed 26 minutes at that size. Nobody has compared larger photos.
 - No walk from the app has gone through. The practice photos came from another camera, at one height, of one truck.
 - The limits in `crop.py` and `spots.py` were tried on that truck only.
