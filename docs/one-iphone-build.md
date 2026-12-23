@@ -21,7 +21,7 @@ Run `python tools/checks/get_mac.py <branch>` for a trial build. The build needs
 
 A squash puts one new commit on `dev`. Git cannot tell that your branch already holds the same changes, so a normal merge reports a conflict wherever you changed them further.
 
-These steps avoid the conflicts when your branch holds the last commit of the merged pull request. In the commands, `<squash>` is the new commit on `dev`, and `<head>` is that last commit.
+These steps avoid the conflicts when your branch holds the last commit of the merged pull request. In the commands, `<squash>` is the new commit on `dev`, and `<head>` is that last commit. If your branch holds several merged pull requests, do steps 1 to 3 for each of them, in the order in which they landed.
 
 1. Check that your branch holds the last commit, and that the squash holds nothing else. The first command prints `yes`, and the second prints nothing.
 
