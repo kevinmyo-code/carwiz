@@ -172,6 +172,7 @@ class ModelAndTools(
         var refused: String? = null
         val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue)()
         val tag = ToneTag()
+        val plain = PlainWords()
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
         var modelSpoke = false
@@ -185,10 +186,10 @@ class ModelAndTools(
                 when (event) {
                     is ModelEvent.Text -> {
                         modelSpoke = true
-                        sayModelWords(hold.feed(tag.feed(event.delta)), tag, said)
+                        sayModelWords(hold.feed(plain.feed(tag.feed(event.delta))), tag, said)
                     }
                     ModelEvent.ToolCallStarted -> if (toolUse == ToolUse.Allowed && modelSpoke && !brokeLine) {
-                        sayModelWords(hold.endClause(tag.end()), tag, said)
+                        sayModelWords(hold.endClause(plain.feed(tag.end()) + plain.end()), tag, said)
                         brokeLine = said.isNotEmpty() && !hold.hasClaim
                         if (brokeLine) say(LINE_BREAK, Tone.Advisor)
                     }
@@ -196,7 +197,7 @@ class ModelAndTools(
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
-            if (modelSpoke) hold.end(tag.end(), toolsCalled = calls.isNotEmpty()).let { end ->
+            if (modelSpoke) hold.end(plain.feed(tag.end()) + plain.end(), toolsCalled = calls.isNotEmpty()).let { end ->
                 sayModelWords(end.words, tag, said)
                 unbacked = end.unbacked
             }
