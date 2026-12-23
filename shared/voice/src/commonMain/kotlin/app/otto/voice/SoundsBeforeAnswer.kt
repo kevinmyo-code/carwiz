@@ -16,7 +16,12 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
     suspend fun play(heard: Deferred<String>?) {
         val started = timer.stopwatch()
         val said = withTimeoutOrNull(FILLER_AFTER_TURN_END) { heard?.await() }
-        val quickSound = said?.takeUnless { textCame }?.let { clips.quickSound(AckChoice.kindsFor(it), it) }
+        val choice = said?.let(AckChoice::of)
+        if (choice?.filler == false) {
+            fillerDue = false
+            return
+        }
+        val quickSound = if (said == null || choice == null || textCame) null else clips.quickSound(choice.kinds, said)
         if (quickSound == null) {
             delay(FILLER_AFTER_TURN_END - started.elapsedNow())
         } else {

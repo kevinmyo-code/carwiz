@@ -69,6 +69,12 @@ class SoundsBeforeAnswerTest {
     }
 
     @Test
+    fun someoneHurtOrGoneGetsNoFillerEither() = runTest {
+        assertEquals(listOf(Heard(9_250, null)), heardWhen("My dad passed away and left me his truck", textAtMs = 9_000))
+        assertEquals(emptyList(), marks.all<TurnMark.FillerSkipped>())
+    }
+
+    @Test
     fun aDriveAlertGetsNoSoundAtAll() = runTest {
         assertEquals(listOf(Heard(9_250, null)), heardWhen("Why is the car shaking at idle?", textAtMs = 9_000, asker = TurnAsker.Drive))
         assertEquals(emptyList(), marks.all<TurnMark.FillerSkipped>())

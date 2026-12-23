@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 class AckChoiceTest {
     private fun assertAllGet(vararg kinds: ClipKind, said: List<String>) {
-        assertEquals(said.associateWith { kinds.toList() }, said.associateWith { AckChoice.kindsFor(it) })
+        assertEquals(said.associateWith { kinds.toList() }, said.associateWith { AckChoice.of(it).kinds })
     }
 
     @Test
@@ -233,6 +233,6 @@ class AckChoiceTest {
 
     @Test
     fun theSameWordsGetTheSameSoundsEveryTurn() {
-        assertEquals(1, List(20) { AckChoice.kindsFor("The car shakes at idle") }.toSet().size)
+        assertEquals(1, List(20) { AckChoice.of("The car shakes at idle") }.toSet().size)
     }
 }
