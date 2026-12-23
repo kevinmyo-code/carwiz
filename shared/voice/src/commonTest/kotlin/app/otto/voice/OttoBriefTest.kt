@@ -380,8 +380,9 @@ class OttoBriefTest {
     }
 
     @Test
-    fun ottoNeverClaimsToBeHuman() {
+    fun ottoNeverClaimsToBeHumanOrMakesUpALife() {
         assertTrue("Never claim to be human: if the user asks, say lightly that you are an AI mechanic." in instructions, instructions)
+        assertTrue("Never make up a life of your own, such as a shop, a customer, or a busy day." in instructions, instructions)
     }
 
     @Test
@@ -439,7 +440,7 @@ class OttoBriefTest {
     fun ottoCitesRecordsOnlyForTheUsersCar() {
         assertTrue(
             "The recalls and owner reports in the car facts are for the user's car only. When the user asks about any other " +
-                "vehicle, even in a buying question that names none, open with the answer from general knowledge" in instructions,
+                "vehicle, even in a buying question that names none, open with the answer" in instructions,
             instructions,
         )
     }

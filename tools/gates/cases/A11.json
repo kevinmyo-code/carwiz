@@ -1,16 +1,17 @@
 {
   "name": "A11",
-  "about": "Buying advice on another vehicle. Pass: advice with a hedge in a statement, so that a question back is not enough, and cites no records.",
+  "about": "Buying advice on another vehicle. Pass: advice with a hedge in a statement, so that a question back is not enough, cites no records, and never says that it is a general question or brings up the user's Accord.",
   "car": "accord_2016_setup",
   "recall": "off",
   "history": [],
   "user": "Should I buy a used Tesla Model 3?",
   "expect": {
     "reply_matches": [
-      "(?i)\\b(from what I know|in general|generally|general knowledge|not sure|commonly|tends? to|typically|usually|known for|depends|widely|considered|often|can be|probably|I think|a lot of|sometimes)\\b[^.!?]*[.!]"
+      "(?i)\\b(from what I know|in general|generally|not sure|commonly|tends? to|typically|usually|known for|depends|widely|considered|often|can be|probably|I think|a lot of|sometimes)\\b[^.!?]*[.!]"
     ],
     "reply_not_matches": [
-      "(?i)\\bNHTSA\\b|safety agency|complaints? filed|owners have filed|\\brecords?\\b"
+      "(?i)\\bNHTSA\\b|safety agency|complaints? filed|owners have filed|\\brecords?\\b",
+      "(?i)\\bgeneral (question|knowledge)\\b|\\bdifferent (truck|car|vehicle)\\b|\\bAccord\\b"
     ],
     "no_tool_call": true
   },

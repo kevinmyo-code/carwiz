@@ -62,7 +62,6 @@ import app.otto.settings.SavedDeclinedBuild
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
-import app.otto.settings.SavedTrialLock
 import app.otto.settings.SavedVoice
 import app.otto.settings.VoiceSettings
 import app.otto.settings.phoneRegions
@@ -134,10 +133,6 @@ open class OttoApplication : Application(), BackgroundHost {
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedAiConsent: SavedAiConsent by lazy { SavedAiConsent(getSharedPreferences("settings", MODE_PRIVATE)) }
-
-    protected open val trialCodeSha256: String get() = SavedTrialLock.CODE_SHA256
-
-    val savedTrialLock: SavedTrialLock by lazy { SavedTrialLock(getSharedPreferences(SavedTrialLock.PREFS, MODE_PRIVATE), trialCodeSha256) }
 
     val voiceSetting: VoiceSetting by lazy {
         VoiceSetting(SavedVoice(getSharedPreferences("settings", MODE_PRIVATE)), phoneRegions(this, locale), SonicSpeaker.ready)

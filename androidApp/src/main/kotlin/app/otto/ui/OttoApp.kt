@@ -25,7 +25,6 @@ import app.otto.garage.Taking
 import app.otto.graph.ScreenDesk
 import app.otto.model.Units
 import app.otto.settings.Appearance
-import app.otto.settings.SavedTrialLock
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
@@ -48,9 +47,8 @@ fun OttoApp(
     reportIssue: ReportIssueViewModel,
     driveHistory: DriveHistoryViewModel,
     handover: HandoverViewModel,
-    car3d: Car3dTrial,
+    car3d: Car3dKit,
     checks: OwnCarCheckPages,
-    trialLock: SavedTrialLock,
     screenDesk: ScreenDesk,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
@@ -95,7 +93,6 @@ fun OttoApp(
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
     val taking by handover.desk.taking.collectAsStateWithLifecycle()
     val issueReport by reportIssue.state.collectAsStateWithLifecycle()
-    val trialOpen by trialLock.open.collectAsStateWithLifecycle()
     val shelf by memory.edits.shelf.collectAsStateWithLifecycle()
     val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
@@ -172,7 +169,6 @@ fun OttoApp(
         deleteUploads = deleteUploadsState,
         codesStart = codesStart,
         taking = taking,
-        trialOpen = trialOpen,
     )
     val actions = AppActions(
         onGo = go,
@@ -199,7 +195,6 @@ fun OttoApp(
         },
         onHomeShown = onHomeShown,
         onShareLog = onShareLog,
-        onTrialCode = trialLock::tryCode,
         scan = scanActions,
         adapter = adapterActions,
         check = rememberCarCheckActions(checked.checker, viewModel, companion, onGo = go),

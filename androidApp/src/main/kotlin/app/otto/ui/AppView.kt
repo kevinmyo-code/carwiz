@@ -28,7 +28,7 @@ class AppModels(
     val reportIssue: ReportIssueViewModel,
     val driveHistory: DriveHistoryViewModel,
     val handover: HandoverViewModel,
-    val car3d: Car3dTrial,
+    val car3d: Car3dKit,
     val checks: OwnCarCheckPages,
 )
 
@@ -71,7 +71,6 @@ data class AppView(
     val deleteUploads: DeleteUploads,
     val codesStart: CodesStart?,
     val taking: Taking?,
-    val trialOpen: Boolean,
 ) {
     val synced: Boolean get() = account.sync.sharesWithAccount
 }
@@ -87,7 +86,6 @@ class AppActions(
     val onNotMine: () -> Unit,
     val onHomeShown: () -> Unit,
     val onShareLog: () -> Unit,
-    val onTrialCode: (String) -> Boolean,
     val scan: ScanActions,
     val adapter: ScanActions,
     val check: CarCheckActions,

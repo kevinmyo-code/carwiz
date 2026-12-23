@@ -51,11 +51,10 @@ module Backend
     config.x.aws_cost_access_key_id = ENV["AWS_COST_ACCESS_KEY_ID"].presence
     config.x.aws_cost_secret_access_key = ENV["AWS_COST_SECRET_ACCESS_KEY"].presence
     config.x.bedrock_region = "us-east-2"
-    config.x.bedrock_runtime_url = "https://bedrock-runtime.#{config.x.bedrock_region}.amazonaws.com"
     config.x.bedrock_token_access_key_id = ENV["BEDROCK_TOKEN_ACCESS_KEY_ID"].presence
     config.x.bedrock_token_secret_access_key = ENV["BEDROCK_TOKEN_SECRET_ACCESS_KEY"].presence
-    config.x.bedrock_consult_access_key_id = ENV["BEDROCK_CONSULT_ACCESS_KEY_ID"].presence
-    config.x.bedrock_consult_secret_access_key = ENV["BEDROCK_CONSULT_SECRET_ACCESS_KEY"].presence
+    config.x.anthropic_url = "https://api.anthropic.com"
+    config.x.anthropic_consult_api_key = ENV["ANTHROPIC_CONSULT_API_KEY"].presence
     config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
     config.x.monthly_spend_cap_cents = MonthlySpendCap.parse(ENV.fetch("MONTHLY_SPEND_CAP_CENTS", MonthlySpendCap::DEFAULT))
     config.x.sign_in_providers = SignInProvider.table(ENV)

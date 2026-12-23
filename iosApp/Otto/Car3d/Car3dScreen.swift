@@ -38,7 +38,7 @@ struct Car3dScreen: View {
         } else if shown.build == nil || stopped {
             VStack(alignment: .leading, spacing: OttoSpace.apart) {
                 if shown.build == nil {
-                    OttoText(Words.car3dNone, .body)
+                    OttoText(shown.damaged ? Words.car3dDamaged : Words.car3dNone, .body)
                         .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
                 }
                 SolidButton(text: Words.car3dPhotograph, action: onPhotograph)

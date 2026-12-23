@@ -27,7 +27,7 @@ Google's definitions decide each answer:
 | Personal info: Email address | Yes | No | Yes | Optional | Account management | Google's sign-in answer carries it to Otto's server, which does not read it and keeps none of it. Play counts data that leaves the phone, even when no server keeps it. |
 | Financial info: Purchase history | Yes | No | No | Optional | App functionality, Analytics | What a repair cost, if the user logged it. During a call it goes to the language model with the maintenance log, so that Otto can answer about it. When **Help improve Otto** is on, it goes to Otto's server with [the repair case](../privacy-policy.md#repair-cases), which keeps it for 1 year. |
 | Messages: Other in-app messages | Yes | No | No | Optional | App functionality, Analytics | The call's words go to the language model during a call. When **Help improve Otto** is on, the call's text, with each tool call and its arguments, goes to Otto's server, which keeps it for 1 year. If the user rates the call, the rating is kept with it. An issue report that the user sends, in a call or typed, is kept for 180 days, and a copy goes to a private GitHub issue tracker. |
-| Photos and videos: Photos | Yes | No | Yes | Optional | App functionality | A photo that the user sends in a call. |
+| Photos and videos: Photos | Yes | No | No | Optional | App functionality | A photo that the user sends in a call. The photos of the user's car that Modal, a service provider, turns into [a 3D car](../privacy-policy.md#when-you-make-a-3d-car-from-your-phone-to-modal). Modal keeps them until the build ends, at most about 1 day, and the finished car for at most 7 days, so this type is not ephemeral. |
 | Audio: Voice or sound recordings | Yes | No | Yes | Required | App functionality | The microphone during a call, sent to speech-to-text. Otto keeps no recording. |
 | App info and performance: Diagnostics | Yes | No | No | Required | Analytics, App functionality | The timing marks of the last 5 turns, sent with a problem report. When **Help improve Otto** is on, each call's log: how long each step of each turn took, which speech and language services answered, and errors. Kept with the call's text for 1 year. Kevin ruled on 2026-12-18 that phones send text turns and latency data, never audio. When **Help improve Otto** is on, the phone also sends its diagnostic log in batches: Bluetooth searches and connections, adapter commands and replies, scan, live reading, and drive watch events, errors, and crash stack traces, with VIN replies hidden. The server keeps each batch for 90 days. Google's ML Kit, which reads a VIN or a build sheet from a photo on the phone, sends Google its usage and performance data whatever that switch says, so this type is required. |
 | App info and performance: Crash logs | Yes | No | No | Optional | App functionality, Analytics | When **Help improve Otto** is on, a report to Firebase Crashlytics when the app crashes: the stack trace, the app and Android versions, the phone model, free memory and storage, and whether the app was in front. Google processes it for Otto as a service provider, so it is not shared. Crashlytics keeps it for 90 days. |
@@ -40,6 +40,10 @@ Otto collects no location, contacts, calendar, files, health, or web-browsing da
 
 On 2026-12-22 Kevin approved the answers for purchase history, crash logs, diagnostics, and kept car data, and the form went to Google for review that day. With the photo reader's answers, submitted later that day, it matches the table except for the accounts answers below. On 2026-12-23, at Kevin's request, purchase history also got the purpose App functionality, because a call sends logged costs to the language model. That change went to Google for review the same day. Before the release that first sends them, check in Play Console that Google published it.
 
+## The 3D car's answers
+
+The 3D car changes one answer. For **Photos**, "Is this data processed ephemerally?" goes from yes to no, because the photos wait on Modal's disk while the car is built. "Shared" stays no, because Modal works for Otto as a service provider. Kevin changes it in Play Console and submits it before the first release that has the 3D car.
+
 ## The photo reader's answers
 
 Kevin picked Google's ML Kit as Android's photo reader on 2026-12-22. Its [data disclosure](https://developers.google.com/ml-kit/android-data-disclosure) changed two answers, which were saved in Play Console and submitted for Google's review that day:
@@ -47,7 +51,7 @@ Kevin picked Google's ML Kit as Android's photo reader on 2026-12-22. Its [data 
 1. **App info and performance: Diagnostics** is required, because ML Kit sends its usage data whatever the user picks.
 2. **Device or other IDs** also has the purpose **Analytics**.
 
-Photos stays as it is, because the photo of a VIN or a build sheet never leaves the phone. Before the first release to testers that has the "Scan with camera" button, check in Play Console that Google published the change.
+The photo reader does not change Photos, because the photo of a VIN or a build sheet never leaves the phone. Before the first release to testers that has the "Scan with camera" button, check in Play Console that Google published the change.
 
 ## Change the form before sign-in is switched on
 

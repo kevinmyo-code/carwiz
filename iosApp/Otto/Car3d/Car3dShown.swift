@@ -16,6 +16,7 @@ struct Car3dShown {
     }
 
     var loading = false
+    var damaged = false
     var files: Car3dFiles?
     var due: [String] = []
     var build: Build?
