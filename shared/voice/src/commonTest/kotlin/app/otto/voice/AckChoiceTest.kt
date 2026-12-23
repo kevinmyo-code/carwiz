@@ -4,38 +4,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AckChoiceTest {
-    private fun assertAllGet(vararg kinds: ClipKind, said: List<String>) {
-        assertEquals(said.associateWith { kinds.toList() }, said.associateWith { AckChoice.of(it).kinds })
-    }
-
     @Test
     fun aTurnWithNothingSaidYetGetsNone() = assertAllGet(said = listOf("", "Um.", "Uh, hmm...", "Mm. Ah.", "Hm.", "Er, erm..."))
 
     @Test
-    fun someoneHurtOrGoneGetsNoSound() = assertAllGet(
-        said = listOf(
-            "It was my dad's truck, he passed away in June",
-            "My grandma died and left me the Buick",
-            "My brother just passed",
-            "I'm driving to the hospital",
-            "It's the car we took to the funeral",
-            "Somebody ran the light and my wife got hurt",
-            "I'm hurt, the car rolled",
-            "Two people were badly injured in the accident",
-            "Can you check it? She's been hurt.",
-            "He's died, so it's my car now",
-        ),
-    )
-
-    @Test
-    fun aCarThatDiedIsNoPersonWhoDied() = assertAllGet(
-        ClipKind.UpsetAck,
-        said = listOf("It died at a light", "My Grand Cherokee died on the highway", "My wife's car died last night"),
-    )
-
-    @Test
     fun aCallOutOrSmallTalkGetsNone() = assertAllGet(
-        said = listOf("Hello?", "Hey Otto", "You there?", "Hey Otto, can you hear me?", "How are you?", "What's up, Otto?", "Um, good morning.", "Hi, are you still there?", "You hear me?", "Okay, hello?", "Oh hi Otto"),
+        said = listOf("Hello?", "Hey Otto", "You there?", "Hey Otto, can you hear me?", "How are you?", "What's up, Otto?", "Um, good morning.", "Hi, are you still there?", "You hear me?", "Okay, hello?", "Oh hi Otto", "Hey man", "Good morning Otto, how are you?"),
     )
 
     @Test
@@ -57,6 +31,9 @@ class AckChoiceTest {
             "The oil pressure light came on and it won't start",
             "The brakes are grinding, how do I stop it?",
             "I smell fumes in here, tell me what to do",
+            "I smell gas in the car",
+            "I think there's smoke coming from the hood",
+            "So it's smoking again",
         ),
     )
 
@@ -87,6 +64,44 @@ class AckChoiceTest {
             "Tow it or keep driving",
             "Can you check if it's safe?",
             "The brakes are good to go",
+        ),
+    )
+
+    @Test
+    fun aPlanToDriveOnNeverGetsASoundLikeAYes() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf(
+            "I'm just gonna drive it home",
+            "I'm gonna take it on the highway",
+            "I'll take it easy and drive it home",
+            "I think I can make it home",
+            "I've been driving it like that for a week",
+            "I have to drive to Denver tomorrow",
+            "I'm just gonna keep going",
+            "I just need to get home",
+        ),
+    )
+
+    @Test
+    fun aPlanThatHeGaveUpIsNoPlanToDriveOn() = assertAllGet(
+        ClipKind.UpsetAck,
+        said = listOf("I was gonna drive to work and it won't start"),
+    )
+
+    @Test
+    fun aProblemThatHePlaysDownNeverGetsASoundLikeAYes() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf(
+            "So it can wait",
+            "It's probably nothing",
+            "So I don't need to pull over",
+            "I'm gonna ignore it for now",
+            "So I'm good",
+            "It'll be fine till Friday",
+            "The shop said it's fine",
+            "It's only a small leak",
+            "It's not that bad",
+            "I'm not worried about it",
         ),
     )
 
@@ -137,6 +152,8 @@ class AckChoiceTest {
             "You know, can you do a test?",
             "Can you put that in the logbook?",
             "Um, could you just put new wipers on my list?",
+            "Can you check the codes? It's been acting up.",
+            "Is it bad? Just scan it.",
         ),
     )
 
@@ -182,6 +199,43 @@ class AckChoiceTest {
     )
 
     @Test
+    fun aQuestionWithADetailAfterItIsStillAQuestion() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf(
+            "Can I make it home? It's like ten miles.",
+            "Can it wait? I get paid Friday.",
+            "Should I pull over? I'm on the freeway.",
+            "Is it the battery? It's four years old.",
+            "How do I reset it? I've got the book here.",
+        ),
+    )
+
+    @Test
+    fun aQuestionInsideARunOfWordsIsStillAQuestion() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf("it's leaking coolant will it make it to the shop", "the oil light came on do I need to pull over", "my car is shaking is that bad", "I got a P0420 what does that mean"),
+    )
+
+    @Test
+    fun aQuestionThatHeAsksInASentenceIsAQuestion() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf(
+            "I'm wondering if I should stop",
+            "I'm not sure if I should pull over",
+            "I need to know if it can wait till Friday",
+            "Just tell me if it can wait",
+            "I was wondering how often I should change the oil",
+        ),
+    )
+
+    @Test
+    fun wordsThatOnlyTurnAroundLikeAQuestionAreNone() = assertAllGet(
+        ClipKind.Ack,
+        ClipKind.NotedAck,
+        said = listOf("The problem is that it shakes", "There is this noise when I turn", "It does it when it's cold", "If I could I would"),
+    )
+
+    @Test
     fun aGuessThatWaitsForAYesIsAQuestion() = assertAllGet(
         ClipKind.QuestionAck,
         said = listOf(
@@ -198,10 +252,33 @@ class AckChoiceTest {
     )
 
     @Test
+    fun aGuessAtTheCauseGetsAThinkingSoundNotAYes() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf(
+            "I think it's the starter",
+            "Must be the alternator",
+            "I bet it's the battery",
+            "It's probably the fuel pump",
+            "My buddy said it's the transmission",
+            "I think it's a bad sensor",
+            "I think it's the brakes",
+            "My mechanic says I need new rotors",
+            "They told me it's gonna be three thousand dollars",
+        ),
+    )
+
+    @Test
+    fun aFactAboutTheCarIsNoGuessAtTheCause() = assertAllGet(
+        ClipKind.Ack,
+        ClipKind.NotedAck,
+        said = listOf("I think it's a 2015", "I think it's the V6", "I think it's the front left", "I think it's a hybrid"),
+    )
+
+    @Test
     fun aSideOfTheCarOrAnAgreementIsNoGuess() = assertAllGet(
         ClipKind.Ack,
         ClipKind.NotedAck,
-        said = listOf("The noise is on the right", "It comes from the front right", "Yeah, I think that's right", "The other one was all right"),
+        said = listOf("The noise is on the right", "It comes from the front right", "Yeah, I think that's right", "The other one was all right", "It's worse when I turn right"),
     )
 
     @Test
@@ -214,74 +291,29 @@ class AckChoiceTest {
     )
 
     @Test
+    fun anOpinionThatEndsInSoIsWhole() = assertAllGet(
+        ClipKind.Ack,
+        ClipKind.NotedAck,
+        said = listOf("I think so", "I guess so", "If you say so"),
+    )
+
+    @Test
     fun aUserFedUpWithOttoGetsNoSigh() = assertAllGet(
         ClipKind.NotedAck,
         said = listOf("You're not listening to me", "I already told you it's the front left", "That's not what I asked"),
     )
 
     @Test
-    fun badNewsAboutTheCarGetsSympathy() = assertAllGet(
-        ClipKind.UpsetAck,
-        said = listOf(
-            "My car won't start this morning",
-            "It died on me at a red light",
-            "Well, the check engine light came back on",
-            "Check engine light is on again",
-            "Ugh, I'm so sick of this rattle",
-            "Somebody rear-ended me last night",
-            "No, it won\u2019t start",
-            "It's just not starting",
-            "The battery is dead",
-            "It stalled twice today and keeps dying",
-            "The van got towed",
-            "I'm stuck at the mall",
-            "A truck hit my door",
-            "Someone stole the catalytic converter",
-            "They broke into it on Friday",
-            "I have a flat tire",
-            "I think the engine blew up",
-            "It blew a fuse again",
-            "It failed inspection",
-        ),
-    )
-
-    @Test
-    fun aComplaintAboutOttoGetsNoSympathySound() = assertAllGet(ClipKind.Ack, ClipKind.NotedAck, said = listOf("You suck at this", "I hate your voice today", "This Otto thing is so annoying"))
-
-    @Test
-    fun badNewsThatNeverHappenedIsNoBadNews() = assertAllGet(
-        ClipKind.Ack,
-        ClipKind.NotedAck,
-        said = listOf("It's never been in an accident", "It hasn't died since Tuesday", "The thermostat is stuck open", "The battery isn't dead", "That fuse is not blown", "The rattle died down"),
-    )
-
-    @Test
-    fun aTroubleThatHeFixedGetsNoSympathy() = assertAllGet(
-        ClipKind.Ack,
-        ClipKind.NotedAck,
-        said = listOf("I replaced the dead battery on Sunday", "My neighbor fixed the flat tire", "I swapped out that blown fuse"),
-    )
-
-    @Test
-    fun aPartThatHeReplacedAndThatStillFailsIsBadNews() = assertAllGet(
-        ClipKind.UpsetAck,
-        said = listOf("I replaced the battery and it still won't start", "I changed the fuse and then it blew up"),
-    )
-
-    @Test
-    fun swearingAloneIsNoBadNews() = assertAllGet(ClipKind.Ack, ClipKind.NotedAck, said = listOf("Damn, that was quick", "Holy crap, this thing is smart"))
-
-    @Test
     fun aNoOrAWordOrTwoIsNotedAndNeverAnsweredWithAYes() = assertAllGet(
         ClipKind.NotedAck,
-        said = listOf("No, it's a hybrid", "I don't know the mileage", "Nope, not since the weekend", "Never had it looked at", "Oh, no, it's still the old one", "Actually, I don't have a garage", "Yeah.", "Okay", "Um, two weeks", "P0420."),
+        said = listOf("No, it's a hybrid", "I don't know the mileage", "Nope, not since the weekend", "Never had it looked at", "Oh, no, it's still the old one", "Actually, I don't have a garage", "Yeah.", "Okay", "Um, two weeks", "P0420.", "I don't think so", "It isn't", "There's none"),
     )
 
     @Test
     fun anythingElseHeTellsOttoGetsEitherAcknowledgement() = assertAllGet(
         ClipKind.Ack,
         ClipKind.NotedAck,
-        said = listOf("My check engine light just came on", "The car shakes at idle", "It's a 2015 Civic with 90,000 miles", "It started around last Tuesday"),
+        said = listOf("My check engine light just came on", "The car shakes at idle", "That's good to know", "It's a 2015 Civic with 90,000 miles", "It started around last Tuesday"),
     )
 
     @Test

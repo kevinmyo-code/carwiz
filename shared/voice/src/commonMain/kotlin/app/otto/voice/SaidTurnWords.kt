@@ -11,34 +11,9 @@ internal object SaidTurnWords {
     private val BEFORE_A_NO = leading(LEAD_INS + GREETINGS)
     private val BEFORE_ANYTHING = leading(LEAD_INS + GREETINGS + "no")
 
-    private const val PERSON = "dad|father|mom|mother|husband|wife|son|daughter|brother|sister|friend|kid|uncle|aunt|grand[a-z]+|he|she"
-    val HURT_OR_GONE = Regex(
-        "\\b(passed away|funeral|hospital|($PERSON)('s|s?( [a-z0-9']+)?) (died|passed))\\b|" +
-            "(\\b(got|was|were|is|are|am|been|getting)|'(s|m|re))( [a-z0-9']+)? (hurt|injured|killed)\\b",
-    )
-
     val SMALL_TALK = Regex(
-        "((hey|hi|hello|yo|otto|there|good (morning|afternoon|evening)|(are )?you( still)? there|((can|do) )?you hear me|" +
-            "(is )?(anyone|anybody) there|how are you( doing)?|how's it going|what's up)( |$))+",
-    )
-
-    val YES_OR_NO_OPENERS = setOf("is", "are", "can", "could", "should", "would", "will", "does", "do", "did", "am", "was")
-    val QUESTION_OPENERS = YES_OR_NO_OPENERS + setOf(
-        "what", "what's", "whats", "why", "how", "how's", "when", "where", "which", "who", "tell", "explain", "help",
-    )
-
-    private const val A_WORD_BUT_NO_DENIAL = "(?!(not|never|[a-z]+n't) )[a-z0-9']+"
-    val DRIVING_ON = Regex(
-        "\\b(safe|safely|unsafe|(okay|ok|fine|alright|all right|good) to|(keep|still|can|could|should)( $A_WORD_BUT_NO_DENIAL)? (drive|driving))\\b",
-    )
-
-    val ALL_CLEAR = Regex("\\b(okay|ok|fine|alright|all right|normal)\\b")
-    val SUMS_UP = Regex(
-        "\\bso (it's|that's|this is|(it|this|that) means|i (should|need|can|could|have to)(?!')|you're (saying|telling)|you (mean|think)|basically)( |$)",
-    )
-    val TAG_QUESTION = Regex(
-        "(^| )((?!(the|my|front|rear|back|that's|it's|you're|is|are|was|all|yeah) )[a-z0-9']+ (right|correct|huh)|" +
-            "(isn't|aren't|wasn't|doesn't|don't|didn't|won't|can't) (it|they|that|this|he|she|i|we|you))$",
+        "((hey|hi|hello|yo|otto|there|man|buddy|dude|bro|good (morning|afternoon|evening)|(are )?you( still)? there|((can|do) )?you hear me|" +
+            "(is )?(anyone|anybody) there|how are you( doing)?|how's it going|what's up)$WORD_END)+",
     )
 
     private const val POLITELY = "((please|just|also|quickly) )*"
@@ -54,18 +29,9 @@ internal object SaidTurnWords {
     )
 
     val CLOSING_WORDS = setOf("bye", "goodbye", "thanks", "thank")
-    val UNFINISHED_ENDINGS = setOf("um", "uh", "and", "but", "or", "because", "so", "like")
-
-    private const val TROUBLES = "(won't|doesn't|didn't|wouldn't) start|(broke|broken) down|died(?! (down|off))|stranded|accident|crashed|totaled|rear ended|" +
-        "((not|isn't) start|keeps (dy|stall))ing|dead|stalled|got (hit|towed|stolen|stuck)|(i'm|we're) stuck|hit (me|my)|stole|stolen|(broke|broken) into|" +
-        "flat tire|blew (up|a)|blown|failed (inspection|emissions|smog)|sucks|hate (this|that|it|my|when)|annoying|frustrating|sick of|tired of|fed up|ugh|(came|come) back on|on again|back again"
-    val BAD_NEWS = Regex("\\b($TROUBLES)\\b")
-    val BAD_NEWS_DENIED = Regex(
-        "\\b((never|hasn't|haven't|wasn't|without)( [a-z0-9']+){0,3} ($TROUBLES)|(not|no|isn't|aren't) (dead|blown|stolen)|" +
-            "(fixed|replaced|changed|swapped|repaired|patched)( [a-z0-9']+){0,2} ($TROUBLES))\\b",
-    )
-    val OTTO = Regex("\\b(you|yours?|yourself|otto)\\b")
-    val SAYS_NO = Regex("^(no|nope|nah|not|never|(i )?(don't|didn't|can't|haven't))\\b")
+    val UNFINISHED_ENDING = Regex("(^| )(um|uh|and|but|or|because|like|(?!(think|thought|believe|guess|hope|say|says|said) )[a-z0-9']+ so)$")
+    val OTTO = saysAnyPhrase("you(?! know)", "yours?", "yourself", "otto('s)?(?= )")
+    val SAYS_NO = Regex("^(no|nope|nah|not|never|((i|it|that|there|they|he|she) )?(don't|doesn't|didn't|can't|won't|isn't|aren't|wasn't|haven't|hasn't)|there's (no|none|nothing))\\b")
 
     fun withoutLeadInsBeforeAGreeting(words: String): String = words.replaceFirst(BEFORE_A_GREETING, "")
 
@@ -73,5 +39,5 @@ internal object SaidTurnWords {
 
     fun withoutLeadIns(words: String): String = words.replaceFirst(BEFORE_ANYTHING, "")
 
-    private fun leading(words: Set<String>) = Regex("^((${words.joinToString("|")})( |$))+")
+    private fun leading(words: Set<String>) = Regex("^((${words.joinToString("|")})$WORD_END)+")
 }

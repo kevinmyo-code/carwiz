@@ -4,40 +4,31 @@ internal class SaidTurn(private val said: String) {
     val words = UserCues.wordsOf(said)
     private val spokenCount = split(words).count { it !in SaidTurnWords.HESITATIONS }
     private val opening = SaidTurnWords.withoutLeadInsBeforeANo(words)
-    private val lastSentenceSaid = said.split(SENTENCE_BREAK).lastOrNull { UserCues.wordsOf(it).isNotEmpty() }.orEmpty()
-    private val lastSentence = SaidTurnWords.withoutLeadIns(UserCues.wordsOf(lastSentenceSaid))
-    private val lastClause = lastSentenceSaid.split(CLAUSE_BREAK).map { SaidTurnWords.withoutLeadIns(UserCues.wordsOf(it)) }.lastOrNull { it.isNotEmpty() }.orEmpty()
-    private val clauseOpener = firstWord(lastClause)
+    private val sentences = SentenceSplitter().run { feed(said) + listOfNotNull(flush()) }.filter { UserCues.wordsOf(it).isNotEmpty() }
+    private val last = SaidSentence(sentences.lastOrNull().orEmpty())
+    private val point = last.takeIf { it.orders } ?: sentences.filterNot(::isSmallTalk).map(::SaidSentence).lastOrNull { it.plainlyAsks } ?: last
     private val speaksOfADanger = SafetyCondition.namedIn(said)
-    private val sentenceOpensLikeAQuestion = firstWord(lastSentence) in SaidTurnWords.QUESTION_OPENERS
-    private val endsWithAQuestionMark = said.trimEnd().endsWith('?')
-    private val wantsAYesOrNo = clauseOpener in SaidTurnWords.YES_OR_NO_OPENERS || endsWithAQuestionMark && clauseOpener !in SaidTurnWords.QUESTION_OPENERS
-    private val waitsForAYes = SaidTurnWords.SUMS_UP.containsMatchIn(words) || !isAWordOrTwo && SaidTurnWords.TAG_QUESTION.containsMatchIn(words)
-    private val ordersOtto = !endsWithAQuestionMark &&
-        (SaidTurnWords.ORDER.containsMatchIn(lastSentence) || !sentenceOpensLikeAQuestion && SaidTurnWords.ORDER.containsMatchIn(lastClause))
-    private val asksOttoHimself = !SaidTurnWords.ANYONE_COULD.containsMatchIn(lastSentence) && listOf(lastSentence, lastClause).any(SaidTurnWords.CAN_YOU::containsMatchIn)
+    private val waitsForAgreement = SaidQuestionWords.GUESSES.containsMatchIn(words) || !isAWordOrTwo && SaidQuestionWords.TAGGED_ON.containsMatchIn(words)
 
     val onlyHesitates: Boolean get() = spokenCount == 0
     val isAWordOrTwo: Boolean get() = spokenCount <= 2
-    val someoneIsHurtOrGone: Boolean get() = SaidTurnWords.HURT_OR_GONE.containsMatchIn(words)
-    val isSmallTalk: Boolean get() = split(opening).size <= MOST_SMALL_TALK_WORDS && SaidTurnWords.SMALL_TALK.matches(SaidTurnWords.withoutLeadInsBeforeAGreeting(words))
-    val wantsTheAllClear: Boolean get() = SaidTurnWords.DRIVING_ON.containsMatchIn(words) || speaksOfADanger && SaidTurnWords.ALL_CLEAR.containsMatchIn(lastSentence)
-    val namesADanger: Boolean get() = speaksOfADanger && !sentenceOpensLikeAQuestion && !wantsAYesOrNo
-    val asksForAnAction: Boolean get() = ordersOtto || asksOttoHimself
-    val asksAQuestion: Boolean get() = endsWithAQuestionMark || sentenceOpensLikeAQuestion || clauseOpener in SaidTurnWords.QUESTION_OPENERS || waitsForAYes
+    val someoneIsHurtOrGone: Boolean get() = SaidTroubleWords.HURT_OR_GONE.containsMatchIn(words)
+    val isSmallTalk: Boolean get() = isSmallTalk(said)
+    val wantsTheAllClear: Boolean
+        get() = SaidQuestionWords.DRIVING_ON.containsMatchIn(words) || SaidQuestionWords.PLAYS_IT_DOWN.containsMatchIn(words) ||
+            speaksOfADanger && SaidQuestionWords.ALL_CLEAR.containsMatchIn(last.words)
+    val namesADanger: Boolean get() = speaksOfADanger && !point.opensLikeAQuestion && !point.wantsAYesOrNo && !waitsForAgreement
+    val asksForAnAction: Boolean get() = point.asksForAnAction
+    val asksAQuestion: Boolean get() = point.asks || waitsForAgreement || SaidQuestionWords.SUMS_UP.containsMatchIn(words)
     val thanksOrLeaves: Boolean get() = split(words).any { it in SaidTurnWords.CLOSING_WORDS }
-    val trailsOff: Boolean get() = said.trimEnd().endsWith(',') || split(words).last() in SaidTurnWords.UNFINISHED_ENDINGS
-    val hasBadNews: Boolean get() = SaidTurnWords.BAD_NEWS.containsMatchIn(words.replace(SaidTurnWords.BAD_NEWS_DENIED, ""))
-    val speaksOfOtto: Boolean get() = SaidTurnWords.OTTO.containsMatchIn(words)
+    val trailsOff: Boolean get() = said.trimEnd().endsWith(',') || SaidTurnWords.UNFINISHED_ENDING.containsMatchIn(words)
+    val hasBadNews: Boolean get() = SaidTroubleWords.BAD_NEWS.containsMatchIn(words.replace(SaidTroubleWords.BAD_NEWS_DENIED, "").replaceFirst(SaidTroubleWords.UP_TO_A_FIX, ""))
+    val speaksOfOtto: Boolean get() = SaidTurnWords.OTTO.containsMatchIn(opening)
     val saysNo: Boolean get() = SaidTurnWords.SAYS_NO.containsMatchIn(opening)
 
     private companion object {
-        const val MOST_SMALL_TALK_WORDS = 5
-        val SENTENCE_BREAK = Regex("[.?!]+\\s+")
-        val CLAUSE_BREAK = Regex("[,;]\\s+")
-
         fun split(words: String): List<String> = words.split(' ').filter { it.isNotEmpty() }
 
-        fun firstWord(words: String): String = words.substringBefore(' ')
+        fun isSmallTalk(said: String): Boolean = SaidTurnWords.SMALL_TALK.matches(SaidTurnWords.withoutLeadInsBeforeAGreeting(UserCues.wordsOf(said)))
     }
 }
