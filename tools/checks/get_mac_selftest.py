@@ -109,7 +109,7 @@ def main() -> int:
     hub = FakeGitHub(free_at_look=4)
     code, out = run(hub, "claude/trial")
     check("a branch gets a Mac on the first try that finds one free", code == 0 and "look 4" in out and hub.looks == 4)
-    check("it leaves about half a minute between two tries", 90 <= hub.clock <= 120)
+    check("it gives GitHub 10 to 15 seconds for each look", 30 <= hub.clock <= 45)
 
     hub = pull_request(free_at_look=4)
     code, out = run(hub, "7")
@@ -125,7 +125,7 @@ def main() -> int:
     check("a build that GitHub dropped starts again", run(hub, "7")[0] == 0 and hub.looks == 2)
 
     for hub, build in ((pull_request(free_at_look=4), "7"), (FakeGitHub(free_at_look=4), "claude/trial")):
-        hub.pushes_at = 45
+        hub.pushes_at = 1.5 * get_mac.LOOK_S
         code, _ = run(hub, build)
         check(f"after a push, {build} gets a Mac for the new commit", (code, hub.looks, hub.runs[-1]["head_sha"], hub.stopped_on_a_mac) == (0, 4, "second", 0))
         check(f"after a push, {build} leaves the old commit alone", hub.runs[0]["run_attempt"] <= 2)
