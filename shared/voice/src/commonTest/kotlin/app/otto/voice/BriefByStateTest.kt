@@ -107,6 +107,17 @@ class BriefByStateTest {
     }
 
     @Test
+    fun missingLiveDataIsMentionedOnlyWhenTheUserAsksForSomethingThatNeedsIt() {
+        everyState().forEach { (car, adapter) ->
+            assertTrue(
+                "When live data is not available, work from the codes and from what the user tells you. Mention that it is missing only " +
+                    "when they ask for something that needs it, and then in a few words." in text(car, adapter),
+                "$car $adapter",
+            )
+        }
+    }
+
+    @Test
     fun theSavedFrameRuleGoesOutOnlyForAScannedCarWithASavedFrameAndNoAdapterConnected() {
         val withTheRule = everyState().filter { (car, adapter) -> "saved-frame" in topics(car, adapter) }
         val expected = listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before).map { gtiWithASavedFrame to it }

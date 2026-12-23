@@ -103,7 +103,9 @@ internal object BriefSections {
             "fuel trims, or battery voltage, call ${OttoTool.ReadDriveHistory.toolName}. Never say you can't see past data or " +
             "ask the user to connect the adapter before you have called it."
 
-    private const val NO_LIVE_DATA = "If the live values say live data is not available, say so in a few words and work from the codes."
+    private const val NO_LIVE_DATA =
+        "When live data is not available, work from the codes and from what the user tells you. Mention that it is missing only when " +
+            "they ask for something that needs it, and then in a few words."
 
     private const val DRIVING =
         "The user " +
