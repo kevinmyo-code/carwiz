@@ -77,7 +77,7 @@ class CallCoordinator(
             reportUnsaid()
             speechOut.stop()
             speechToText.close()
-            cutUnheard()
+            unheardReply()?.let { it.cutAt(CutReason.HangUp, it.spokenChars, it.count.heardChars) }
             callState.value = if (checked.exceptionOrNull().let { it != null && it !is CancellationException }) CallState.Dropped else end
             checked.getOrThrow()
         }
@@ -180,6 +180,7 @@ class CallCoordinator(
                     if (hold is LineHold.OnHold) hold = LineHold.OnHold(openingOwed = false)
                     endTurn()
                     cutOff()
+                    if (speechOut.playing) unheardReply()?.pause(timer.stopwatch())
                     reply?.cancel(CutReason.Typed)
                     question.forget()
                     speechOut.stop()
@@ -340,10 +341,8 @@ class CallCoordinator(
         talk.tellHeard(talk.spokenChars, talk.count.heardChars)
     }
 
-    private fun cutUnheard() {
-        val talk = reply?.takeIf { it.resumable } ?: return
-        if (replies.seen(talk.count.shownChars, talk.count.heardChars) < talk.count.text.trimEnd().length) talk.cutAt(CutReason.HangUp, talk.spokenChars, talk.count.heardChars)
-    }
+    private fun unheardReply(): OttoTalk? =
+        reply?.takeIf { it.resumable && replies.seen(it.count.shownChars, it.count.heardChars) < it.count.text.trimEnd().length }
 
     private fun CoroutineScope.heardSoFar(text: String) {
         words.heard(text)

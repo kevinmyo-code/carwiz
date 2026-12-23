@@ -54,6 +54,7 @@ class ModelAndTools(
     private var replyTone: Tone? = null
     private var wordlessTag: ToneRead? = null
     private var cue: CueRead? = null
+    private var roundWords: RoundWords? = null
 
     override suspend fun warmUp() = model.warmUp()
 
@@ -87,6 +88,7 @@ class ModelAndTools(
     override fun runToolsIn(call: CoroutineScope, back: () -> Unit) = background.runIn(call, back)
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
+        roundWords?.let(::keep)
         ConversationTidy.before(turn, conversation, ottoSpokeThisTurn)
         heardTurn.keepOnlyHeard(conversation)
         cards.turnStarted()
@@ -166,8 +168,8 @@ class ModelAndTools(
     private suspend fun FlowCollector<ReplyText>.round(round: Int, live: LiveBlock, toolUse: ToolUse, speculation: Speculation?): RoundEnd {
         val sent = timer.stopwatch()
         var firstToken = true
-        val said = StringBuilder()
-        val saidFrom = emitted
+        val words = RoundWords(emitted).also { roundWords = it }
+        val said = words.said
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
         var refused: String? = null
@@ -204,8 +206,7 @@ class ModelAndTools(
             }
             if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
-            if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
-            if (said.isNotEmpty()) cards.ottoSaid(said.toString(), saidFrom, tools.onCall())
+            keep(words)
         }
         refused?.let { tool ->
             timer.toolRefused(round, tool)
@@ -250,6 +251,11 @@ class ModelAndTools(
     private suspend fun FlowCollector<ReplyText>.say(text: String, tone: Tone) {
         emitted += text.length
         emit(ReplyText(text, tone))
+    }
+
+    private fun keep(words: RoundWords) = words.keepOnce { said ->
+        addSaid(said, words.from)
+        cards.ottoSaid(said, words.from, tools.onCall())
     }
 
     private fun addSaid(text: String, from: Int) {
