@@ -15,7 +15,9 @@ import app.otto.voice.OttoTool
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VinCheck
 import app.otto.voice.check.CarCheck
+import app.otto.voice.check.CheckHeadline
 import app.otto.voice.check.CheckStep
+import app.otto.voice.check.SinceClear
 import app.otto.voice.check.VinTrouble
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -244,6 +246,15 @@ class CarCheckedOnScreenTest {
         assertContains(asked.facts, "2003 Honda Accord")
         assertFalse("116" in asked.live.text, asked.live.text)
         assertEquals(CallCarTools.NOT_READ, phone.toolAnswer(OttoTool.SummarizeLiveData, "seconds" to "60"))
+    }
+
+    @Test
+    fun aRecentClearShowsWhenAnotherComputerAnswersFirstWithItsCap() = runTest {
+        val phone = phoneWithNotMyCarPicked(FakeCar(adVin, "0120" to "412000018000", "0131" to "4131FFFF\r41310005"))
+        phone.connect()
+        phone.graph.carChecker.read()
+        phone.wait(30.seconds)
+        assertEquals(CheckHeadline.ClearedRecently(SinceClear.Driven(5.0, atLeast = false)), phone.known().headline)
     }
 
     private val Garage.untouched get() = copy(adapters = emptyMap())
