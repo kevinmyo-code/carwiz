@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Check whether Otto can act on a shorter pause without Ink losing words, on real spoken sentences.
+"""Check whether Otto can ask Ink for the user's words sooner without Ink losing words, on real speech.
 
-Otto sends Ink `finalize` once the user has been quiet for EndOfTurnPolicy.QUIET_MS, and asks the model with the words
-that come back. A shorter pause starts an answer sooner, but it also flushes Ink inside more sentences. This streams
-the sentences of sentences.json to Ink in real time, once for each pause, and sends `finalize` where the app's Silero
-marks a pause of that length. Today's pause runs twice, to show how much Ink differs from itself. For each run:
+Otto sends Ink `finalize` once the user has been quiet for EndOfTurnPolicy.QUIET_MS, or sooner when turn-1-mini hears
+that the turn is likely over. This streams the clips of sentences.json to Ink in real time, once for each rule, and
+sends `finalize` where the app marks a pause under that rule. The 192 ms rule runs twice, to show how much Ink differs
+from itself. It reports the long sentences and the short answers, such as a lone "no", apart. For each run:
 
     flushes   how often `finalize` was sent, and how often the user was still talking
     wrong     words that differ from the transcript
@@ -13,12 +13,13 @@ marks a pause of that length. Today's pause runs twice, to show how much Ink dif
 
     python tools/bench/pause_flush/run.py --confirm-spend
 
-Needs: pip install websockets. CARTESIA_API_KEY in the environment or in local.properties. It takes about 10 minutes and
-1,800 Cartesia credits, $0.09 on the $5 Pro plan, at 3 credits for a second of audio. A run that stops half way
-goes on from the sentences that --out already holds.
+Needs: pip install websockets. CARTESIA_API_KEY in the environment or in local.properties. It takes about 12 minutes and
+2,100 Cartesia credits, $0.10 on the $5 Pro plan, at 3 credits for a second of audio. A run that stops half way
+goes on from the clips that --out already holds.
 
-The sentences are headset recordings of people talking freely, from the AMI meeting corpus (CC BY 4.0), read from
-Hugging Face. Their pause marks come from the phone's own Silero voice detector, run over the same recordings.
+The clips are headset recordings of people talking freely, from the AMI meeting corpus (CC BY 4.0), read from Hugging
+Face. The `quiet` marks come from the phone's own Silero voice detector, and the `listener` marks from the app's own
+TurnDetector with turn-1-mini, both run over the same recordings.
 """
 
 from __future__ import annotations
@@ -48,7 +49,8 @@ WINDOW = 512
 WINDOW_MS = 32
 LEAD_WINDOWS = 13
 TAIL_WINDOWS = 40
-RUNS = (192, 96, 128, 192)
+RUNS = ("quiet", "listener", "quiet")
+QUIET_WINDOWS = 6
 CREDITS_A_SECOND = 3
 TIMEOUT_S = 30
 SPELLED = {"1": "one", "10": "ten"}
@@ -99,7 +101,7 @@ async def talk(socket, audio: list[bytes], marks: set[int], started: float) -> N
             await socket.send("finalize")
 
 
-async def hear(url: str, audio: list[bytes], marks: list[int], pause_ms: int) -> Heard:
+async def hear(url: str, audio: list[bytes], marks: list[int], last_word_ms: int) -> Heard:
     import websockets
 
     finals, flushes = "", 0
@@ -117,8 +119,11 @@ async def hear(url: str, audio: list[bytes], marks: list[int], pause_ms: int) ->
                     finals += message.get("text") or ""
         finally:
             talking.cancel()
-        last_word_ms = (marks[-1] + 1) * WINDOW_MS - pause_ms
         return Heard(finals, round((time.perf_counter() - started) * 1_000) - last_word_ms)
+
+
+def last_word_ms(sentence: dict) -> int:
+    return (sentence["marks"]["quiet"][-1] + 1 - QUIET_WINDOWS) * WINDOW_MS
 
 
 def words(text: str) -> list[str]:
@@ -135,19 +140,28 @@ def different(before: list[str], after: list[str]) -> int:
 
 
 def credits(sentences: list[dict]) -> int:
-    return round(sum((sentence["marks"][str(pause)][-1] + 8) * WINDOW_MS / 1_000 for sentence in sentences for pause in RUNS) * CREDITS_A_SECOND)
+    return round(sum((sentence["marks"][rule][-1] + 8) * WINDOW_MS / 1_000 for sentence in sentences for rule in RUNS) * CREDITS_A_SECOND)
 
 
 def report(sentences: list[dict], heard: list[list[Heard]]) -> list[str]:
+    lines = []
+    for kind in ("sentence", "answer"):
+        of_kind = [(sentence, runs) for sentence, runs in zip(sentences, heard) if sentence["kind"] == kind]
+        if of_kind:
+            lines += table(kind, *zip(*of_kind))
+    return lines + [f"{sentence['text']!r}: {' | '.join(run.text.strip() for run in runs)}" for sentence, runs in zip(sentences, heard) if different(words(runs[0].text), words(runs[1].text))]
+
+
+def table(kind: str, sentences: tuple[dict, ...], heard: tuple[list[Heard], ...]) -> list[str]:
     spoken = [words(sentence["text"]) for sentence in sentences]
-    lines = [f"{len(sentences)} sentences, {sum(map(len, spoken))} words", f"{'pause ms':>8} {'flushes':>8} {'mid':>5} {'wrong':>6} {'changed':>8} {'answer ms':>10}"]
-    for at, pause in enumerate(RUNS):
-        flushes = sum(len(sentence["marks"][str(pause)]) for sentence in sentences)
+    lines = [f"{len(sentences)} clips of kind {kind}, {sum(map(len, spoken))} words", f"{'rule':>8} {'flushes':>8} {'extra':>6} {'wrong':>6} {'changed':>8} {'answer ms':>10}"]
+    for at, rule in enumerate(RUNS):
+        flushes = sum(len(sentence["marks"][rule]) for sentence in sentences)
         texts = [words(runs[at].text) for runs in heard]
         wrong = sum(map(different, spoken, texts))
         changed = sum(different(words(runs[0].text), text) for runs, text in zip(heard, texts))
         answer = statistics.median(runs[at].answer_ms for runs in heard)
-        lines.append(f"{pause:>8} {flushes:>8} {flushes - len(sentences):>5} {wrong:>6} {changed:>8} {answer:>10.0f}")
+        lines.append(f"{rule:>8} {flushes:>8} {flushes - len(sentences):>6} {wrong:>6} {changed:>8} {answer:>10.0f}")
     return lines
 
 
@@ -170,7 +184,7 @@ async def main(argv: list[str]) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     for sentence in sentences[len(heard):]:
         audio = windows(fetched(sentence["row"], sentence["id"]))
-        heard.append([await hear(url, audio, sentence["marks"][str(pause)], pause) for pause in RUNS])
+        heard.append([await hear(url, audio, sentence["marks"][rule], last_word_ms(sentence)) for rule in RUNS])
         args.out.write_text(json.dumps([[vars(run) for run in runs] for runs in heard], indent=1), encoding="utf-8")
         print(f"{len(heard)} of {len(sentences)}", flush=True)
     print(*report(sentences, heard), sep="\n")

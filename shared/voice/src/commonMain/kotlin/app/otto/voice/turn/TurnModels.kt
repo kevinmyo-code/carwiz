@@ -16,10 +16,17 @@ class TurnModels(loader: TurnModelLoader, scope: CoroutineScope) {
         sileroModel.await()
     }
 
+    val turnOne: Deferred<TurnOneModel> = scope.async(Dispatchers.IO) {
+        silero.await()
+        loader.turnOne(TURN_ONE, TURN_ONE_THREADS)
+    }
+
     companion object {
         const val SILERO = "turn/silero_vad_v6_2.onnx"
         const val SMART_TURN = "turn/smart-turn-v3.2-cpu.onnx"
+        const val TURN_ONE = "turn/turn-1-mini.step.int8dyn.onnx"
         const val SILERO_THREADS = 1
         const val SMART_TURN_THREADS = 4
+        const val TURN_ONE_THREADS = 1
     }
 }

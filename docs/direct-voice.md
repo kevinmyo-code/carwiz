@@ -16,7 +16,7 @@ When the backend has no key for Cartesia or Bedrock, the call fails at its warm-
 
 1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term key with its region. For an install that has not passed the [app check](app-check.md), the answer can also hold a challenge, which the phone answers in the background. A deploy that lacks the Cartesia key or the Bedrock secrets answers `503` and names them. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
 2. `BackendVoiceKeys` in `shared/backend` holds the keys. Every call and every turn uses the same keys while they have more than 5 minutes left. Under 5 minutes, the next request for a key starts a renewal and still gets the held keys, so no turn waits for the backend. Under 1 minute, the request waits for the new keys.
-3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. The phone also sends `finalize` at each pause of 192 ms, so the words so far come back final while Otto still waits on the end of turn, and the model can start on them. A pause that the user talks past just adds more words. When the turn ends within 320 ms of audio after that `finalize`, and the user has not spoken since, the pause's `finalize` already covers every word. So the text is final when Cartesia answers its `flush_done`, and the phone sends no second one. Otherwise the phone sends `finalize` again at the end of the turn, and the text is final when Cartesia answers that one. It also sends a second one when the pause's answer held no words, or when a partial came after it. `InkTurn` holds the rule, and 320 ms is `WINDOWS_TOO_SHORT_FOR_A_WORD`. A fresh socket opens for the next turn as soon as the last one finishes.
+3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. The phone also sends `finalize` at each pause of 192 ms, or after 64 ms when the turn-1-mini model on the phone hears that the turn is likely over. So the words so far come back final while Otto still waits on the end of turn, and the model can start on them. A pause that the user talks past just adds more words. When the turn ends within 320 ms of audio after that `finalize`, and the user has not spoken since, the pause's `finalize` already covers every word. So the text is final when Cartesia answers its `flush_done`, and the phone sends no second one. Otherwise the phone sends `finalize` again at the end of the turn, and the text is final when Cartesia answers that one. It also sends a second one when the pause's answer held no words, or when a partial came after it. `InkTurn` holds the rule, and 320 ms is `WINDOWS_TOO_SHORT_FOR_A_WORD`. A fresh socket opens for the next turn as soon as the last one finishes.
 4. The model request goes to `https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse-stream`, with the Bedrock key as a bearer token. `ConverseRequest` builds the body. The answer comes back as AWS event-stream frames, which `EventStreamDecoder` reads and checks, and `ConverseReply` turns into text and tool calls.
 
 	The body has two cache points: one after the brief in `system`, and one after the last tool in `toolConfig.tools`. Haiku 4.5 caches only a prefix of 4,096 tokens or more, and the brief alone is about 3,200 tokens. With the tools, Kevin's test on 2026-12-18 cached about 5,800 tokens. A round that may not use tools still declares them, so that it reads the same cached prefix as every other round. Such a round is the last of three rounds, a turn the app starts while the car drives, or a turn that tells a background tool's result. `ToolUse.Withheld` marks it. Converse has no tool choice that forbids a call, so the request carries one line after the tool answers that tells the model to answer in words, `ModelPrompt.ANSWER_WITHOUT_TOOLS`, and the phone never runs a tool the model calls anyway. On 2026-12-18, before that line existed, Haiku called `connect_adapter` in such a round. When the model calls a tool and says nothing, `ModelAndTools` asks once more with `ToolUse.Undeclared`, a request with no `toolConfig`. Converse rejects `toolUse` and `toolResult` blocks without a `toolConfig`, so that request tells the earlier tool rounds as text in the same roles: the call as assistant text, such as `(called read_freeze_frame)`, and the result as user text, such as `(read_freeze_frame returned) No freeze frame.` It misses the cache, because the brief alone is under the 4,096 token minimum. When the model spoke before the call, its words stand and the call is dropped. Both cases log `model_tool_refused`. Until 2026-12-21 every such round declared no tools and missed the cache. The cache numbers of a withheld round have not been read on a live call yet.
@@ -45,6 +45,43 @@ What changes:
 - The fixed clips, such as the pickup, the acknowledgements, and the fillers, are in Sonic's Wade voice, in `androidApp/src/main/assets/fixed_clips`, so the voice does not change between a clip and a reply. They say the lines in `fixed_clips/lines.json`. A kind with no rendered clip falls back: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
 
 - The backend counts no voice turn on this path, because no turn passes through it. The [limits](#limits) below apply instead.
+
+## Otto's voices
+
+Otto has a place for two voices. The standard voice is Wade. The Singaporean voice is Darren, which Kevin picked on 2026-12-22 at 1.5x speed. His fixed clips must be in the app before it ships, and `FixedClipsAssetsTest` fails until they are.
+
+| Part | Where it lives |
+| --- | --- |
+| The voices, and the regions that start on each one | `OttoVoice` in `shared/voice` |
+| The user's pick, and the voice to speak in | `VoiceSetting` in `shared/voice` |
+| Each voice's Cartesia id and pace | `SonicSpeaker` in `shared/cartesia` |
+| The standard voice's clips | `fixed_clips` |
+| Another voice's clips, with their own `manifest.json` | `fixed_clips/<key>`, such as `fixed_clips/singaporean` |
+
+- A voice is ready when its id in `SonicSpeaker` is not empty. Settings shows **Otto's voice** only when two voices are ready.
+- The user's pick wins. With no pick, a phone in Singapore starts on the Singaporean voice, and every other phone starts on Wade. Android reads the region of the phone's locale and the country of its SIM, because many phones in Singapore are set to English (United States). The iPhone reads only its region setting.
+- A pick or a region whose voice is not ready falls back to Wade. The saved pick stays.
+- A change in a call is heard from the next piece of speech that Otto starts. Otto says one answer as one piece, unless its tone changes, and a piece keeps the voice that it started in. The clips follow when the new voice's set is decoded.
+- Every tone but Slower uses the voice's own pace, because Kevin tuned the 1.5 for Wade. Slower stays at 1.0. The emotions come from the `SonicVoice` table for every voice.
+- `lines.json` is the same for every voice.
+
+### Fill the Singaporean slot
+
+1. In `SonicSpeaker.kt`, set `SINGAPOREAN_VOICE` to the Cartesia voice id and `SINGAPOREAN_PACE` to its speed.
+2. Plan the clips. The dry run spends nothing and prints the estimated cost.
+
+	```sh
+	python tools/fixed_clips/render_fixed_clips.py --voice singaporean --dry-run
+	```
+
+3. Get Kevin's approval of that cost, then render the clips.
+
+	```sh
+	python tools/fixed_clips/render_fixed_clips.py --voice singaporean --confirm-spend
+	```
+
+4. Add a sentence to `docs/play/whats-new/`, because users can now see the setting.
+5. Commit the id, the pace, and the files in `fixed_clips/singaporean` in one pull request. `FixedClipsAssetsTest` fails while a ready voice lacks a clip, or has one at another pace.
 
 ## The memory distil
 
@@ -120,7 +157,7 @@ python tools/fixed_clips/render_fixed_clips.py --confirm-spend
 
 The set holds 68 clips. On 2026-12-23, 40 of them were rendered again for about $0.04, because their words, their tones, or their number of takes had changed. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
 
-The dry run lists the stale clips and their cost, and the cost if every clip needs every retry. The default cap is $0.40. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. The script needs `ffmpeg` on the PATH, because it saves each clip as 64 kbps AAC-LC in an M4A, which both phones decode natively. It cuts the encoder's 1,024 samples of priming out of the clip's leading silence, so a decoder that keeps the priming plays the same lead-in as before. It decodes each file back once and refuses one that comes out short or garbled. Commit the M4A files and `manifest.json` in `fixed_clips`. `FixedClipsAssetsTest` fails if a kind is only partly rendered.
+The dry run lists the stale clips and their cost, and the cost if every clip needs every retry. The default cap is $0.40. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. The script needs `ffmpeg` on the PATH, because it saves each clip as 64 kbps AAC-LC in an M4A, which both phones decode natively. It cuts the encoder's 1,024 samples of priming out of the clip's leading silence, so a decoder that keeps the priming plays the same lead-in as before. It decodes each file back once and refuses one that comes out short or garbled. Commit the M4A files and `manifest.json` in `fixed_clips`. `FixedClipsAssetsTest` fails if a clip is missing.
 
 ## When an account runs out
 
@@ -297,10 +334,10 @@ To check a change to Otto's turn detector for free, `--replay-only` replays Otto
 
 ## Read a call's log
 
-The voice log of a direct voice call starts with a line that names the vendors:
+The voice log of a direct voice call starts with a line that names the vendors and the [voice](#ottos-voices) that the call starts in:
 
 ```
-voice vendors stt=ink-2 model=us.anthropic.claude-haiku-4-5-20251001-v1:0 model_route=bedrock tts=sonic-3.6 route=direct
+voice vendors stt=ink-2 model=us.anthropic.claude-haiku-4-5-20251001-v1:0 model_route=bedrock tts=sonic-3.6 route=direct voice=standard
 ```
 
 These lines are new on this path:
@@ -313,6 +350,8 @@ These lines are new on this path:
 | `model_tool_refused tool=… round=…` | The model called a tool in a round that withheld tools. The phone did not run it. With no words in that round, the next `bedrock_call` is the same round asked again with no tools declared. |
 | `model_rewarm quiet_ms=… ms=…`, `model_rewarm failed quiet_ms=… cause=…` | A turn started after 30 seconds or more of quiet, so the phone warmed the model's connection again. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |
+| `turn_over score=… silence_ms=… took_ms=…` | The user paused. `score` is how likely turn-1-mini thought it, from 0 to 1, that the turn was over, `silence_ms` is the quiet before the pause was marked, and `took_ms` is how long the model took. No line means that turn-1-mini was not listening. |
+| `turn_listener_failed cause=…` | turn-1-mini failed, so the rest of the call runs on Silero and Smart Turn alone. |
 | `still_there` | Otto asked "Still there?" after 30 seconds of quiet, or after 4 minutes when the call was muted or in chat only. |
 | `barge_in off floor=…` | Two sounds that were not the user stopped Otto, with less than 30 seconds of his talk between them. So speech over Otto no longer stops him. `floor` is how loud the microphone hears Otto, as a 16-bit peak. |
 | `barge_in on floor=…` | Speech stops Otto again. He talked for 30 seconds with no sound that would have stopped him. |

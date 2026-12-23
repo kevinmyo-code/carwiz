@@ -6,7 +6,7 @@ internal object AppControlWords {
     const val HANGING_UP = "(the call ends once the user has heard the goodbye below, unless they speak first)"
     const val NO_ACTION = "Not done: action must be one of the listed actions."
     const val NO_SCREEN = "Not done: screen must be one of the listed screens."
-    const val NO_SETTING = "Not done: send a setting, with on or off, or with light, dark, or system for appearance."
+    const val NO_SETTING = "Not done: send a setting, with on or off, with light, dark, or system for appearance, or with standard or singaporean for voice."
     const val NO_CAR = "Not done: there is no car in the garage yet. The add_car screen adds one."
     const val GUEST_CAR = "Not done: this call is about a car that is not in the garage, so it has no screens."
     const val NOT_ON_SCREEN = "Not done: the app is not open on the phone's screen, so nothing was shown. The user has to open it first."
@@ -22,6 +22,7 @@ internal object AppControlWords {
     const val NO_SPEAKER_IN_CHAT = "Not done: this call is typed, so it has no sound. The user can tap Speaker on the call screen to talk."
     const val SPEAKER_REFUSED = "Not done: the phone did not switch the sound."
     const val NO_ADAPTER = "Not done: no adapter is saved, so there is none to forget."
+    const val VOICE_NOT_OFFERED = "Not done: this version of the app has only one voice."
     const val SETTING_STUCK = "Not done: the setting did not change."
     const val REMEMBER_OFF_ASK = "Nothing has changed yet. Tell the user that you would stop using your notes from past calls and take no new ones, " +
         "and that calls you have no notes from yet stay without. Then ask if they want that. $CALL_AGAIN"
@@ -50,6 +51,10 @@ internal object AppControlWords {
         AppLook.Light -> "The app is now light."
     }
 
+    fun voice(voice: OttoVoice): String = "You now speak in your ${named(voice)} voice, from your next words on. The app keeps it for later calls."
+
+    fun alreadyIn(voice: OttoVoice): String = "Nothing changed: you already speak in your ${named(voice)} voice."
+
     fun alreadySo(change: SettingChange.Switched): String = "Nothing changed: that setting is already ${word(change.on)}."
 
     fun switched(change: SettingChange.Switched): String = when (change.switch) {
@@ -61,6 +66,11 @@ internal object AppControlWords {
             if (change.on) "That setting is on. Call transcripts, car and repair data, and logs go to the app's server to improve it from now on, but not the transcript of this call."
             else "That setting is off. No more transcripts, data, or logs are sent to improve the app, and this call's are not either. What was sent before stays until the user deletes it in settings."
         AppSwitch.Remembers -> if (change.on) "Remembering is on. You keep notes from this call and later ones." else "Remembering is off. The notes you had are kept but not used."
+    }
+
+    private fun named(voice: OttoVoice): String = when (voice) {
+        OttoVoice.Standard -> "American"
+        OttoVoice.Singaporean -> "Singaporean"
     }
 
     private fun opened(wire: String): String = "The ${wire.replace('_', ' ')} screen is open on the phone, and this call goes on."

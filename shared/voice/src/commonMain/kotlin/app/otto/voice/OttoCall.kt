@@ -70,7 +70,7 @@ class OttoCall(
     private val hangUp = CallHangUp()
     private val coordinator = CallCoordinator(
         modes.microphone,
-        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes, words),
+        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes, words, vendors.turnListener),
         vendors.speechToText,
         ModelAndTools(
             vendors.model, carTools, issues, memory, timer, vendors.consultant, log, SaveConfirmations(clips.random),
@@ -81,6 +81,7 @@ class OttoCall(
             names,
             AppControlTool(app, modes, hangUp, carTools, log),
             forget,
+            vendors.voice,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         timer,

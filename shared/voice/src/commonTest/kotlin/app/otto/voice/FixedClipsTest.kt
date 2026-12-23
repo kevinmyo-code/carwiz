@@ -30,7 +30,7 @@ class FixedClipsTest {
 
     private fun decoder(audio: Map<String, ShortArray> = emptyMap()) = ClipDecoder { DecodedClip(audio[it] ?: throw NoSuchElementException("no clip $it"), ReplyAudio.SAMPLE_RATE_HZ) }
 
-    private fun load(manifest: String, audio: Map<String, ShortArray> = emptyMap(), log: VoiceLog = VoiceLog {}) = FixedClips.load(files(manifest), decoder(audio), log)
+    private fun load(manifest: String, audio: Map<String, ShortArray> = emptyMap(), log: VoiceLog = VoiceLog {}) = FixedClips.load(OttoVoice.Standard, files(manifest), decoder(audio), log)
 
     private val first = shortArrayOf(1, -2, 300)
     private val second = shortArrayOf(-4, 5)
@@ -79,6 +79,18 @@ class FixedClipsTest {
         val clips = load(manifest(styled), bothFillers)
         assertEquals(listOf("filler_one_sec_0", "filler_one_sec_1"), clips.variants(ClipKind.Filler).map { it.id })
         assertEquals(mapOf(ClipKind.Filler to Tone.Advisor, ClipKind.Apology to Tone.Sorry), FixedClips.lines(files(manifest(""))).tones)
+    }
+
+    @Test
+    fun anotherVoicesClipsComeFromItsOwnFolderAndShareNoIdWithTheStandardVoices() {
+        val folder = ClipFiles { name -> if (name == "singaporean/${FixedClips.MANIFEST}") manifest(fillers).encodeToByteArray() else files("").read(name) }
+        val singaporean = FixedClips.load(OttoVoice.Singaporean, folder, decoder(bothFillers.mapKeys { (file, _) -> "singaporean/$file" }), VoiceLog {})
+        val standard = load(manifest(fillers), bothFillers)
+
+        val variants = singaporean.variants(ClipKind.Filler)
+        assertContentEquals(second, singaporean.pcm(variants[1]))
+        assertEquals(standard.variants(ClipKind.Filler).map { it.words }, variants.map { it.words })
+        assertEquals(emptySet(), variants.map { it.id }.toSet() intersect standard.variants(ClipKind.Filler).map { it.id }.toSet())
     }
 
     @Test

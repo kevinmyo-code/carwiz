@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.otto.voice.AppLook
 import app.otto.voice.AppSwitch
+import app.otto.voice.OttoVoice
 import app.otto.voice.SettingChange
+import app.otto.voice.VoiceSetting
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.runner.RunWith
@@ -18,7 +20,8 @@ class VoiceSettingsTest {
     private val carAlerts = SavedCarAlerts(prefs)
     private val helpImprove = SavedHelpImprove(prefs)
     private val remembers = SavedRemembers(prefs)
-    private val settings = VoiceSettings(appearance, recallAlerts, carAlerts, helpImprove, remembers)
+    private val voice = VoiceSetting(SavedVoice(prefs), setOf("US"), OttoVoice.entries)
+    private val settings = VoiceSettings(appearance, recallAlerts, carAlerts, helpImprove, remembers, voice)
 
     @Test
     fun eachSwitchChangesOnlyItsOwnSetting() {
@@ -28,6 +31,13 @@ class VoiceSettingsTest {
             settings.choose(SettingChange.Switched(turned, on = false))
             assertEquals(states.keys.associateWith { it != turned }, states.mapValues { it.value.value })
         }
+    }
+
+    @Test
+    fun theVoiceIsTheOneSettingsShowsAndItIsSaved() {
+        settings.choose(SettingChange.Voice(OttoVoice.Singaporean))
+        assertEquals(OttoVoice.Singaporean, voice.voice.value)
+        assertEquals(OttoVoice.Singaporean, VoiceSetting(SavedVoice(prefs), setOf("US"), OttoVoice.entries).voice.value)
     }
 
     @Test

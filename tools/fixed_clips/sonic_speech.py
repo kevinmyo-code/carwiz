@@ -1,8 +1,8 @@
 """Ask Cartesia Sonic for one line of speech, in the voice, model and tone settings the phone's direct voice uses.
 
-The voice, the model, the API version and each tone's emotion and speed are read from the Kotlin sources
-(SonicVoice.kt, SonicWire.kt, CartesiaWire.kt), so they live in one place. A tone's style is the JSON of the
-generation_config the phone sends for it, so a speed or emotion change marks its clips stale.
+The voices, the model, the API version and each tone's emotion and speed are read from the Kotlin sources
+(OttoVoice.kt, SonicVoice.kt, SonicSpeaker.kt, SonicWire.kt, CartesiaWire.kt), so they live in one place. A tone's
+style is the JSON of the generation_config the phone sends for it, so a speed or emotion change marks its clips stale.
 
 The price is the higher Cartesia plan in docs/recommendations/running-costs.md: $0.078 for a 1.6-minute call,
 at the renderer's 750 characters a minute. Cartesia bills Sonic by the character.
@@ -16,11 +16,15 @@ import re
 import urllib.request
 from pathlib import Path
 
-CARTESIA = Path(__file__).resolve().parents[2] / "shared" / "cartesia" / "src" / "commonMain" / "kotlin" / "app" / "otto" / "cartesia"
+SHARED = Path(__file__).resolve().parents[2] / "shared"
+CARTESIA = SHARED / "cartesia" / "src" / "commonMain" / "kotlin" / "app" / "otto" / "cartesia"
+OTTO_VOICE = SHARED / "voice" / "src" / "commonMain" / "kotlin" / "app" / "otto" / "voice" / "OttoVoice.kt"
+STANDARD = "standard"
 API = "https://api.cartesia.ai/tts/bytes"
 KEY_NAME = "CARTESIA_API_KEY"
 TIMEOUT_S = 60
 USD_PER_CHAR = 0.078 / (1.6 * 750)
+VOICE_KEY = re.compile(r"^\s*\w+\(\"(\w+)\"\),?$", re.MULTILINE)
 ENTRY = re.compile(r"^\s*\w+\(Tone\.(\w+), (null|\"[^\"]*\"), ([\w.]+)(?:, \"[^\"]*\")?\),?$", re.MULTILINE)
 NAMED = re.compile(r"\bTone\.(\w+)")
 
@@ -48,6 +52,25 @@ def tone_settings(path: Path) -> dict[str, dict]:
     if unread:
         raise ValueError(f"cannot read the row of {', '.join(unread)} in {path}")
     return settings
+
+
+def voice_keys(path: Path = OTTO_VOICE) -> list[str]:
+    keys = VOICE_KEY.findall(path.read_text(encoding="utf-8"))
+    if STANDARD not in keys:
+        raise ValueError(f"no {STANDARD} voice in {path}")
+    return keys
+
+
+def speaker(key: str, sources: Path = CARTESIA) -> tuple[str, dict[str, dict]]:
+    """One of Otto's voices: its Cartesia id and each tone's generation_config at its own pace, as SonicSpeaker.kt sets them."""
+    settings = tone_settings(sources / "SonicVoice.kt")
+    if key == STANDARD:
+        return constant(sources / "SonicVoice.kt", "VOICE"), settings
+    slots = sources / "SonicSpeaker.kt"
+    if f'const val {key.upper()}_VOICE = ""' in slots.read_text(encoding="utf-8"):
+        raise SpeechRefused(f"the {key} voice has no Cartesia id yet: fill {key.upper()}_VOICE in {slots.name}")
+    pace = float(constant(slots, f"{key.upper()}_PACE"))
+    return constant(slots, f"{key.upper()}_VOICE"), {tone: setting if tone == "Slower" else {**setting, "speed": pace} for tone, setting in settings.items()}
 
 
 def usd(words: str) -> float:

@@ -150,6 +150,7 @@ class MainActivity : ComponentActivity() {
         val app = application as OttoApplication
         setContent {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
+            val voice by app.voiceSetting.voice.collectAsStateWithLifecycle()
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
             val recallAlerts by app.savedRecallAlerts.on.collectAsStateWithLifecycle()
@@ -185,6 +186,9 @@ class MainActivity : ComponentActivity() {
                         app.dongleCompanion,
                         appearance = appearance,
                         onChooseAppearance = app.savedAppearance::choose,
+                        voice = voice,
+                        voices = app.voiceSetting.offered,
+                        onChooseVoice = app.voiceSetting::choose,
                         helpImprove = helpImprove,
                         onHelpImprove = app.savedHelpImprove::choose,
                         recallAlerts = recallAlerts,

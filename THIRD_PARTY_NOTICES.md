@@ -26,17 +26,18 @@ carwiz also keeps its own checked titles in `shared/obd/dtc/checked/`, one CSV f
 
 ## Turn detection models
 
-The app bundles two ONNX models in `androidApp/src/main/assets/turn/`. Their license texts ship in the same folder, so they are inside the APK. The iPhone app bundles the same folder.
+The app bundles three ONNX models in `androidApp/src/main/assets/turn/`. Their license texts ship in the same folder, so they are inside the APK. The iPhone app bundles the same folder.
 
 | File | Bytes | SHA-256 | Source | License |
 | --- | --- | --- | --- | --- |
 | `silero_vad_v6_2.onnx` | 2,327,524 | `1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3` | Silero VAD v6.2, `src/silero_vad/data/silero_vad.onnx` in github.com/snakers4/silero-vad at tag `v6.2.3` | MIT, Copyright (c) 2020-present Silero Team. See [the license](androidApp/src/main/assets/turn/LICENSE-silero-vad.txt). |
 | `smart-turn-v3.2-cpu.onnx` | 8,679,182 | `2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f` | Pipecat Smart Turn v3.2, the int8 CPU build, huggingface.co/pipecat-ai/smart-turn-v3 | BSD 2-Clause, Copyright (c) 2024-2025 Daily. See [the license](androidApp/src/main/assets/turn/LICENSE-smart-turn.txt). |
+| `turn-1-mini.step.int8dyn.onnx` | 7,000,932 | `a59a5b627190e7bf52a46dd25026ec8d4d0b01e1b0146643bb39161808c0619e` | turn-1-mini v1 by p99lab, the int8 streaming graph, `onnx/turn-1-mini.step.int8dyn.onnx` in huggingface.co/p99lab/turn-1-mini at commit `d548240397d5449901559eb09f87cdfcad70420e` | Apache-2.0, Copyright 2026 p99lab. See [the license](androidApp/src/main/assets/turn/LICENSE-turn-1-mini.txt) and [the notice](androidApp/src/main/assets/turn/NOTICE-turn-1-mini.txt), which the license says every copy must keep. |
 
 - Smart Turn v3 is built on the encoder of OpenAI's Whisper Tiny, which is MIT licensed. See [the Whisper license](androidApp/src/main/assets/turn/LICENSE-whisper.txt).
 - `shared/voice`'s `turn/WhisperLogMel.kt` computes the same features as Hugging Face's `WhisperFeatureExtractor` (Apache-2.0). The code is a port of LEGION's `WhisperLogMel.kt`, which was written from the documented algorithm, not copied from the transformers source.
-- ONNX Runtime runs both models. It comes from Maven Central as `com.microsoft.onnxruntime:onnxruntime-android` 1.31.0 on Android, and from the Swift package github.com/microsoft/onnxruntime-swift-package-manager on the iPhone, under the MIT license, Copyright (c) Microsoft Corporation.
-- The test vectors in `androidApp/src/test/resources/turn/` are synthetic tones, not recorded voices. LEGION's `tools/turn/make_turn_golden.py` wrote them at LEGION commit `d5d0cd88624362a5f477b20ce9f568bd6b8531d3`.
+- ONNX Runtime runs the models. It comes from Maven Central as `com.microsoft.onnxruntime:onnxruntime-android` 1.31.0 on Android, and from the Swift package github.com/microsoft/onnxruntime-swift-package-manager on the iPhone, under the MIT license, Copyright (c) Microsoft Corporation.
+- The test vectors in `androidApp/src/test/resources/turn/` are synthetic tones, not recorded voices. LEGION's `tools/turn/make_turn_golden.py` wrote them at LEGION commit `d5d0cd88624362a5f477b20ce9f568bd6b8531d3`. The `turn_one` scores in `golden.json` came later, from running turn-1-mini on the same tones with the Python example in its readme.
 
 ## Red Hat fonts
 

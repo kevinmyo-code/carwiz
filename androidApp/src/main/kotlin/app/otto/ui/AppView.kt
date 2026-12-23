@@ -13,6 +13,7 @@ import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.storage.CarPhoto
 import app.otto.voice.CallAsk
+import app.otto.voice.OttoVoice
 import app.otto.voice.PastCalls
 import app.otto.voice.RateAsk
 
@@ -31,10 +32,20 @@ class AppModels(
     val checks: OwnCarCheckPages,
 )
 
-data class AppChoices(val units: Units, val appearance: Appearance, val helpImprove: Boolean, val recallAlerts: Boolean, val carAlerts: Boolean, val remembers: Boolean)
+data class AppChoices(
+    val units: Units,
+    val appearance: Appearance,
+    val voice: OttoVoice,
+    val voices: List<OttoVoice>,
+    val helpImprove: Boolean,
+    val recallAlerts: Boolean,
+    val carAlerts: Boolean,
+    val remembers: Boolean,
+)
 
 class AppChoose(
     val appearance: (Appearance) -> Unit,
+    val voice: (OttoVoice) -> Unit,
     val helpImprove: (Boolean) -> Unit,
     val recallAlerts: (Boolean) -> Unit,
     val carAlerts: (Boolean) -> Unit,

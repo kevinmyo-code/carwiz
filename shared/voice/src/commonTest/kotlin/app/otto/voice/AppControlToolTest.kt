@@ -163,6 +163,28 @@ class AppControlToolTest {
     }
 
     @Test
+    fun ottoSwitchesHisVoiceAndSaysWhenHeAlreadySpeaksInIt() = runTest {
+        val app = FakeAppControl()
+        assertContains(told("action" to "set_setting", "setting" to "voice", "value" to "singaporean", app = app), "now speak in your Singaporean voice")
+        assertContains(told("action" to "set_setting", "setting" to "voice", "value" to "singaporean", app = app), "already speak in your Singaporean voice")
+        assertContains(told("action" to "set_setting", "setting" to "voice", "value" to "standard", app = app), "now speak in your American voice")
+        assertEquals(listOf<SettingChange>(SettingChange.Voice(OttoVoice.Singaporean), SettingChange.Voice(OttoVoice.Standard)), app.changes)
+    }
+
+    @Test
+    fun aVoiceThatTheAppDoesNotOfferIsNotChosen() = runTest {
+        val app = FakeAppControl(voices = emptyList())
+        assertContains(told("action" to "set_setting", "setting" to "voice", "value" to "singaporean", app = app), "only one voice")
+        assertEquals(emptyList(), app.changes)
+    }
+
+    @Test
+    fun aVoiceThatDidNotChangeIsNotSaidToHaveChanged() = runTest {
+        val answer = told("action" to "set_setting", "setting" to "voice", "value" to "singaporean", app = FakeAppControl(settingsStick = false))
+        assertTrue(answer.startsWith("Not done: "), answer)
+    }
+
+    @Test
     fun aSettingThatDidNotChangeIsNotSaidToHaveChanged() = runTest {
         val answer = told("action" to "set_setting", "setting" to "recall_alerts", "value" to "on", app = FakeAppControl(settingsStick = false))
         assertTrue(answer.startsWith("Not done: "), answer)
@@ -174,7 +196,7 @@ class AppControlToolTest {
         val wrong = listOf(
             emptyArray(), arrayOf("action" to "sign_out"), arrayOf("action" to "open_screen"), arrayOf("action" to "open_screen", "screen" to "account"),
             arrayOf("action" to "set_setting"), arrayOf("action" to "set_setting", "setting" to "appearance", "value" to "on"),
-            arrayOf("action" to "set_setting", "setting" to "remember", "value" to "dark"),
+            arrayOf("action" to "set_setting", "setting" to "remember", "value" to "dark"), arrayOf("action" to "set_setting", "setting" to "voice", "value" to "dark"),
         )
         wrong.forEach { arguments ->
             val told = told(*arguments, app = app)

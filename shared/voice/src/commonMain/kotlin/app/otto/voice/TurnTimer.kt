@@ -31,6 +31,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun turnEndCheckFailed(cause: String) = marks.mark(TurnMark.TurnEndCheckFailed(cause))
 
+    fun turnListenerFailed(cause: String) = marks.mark(TurnMark.TurnListenerFailed(cause))
+
+    fun turnOver(score: Float, silence: Duration, took: Duration) = marks.mark(TurnMark.TurnOver(score, silence, took))
+
     fun userPaused(silence: Duration) {
         pausedLastWord = clock.markNow() - silence
     }

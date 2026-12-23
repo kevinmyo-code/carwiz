@@ -7,6 +7,10 @@ interface AppControl {
 
     fun isOn(switch: AppSwitch): Boolean
 
+    fun voice(): OttoVoice
+
+    fun offeredVoices(): List<OttoVoice>
+
     fun heldAdapter(): String?
 
     suspend fun forgetAdapter()
@@ -28,6 +32,8 @@ enum class ScreenAnswer { Done, NotOnScreen, Covered, NothingToShow, NoAppForIt 
 
 sealed interface SettingChange {
     data class Look(val look: AppLook) : SettingChange
+
+    data class Voice(val voice: OttoVoice) : SettingChange
 
     data class Switched(val switch: AppSwitch, val on: Boolean) : SettingChange
 }

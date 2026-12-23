@@ -130,7 +130,7 @@ The store listing, the screenshots, the App Privacy answers, the review notes, e
 
 The app bundles Android's `androidApp/src/main/assets/fixed_clips` folder as a folder resource: the clips in Sonic's Wade voice as AAC in M4A files, `manifest.json`, and `lines.json`, one copy for both apps. `BundleClipFiles` reads the files from the app bundle, and `AvAudioClipDecoder` decodes each clip to PCM with `AVAudioFile`. `OttoPhone` decodes them once, in the background when it starts, through `ClipsAhead` in `shared/voice`. A call that starts before the decode ends waits for it off the main thread. Each call hands the decoded clips to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Sonic's voice. The ring is still the tone made in code, as on Android. `PhoneGarage` keeps the introduction mark in the iPhone's garage file through `GarageIntroBook`, as Android does, so Kevin's rule on #355 holds here too: a garage file from before the mark that holds a car counts as introduced.
 
-The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `fixed_clips/lines.json`, and every clip file the manifest lists with a matching sha256. The manifest must list clips. `iosApp/scripts/check_bundled_clips.py` does the check. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
+The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `fixed_clips/lines.json`, and every clip file the manifest lists with a matching sha256. The manifest must list clips. `iosApp/scripts/check_bundled_clips.py` does the check, and checks each voice's subfolder the same way. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
 
 - On a new install, the first call plays the introduction in Otto's recorded voice, then asks what car you drive.
 - The next call plays a recorded pickup, not a chime or a spoken line.
@@ -141,7 +141,7 @@ The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifes
 - Classic Bluetooth adapters. The iPhone reaches BLE adapters only.
 - A chat-only call off screen. It has no audio running, so iOS can suspend it.
 - Proof that Bluetooth works. Nobody has connected an adapter to an iPhone yet, on screen or off.
-- Proof that the turn models run on a phone. The iPhone scores speech with Silero VAD and the end of a turn with Smart Turn, as Android does. `OrtModels.swift` runs them on ONNX Runtime from its Swift package, and the Kotlin in `app.otto.voice.turn` does the rest. Nobody has run them on an iPhone yet.
+- Proof that the turn models run on a phone. The iPhone scores speech with Silero VAD and the end of a turn with Smart Turn and turn-1-mini, as Android does. `OrtModels.swift` runs them on ONNX Runtime from its Swift package, and the Kotlin in `app.otto.voice.turn` does the rest. Nobody has run them on an iPhone yet.
 - Proof that a hold works. The hold, the resume tap, the route-change guard, and the music coming back were built in a cloud session with no iPhone, so nobody has tried them on a phone.
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.
 - Proof that [the app check](app-check.md) works. Apple certifies a key only for an app with an App ID, and a simulator has no App Attest, so the first TestFlight build is the first try.

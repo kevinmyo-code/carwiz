@@ -36,7 +36,7 @@ from statistics import median
 TARGET_MS = 800
 STAGES = ("ask", "model", "held", "words", "voice")
 NOT_SPOKEN = ("typed_turn", "app_turn")
-WIRE_WORD = re.compile(r"-?\d+|[A-Za-z][A-Za-z_]*")
+WIRE_WORD = re.compile(r"-?\d+(?:\.\d+)?|[A-Za-z][A-Za-z_]*")
 TIMING = frozenset({
     "ack_played", "apology_played", "barge_in_stop", "bedrock_call", "bedrock_prime", "cartesia_open", "end_of_turn",
     "filler_played", "filler_skipped", "first_audio", "greeting_cut", "greeting_heard", "heard_no_words", "mic off",
@@ -46,7 +46,8 @@ TIMING = frozenset({
     "speculation kept", "speculation start", "speculation start on_pause", "still_there", "stt_activity_end sent",
     "stt_final", "stt_final_from_interim", "stt_final_piece", "stt_interim", "stt_set_up_wait", "stt_warm replaced",
     "timed_out", "tone", "tone_guard", "tool", "tool_answer", "tts_first_text", "tts_socket replaced", "turn_dropped",
-    "turn_end_check_failed", "turn_let_go", "turn_start", "typed_turn", "user_cue", "vendor_failed",
+    "turn_end_check_failed", "turn_let_go", "turn_listener_failed", "turn_over", "turn_start",
+    "typed_turn", "user_cue", "vendor_failed",
 })
 
 
