@@ -65,6 +65,8 @@ sealed interface TurnMark {
 
     data class TtsFirstText(val afterLastWord: Duration) : TurnMark
 
+    data class SilenceCut(val length: Duration) : TurnMark
+
     data class FirstAudio(val afterLastWord: Duration, val behindSound: Duration) : TurnMark
 
     data class BargeInStop(val took: Duration) : TurnMark
