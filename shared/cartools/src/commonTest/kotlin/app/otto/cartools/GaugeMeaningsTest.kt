@@ -11,7 +11,9 @@ import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import app.otto.voice.GaugeMeaning
 import app.otto.voice.JudgedReading
+import app.otto.voice.LiveBlock
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
@@ -146,6 +148,14 @@ class GaugeMeaningsTest {
             assertEquals(GaugeMeaning.Normal, judged.meaning, "$trim")
             assertEquals(2.77, judged.value, 0.01, "$trim")
         }
+    }
+
+    @Test
+    fun onlyATrimsNumberIsToldAsAnAverage() {
+        val live = window(mapOf(LivePid.ShortTermFuelTrimBank1 to read(298 to 4.0, 299 to 5.6), LivePid.CoolantTemperature to read(298 to 70.0, 299 to 90.0)))
+        val told = LiveBlock.of(live, "How hot is it, and how are my fuel trims?", emptyList()).text
+        assertContains(told, "- short term fuel trim bank 1: normal, averaging +4.8 %\n")
+        assertContains(told, "- coolant temperature: normal, 194 °F\n")
     }
 
     @Test

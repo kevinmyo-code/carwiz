@@ -131,10 +131,10 @@ class LiveBlockTest {
             1,
             listOf(LivePoint.Value(secondsIn(8), 1.6), LivePoint.Value(secondsIn(9), 25.0)),
             signed = true,
-            judged = JudgedReading(GaugeMeaning.Normal, 2.8),
+            judged = JudgedReading(GaugeMeaning.Normal, 2.8, averaged = true),
         )
         val live = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(spiking))
-        assertTrue("- short term fuel trim bank 1: normal, +2.8 %\n" in block(live, "How are my fuel trims?"), block(live, "How are my fuel trims?"))
+        assertTrue("- short term fuel trim bank 1: normal, averaging +2.8 %\n" in block(live, "How are my fuel trims?"), block(live, "How are my fuel trims?"))
         assertTrue("lowest +1.6 % 2 s ago, highest +25.0 % 1 s ago, newest +25.0 % 1 s ago" in LiveReport.summary(live, 30), LiveReport.summary(live, 30))
     }
 

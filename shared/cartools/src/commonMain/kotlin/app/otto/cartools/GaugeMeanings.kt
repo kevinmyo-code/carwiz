@@ -23,6 +23,8 @@ private val TRIMS = FuelBank.entries.flatMap { listOf(it.shortTerm, it.longTerm)
 
 private data class ReadValue(val at: ComparableTimeMark, val value: Double)
 
+private data class ValueToJudge(val value: Double, val averaged: Boolean)
+
 internal fun CallLive.judged(car: CarDetails, units: Units): Map<LivePid, JudgedReading> {
     val shown = if (status is LiveStatus.Sampling) samples else samples.mapValues { (_, all) -> all.dropLastWhile { it.reading is Reading.NotRead } }
     val newest = shown.mapNotNull { (pid, all) -> all.lastOrNull()?.let { pid to it.reading } }.toMap()
@@ -30,18 +32,19 @@ internal fun CallLive.judged(car: CarDetails, units: Units): Map<LivePid, Judged
     return newest.filterValues { it is Reading.Read }.keys.mapNotNull { pid ->
         val normal = pid.frameRange(car.make).normalFor(newest, car.fuel)
         val read = shown.getValue(pid).mapNotNull(::readValue)
-        val value = judgedValue(pid, read)
+        val toJudge = valueToJudge(pid, read)
         val sinceStart = read.filter { lastOffAt == null || it.at > lastOffAt }
-        meaning(pid, value, sinceStart, normal, engineOff = newest[LivePid.EngineSpeed] == Reading.Read(0.0))
-            ?.let { pid to JudgedReading(it, pid.unit.shownIn(units).of(value)) }
+        meaning(pid, toJudge.value, sinceStart, normal, engineOff = newest[LivePid.EngineSpeed] == Reading.Read(0.0))
+            ?.let { pid to JudgedReading(it, pid.unit.shownIn(units).of(toJudge.value), toJudge.averaged) }
     }.toMap()
 }
 
 private fun readValue(sample: LiveSample): ReadValue? = (sample.reading as? Reading.Read)?.let { ReadValue(sample.at, it.value) }
 
-private fun judgedValue(pid: LivePid, read: List<ReadValue>): Double {
+private fun valueToJudge(pid: LivePid, read: List<ReadValue>): ValueToJudge {
     val newest = read.last()
-    return if (pid in TRIMS) read.filter { it.at >= newest.at - TRIM_OVER }.map { it.value }.average() else newest.value
+    if (pid !in TRIMS) return ValueToJudge(newest.value, averaged = false)
+    return ValueToJudge(read.filter { it.at >= newest.at - TRIM_OVER }.map { it.value }.average(), averaged = true)
 }
 
 private fun meaning(pid: LivePid, value: Double, sinceStart: List<ReadValue>, normal: ClosedFloatingPointRange<Double>?, engineOff: Boolean): GaugeMeaning? = when (pid) {

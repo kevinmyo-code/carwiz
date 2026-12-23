@@ -33,8 +33,14 @@ internal object LiveReport {
     private fun lastReadings(age: Duration?): String = age?.let { " These are the last readings, ${it.inWholeSeconds} s old." }.orEmpty()
 
     private fun LiveSeries.said(point: LivePoint, withNumber: Boolean): String = when (point) {
-        is LivePoint.Value -> listOfNotNull(judged?.meaning?.words, amount(judged?.value ?: point.value).takeIf { withNumber }).joinToString()
+        is LivePoint.Value -> listOfNotNull(judged?.meaning?.words, number(point).takeIf { withNumber }).joinToString()
         is LivePoint.Failed -> "not read (${point.reason})"
+    }
+
+    private fun LiveSeries.number(point: LivePoint.Value): String = when {
+        judged == null -> amount(point.value)
+        judged.averaged -> "averaging ${amount(judged.value)}"
+        else -> amount(judged.value)
     }
 
     private fun LiveSeries.listed(state: LiveState): List<LivePoint> =

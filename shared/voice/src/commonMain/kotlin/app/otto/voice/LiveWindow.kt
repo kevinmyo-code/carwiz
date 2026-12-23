@@ -20,7 +20,7 @@ data class LiveSeries(
     val judged: JudgedReading? = null,
 )
 
-data class JudgedReading(val meaning: GaugeMeaning, val value: Double)
+data class JudgedReading(val meaning: GaugeMeaning, val value: Double, val averaged: Boolean = false)
 
 sealed interface LiveState {
     data object Starting : LiveState
