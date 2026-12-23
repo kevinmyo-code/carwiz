@@ -9,6 +9,7 @@ import app.otto.voice.AppControl
 import app.otto.voice.AppSwitch
 import app.otto.voice.AskedCarPage
 import app.otto.voice.AskedCarScreen
+import app.otto.voice.OttoVoice
 import app.otto.voice.ScreenAnswer
 import app.otto.voice.ScreenAsk
 import app.otto.voice.SettingChange
@@ -38,6 +39,10 @@ internal class GraphAppControl(
         AppSwitch.HelpImprove -> switches.helpImprove
         AppSwitch.Remembers -> switches.remembers
     }.value
+
+    override fun voice(): OttoVoice = switches.voice.voice.value
+
+    override fun offeredVoices(): List<OttoVoice> = switches.voice.offered
 
     override fun heldAdapter(): String? = watch.state.value.heldAdapter?.label
 

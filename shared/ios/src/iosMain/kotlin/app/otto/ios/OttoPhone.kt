@@ -153,7 +153,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoPushServer,
             knowledge = knowledge,
         ),
-        UserSwitches(remembering.on, helping.on, recallAlerting.on, carAlerting.on, voiceSettings::choose),
+        UserSwitches(remembering.on, helping.on, recallAlerting.on, carAlerting.on, voiceSetting, voiceSettings::choose),
         linkOpen = flowOf(true),
         appShown = shown,
         { Units.ofRegion(region()) },

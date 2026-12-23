@@ -78,6 +78,7 @@ import app.otto.voice.TranscriptUploads
 import app.otto.voice.TypedReports
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
+import app.otto.voice.VoiceSetting
 import app.otto.voice.check.CarChecker
 import app.otto.voice.demo.NoCallMemory
 import kotlin.time.Clock
@@ -293,5 +294,6 @@ class UserSwitches(
     val helpImprove: StateFlow<Boolean>,
     val recallAlerts: StateFlow<Boolean>,
     val carAlerts: StateFlow<Boolean>,
+    val voice: VoiceSetting,
     val choose: (SettingChange) -> Unit,
 )

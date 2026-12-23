@@ -8,6 +8,7 @@ import app.otto.voice.AskedCarPage
 import app.otto.voice.AskedCarScreen
 import app.otto.voice.AskedScreen
 import app.otto.voice.OttoTool
+import app.otto.voice.OttoVoice
 import app.otto.voice.ScreenAnswer
 import app.otto.voice.ScreenAsk
 import app.otto.voice.SettingChange
@@ -92,5 +93,13 @@ class AppControlOnACallTest {
         assertTrue(phone.remembers.value)
         assertContains(phone.toolAnswer(OttoTool.ControlApp, *off, saying = "Yes."), "is off")
         assertEquals(listOf<SettingChange>(SettingChange.Switched(AppSwitch.Remembers, on = false)), phone.changes)
+    }
+
+    @Test
+    fun switchingTheVoiceOnACallChangesTheOneSettingsShows() = runTest {
+        val phone = phone()
+        phone.call()
+        assertContains(phone.toolAnswer(OttoTool.ControlApp, "action" to "set_setting", "setting" to "voice", "value" to "singaporean"), "now speak in your Singaporean voice")
+        assertEquals(OttoVoice.Singaporean, phone.voice.voice.value)
     }
 }

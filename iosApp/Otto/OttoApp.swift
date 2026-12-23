@@ -98,7 +98,7 @@ struct OttoApp: App {
                 .environmentObject(ottoVoice)
                 .onAppear {
                     pushDelegate.attach(push)
-                    phone.voiceSettings.attach(settings: VoiceSettings(push: push, helpImprove: helpImprove, memory: memory))
+                    phone.voiceSettings.attach(settings: VoiceSettings(push: push, helpImprove: helpImprove, memory: memory, ottoVoice: ottoVoice))
                     notificationPresenter.onTap = push.tapped
                 }
         }

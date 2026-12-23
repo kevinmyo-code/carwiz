@@ -40,7 +40,7 @@ fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog
     FakePhoneSetup(),
     { VinDecode.UnknownVin },
     backend,
-    UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)) { error("these tests change no setting") },
+    UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true), oneVoice()) { error("these tests change no setting") },
     MutableStateFlow(false),
     appShown,
     { Units.ofRegion("US") },

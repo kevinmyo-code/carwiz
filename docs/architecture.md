@@ -654,6 +654,7 @@ On a call the user can ask Otto to work the app. The model has one tool for it, 
 - Otto opens the camera, the photo picker, a share page, or the adapter search. The user still takes the photo, picks the adapter, taps Share, and answers the phone's permission prompts.
 - Mute stops the microphone, so Otto cannot hear "unmute". His answer tells the user to tap Mute.
 - Forgetting the adapter and turning off what Otto remembers ask first. The other settings change at once. Turning off "Help improve Otto" only stops uploads, and the user can turn it on again, so a question would only slow down a user who wants more privacy.
+- `set_setting` with `voice` switches between Otto's voices through the same `VoiceSetting` that Settings shows, and the app keeps the pick. The new voice starts with the next words that Otto says, so the answer to the switch is already in it. When the app has only one voice ready, Otto says so.
 - The tool cannot sign in or out, change the account, or delete data or uploads. Kevin ruled that the user does those by hand. Otto can open Settings for them.
 - A call is rated only after it ends, on Home.
 
