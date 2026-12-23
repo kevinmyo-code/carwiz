@@ -82,8 +82,8 @@ CASES = [
 	),
 	(
 		"shared/ios/src/iosMain/kotlin/app/otto/ios/Phone.kt",
-		"package app.otto.ios\nimport app.otto.bedrock.ConverseRequest\nimport app.otto.voice.AudioMode\n",
-		set(),
+		"package app.otto.ios\nimport app.otto.cartesia.CartesiaSockets\nimport app.otto.voice.AudioMode\nimport app.otto.bedrock.ConverseRequest\n",
+		{"shared/ios/src/iosMain/kotlin/app/otto/ios/Phone.kt:4"},
 	),
 	(
 		"shared/cartools/src/commonMain/kotlin/app/otto/cartools/Glue.kt",

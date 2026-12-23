@@ -228,7 +228,7 @@
   "ios": {
    "what": "iPhone glue in Kotlin: `OttoPhone`, `PhoneGarage`, Core Bluetooth, the AVAudio mic and speaker, and the Foundation HTTP and socket adapters.",
    "why": "Swift cannot build the call's Kotlin objects easily, so this module builds them and exports one framework, OttoShared.",
-   "talks": "Imports every other shared module. Exports `shared/backend`, `shared/model` and `shared/voice` to Swift."
+   "talks": "Imports the shared modules, but not anthropic and bedrock, which graph wires. Exports `shared/backend`, `shared/model` and `shared/voice` to Swift."
   },
   "cartools": {
    "what": "The car ports of the call, built from the garage: `GarageCarTools`, `GarageAdapterSetup`, `GarageGuestReads` and the books for details, maintenance, names and the introduction.",

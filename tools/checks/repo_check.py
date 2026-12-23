@@ -94,7 +94,7 @@ SHARED_MAY_IMPORT = {
 	"cartesia": ("cartesia", "voice", "model"),
 	"backend": ("backend", "garage", "obd", "sync", "voice", "model"),
 	"voicetest": ("voicetest", "voice", "model"),
-	"ios": ("ios", "backend", "graph", "cartools", "garage", "obd", "sync", "bedrock", "cartesia", "voice", "model"),
+	"ios": ("ios", "backend", "graph", "cartools", "garage", "obd", "sync", "cartesia", "voice", "model"),
 }
 TEST_ONLY_MODULES = ("voicetest",)
 

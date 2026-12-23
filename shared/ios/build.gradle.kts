@@ -22,7 +22,6 @@ kotlin {
             api(project(":shared:voice"))
             implementation(project(":shared:cartools"))
             implementation(project(":shared:graph"))
-            implementation(project(":shared:bedrock"))
             implementation(project(":shared:cartesia"))
             implementation(libs.atomicfu)
         }
