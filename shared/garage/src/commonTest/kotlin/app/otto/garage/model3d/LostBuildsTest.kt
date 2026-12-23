@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 private val truck = CarId("truck")
+private val gti = CarId("gti")
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LostBuildsTest {
@@ -75,6 +76,71 @@ class LostBuildsTest {
         assertNull(reopened.progress.value[truck])
     }
 
+    @Test
+    fun startingOverLetsTheUserBuildAgain() = runTest {
+        val builds = builds()
+        stopAfterOnePhoto(builds)
+
+        builds.forget(truck)
+        builds.start(truck)
+        runCurrent()
+        assertEquals(CarBuildProgress.Building, builds.progress.value[truck])
+        assertEquals(1, server.paidBuilds.size)
+    }
+
+    @Test
+    fun aBuildGivenUpWithNoConnectionIsToldToTheServerLater() = runTest {
+        val builds = builds()
+        stopAfterOnePhoto(builds)
+        server.unreachable = true
+        builds.forget(truck)
+        builds.start(gti)
+        runCurrent()
+        assertEquals(CarBuildProgress.Stopped(BuildStop.Refused(BuildRefusal.NoAnswer)), builds.progress.value[gti])
+
+        server.unreachable = false
+        builds().start(gti)
+        runCurrent()
+        assertEquals(1, server.paidBuilds.size)
+    }
+
+    @Test
+    fun aReopenedAppGivesUpTheBuildAndDoesNotGoOnWithIt() = runTest {
+        val builds = builds()
+        stopAfterOnePhoto(builds)
+        builds.forget(truck)
+
+        val reopened = builds()
+        reopened.resume()
+        runCurrent()
+        assertNull(reopened.progress.value[truck])
+        assertEquals(emptyMap(), files.saved())
+        assertEquals(1, server.asked.size)
+    }
+
+    @Test
+    fun photosThatTheBuilderRefusesLeaveRoomForNewOnes() = runTest {
+        val builds = builds()
+        server.refusesPhotos = true
+        builds.start(truck)
+        runCurrent()
+        assertEquals(CarBuildProgress.Stopped(BuildStop.Failed(BuildFailure.PhotosUnreadable)), builds.progress.value[truck])
+
+        server.refusesPhotos = false
+        builds.start(truck)
+        runCurrent()
+        assertEquals(CarBuildProgress.Building, builds.progress.value[truck])
+    }
+
+    private fun TestScope.stopAfterOnePhoto(builds: CarBuilds) {
+        server.losesPhotosAfter = 1
+        builds.start(truck)
+        advanceTimeBy(1.minutes)
+        server.losesPhotosAfter = null
+        assertEquals(CarBuildProgress.Stopped(BuildStop.Refused(BuildRefusal.NoAnswer)), builds.progress.value[truck])
+        assertEquals(0, server.paidBuilds.size)
+    }
+
     private fun TestScope.builds(scope: CoroutineScope = backgroundScope) = CarBuilds(server, server, files, scope) { "build-${testScheduler.currentTime}" }
 }
 
@@ -85,6 +151,10 @@ private class ServerWithItsRules : CarBuildServer, CarBuildDesk {
     val carsAtTheDesk = mutableSetOf<String>()
     var losesTheNextStartAnswer = false
     var hangsOnDelete = false
+    var unreachable = false
+    var refusesPhotos = false
+    var losesPhotosAfter: Int? = null
+    private var photos = 0
 
     fun finishAll() {
         for (build in paidBuilds.filter { rows[it] == "waiting" }) {
@@ -96,6 +166,7 @@ private class ServerWithItsRules : CarBuildServer, CarBuildDesk {
     override suspend fun ask(build: String, photos: Int): BuildAnswer<BuildPass> {
         asked += build
         return when {
+            unreachable -> BuildAnswer.Refused(BuildRefusal.NoAnswer)
             rows[build] == "waiting" -> BuildAnswer.Done(BuildPass(build, "p"))
             build in rows -> BuildAnswer.Refused(BuildRefusal.Over)
             "waiting" in rows.values -> BuildAnswer.Refused(BuildRefusal.OneAtATime)
@@ -109,9 +180,16 @@ private class ServerWithItsRules : CarBuildServer, CarBuildDesk {
         else -> BuildAnswer.Done(BuildState.Working)
     }
 
+    override suspend fun giveUp(build: String): Boolean {
+        if (!unreachable && rows[build] == "waiting") rows[build] = "failed"
+        return !unreachable
+    }
+
     override suspend fun send(to: BuildPass, file: BuildFile): SendAnswer = when {
         to.url in paidBuilds -> SendAnswer.AlreadyStarted
-        else -> SendAnswer.Kept
+        refusesPhotos -> SendAnswer.Refused
+        losesPhotosAfter?.let { photos >= it } == true -> SendAnswer.NoAnswer
+        else -> SendAnswer.Kept.also { photos++ }
     }
 
     override suspend fun start(build: BuildPass): StartAnswer {

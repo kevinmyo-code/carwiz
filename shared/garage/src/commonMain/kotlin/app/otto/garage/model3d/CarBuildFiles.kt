@@ -4,7 +4,7 @@ import app.otto.model.CarId
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class SavedBuild(val id: String, val sent: Set<String> = emptySet(), val started: Boolean = false)
+data class SavedBuild(val id: String, val sent: Set<String> = emptySet(), val started: Boolean = false, val givenUp: Boolean = false)
 
 enum class KeptCar { Kept, Gone, NotFetched, NotSaved }
 

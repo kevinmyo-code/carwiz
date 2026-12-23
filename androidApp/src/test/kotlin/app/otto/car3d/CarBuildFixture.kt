@@ -23,6 +23,8 @@ class FakeCarBuilder(private val car: ByteArray = carZip()) : CarBuildServer, Ca
 
     override suspend fun state(build: String) = BuildAnswer.Done(state)
 
+    override suspend fun giveUp(build: String) = true
+
     override suspend fun send(to: BuildPass, file: BuildFile): SendAnswer {
         check(File(file.path).exists()) { "${file.name} is not on the phone" }
         arrived += file.name

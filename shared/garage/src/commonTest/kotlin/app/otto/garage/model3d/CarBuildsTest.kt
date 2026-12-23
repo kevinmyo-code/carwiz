@@ -185,6 +185,8 @@ private class PretendBuilder : CarBuildServer, CarBuildDesk {
         return state?.let { BuildAnswer.Done(it) } ?: BuildAnswer.Refused(BuildRefusal.NoAnswer)
     }
 
+    override suspend fun giveUp(build: String) = true
+
     override suspend fun send(to: BuildPass, file: BuildFile): SendAnswer {
         if (unreachableAfter?.let { sent.size >= it } == true) return SendAnswer.NoAnswer
         if (expiresOnce && sent.size == 1) {

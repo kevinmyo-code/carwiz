@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private const val ID_BYTES = 16
 
@@ -27,19 +29,26 @@ class CarBuilds(
     private val shown = MutableStateFlow<Map<CarId, CarBuildProgress>>(emptyMap())
     val progress: StateFlow<Map<CarId, CarBuildProgress>> = shown.asStateFlow()
     private val running = mutableMapOf<CarId, Job>()
+    private val givingUp = Mutex()
 
     fun resume() {
-        scope.launch { files.saved().forEach { (car, build) -> run(car) { build } } }
+        scope.launch {
+            files.saved().filterValues { !it.givenUp }.forEach { (car, build) -> run(car) { build } }
+            tellServerWhatWasGivenUp()
+        }
     }
 
-    fun start(car: CarId) = run(car) { files.saved()[car] ?: SavedBuild(newId()).also { files.save(car, it) } }
+    fun start(car: CarId) = run(car) {
+        if (!tellServerWhatWasGivenUp()) throw BuildStopped(BuildStop.Refused(BuildRefusal.NoAnswer))
+        files.saved()[car] ?: SavedBuild(newId()).also { files.save(car, it) }
+    }
 
     fun seen(car: CarId) = shown.update { it - car }
 
     suspend fun forget(car: CarId) {
         running.remove(car)?.cancelAndJoin()
         shown.update { it - car }
-        files.forget(car)
+        letGo(car)
     }
 
     suspend fun forgetAll() {
@@ -50,6 +59,17 @@ class CarBuilds(
         files.forgetAll()
     }
 
+    private suspend fun letGo(car: CarId) {
+        val build = files.saved()[car] ?: return
+        if (build.started) files.forget(car) else files.save(car, build.copy(givenUp = true))
+    }
+
+    private suspend fun tellServerWhatWasGivenUp(): Boolean = givingUp.withLock {
+        files.saved().filterValues { it.givenUp }.all { (car, build) ->
+            server.giveUp(build.id).also { heard -> if (heard) files.forget(car) }
+        }
+    }
+
     private fun run(car: CarId, from: suspend () -> SavedBuild) {
         if (running[car]?.isActive == true) return
         running[car] = scope.launch {
@@ -57,7 +77,7 @@ class CarBuilds(
             try {
                 CarBuildRun(car, server, desk, files, show).finish(from())
             } catch (stopped: BuildStopped) {
-                if (stopped.why.endsTheBuild) files.forget(car)
+                if (stopped.why.endsTheBuild) letGo(car)
                 show(CarBuildProgress.Stopped(stopped.why))
             } catch (cancelled: CancellationException) {
                 throw cancelled
