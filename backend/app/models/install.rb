@@ -18,6 +18,7 @@ class Install < ApplicationRecord
   has_many :watched_cars, dependent: :delete_all
   has_many :push_sends, dependent: :delete_all
   has_many :car_transfers, dependent: :delete_all
+  has_many :car_builds, dependent: :delete_all
 
   enum :device, { phone: "phone", test_lab: "test_lab", likely_test_lab: "likely_test_lab" }, validate: true
 

@@ -202,6 +202,22 @@ A seller can hand a car's history to its new owner with a link. The seller's pho
 - A link works for 6 days. `DailyExpiry` then deletes the row, so a sealed car is gone within 7 days. **Delete my data** on the seller's phone deletes it at once.
 - The request logs filter `claim` and `sealed`.
 
+## Build a 3D car
+
+The phone sends photos of a car straight to [the builder](../car_builder/README.md#how-the-app-reaches-it), never to this backend. The backend decides who may build, signs the passes that the builder checks, and counts the finished cars. `CarBuild` holds the rules.
+
+| Request | Who | What it does |
+| --- | --- | --- |
+| `POST /car_builds` with `build_id` and `photos` | Phone | `201` with the build and `upload`, which holds the builder's `url`, a `pass`, and `expires_at`, 2 hours later. `build_id` is 22 base64url characters that the phone makes up. `photos` is how many photos will come, 20 to 108. The same `build_id` again renews the pass while the build runs. |
+| `GET /car_builds/:build_id` | Phone | `200` with `state`, `reason`, and `finished_builds`. A `ready` build adds `car`, a `url` and a `pass` for 1 hour. `404` for a build of another install. |
+| `POST /car_build_outcomes` | Builder | `204` when the outcome is stored, or was before. `410` when the build is gone, so the builder deletes the car. |
+
+- `POST /car_builds` refuses with an `error`: `app_check` (`403`), `one_at_a_time` or `build_is_over` (`409`), `daily_limit` after 3 builds of an install in a UTC day, `all_installs_limit` after 20 of all installs together (`429`), and `builder_not_configured` (`503`).
+- A build costs money when it starts, so the daily limits count every start. `finished_builds` counts only `ready` builds, over all phones of the account when the install is signed in. Nothing limits it yet, because Kevin has not picked plans.
+- A build that the builder says nothing about for 4 hours shows as `failed` with `builder_silent`.
+- The builder signs an outcome with HMAC-SHA256 under `CAR_BUILDER_SECRET`, over its time and its body. The backend refuses one that is more than 5 minutes old.
+- The row holds no photo and nothing about the car.
+
 ## The monthly spend cap
 
 Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each UTC month, 300 cents when the variable is unset. Rails cannot read the vendors' bills per install, so it estimates the spend from what it counts. `SpendRates` holds the rates.
@@ -794,6 +810,7 @@ The test cannot tell whether a label is right. It also takes the catalog's word 
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car and its codes a new hash, so a consult after the change does not reuse an answer saved before it. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key of the consult fallback to `gemini-4-neon`. Production fails to boot without it. |
 | `FEEDBACK_READ_KEY` | The admin key for every request that takes `X-Otto-Admin-Key`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, they all answer `404`. See [read the feedback](#read-the-feedback). |
+| `CAR_BUILDER_URL`, `CAR_BUILDER_SECRET` | The address of [the 3D car builder](#build-a-3d-car), and the 64 hex characters that it shares with this backend, from `openssl rand -hex 32`. Optional. Without both, `POST /car_builds` answers `503`. The server refuses to boot with only one of the two. |
 | `FEEDBACK_ISSUES_TOKEN`, `FEEDBACK_ISSUES_REPO` | A GitHub token with **Issues** and **Administration** read and write, and the repository as `owner/name`, for [feedback issues](#feedback-issues). Optional. Without both, feedback is stored and not filed. Only one of the two, or a repository that is not `owner/name`, refuses to boot. Set them with `gh secret set FEEDBACK_ISSUES_TOKEN --repo kevinmyo-code/carwiz` and `gh variable set FEEDBACK_ISSUES_REPO --repo kevinmyo-code/carwiz --body <owner>/<name>`, then run **Deploy backend**. GitHub refuses secret and variable names that start with `GITHUB_`. |
 | `CARTESIA_API_KEY` | The Cartesia API key for voice keys. Optional. Without it, `POST /voice_tokens` answers `503`. See [direct voice](../docs/direct-voice.md#set-it-up). |
 | `BEDROCK_TOKEN_ACCESS_KEY_ID`, `BEDROCK_TOKEN_SECRET_ACCESS_KEY` | The access key of the IAM user that signs Bedrock keys. Optional. Without both, `POST /voice_tokens` answers `503`. |
