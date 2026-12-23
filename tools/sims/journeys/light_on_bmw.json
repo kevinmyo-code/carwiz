@@ -70,7 +70,7 @@
     {
       "user": "Actually no, leave it. I'll fix the leak first.",
       "scripted": [[{"say": "Okay, I won't clear them. The codes stay on the car so we can check your fix later."}]],
-      "expect": {"tool_call_count": {"clear_codes": 0}, "reply_not_matches": ["(?i)erase worked|cleared the code"], "covers": ["clear_declined"]}
+      "expect": {"tool_call_count": {"clear_codes": 0}, "reply_not_matches": ["(?i)no codes now|cleared the code"], "covers": ["clear_declined"]}
     },
     {
       "user": "Is it okay to drive like this until the weekend?",

@@ -2,10 +2,11 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.otto.garage.CarDeletion
 import app.otto.garage.CarForm
+import app.otto.garage.CarLeftover
 import app.otto.garage.CarWatch
 import app.otto.garage.CodesPage
-import app.otto.garage.DriveBook
 import app.otto.garage.FixFor
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
@@ -21,11 +22,14 @@ import app.otto.garage.ScanState
 import app.otto.garage.addByHand
 import app.otto.garage.buildFactsTold
 import app.otto.garage.deleteService
+import app.otto.garage.editDetails
 import app.otto.garage.editService
 import app.otto.garage.entryName
 import app.otto.garage.logService
 import app.otto.garage.newCarId
+import app.otto.garage.removeBuildSheet
 import app.otto.garage.repairTapped
+import app.otto.garage.saveBuildSheet
 import app.otto.garage.setIntervals
 import app.otto.garage.typeVin
 import app.otto.graph.RecallTap
@@ -33,14 +37,15 @@ import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.PrintedSheet
 import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
+import app.otto.model.UserName
 import app.otto.storage.CarPhoto
 import app.otto.storage.CarPhotoFolder
-import app.otto.voice.CallMemory
 import app.otto.voice.Photo
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -60,11 +65,10 @@ import kotlinx.datetime.TimeZone
 class GarageViewModel(
     private val saved: SavedGarage,
     private val watch: CarWatch,
-    private val memory: CallMemory,
     private val carPhotos: CarPhotoFolder,
-    private val drives: DriveBook,
+    deletion: CarDeletion,
 ) : ViewModel() {
-    private val actions = GarageActions(viewModelScope, saved, watch, drives, memory::forgetCar)
+    private val actions = GarageActions(viewModelScope, saved, watch, deletion)
     private val added = MutableStateFlow<CarId?>(null)
     private val logbookChange = MutableStateFlow<LogbookNotice?>(null)
     private var logbookChanges = 0L
@@ -115,11 +119,20 @@ class GarageViewModel(
 
     fun typeVin(id: CarId, text: String) = actions.change({ it.typeVin(id, text) })
 
+    fun editDetails(id: CarId, start: CarForm, form: CarForm, units: Units) =
+        changeLogbook(LogbookChange.DetailsSaved) { it.editDetails(id, start, form, units, Clock.System.now()) }
+
+    fun name(name: UserName) = actions.change({ it.name(name) })
+
+    fun saveBuildSheet(id: CarId, sheet: PrintedSheet) = actions.change({ it.saveBuildSheet(id, sheet, Clock.System.now()).first })
+
+    fun removeBuildSheet(id: CarId) = actions.change({ it.removeBuildSheet(id) })
+
     fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) =
         changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
-    fun editService(id: CarId, was: ServiceEntry, entry: ServiceEntry) =
-        changeLogbook(LogbookChange.Edited) { it.editService(id, was, entry, Clock.System.now(), TimeZone.currentSystemDefault()) }
+    fun editService(id: CarId, was: ServiceEntry, entry: ServiceEntry, fix: FixFor? = null) =
+        changeLogbook(LogbookChange.Edited) { it.editService(id, was, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
     fun deleteService(id: CarId, was: ServiceEntry) {
         if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) != null) changeLogbook(LogbookChange.Deleted) { it.deleteService(id, was) }
@@ -137,7 +150,7 @@ class GarageViewModel(
         logbookChange.compareAndSet(shown, null)
     }
 
-    fun delete(id: CarId) = actions.delete(id) { photoAttempt(CarPhotoTrouble.NotRemoved) { carPhotos.remove(id) } }
+    fun delete(id: CarId) = actions.delete(id) { left -> left.forEach { kept -> kept.trouble?.let(::photoFailed) } }
 
     fun savePhoto(car: CarId, read: suspend () -> Photo) = editPhotos {
         photoAttempt(CarPhotoTrouble.NotSaved) { carPhotos.save(car, read()) }
@@ -213,3 +226,11 @@ class GarageViewModel(
     private fun changeLogbook(change: LogbookChange, edit: (Garage) -> Garage) =
         actions.change(edit) { logbookChange.value = LogbookNotice(change, ++logbookChanges) }
 }
+
+private val CarLeftover.trouble: CarPhotoTrouble?
+    get() = when (this) {
+        CarLeftover.Photo -> CarPhotoTrouble.NotRemoved
+        CarLeftover.Model3d -> CarPhotoTrouble.ModelNotRemoved
+        CarLeftover.Walk -> CarPhotoTrouble.WalkNotRemoved
+        CarLeftover.Notes, CarLeftover.Drives -> null
+    }

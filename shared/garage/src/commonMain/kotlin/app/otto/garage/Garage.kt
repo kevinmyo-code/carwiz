@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.DistanceCount
+import app.otto.model.DriveSince
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.UserName
@@ -33,6 +34,9 @@ data class SavedCar(
     val syncedAs: AccountCarId? = null,
     val nameByOtto: Boolean = name == UNNAMED_CAR,
     val buildFactsToldAt: Instant? = null,
+    val buildSheet: BuildSheet? = null,
+    val receivedAt: Instant? = null,
+    val sent: SentCar? = null,
 ) {
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).withTurbosFrom(vin)
@@ -47,6 +51,11 @@ data class SavedCar(
         return copy(odometers = odometers.counting(DistanceCount(counted.highest, scan.at, counted.computers)))
     }
 
+    internal fun drove(drive: RecordedDrive): SavedCar {
+        val told = odometers.told ?: return this
+        return copy(odometers = odometers.driving(DriveSince(told.at, drive.started, drive.ended, drive.kilometresSince(told.at))))
+    }
+
     internal fun readFromCar(read: OdometerFromCar, at: Instant): SavedCar {
         if (read.vin != vin) return this
         return carReading(read.odometer, at)?.let(::readOdometer) ?: this
@@ -55,7 +64,13 @@ data class SavedCar(
     internal fun readOdometer(reading: OdometerReading): SavedCar =
         copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
 
-    internal fun withVin(new: Vin?): SavedCar = if (new == vin) this else copy(vin = new, decode = null, odometers = odometers.notCounted(), buildFactsToldAt = null)
+    internal fun withVin(new: Vin?): SavedCar = if (new == vin) this else copy(
+        vin = new,
+        decode = null,
+        odometers = if (vinSource == VinSource.Car) odometers.withoutDistances() else odometers,
+        buildFactsToldAt = null,
+        buildSheet = buildSheet?.takeIf { vin == null && it.fits(new) },
+    )
 }
 
 sealed interface Received {
@@ -105,6 +120,8 @@ data class Garage(
         val owner = carWith(read.vin) ?: return this
         return change(owner.id) { it.readFromCar(read, at) }
     }
+
+    internal fun drove(drive: RecordedDrive): Garage = change(drive.car) { it.drove(drive) }
 
     fun carWith(vin: Vin): SavedCar? = cars.firstOrNull { it.vin == vin }
 

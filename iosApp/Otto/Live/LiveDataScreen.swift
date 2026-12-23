@@ -21,7 +21,7 @@ struct LiveDataScreen: View {
                     ForEach(rows, id: \.first?.id) { row in
                         HStack(spacing: OttoSpace.apart) {
                             ForEach(row) { value in
-                                ValueTile(value: value) { onFocus(value) }
+                                ValueTile(value: value, windowMinutes: shown.windowMinutes) { onFocus(value) }
                             }
                         }
                     }
@@ -64,7 +64,8 @@ private struct FocusBlock: View {
     var body: some View {
         Block(head: value.name, spacing: 0) {
             NewestReading(value: value, figure: .figure, unit: .subtitle)
-            LiveTrace(trace: value.trace, height: OttoSize.liveChart, stroke: OttoStroke.trace, grid: true)
+            LiveTrace(trace: value.trace, height: OttoSize.liveChart, stroke: OttoStroke.trace, windowMinutes: windowMinutes, grid: true)
+                .id(value.id)
                 .padding(.top, FocusBlock.chartAbove)
                 .padding(.bottom, FocusBlock.chartBelow)
             HStack {
@@ -93,6 +94,7 @@ private struct FocusBlock: View {
 
 private struct ValueTile: View {
     let value: LiveShown.Value
+    let windowMinutes: Int
     let action: () -> Void
 
     var body: some View {
@@ -103,7 +105,7 @@ private struct ValueTile: View {
                     .truncationMode(.tail)
                 NewestReading(value: value, figure: .subtitle, unit: .small)
                     .padding(.top, OttoSpace.lines)
-                LiveTrace(trace: value.trace, height: OttoSize.sparkline, stroke: OttoStroke.sparkline)
+                LiveTrace(trace: value.trace, height: OttoSize.sparkline, stroke: OttoStroke.sparkline, windowMinutes: windowMinutes)
                     .padding(.top, ValueTile.sparkAbove)
             }
         }

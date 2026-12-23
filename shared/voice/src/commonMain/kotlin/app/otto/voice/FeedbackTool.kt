@@ -29,7 +29,7 @@ class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMa
     internal fun answered(turn: Int, userSaid: String?): AnsweredYes? {
         val readBack = waiting ?: return null
         waiting = null
-        if (readBack.turn == turn - 1 && PlainYes.SendFeedback.heard(userSaid)) return AnsweredYes(FeedbackOutcome.READ_BACK, OttoBrief.SENDING_IT) { send(readBack.feedback) }
+        if (readBack.turn == turn - 1 && PlainYes.SendFeedback.heard(userSaid)) return AnsweredYes(FeedbackOutcome.READ_BACK, OttoBrief.ON_IT) { send(readBack.feedback) }
         log.write("feedback dropped")
         return null
     }

@@ -126,7 +126,7 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
 
     private fun remember(found: Reading<Car>): Reading<Car> = found.also { if (it is Reading.Read) car = it.value }
 
-    suspend fun awaitClosed() = elm.closed.join()
+    suspend fun awaitClosed(): LinkEnd = elm.awaitClosed()
 }
 
 suspend fun <T> ByteLink.openAdapter(

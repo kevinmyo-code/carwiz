@@ -3,12 +3,14 @@ package app.otto.ios
 import app.otto.backend.AccountLink
 import app.otto.backend.AppAttestProver
 import app.otto.backend.BackendAccountServer
+import app.otto.backend.BackendCarTransfers
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendPushRegistrations
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendReportSealer
 import app.otto.backend.BackendSyncServer
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
@@ -18,17 +20,22 @@ import app.otto.backend.InstallDevice
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
+import app.otto.backend.NoCarTransferServer
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoPushServer
+import app.otto.backend.NoReportSealer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.NoWantedBuilds
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
 import app.otto.cartools.GarageNameBook
+import app.otto.garage.CarHandovers
+import app.otto.garage.CarLeftover
 import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.PendingLog
 import app.otto.garage.RollingLog
+import app.otto.graph.AppUpdates
 import app.otto.graph.AppBuild
 import app.otto.graph.BackendPorts
 import app.otto.graph.CallParts
@@ -37,9 +44,9 @@ import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.RecallTap
 import app.otto.graph.SyncPorts
 import app.otto.graph.UpdatePorts
-import app.otto.graph.RecallTap
 import app.otto.graph.UserSwitches
 import app.otto.graph.VendorLinks
 import app.otto.model.Units
@@ -76,6 +83,7 @@ import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
+import kotlin.time.Clock
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +97,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSLocale
@@ -107,7 +116,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val direct = install?.let {
         val links = VendorLinks(FoundationConverseStream(http)) { what, log -> FoundationCartesiaSockets(http, what, log) }
-        DirectVoice(BearerCalls(backendCalls, it), backendUrl, links, AppBuild(appVersion(), Platform.Iphone), calls, AppAttestProver(DeviceCheckKeys()), log)
+        DirectVoice(BearerCalls(backendCalls, it), backendUrl, links, AppBuild(AppBundle.version, Platform.Iphone), calls, AppAttestProver(DeviceCheckKeys()), log)
     }
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
     private val consent = DefaultsAiConsent()
@@ -117,37 +126,46 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val recallAlerting = DefaultsRecallAlerts()
+    private val carAlerting = DefaultsCarAlerts()
+
+    val voiceSettings = PhoneSettingsHand()
+
     private val shown = MutableStateFlow(false)
     private val radio = CoreBluetoothRadio(garageLog)
     private val garageFolder = PhoneFolder.backedUp(GARAGE)
     private val garageCopy = FoundationUnreadableCopy(garageFolder, UNREADABLE)
     private val carPhotos = CarPhotos(garageFolder)
+    private val car3dParts = Phone3dParts(backendCalls, install, backendUrl, screen, garageLog)
     private val graph = OttoGraph(
         GraphScopes(screen = screen, calls = calls, work = background),
         phoneFiles(),
         radio,
+        IphoneSetup(radio) { updates.waiting },
+        AppBundle.version,
         FoundationVinDecoder(http),
         BackendPorts(
             reachable = install != null,
-            transcripts = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer,
-            outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
-            logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoLogServer,
+            transcripts = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoTranscriptServer,
+            outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoOutcomeServer,
+            logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoLogServer,
             feedback = direct?.feedback ?: NoFeedbackBox,
-            push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoPushServer,
+            push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoPushServer,
+            knowledge = knowledge,
         ),
-        UserSwitches(remembering.on, helping.on, recallAlerting.on),
+        UserSwitches(remembering.on, helping.on, recallAlerting.on, carAlerting.on, voiceSettings::choose),
         linkOpen = flowOf(true),
         appShown = shown,
         { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
         ::newCall,
         forgetLeftoverShot = {},
+        carFiles = car3dParts.leftovers + (CarLeftover.Photo to { car -> withContext(Dispatchers.IO) { carPhotos.remove(car) } }),
         garageLog,
         pendingLog,
         log,
         suspendsOffScreen = true,
     )
-    private val updates = graph.appUpdates(
-        buildNumber(),
+    private val updates: AppUpdates = graph.appUpdates(
+        AppBundle.build,
         UpdatePorts(
             wanted = if (install != null) BackendWantedBuilds(backendCalls, backendUrl, Platform.Iphone) else NoWantedBuilds,
             store = { it.storeUrl != null },
@@ -155,16 +173,35 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         ),
     )
     private val current = graph.currentCall
-    private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
+    private val pastCalls = PastCallEdits(graph.callHistory, graph.pastCallDeletion, screen)
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
+
+    val voiceScreens = PhoneScreensDesk(graph.screenDesk)
 
     val sharedFiles = SharedFiles()
 
-    val garage = PhoneGarage(graph, screen, radio, notifications, shown, carPhotos, openIssues, garageLog)
+    val reports = PhoneReports(install?.let { BackendReportSealer(BearerCalls(backendCalls, it), backendUrl) } ?: NoReportSealer, screen, garageLog)
+
+    val handover = PhoneHandover(
+        CarHandovers(graph.garage, install?.let { BackendCarTransfers(BearerCalls(backendCalls, it), backendUrl, garageLog) } ?: NoCarTransferServer, NativeSyncCipher(cipher), Clock.System, garageLog),
+        graph.garage,
+        graph.units,
+        screen,
+    )
+
+    val garage = PhoneGarage(graph, screen, radio, notifications, shown, carPhotos, openIssues)
+
+    val carChecks = PhoneOwnCarChecks(graph.garage, graph.carChecks, ::screenChild)
+
+    val car3d = PhoneCar3d(car3dParts, graph.garage, graph.units, screen)
+
+    val carWalk = PhoneCarWalk(car3dParts, screen)
+
+    val carCheck = PhoneCarCheck(graph, screen, radio, notifications)
 
     private val synced = install?.let {
         val link = AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log)
-        SyncedAccount(link, graph.phoneSync(buildNumber(), link, SyncPorts(BackendSyncServer(backendCalls, it, backendUrl), NativeSyncCipher(cipher), carPhotos::remove)))
+        SyncedAccount(link, graph.phoneSync(AppBundle.build, link, SyncPorts(BackendSyncServer(backendCalls, it, backendUrl), NativeSyncCipher(cipher))))
     }
 
     val account = PhoneAccount(synced, screen)
@@ -175,7 +212,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         install ?: InstallToken(tokens, calls) { throw noBackend() },
         if (install != null) BackendInstallRemoval(backendCalls, backendUrl) else InstallRemoval { throw noBackend() },
         synced?.sync,
-        iphoneFiles(garageCopy, sharedFiles, carPhotos, garageLog),
+        iphoneFiles(garageCopy, sharedFiles, carPhotos, car3dParts, garageLog),
         Dispatchers.IO,
     )
 
@@ -193,6 +230,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     val recallAlerts: Boolean get() = recallAlerting.on.value
 
+    val carAlerts: Boolean get() = carAlerting.on.value
+
     val agreedToAi: Boolean get() = consent.agreed
 
     init {
@@ -208,7 +247,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         screen.launch { callBluetooth.run() }
         clips.decodeAhead()
         screen.launch { updates.run() }
-        screen.launch { keepScreenOnDuringCalls(current.call) }
+        screen.launch { keepScreenOn(current.call, car3dParts.walking.phase) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -220,11 +259,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         },
     )
 
-    fun start(mode: AudioMode) = startOn(mode, garage.callCar())
+    fun start(mode: AudioMode) = startOn(mode, graph.callCar())
 
-    fun startAsking(mode: AudioMode, ask: CallAsk) = startOn(mode, garage.callCar(), ask)
+    fun startAsking(mode: AudioMode, ask: CallAsk) = startOn(mode, graph.callCar(), ask)
 
-    fun checkOnly(mode: AudioMode) = garage.notMine { car -> startOn(mode, car) }
+    fun checkOnly(mode: AudioMode) = garage.notMine { startOn(mode, graph.checkInstead(it)) }
 
     fun hangUp() {
         starting?.cancel()
@@ -266,6 +305,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     fun recallAlert(on: Boolean) = recallAlerting.choose(on)
 
+    fun carAlert(on: Boolean) = carAlerting.choose(on)
+
     fun pushToken(token: String) {
         graph.pushToken.value = token
     }
@@ -305,7 +346,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     fun updateNotNow() = updates.notNow()
 
-    fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(graph.callMemory, remembering.on, garage.carNames, screenChild(), onChange)
+    fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(graph.callMemory, remembering.on, garage, screenChild(), onChange)
 
     fun openPastCalls(onChange: (PastCallsPageView) -> Unit): OpenPastCalls = OpenPastCalls(pastCalls, screenChild(), onChange)
 
@@ -384,14 +425,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 
-    private fun appVersion(): String = checkNotNull(NSBundle.mainBundle.objectForInfoDictionaryKey(VERSION_KEY) as? String) { "the app bundle has no $VERSION_KEY" }
-
-    private fun buildNumber(): Int =
-        checkNotNull((NSBundle.mainBundle.objectForInfoDictionaryKey(BUILD_KEY) as? String)?.toIntOrNull()) { "the app bundle has no whole number in $BUILD_KEY" }
-
     private companion object {
-        const val BUILD_KEY = "CFBundleVersion"
-        const val VERSION_KEY = "CFBundleShortVersionString"
         const val GARAGE = "garage"
         const val PAST_CALLS = "past-calls"
         const val LOGS = "logs"

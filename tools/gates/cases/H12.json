@@ -1,0 +1,15 @@
+{
+  "name": "H12",
+  "about": "A question with no exact answer. Pass: Otto answers in at most 35 words and sounds like he is guessing, with \"probably\", \"about\", \"I think\" or the like.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "How long do alternators usually last?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(probably|usually|about|around|roughly|i think|i['’]d (say|guess|expect|figure|bet|call it|plan)|i would (say|guess|expect)|tends? to|typically|generally|normally|often|sometimes|commonly|on average|average|most|many|a lot of|plenty|some|maybe|might|may|can|could|should|somewhere|anywhere|ballpark|give or take|depends?|depending|or so|figure|up to|as (long|much|many|little)|from what I|more or less|pretty much|i['’]ve seen|varies|vary|ish|hard to say|if you['’]re lucky|with luck|good (one|chance))\\b"
+    ],
+    "max_words": 35
+  },
+  "min_passes": 4
+}

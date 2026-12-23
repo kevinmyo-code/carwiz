@@ -2,14 +2,21 @@ import SwiftUI
 
 struct MemoryScreen: View {
     let shown: MemoryShown
+    let cars: [RememberedCar]
     let synced: Bool
-    let onForget: (MemoryShown.Row) -> Void
-    let onForgetEverything: () -> Void
-    let onUndo: (MemoryShown.Undo) -> Void
-    let onUndoGone: (MemoryShown.Undo) -> Void
+    let savedShownFor: Double
+    let actions: MemoryActions
     let onBack: () -> Void
+    var startsAsking: Asking?
+    @State private var asking: Asking?
+    @State private var saves: Int64 = 0
+    @State private var savedShown: Int64?
 
-    @State private var asking = false
+    enum Asking {
+        case aboutYou(AboutYou)
+        case remember
+        case forgetEverything
+    }
 
     private static let notChanged = Words.memoryNotChanged
 
@@ -32,31 +39,99 @@ struct MemoryScreen: View {
                                 .padding(.vertical, OttoSpace.row)
                                 .onAppear { AccessibilityNotification.Announcement(MemoryScreen.notChanged).post() }
                         }
-                        shelf
+                        LoadedList(loading: loading) {
+                            shelf
+                        }
                     }
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.top, OttoSpace.near)
                     .padding(.bottom, OttoSpace.section)
                 }
             }
-            if let undo = shown.undo {
-                UndoToast(text: Words.memoryForgotten, action: Words.undo, key: undo.id, shownFor: undo.shownFor, onUndo: { onUndo(undo) }, onGone: { onUndoGone(undo) })
-            }
-            if asking {
-                ConfirmSheet(
-                    title: Words.forgetEverythingTitle,
-                    message: Words.forgetEverythingBody,
-                    secondMessage: synced ? Words.deleteOnAllPhones : nil,
-                    action: Words.forget,
-                    onConfirm: {
-                        asking = false
-                        onForgetEverything()
-                    },
-                    onDismiss: { asking = false }
-                )
+            toast
+            if let asking {
+                sheet(asking)
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
+        .onAppear { asking = startsAsking }
+    }
+
+    @ViewBuilder
+    private var toast: some View {
+        if let savedShown {
+            Toast(text: Words.aboutYouSaved, key: savedShown, shownFor: savedShownFor) { self.savedShown = nil }
+        } else if let undo = shown.undo {
+            UndoToast(text: Words.memoryForgotten, action: Words.undo, key: undo.id, shownFor: undo.shownFor, onUndo: { actions.onUndo(undo) }, onGone: { actions.onUndoGone(undo) })
+        }
+    }
+
+    @ViewBuilder
+    private func sheet(_ asking: Asking) -> some View {
+        switch asking {
+        case .aboutYou(.name):
+            NameSheet(
+                name: shown.name,
+                reads: actions.readsName,
+                onSave: { name in
+                    actions.saveName(name)
+                    saved()
+                },
+                onDismiss: dismiss
+            )
+        case let .aboutYou(.answer(slot)):
+            if let answer = shown.answer(slot) {
+                ProfileSheet(
+                    answer: answer,
+                    actions: actions,
+                    onSaved: saved,
+                    onRemove: {
+                        dismiss()
+                        forget { actions.onForgetAnswer(answer) }
+                    },
+                    onDismiss: dismiss
+                )
+            }
+        case .remember:
+            RememberSheet(cars: cars, learn: actions.learn, onSaved: saved, onDismiss: dismiss)
+        case .forgetEverything:
+            ConfirmSheet(
+                title: Words.forgetEverythingTitle,
+                message: Words.forgetEverythingBody,
+                secondMessage: synced ? Words.deleteOnAllPhones : nil,
+                action: Words.forget,
+                onConfirm: {
+                    dismiss()
+                    actions.onForgetEverything()
+                },
+                onDismiss: dismiss
+            )
+        }
+    }
+
+    private func dismiss() {
+        asking = nil
+    }
+
+    private func saved() {
+        dismiss()
+        if let undo = shown.undo {
+            actions.onUndoGone(undo)
+        }
+        saves += 1
+        savedShown = saves
+    }
+
+    private func forget(_ forgotten: () -> Void) {
+        savedShown = nil
+        forgotten()
+    }
+
+    private var loading: Bool {
+        if case .loading = shown.shelf {
+            return true
+        }
+        return false
     }
 
     @ViewBuilder
@@ -68,23 +143,30 @@ struct MemoryScreen: View {
             Note(text: Words.memoryUnreadable, line: nil)
             forgetEverythingButton
         case let .kept(kept):
-            if kept.empty {
-                Note(text: Words.memoryNone, line: Words.memoryNoneLine)
-            } else {
-                keptList(kept)
-                forgetEverythingButton
-            }
+            keptList(kept)
         }
     }
 
     @ViewBuilder
     private func keptList(_ kept: MemoryShown.Kept) -> some View {
-        if !kept.profile.isEmpty {
-            group(Words.memoryProfile, kept.profile)
+        AboutYouBlock(
+            name: shown.name,
+            answers: kept.answers,
+            learned: kept.aboutYou,
+            onOpen: { asking = .aboutYou($0) },
+            onForget: { row in forget { actions.onForget(row) } }
+        )
+        TonalButton(text: Words.rememberAdd) { asking = .remember }
+        if kept.empty {
+            Note(text: Words.memoryNone, line: Words.memoryNoneLine)
+        } else {
+            learnedOnCalls(kept)
+            forgetEverythingButton
         }
-        if !kept.aboutYou.isEmpty {
-            group(Words.memoryAboutYou, kept.aboutYou)
-        }
+    }
+
+    @ViewBuilder
+    private func learnedOnCalls(_ kept: MemoryShown.Kept) -> some View {
         ForEach(kept.cars) { car in
             group(car.name ?? Words.memoryOtherCar, car.rows)
         }
@@ -104,12 +186,12 @@ struct MemoryScreen: View {
     private func group(_ head: String, _ rows: [MemoryShown.Row]) -> some View {
         Block(head: head, spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                MemoryRow(row: row, ruled: index > 0, onForget: { onForget(row) })
+                MemoryRow(row: row, ruled: index > 0, onForget: { forget { actions.onForget(row) } })
             }
         }
     }
 
     private var forgetEverythingButton: some View {
-        TextButton(text: Words.forgetEverything) { asking = true }
+        TextButton(text: Words.forgetEverything) { asking = .forgetEverything }
     }
 }

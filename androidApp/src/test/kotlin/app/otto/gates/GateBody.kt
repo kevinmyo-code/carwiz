@@ -6,6 +6,7 @@ import app.otto.bedrock.BedrockLanguageModel
 import app.otto.bedrock.EventFrames
 import app.otto.model.Units
 import app.otto.model.UserName
+import app.otto.model.Vin
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
@@ -15,6 +16,7 @@ import app.otto.voice.FluidLeakBook
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
+import app.otto.voice.GuestVin
 import app.otto.voice.KnownIssues
 import app.otto.voice.LanguageModel
 import app.otto.voice.LiveState
@@ -53,7 +55,7 @@ object GateBody {
     fun asked(case: GateCase): Asked = runBlocking {
         val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
         val stream = ScriptedConverseStream(rounds.map(::reply))
-        val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls }.filter { it.response != null })
+        val answers = ArrayDeque((calls(case.history.flatMap { it.rounds }) + case.lookedUp + calls(case.turn)).filter { it.response != null })
         val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
         val retry = setup?.let(::SetupRetry)
         val car = ReplayedCar(case.car, answers, retry, case.guestRead)
@@ -80,10 +82,13 @@ object GateBody {
         retry?.connect()
         if (case.ask == GateAsk.Allowed) checkNotNull(retry) { "case ${case.name}: a tap on Allow needs carry_on" }.allowed()
         answerer.answer(case.ask.message).toList()
+        check(car.unscripted.isEmpty()) { "case ${case.name}: the app looked up ${car.unscripted.joinToString()} by itself, so script it in \"looked_up\"" }
         check(stream.unused == 0 && answers.isEmpty()) { "case ${case.name}: Otto took fewer rounds than the case scripts" }
         check(setup == null || setup.unused == 0) { "case ${case.name}: the app did not run the owed connect" }
         Asked(stream.asked.last(), checkNotNull(model.last) { "case ${case.name}: Otto asked the model nothing" }.brief.topics)
     }
+
+    private fun calls(rounds: List<GateRound>): List<GateCall> = rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls }
 
     private class SeenRequests(private val model: LanguageModel) : LanguageModel by model {
         var last: ModelRequest? = null
@@ -126,6 +131,7 @@ object GateBody {
     ) : CarTools, GuestReads {
         private var connected: SetupResult.Connected? = null
         private var guestLinked = false
+        val unscripted = mutableListOf<String>()
 
         override val fluidLeaks: FluidLeakBook get() = error("the dumper looks up no leak spots")
 
@@ -141,6 +147,8 @@ object GateBody {
             return if (connected == null && !guestLinked) car.live(now) else LiveWindow(now, LiveState.Starting, emptyList())
         }
 
+        override suspend fun lookUp(vin: Vin): GuestVin = error("the case looks up no VIN")
+
         override suspend fun read(checklist: GuestChecklist): GuestRead = checkNotNull(guestRead) { "the case reads no guest car" }.read.also { read ->
             when (read) {
                 is GuestRead.Read -> guestLinked = true
@@ -155,7 +163,10 @@ object GateBody {
             retry?.owed(trigger)?.also { result -> (result as? SetupResult.Connected)?.let { connected = it } }
 
         override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
-            val scripted = checkNotNull(answers.removeFirstOrNull()) { "${call.name} was called with no scripted answer" }
+            val scripted = checkNotNull(answers.removeFirstOrNull()) {
+                unscripted += call.name
+                "${call.name} was called with no scripted answer"
+            }
             check(scripted.tool == call.name) { "${call.name} ran where the case scripts ${scripted.tool}" }
             return ToolAnswer.Told(checkNotNull(scripted.response) { "the app answers ${call.name} itself" })
         }

@@ -83,6 +83,15 @@ private val NISSAN_BULLETINS = listOf(
             "injector wires near the engine computer by about 1 centimeter.",
         Bulletin("Nissan", "NTB95-050", null),
     ),
+    PlaybookVariant(
+        s14(1995..1998),
+        codes("P0120", "P0510", "P0731", "P0732", "P0733", "P0734", "P1447", "P1705"),
+        "Nissan says that a closed throttle switch set wrong can cause this code on the 1995-1998 240SX. The switch is inside the throttle " +
+            "position sensor. Test: with the engine warm and off, measure across the switch. It should be closed with a 0.010 inch " +
+            "feeler gauge under the throttle stop, and open with a 0.016 inch one. Fix: turn the sensor until both are right, then " +
+            "have its idle position learned again.",
+        Bulletin("Nissan", "NTB99-053b", 632164),
+    ),
 )
 
 private val NISSAN_OWNER_REPORTS = listOf(
@@ -102,4 +111,48 @@ private val NISSAN_OWNER_REPORTS = listOf(
     ),
 )
 
-internal val NISSAN_VARIANTS: List<PlaybookVariant> = NISSAN_BULLETINS + NISSAN_OWNER_REPORTS
+private fun codeChart(car: String, code: String) =
+    "https://charm.li/Nissan-Datsun/$car%20L4-2.4L%20%28KA24DE%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20" +
+        "%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/$code/"
+
+private fun obd2Charts(code: String) = listOf("1996/240SX", "1997/240SX%20Coupe", "1998/240SX").map { codeChart(it, code) }
+
+private val NISSAN_MANUAL_FINDINGS = listOf(
+    PlaybookVariant(
+        s14(1995..1998),
+        codes("P0325"),
+        "On the 1995-1998 240SX, this code can be stored with the check engine light off, because the knock sensor never turns the light on. " +
+            "The sensor is on the engine block. Test: check its connector and wiring and the engine ground first, as Nissan's chart does. Then " +
+            "unplug the sensor and measure from its terminal to ground, with a meter that reads past 10 megohms. Nissan gives 500 to 620 " +
+            "kilohms at 77 degrees Fahrenheit for 1996-1998, and only says that a 1995 has continuity. Fix: repair the wire, or fit a new " +
+            "sensor. Never fit one that was dropped.",
+        FactoryManual(
+            "1995 to 1998 Nissan 240SX service manuals",
+            listOf(
+                "https://charm.li/Nissan-Datsun/1995/240SX%20L4-2.4L%20%28KA24DE%29/Repair%20and%20Diagnosis/Powertrain%20Management/" +
+                    "Computers%20and%20Control%20Systems/Knock%20Sensor/Description%20and%20Operation/",
+            ) + obd2Charts("P0325"),
+        ),
+    ),
+    PlaybookVariant(
+        s14(1996..1998),
+        codes("P0400"),
+        "On the 1996-1998 240SX, this code usually means that too little exhaust gas flows back. On a 1996 or 1997 it can also mean too much. " +
+            "Nissan checks the vacuum hoses before any part. Test: with the engine off and cool, pull the small hoses at the EGR valve and at " +
+            "the back pressure valve beside it. Look for a split, a clog, or a loose end. Fix: replace a bad hose. If the hoses are good, test " +
+            "the solenoid valve, the EGR valve and the back pressure valve before you buy one.",
+        FactoryManual("1996 to 1998 Nissan 240SX service manuals", obd2Charts("P0400")),
+    ),
+    PlaybookVariant(
+        s14(1996..1998),
+        codes("P0171"),
+        "On the 1996-1998 240SX, Nissan checks for this code in a set order: an exhaust leak ahead of the converter, an air leak between the " +
+            "airflow sensor and the engine, the front oxygen sensor's wiring, the fuel pressure, and then the airflow sensor. Test: listen for " +
+            "both leaks at idle. Then read the airflow with the engine warm. It should be 1.5 to 4.5 grams per second at idle and 6 to 14 at " +
+            "2,500 rpm. Fix: repair the leak first. If the airflow is out of range, check that sensor's plug and the engine grounds before you " +
+            "replace it.",
+        FactoryManual("1996 to 1998 Nissan 240SX service manuals", obd2Charts("P0171")),
+    ),
+)
+
+internal val NISSAN_VARIANTS: List<PlaybookVariant> = NISSAN_BULLETINS + NISSAN_MANUAL_FINDINGS + NISSAN_OWNER_REPORTS

@@ -77,7 +77,7 @@ At most 100 characters, commas with no spaces. The name and the subtitle already
 
 TestFlight shows this to testers with each build. Up to 4,000 characters.
 
-> Thanks for testing Otto. Tap Call Otto and talk the way you would to a friend who knows cars. Without an adapter, Otto answers general questions. With a Bluetooth LE OBD2 adapter plugged in, open the garage, scan, and ask about your car's codes. Tell Kevin what Otto got wrong, what was slow, and when he cut you off.
+> Thanks for testing Otto. Tap Call Otto and talk the way you would to a friend who knows cars. Without an adapter, Otto answers general questions. With a Bluetooth LE OBD2 adapter plugged in, add your car, scan it, and ask about your car's codes. Tell Kevin what Otto got wrong, what was slow, and when he cut you off.
 
 ## Screenshots
 

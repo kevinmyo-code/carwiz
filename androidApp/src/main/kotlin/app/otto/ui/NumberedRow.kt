@@ -12,20 +12,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 
-private val numberDisc = 22.dp
+private val numberDisc @Composable get() = with(LocalDensity.current) { 22.sp.toDp() }.coerceAtLeast(22.dp)
+
+val numberedTextInset @Composable get() = numberDisc + OttoSpace.near
 
 @Composable
-fun NumberedRow(number: Int?, title: String, detail: String, modifier: Modifier = Modifier) {
+fun NumberedRow(number: Int?, title: String, detail: String?, modifier: Modifier = Modifier) {
     Row(modifier.padding(vertical = OttoSpace.near), horizontalArrangement = Arrangement.spacedBy(OttoSpace.near), verticalAlignment = Alignment.Top) {
         number?.let { NumberDisc(it) }
         Column(Modifier.weight(1f)) {
             Text(title, style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
-            Text(detail, style = OttoTheme.type.small, color = OttoTheme.colors.muted)
+            detail?.let { Muted(it) }
         }
     }
 }

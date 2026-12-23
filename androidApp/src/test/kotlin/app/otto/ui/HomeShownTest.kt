@@ -7,11 +7,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.otto.garage.AdapterLamp
-import app.otto.garage.LinkState
+import app.otto.garage.ScanState
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
 import app.otto.voice.HomeWarmUp
-import app.otto.voice.PastCalls
 import app.otto.voice.Preconnect
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,15 +72,18 @@ class HomeShownTest {
     private fun Home(callLive: Boolean, onShown: () -> Unit) = HomeScreen(
         cars = emptyList(),
         car = HomeCar.Own(car("Daily driver", reads())),
+        notMine = null,
         units = Units.UsCustomary,
         callLive = callLive,
-        picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.NoAdapter,
+        scan = ScanState.Idle,
+        checkActions = noCheckActions,
         rateAsk = null,
         onRate = { _, _ -> },
         onBuildOfferClosed = {},
         onCall = {},
         onGo = {},
         onShown = onShown,
+        ownCar = ownCarShown,
     )
 }

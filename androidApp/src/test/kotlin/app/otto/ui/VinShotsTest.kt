@@ -45,33 +45,7 @@ class VinShotsTest {
         compose.setContent {
             OttoTheme(dark) {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
-                    CarDashboard(
-                        car = car,
-                        openIssues = emptyList(),
-                        photo = null,
-                        photoActions = CarPhotoActions({}, {}, {}),
-                        units = Units.UsCustomary,
-                        scan = ScanState.Idle,
-                        scanActions = ScanActions({}, {}, {}, {}, {}),
-                        picked = true,
-                        callLive = false,
-                        onBack = {},
-                        onSwitch = {},
-                        onRename = {},
-                        vinActions = VinActions(read = { Garage(listOf(car)).readTypedVin(car.id, it) }, onType = {}),
-                        onMaintenance = {},
-                        onCall = {},
-                        onAsk = {},
-                        onRepairAnswer = { _, _ -> },
-                        onLiveData = {},
-                        onDriveHistory = {},
-                        onHealthHistory = {},
-                        onGuides = {},
-                        onOpenCode = {},
-                        onCodes = {},
-                        onShareScan = {},
-                        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
-                    )
+                    OwnCarShown(car = car, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page), actions = carActions(vin = VinActions(read = { Garage(listOf(car)).readTypedVin(car.id, it) }, onType = {})))
                 }
             }
         }
@@ -85,6 +59,7 @@ class VinShotsTest {
     }
 
     private fun sheet(name: String, text: String, dark: Boolean = false) {
+        thisPhoneHasACamera()
         show(oldJeep, dark, "Type the VIN")
         compose.onNodeWithText("Type the VIN").performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement(text)
@@ -113,4 +88,29 @@ class VinShotsTest {
     @Test fun theSheetInDark() = sheet("vin-sheet-dark", "1FTEW1EG0GZ000000", dark = true)
 
     @Test fun theSheetWithTextThatIsNotAVinInLight() = sheet("vin-sheet-invalid-light", "1FTEW1EG0GZ00")
+
+    private fun scanned(name: String, line: String, dark: Boolean = false) {
+        thisPhoneHasACamera()
+        val reader = HeldReader()
+        val typed = VinActions(read = { Garage(listOf(oldJeep)).readTypedVin(oldJeep.id, it) }, onType = {})
+        compose.setContent {
+            OttoTheme(dark) {
+                CompositionLocalProvider(LocalReducedMotion provides true) { PhotoApps().Provide { VinSheet(null, typed, onDismiss = {}, reader) } }
+            }
+        }
+        compose.onNodeWithText("Scan with camera").performClick()
+        compose.runOnIdle { reader.answers(line) }
+        compose.onNodeWithText("Scan with camera").assertIsDisplayed()
+        compose.activity.screenWithSheet(name)
+    }
+
+    @Test fun aScannedVinInLight() = scanned("vin-scan-found-light", "VIN: 1FTEW1EG0GZ000000")
+
+    @Test fun aScannedVinInDark() = scanned("vin-scan-found-dark", "VIN: 1FTEW1EG0GZ000000", dark = true)
+
+    @Test fun aPhotoWithNoVinInLight() = scanned("vin-scan-none-light", "SUNROOF")
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 2f)
+    fun aScannedVinAtTheLargestTextOnASmallPhone() = scanned("vin-scan-large-light", "VIN: 1FTEW1EG0GZ000000")
 }

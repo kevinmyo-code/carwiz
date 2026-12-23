@@ -69,7 +69,7 @@ class PastCallEditsTest {
 
     private fun TestScope.memory() = StoredCallMemory(book, DistillJob(book, history, { _, _, _, _ -> error("these tests never distil") }, { true }, { true }, VoiceLog {}, RecordingDiagnoses()), { true }, MutableStateFlow(true), backgroundScope, VoiceLog {})
 
-    private fun TestScope.edits() = PastCallEdits(history, uploader, memory(), backgroundScope)
+    private fun TestScope.edits() = PastCallEdits(history, PastCallDeletion(uploader, memory()), backgroundScope)
 
     private suspend fun TestScope.editsWithOneCall(kept: PastCall = call): PastCallEdits {
         val edits = edits()

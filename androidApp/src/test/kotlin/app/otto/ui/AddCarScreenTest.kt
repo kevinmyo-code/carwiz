@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import app.otto.garage.CarForm
 import app.otto.model.Fuel
+import app.otto.garage.ScanState
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
@@ -29,8 +30,10 @@ class AddCarScreenTest {
     private val added = mutableListOf<CarForm>()
     private val empty = CarForm(name = "", vin = "", make = "", model = "", year = "", engine = "", fuel = null, odometer = "")
 
-    private fun show(units: Units = Units.UsCustomary) = compose.setContent {
-        OttoTheme { AddCarScreen(units, onAdd = { added += it }, onBack = {}) }
+    private var notMine = 0
+
+    private fun show(units: Units = Units.UsCustomary, onNotMine: (() -> Unit)? = { notMine++ }) = compose.setContent {
+        OttoTheme { AddCarScreen(units, ScanState.Idle, noScan, onAdd = { added += it }, onNotMine = onNotMine, onBack = {}) }
     }
 
     private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo()
@@ -58,7 +61,7 @@ class AddCarScreenTest {
 
     @Test
     fun aVinAlreadyInTheGarageSaysSoAndKeepsAddCarOff() {
-        compose.setContent { OttoTheme { AddCarScreen(Units.UsCustomary, onAdd = { added += it }, onBack = {}, vinInGarage = { it.vin == "2T1BURHE0JC000001" }) } }
+        compose.setContent { OttoTheme { AddCarScreen(Units.UsCustomary, ScanState.Idle, noScan, onAdd = { added += it }, onNotMine = null, onBack = {}, vinInGarage = { it.vin == "2T1BURHE0JC000001" }) } }
         field("VIN, optional").performTextInput("2T1BURHE0JC000001")
         compose.onNodeWithText("This VIN is already in your garage.").assertExists()
         addCar().assertIsNotEnabled()
@@ -122,5 +125,25 @@ class AddCarScreenTest {
         field("Name, optional").performTextInput("The very long name of a family car")
         addCar().performClick()
         assertEquals("The very long name of a ", added.single().name)
+    }
+
+    @Test
+    fun aPhoneWithACameraCanScanTheVinIntoTheForm() {
+        thisPhoneHasACamera()
+        show()
+        compose.onNodeWithText("Scan with camera").performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun aCarThatIsNotMineCanBePickedInstead() {
+        show()
+        compose.onNodeWithText("Not my car").performScrollTo().performClick()
+        assertEquals(1, notMine)
+    }
+
+    @Test
+    fun duringACallACarThatIsNotMineIsNotOffered() {
+        show(onNotMine = null)
+        compose.onNodeWithText("Not my car").assertDoesNotExist()
     }
 }

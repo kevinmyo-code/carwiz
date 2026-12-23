@@ -25,10 +25,20 @@ fun ShareScanRow(onOpen: () -> Unit) = OpenRow(stringResource(R.string.share_sca
 @Composable
 fun OpenRow(name: String, line: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     ListRow(onOpen, modifier) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
-            Text(name, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-            Muted(line)
-        }
+        NameAndLine(name, line, Modifier.weight(1f))
         Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
+    }
+}
+
+@Composable
+fun NamedRow(name: String, line: String, modifier: Modifier = Modifier) {
+    BlockRow(modifier) { NameAndLine(name, line, Modifier.weight(1f)) }
+}
+
+@Composable
+private fun NameAndLine(name: String, line: String, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
+        Text(name, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+        Muted(line)
     }
 }

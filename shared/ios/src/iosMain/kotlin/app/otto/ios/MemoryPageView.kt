@@ -9,12 +9,11 @@ import app.otto.voice.MemoryItem
 import app.otto.voice.MemoryPage
 import app.otto.voice.MemoryShelf
 import app.otto.voice.ProfileSlot
-import app.otto.voice.ProfileTrait
 import app.otto.voice.Remembered
 import app.otto.voice.UnreadCall
 import kotlin.time.DurationUnit
 
-class MemoryPageView internal constructor(val shelf: MemoryShelfView, val remembers: Boolean, val failed: Boolean, val undo: UndoView?)
+class MemoryPageView internal constructor(val shelf: MemoryShelfView, val userName: String?, val remembers: Boolean, val failed: Boolean, val undo: UndoView?)
 
 sealed class MemoryShelfView
 
@@ -24,7 +23,7 @@ object MemoryUnreadableView : MemoryShelfView()
 
 class MemoryKeptView internal constructor(
     val empty: Boolean,
-    val profile: List<MemoryRowView>,
+    val profile: List<ProfileSlotView>,
     val aboutYou: List<MemoryRowView>,
     val cars: List<MemoryCarView>,
     val notes: List<MemoryRowView>,
@@ -43,18 +42,6 @@ object OpenIssueTagView : MemoryTagView()
 
 object ClosedIssueTagView : MemoryTagView()
 
-object HandsOnTagView : MemoryTagView()
-
-object ToolsTagView : MemoryTagView()
-
-object AnswersTagView : MemoryTagView()
-
-object RepairsTagView : MemoryTagView()
-
-object BudgetTagView : MemoryTagView()
-
-object ShopTagView : MemoryTagView()
-
 class CallNoteTagView internal constructor(val callSeconds: Double, val carName: String?) : MemoryTagView()
 
 class UnreadCallView internal constructor(val key: String, val callSeconds: Double, val waiting: Boolean)
@@ -72,26 +59,12 @@ internal fun shelfView(shelf: MemoryShelf, carNames: Map<CarId, String>): Memory
 
 private fun keptView(page: MemoryPage, carNames: Map<CarId, String>): MemoryKeptView = MemoryKeptView(
     page.empty,
-    page.profile.map(::profileRow),
+    ProfileSlot.entries.map { slot -> ProfileSlotView(slot, page.profile.firstOrNull { it.answer.slot == slot }?.answer) },
     page.aboutYou.map(::learnedRow),
     page.cars.map { MemoryCarView(it.car.value, carNames[it.car], it.memories.map(::learnedRow)) },
     page.notes.map { noteRow(it, carNames) },
     page.unread.map(::unreadView),
 )
-
-private fun profileRow(trait: ProfileTrait): MemoryRowView {
-    val slot = trait.answer.slot
-    return MemoryRowView(MemoryItem.Profile(slot), "profile-${slot.wire}", trait.answer.shown, slotTag(slot))
-}
-
-private fun slotTag(slot: ProfileSlot): MemoryTagView = when (slot) {
-    ProfileSlot.HandsOn -> HandsOnTagView
-    ProfileSlot.Tools -> ToolsTagView
-    ProfileSlot.AnswerStyle -> AnswersTagView
-    ProfileSlot.FixPreference -> RepairsTagView
-    ProfileSlot.RepairBudget -> BudgetTagView
-    ProfileSlot.PreferredShop -> ShopTagView
-}
 
 private fun learnedRow(memory: Remembered): MemoryRowView = MemoryRowView(MemoryItem.Learned(memory.id), memory.id.value, memory.text, issueTag(memory))
 

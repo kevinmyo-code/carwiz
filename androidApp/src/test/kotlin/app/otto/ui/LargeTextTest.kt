@@ -1,6 +1,5 @@
 package app.otto.ui
 
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -8,20 +7,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.DpRect
 import app.otto.garage.AdapterLamp
+import app.otto.garage.ScanState
 import app.otto.model.Units
-import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,10 +51,12 @@ class LargeTextTest {
         HomeScreen(
             cars = listOf(corolla),
             car = HomeCar.Own(corolla),
+            notMine = null,
             units = Units.UsCustomary,
             callLive = false,
-            picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
             adapter = AdapterLamp.Connected,
+            scan = ScanState.Idle,
+            checkActions = noCheckActions,
             rateAsk = null,
             onRate = { _, _ -> },
             onBuildOfferClosed = {},
@@ -62,37 +64,18 @@ class LargeTextTest {
             onGo = {},
             onShown = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+            ownCar = ownCarShown,
         )
     }
 
+    private fun scrollToTheTiles() = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Codes"))
+
     private fun bounds(text: String): DpRect = compose.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot()
-
-    private fun Bitmap.assertDialStopsAboveTheWords() {
-        val density = compose.activity.resources.displayMetrics.density
-        val words = bounds("Call Otto")
-        val strip = ((words.top.value - 4) * density).toInt()
-        val across = (words.left.value * density).toInt()..(words.right.value * density).toInt()
-        assertEquals(setOf(OttoColors.Light.call.toArgb()), across.map { getPixel(it, strip) }.toSet())
-    }
-
-    @Test
-    fun theDialStaysClearOfTheWordsOnASmallPhone() {
-        showHome(textScale = 1f)
-        compose.onNodeWithText("Call Otto", useUnmergedTree = true).performScrollTo()
-        compose.activity.screen("large-text-home-1.0").assertDialStopsAboveTheWords()
-    }
-
-    @Test
-    fun theDialStaysClearOfTheWordsInLargeText() {
-        showHome(textScale = 2f)
-        compose.activity.screen("large-text-home-2.0-top")
-        compose.onNodeWithText("Call Otto", useUnmergedTree = true).performScrollTo()
-        compose.activity.screen("large-text-home-2.0").assertDialStopsAboveTheWords()
-    }
 
     @Test
     fun homeTilesPairUpInNormalText() {
         showHome(textScale = 1.2f)
+        scrollToTheTiles()
         compose.activity.screen("large-text-home-1.2")
         assertEquals(bounds("Codes").top, bounds("Maintenance").top)
     }
@@ -100,6 +83,8 @@ class LargeTextTest {
     @Test
     fun homeTilesStackInLargeText() {
         showHome(textScale = 2f)
+        scrollToTheTiles()
+        compose.activity.screen("large-text-home-2.0")
         assertTrue(bounds("Maintenance").top > bounds("Codes").bottom)
     }
 
@@ -138,6 +123,15 @@ class LargeTextTest {
         show(2f) { CodesSection(reads(stored = codes("P0171"), pending = codes("P0171"), permanent = codes("P0171")), make = null, onOpen = {}) }
         compose.activity.screen("large-text-code")
         assertTrue(bounds("Permanent").top >= bounds("P0171").bottom)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun theFirstRunLabelLeavesTheSettingsKeyWhole() {
+        show(2f) { FirstRunScreen(onCall = {}, onChat = {}, onAddCar = {}, onSettings = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page)) }
+        compose.activity.screen("large-text-first-run")
+        val key = compose.onNodeWithContentDescription("Settings").getUnclippedBoundsInRoot()
+        assertEquals(key.bottom - key.top, key.right - key.left)
     }
 
     @Test

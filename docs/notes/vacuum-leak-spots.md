@@ -114,6 +114,26 @@ Sources:
 - [BMW SI B13 04 20](https://static.nhtsa.gov/odi/tsbs/2020/MC-10176363-9999.pdf) (spot 3: the purge valve breaks inside and clicks)
 - https://www.b58racing.com/guides/b58-common-problems (spots 1 and 2)
 
+## BMW B46 and B48, 2.0 liter inline 4 turbo
+
+- Covers: the cars in `B46_B48_CARS`, 2016 and later. RPM Tuning says that the two engines fail in the same places. BMW's manual for the X1 calls these parts hoses, so the spot does not say plastic.
+- Layout: Inline4, turbocharged. The card shows a typical engine, because the engine sits lengthwise in some of these cars and crosswise in others.
+
+| # | Spot | Zone | Check at home |
+| --- | --- | --- | --- |
+| 1 | Charge pipe and its couplers, from the turbo to the throttle body | ChargePipe | With the engine cold and off, look for a crack, a loose clamp, or an oily ring at each joint. A loud whoosh with a sudden loss of power points here, most of all on a tuned car. |
+| 2 | Crankcase vent valve, built into the valve cover | ValveCoverVent | Look for oil around the oil filler cap, and a burnt oil smell after parking. Wipe the cap and its neck clean first. |
+| 3 | EVAP purge valve that has broken inside | EvapPurgeLine | The same check as on the B58. |
+
+The brake booster hose is not a spot, because a vacuum pump on the engine feeds the booster.
+
+Sources:
+
+- [RPM Tuning](https://www.rpmtuning.pro/blogs/news/bmws-b48-the-common-problems) (spots 1 and 2, from a shop that works on these engines and sells parts for them)
+- [BMW SI B13 04 20](https://static.nhtsa.gov/odi/tsbs/2020/MC-10176363-9999.pdf) (spot 3)
+- [BMW's B46 training manual](https://archive.org/download/BMWTechnicalTrainingDocuments/ST1508%20F48%20Complete%20Vehicle/02_B46%20Engine.pdf) (the vent valve in the valve cover, the charge air hoses, the vacuum pump, and the warning that oil left at the filler cap can mislead)
+- [Motronix](https://motronix.net/blog/bmw-charge-pipe-failure-n20-b48-n55-b58/) (the oily ring at a leaking coupler, on the B48 too)
+
 ## Jeep 4.0 liter inline 6
 
 - Covers: XJ Cherokee. Brief adds 1996 to 2001 XJ, 1997 to 2006 TJ Wrangler, and 1999 to 2004 WJ Grand Cherokee, which use the same 4.0 (inferred, no fetched page names them).
@@ -260,9 +280,9 @@ Sources:
 
 See [the Honda, Mazda, and Suzuki sources](honda-mazda-suzuki-sources.md#leak-maps).
 
-## Mitsubishi and Nissan KA24DE
+## Mitsubishi and Nissan
 
-See [the Mitsubishi page](mitsubishi-coverage.md#leak-maps) and [the Nissan S13 page](nissan-s13-coverage.md#owner-reports-and-the-leak-map).
+See [the Mitsubishi page](mitsubishi-coverage.md#leak-maps) and [the Nissan S13 page](nissan-s13-coverage.md#owner-reports-and-the-leak-maps).
 
 ## Not covered
 

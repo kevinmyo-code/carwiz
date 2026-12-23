@@ -11,7 +11,7 @@ internal object SetupReport {
     fun guestStopped(stop: SetupStop): String = "${stopWords(stop)} ${stop.guestNextStep}"
 
     private fun connected(result: SetupResult.Connected): String =
-        "Connected to ${result.adapter ?: "the adapter"}, and the first read worked. Tell the user it is connected. " +
+        "Connected to ${result.adapter ?: "the adapter"}, and the first read worked. Tell the user it is connected, unless it already was. " +
             result.switchedTo?.let { "It is plugged into the $it, so this call is now about the $it. Say so first. " }.orEmpty() + codeWords(result.codes)
 
     private fun needsName(result: SetupResult.NeedsName): String = when (val codes = result.codes) {
@@ -39,5 +39,5 @@ internal object SetupReport {
 
     const val PERMISSION_ALLOWED = "The user just allowed the Bluetooth permission on the screen. They did not say anything. Report the result in one or two sentences; do not introduce yourself."
 
-    private const val NOT_SAVED = "The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked"
+    private val NOT_SAVED = "The read is not saved on a car yet. Ask the user whose car this is, then call ${OttoTool.ManageCar.toolName} with ${CarAction.NameFound.wire} if it is theirs or ${CarAction.NotMine.wire} if it is not"
 }

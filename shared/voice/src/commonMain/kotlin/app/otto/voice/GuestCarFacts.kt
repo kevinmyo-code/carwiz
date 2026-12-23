@@ -5,7 +5,8 @@ import app.otto.model.Units
 import kotlinx.datetime.TimeZone
 
 internal object GuestCarFacts {
-    const val INSPECTION = "- Suggest a pre-purchase inspection by a mechanic before they buy."
+    const val INSPECTION = "- Whenever the user asks about buying it, say in that same answer to get a pre-purchase inspection from a mechanic " +
+        "before they pay."
 
     const val NO_VERDICT =
         "- The user may buy this car. Never say whether to buy it. Give what you found, worst first, and say what an OBD read " +
@@ -16,6 +17,7 @@ internal object GuestCarFacts {
             listOf(carLine(guest)) + lead +
                 listOfNotNull(INSPECTION.takeIf { lead.isEmpty() && guest.reason.checklist == GuestChecklist.PrePurchase })
         } +
+            GuestVinWords.lines(guest) +
             scanLines(guest.scan, zone) +
             PrePurchaseFacts.findings(guest, units) +
             listOfNotNull(PrePurchaseFacts.odometerLine(guest, units)) +
@@ -28,8 +30,9 @@ internal object GuestCarFacts {
 
     private fun described(guest: GuestCar): String {
         val spoken = guest.spoken ?: return "the user has not said its make, model, or year"
-        if (guest.scan?.decoded == null) return "$spoken, as the user said"
-        return listOfNotNull(spoken, guest.details.engine?.let(::engineWords)).joinToString(" ") + ", decoded from its VIN"
+        if (guest.vin?.decoded == null) return "$spoken, as the user said"
+        val vin = if (guest.scan?.vin == null) "the VIN the user gave" else "its VIN"
+        return listOfNotNull(spoken, guest.details.engine?.let(::engineWords)).joinToString(" ") + ", decoded from $vin"
     }
 
     private fun engineWords(engine: Engine): String = when (engine) {
@@ -46,7 +49,7 @@ internal object GuestCarFacts {
     private fun rule(scan: GuestScan?): String =
         "- While a guest car is active, talk only about it, and do not bring up the user's own car unless the user does. " +
             (if (scan == null) NOT_READ_YET else READ_NOW) + " " +
-            "If the user says they own it or bought it, offer to add it to their garage, which they do with Add car in the app. " +
+            "If the user says they own it or bought it, offer to add it to their garage with ${OttoTool.ManageCar.toolName}. " +
             "When the user wants to talk about their own car again, call ${OttoTool.UseGarageCar.toolName}."
 
     private val READ_NOW =

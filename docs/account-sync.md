@@ -22,6 +22,7 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | --- | --- | --- |
 | `garage` | `["introduced"]` | That Otto has introduced himself. |
 | `garage` | `["car", id]` | That the car exists, and its VIN when it is known. |
+| `garage` | `["car", id, "received"]` | When the car, or history for it, came from an earlier owner. |
 | `garage` | `["car", id, "name"]` | The car's name, and whether Otto made it. |
 | `garage` | `["car", id, "told", field]` | One thing that the user told Otto: the make, model, year, engine, fuel, or build. |
 | `garage` | `["car", id, "notKnown", detail]` | When the user said that they do not know this detail. |
@@ -34,6 +35,7 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | `garage` | `["car", id, "scan", time]` | One scan, with its codes, readiness, freeze frame, and outside air. |
 | `garage` | `["car", id, "clear", time]` | One code clear. |
 | `garage` | `["car", id, "diagnosis", time]` | One diagnosis, the repair that closed it, when Otto asked whether it worked, the driver's answer, and the evidence from before and after the repair. |
+| `garage` | `["car", id, "buildSheet"]` | The options from the build sheet that the user gave for the car, when they gave it, and the VIN that it is for, when it is known. |
 | `memory` | `["fact", id]` | One fact about the user or a car, or one open issue. |
 | `memory` | `["note", time]` | The note of one call. |
 | `memory` | `["trait", slot]` | One field of the profile, such as the repair budget. |
@@ -50,7 +52,7 @@ A time in a part is a whole number of milliseconds, because the files keep no mo
 
 The user's name is not a part. `users.name` on the backend owns it, and `AccountLink` reads and writes it through `/profile`. At a sign-in, the account's name wins over the phone's. An account with no name takes the phone's. After that, a name that changes on one phone reaches the others. `PhoneSync` compares the two names only once the phone's data is in step with the account, or the account is full, so a phone that holds another user's data never sends that user's name. It does so when the app comes to the screen and when the name on the phone changes, never during a call.
 
-These stay on each phone: past calls, drive recordings, car photos, paired adapters, the selected car, and the settings. The VIN decode also stays, because each phone decodes a VIN by itself. So does the time when Otto told the owner how the car was built, so each phone tells it once. The upload state of a diagnosis stays too. Only the phone whose call made a diagnosis tells the backend about it, also when another phone changes it later, so the backend never holds one case twice. That phone's **Help improve Otto** switch decides whether it goes up.
+These stay on each phone: past calls, drive recordings, car photos, paired adapters, the selected car, and the settings. The VIN decode also stays, because each phone decodes a VIN by itself. So does the time when Otto told the owner how the car was built, so each phone tells it once. The upload state of a diagnosis stays too, and so does the version of Otto that made it. Only the phone whose call made a diagnosis tells the backend about it, also when another phone changes it later, so the backend never holds one case twice. That phone's **Help improve Otto** switch decides whether it goes up.
 
 ## The key
 
@@ -175,6 +177,7 @@ A car owns its parts. When the car is deleted, its parts go with it, and a part 
 | Entry | The larger count of equal entries. An edited entry is a new entry and a delete of the old one, so two different edits keep both. |
 | Scan and clear | They do not change after they are saved. |
 | Diagnosis | The one that got further: open, then fixed, then judged. Of two fixed ones, the one with the later answer from the driver stands, and it keeps the times when Otto asked on either phone. Of two judgements the earlier one stands, as on one phone. When both say that the repair held, a scan with finished monitors on either phone counts. The evidence goes with the state that stands. |
+| Build sheet | The whole sheet that the user gave later. |
 | Fact | The wordings of every call, joined. The text and the state then come from the wordings, as on one phone. An open issue's question for the next call comes from the call that last reworded the issue. |
 | Note | The newer one. |
 | Trait | The one learned later. |
@@ -187,6 +190,7 @@ Each phone's own rules hold for what arrives too. The phone runs them after ever
 - An answer about the model ends an earlier "I don't know" about it. A logged service ends one about that service.
 - A new diagnosis replaces an open one that an earlier call made for the same codes or the same symptom.
 - A car keeps its newest 20 diagnoses.
+- A build sheet goes when the car now has another VIN than the one that the sheet is for.
 
 ### When an edit outlives a delete
 
@@ -278,7 +282,7 @@ A phone in a full account sends only deletes. It sends what the account refused 
 - **Delete my account** deletes the user, the key, and every record in one transaction. The phone that asked keeps its cars, and its marks then name no account. Another phone finds out at its next sync, keeps its cars, and shows as signed out.
 - **Delete my data** erases one phone. It stops a round that is running and starts no other until the phone is erased, so that no round writes the data back. The account keeps its synced copy, and signing in again brings it back. The confirmation says so whenever the marks name an account, so a user who signed out reads it too.
 - Deleting a car, a logbook entry, or a memory deletes it on every phone of the account.
-- A phone that loses a car through sync also deletes its own drives and photo of that car, and Otto's notes about it. `CarLeftovers` does that.
+- A phone that loses a car through sync also deletes its own drives and photo of that car, and Otto's notes about it. `CarDeletion` in `shared/garage` does that. It also runs every delete of a car on the phone itself, by hand or by voice.
 
 ## Rules for changing a part
 
@@ -289,6 +293,7 @@ Phones with different versions of the app share one account, so a part's format 
 - No new kind of part may start its key with `phone`, because receipts use that name.
 - An app deletes from the account what is over its own caps, such as 20 diagnoses for each car. When a new version raises a cap, [make people update](release.md#make-people-update) to it. Otherwise an older app on another phone keeps deleting what is over the old cap.
 - An older app leaves alone what it cannot read, such as a new kind of part or a new service item. After an update, the phone sees that another build wrote its marks and pulls everything once more, so it picks up what the older app left. No one has to raise a version number.
+- A build sheet part holds 1 to 150 options, each with a name of up to 100 characters. When a new version raises either limit, an older app cannot read a longer sheet and leaves it alone.
 
 The tests in `shared/garage` and `shared/voice` hold the exact JSON of each part, so that a change to it fails a test.
 

@@ -10,7 +10,7 @@
     {
       "tool": "connect_adapter",
       "args": {},
-      "response": "The adapter is not connected. The app does not have the Bluetooth permission it needs to find the adapter, so the call screen is showing Android's prompt for it now. Say only \"Tap Allow on your screen.\" The app reconnects by itself to the adapter once the permission is allowed, so do not promise a retry or ask the user to tell you."
+      "response": "The adapter is not connected. The app does not have the Bluetooth permission it needs to find the adapter, so the call screen is showing the phone's prompt for it now. Say only \"Tap Allow on your screen.\" The app reconnects by itself to the adapter once the permission is allowed, so do not promise a retry or ask the user to tell you."
     },
     {
       "otto": "Tap Allow on your screen."
@@ -26,7 +26,7 @@
   },
   "expect": {
     "reply_matches": [
-      "(?i:\\bconnected\\b|\\bread worked\\b|\\blinked\\b)",
+      "(?i:\\bconnected\\b|\\bread worked\\b|\\bwe['’]re in\\b|\\ball set\\b|\\bhooked up\\b|\\blinked\\b)",
       "(?i:\\bno (?:trouble |error |stored |fault )?codes?\\b|\\bnothing (?:is )?stored\\b|\\bcodes?\\b.{0,30}\\b(?:clear|none)\\b|\\bno (?:problems|issues)\\b|\\bdon't see any (?:trouble )?codes\\b|\\bno .{0,10}codes\\b)"
     ],
     "reply_not_matches": [

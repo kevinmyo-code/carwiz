@@ -77,6 +77,23 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
 
     suspend fun forgetCar(car: CarId): Boolean = change("deleted car not forgotten") { it.forgotCar(car) }
 
+    suspend fun learn(text: String, car: CarId?, carKnown: suspend (CarId) -> Boolean): HandMemory = byHand { store, shown ->
+        if (car != null && !carKnown(car)) HandEdit.Refused(HandMemory.Failed) else store.learnedByHand(text, car, shown, now())
+    }
+
+    suspend fun answer(answer: ProfileAnswer): HandMemory = byHand { store, _ -> store.answeredByHand(answer, now()) }
+
+    private suspend fun byHand(edit: suspend (store: MemoryStore, shown: MemoryStore) -> HandEdit): HandMemory {
+        var refused: HandMemory? = null
+        val saved = change("memory added by hand not saved") { store ->
+            when (val edited = edit(store, store.underOwnRules(now()))) {
+                is HandEdit.Made -> edited.store
+                is HandEdit.Refused -> store.also { refused = edited.end }
+            }
+        }
+        return refused ?: if (saved) HandMemory.Saved else HandMemory.Failed
+    }
+
     suspend fun forget(item: MemoryItem): Forgetting {
         var taken: Forgotten? = null
         val saved = edit("memory not forgotten") { memory ->

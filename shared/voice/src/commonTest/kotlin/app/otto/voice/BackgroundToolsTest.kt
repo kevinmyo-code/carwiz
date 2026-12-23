@@ -44,7 +44,7 @@ class BackgroundToolsTest {
     fun aSlowLookupGetsAStillRunningAnswerAndTheReplyStreamsBeforeTheLookupEnds() = runTest {
         val model = model(listOf(findPort), onIt)
         val said = answerer(model, portTools(takesMs = 5_000)).answer(whereIsThePort).words()
-        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "I'm looking that up, keep talking."), said)
+        assertEquals(listOf(FIRST_CHECK_IN, "\n", "I'm looking that up, keep talking."), said)
         assertTrue(testScheduler.currentTime < 5_000, "the turn took ${testScheduler.currentTime} ms")
         assertEquals(listOf(ToolsBackNotice.STILL_RUNNING), model.asked.last().toolResults())
         assertEquals(0, backs)
@@ -120,7 +120,7 @@ class BackgroundToolsTest {
     fun aQuickLookupIsAnsweredInTheTurnWithNothingLeftToTell() = runTest {
         val model = model(listOf(findPort), listOf(ModelEvent.Text("It's under the dash.")))
         val answerer = answerer(model, portTools(takesMs = 500))
-        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "It's under the dash."), answerer.answer(whereIsThePort).words())
+        assertEquals(listOf(FIRST_CHECK_IN, "\n", "It's under the dash."), answerer.answer(whereIsThePort).words())
         assertEquals(listOf("under the dash, left of the steering column"), model.asked.last().toolResults())
         delay(10_000)
         assertEquals(0, backs)

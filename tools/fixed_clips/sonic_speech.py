@@ -21,7 +21,8 @@ API = "https://api.cartesia.ai/tts/bytes"
 KEY_NAME = "CARTESIA_API_KEY"
 TIMEOUT_S = 60
 USD_PER_CHAR = 0.078 / (1.6 * 750)
-ENTRY = re.compile(r"^\s*\w+\(Tone\.(\w+), (null|\"[^\"]*\"), ([\w.]+)\),?$", re.MULTILINE)
+ENTRY = re.compile(r"^\s*\w+\(Tone\.(\w+), (null|\"[^\"]*\"), ([\w.]+)(?:, \"[^\"]*\")?\),?$", re.MULTILINE)
+NAMED = re.compile(r"\bTone\.(\w+)")
 
 
 class SpeechRefused(Exception):
@@ -36,7 +37,6 @@ def constant(path: Path, name: str) -> str:
 
 
 def tone_settings(path: Path) -> dict[str, dict]:
-    """Each tone's generation_config, from the SonicVoice table: emotion when it has one, then speed."""
     text = path.read_text(encoding="utf-8")
     settings = {}
     for tone, emotion, speed in ENTRY.findall(text):
@@ -44,6 +44,9 @@ def tone_settings(path: Path) -> dict[str, dict]:
         settings[tone] = {**({"emotion": json.loads(emotion)} if emotion != "null" else {}), "speed": pace}
     if not settings:
         raise ValueError(f"no tone in {path}")
+    unread = sorted(set(NAMED.findall(text)) - set(settings))
+    if unread:
+        raise ValueError(f"cannot read the row of {', '.join(unread)} in {path}")
     return settings
 
 
@@ -52,7 +55,7 @@ def usd(words: str) -> float:
 
 
 def style(setting: dict) -> str:
-    return json.dumps(setting, separators=(",", ":"))
+    return json.dumps(setting, separators=(",", ":"), sort_keys=True)
 
 
 def read_key(properties: Path, environ=os.environ) -> str:
@@ -69,7 +72,7 @@ def read_key(properties: Path, environ=os.environ) -> str:
 
 
 def body(model: str, voice: str, rate: int, words: str, style_json: str) -> dict:
-    """SonicWire.generation's fields for one line, without the socket's context."""
+    """The fields SonicWire sends for one line, without the socket's context."""
     return {
         "model_id": model,
         "transcript": words,

@@ -96,6 +96,7 @@ def main() -> int:
         wrong.write_text(f"OTTO_BACKEND_URL={url}\nFEEDBACK_READ_KEY=not-the-key\n")
         code, out, err = run([], wrong)
         check("a refused key fails and says why", code != 0 and "404" in err)
+        check("a 404 also names a server that is older than the route", "older than this tool" in err)
         check("a refused key is not printed", "not-the-key" not in out + err)
 
         missing = Path(folder, "missing.properties")

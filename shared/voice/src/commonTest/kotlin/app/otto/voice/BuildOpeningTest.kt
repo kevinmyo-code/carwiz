@@ -20,7 +20,7 @@ class BuildOpeningTest {
     private fun CarSnapshot.Scanned.owedFacts(facts: BuildFacts = f150) = copy(setup = setup.copy(buildToTell = facts))
 
     private fun line(car: CarSnapshot, name: UserName? = sam, recall: Recall = Recall.Known.Nothing): String =
-        SpokenGreetings.followUps(OpeningQuestion.opening(car, name, recall)).single()
+        SpokenGreetings.followUps(OpeningQuestion.opening(car, name, recall)).single().words
 
     private fun factsOf(facts: BuildFacts): String = line(gtiWithACatalystCode.copy(codes = null).owedFacts(facts), UserName.Declined).removeSuffix(" Want me to check its recalls?")
 

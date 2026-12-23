@@ -10,12 +10,13 @@ import kotlinx.coroutines.test.runTest
 class TimeoutRecoveryTest {
     private val marks = RecordedMarks()
 
-    private class Parts(scope: TestScope, marks: RecordedMarks, warmUpMs: List<Long>) {
+    private class Parts(scope: TestScope, marks: RecordedMarks, warmUpMs: List<Long>, failedWarmUps: Int = 0) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val speechOut = FakeSpeechOut(clock)
         val warmUpsStartedAtMs = mutableListOf<Long>()
         val recovery = TimeoutRecovery(speechOut, TurnTimer(scope.testScheduler.timeSource, marks)) {
             warmUpsStartedAtMs += clock.nowMs
+            if (warmUpsStartedAtMs.size <= failedWarmUps) throw IllegalStateException("no signal")
             delay(warmUpMs[(warmUpsStartedAtMs.size - 1) % warmUpMs.size])
         }
     }
@@ -69,6 +70,27 @@ class TimeoutRecoveryTest {
         parts.recovery.answerOnceWarm(this, TurnAsker.User, { "Any codes?" }) { answer }.words()
         parts.recovery.answerOnceWarm(this, TurnAsker.User, { "Any codes?" }) { answer }.words()
         assertEquals(listOf(0L), parts.warmUpsStartedAtMs)
+    }
+
+    @Test
+    fun aStartThatFailsIsTriedAgainWithNoApologyAndAnswersTheTurnThatWaited() = runTest {
+        val parts = Parts(this, marks, warmUpMs = listOf(900), failedWarmUps = 2)
+        parts.recovery.warmUp(this)
+        val said = parts.recovery.answerOnceWarm(this, TurnAsker.User, { "Any codes?" }) { answer }.words()
+        assertEquals(listOf("You have ", "one code."), said)
+        assertEquals(listOf(0L, 500L, 2_100L), parts.warmUpsStartedAtMs)
+        assertEquals(emptyList(), parts.speechOut.apologisedAtMs)
+    }
+
+    @Test
+    fun aStartThatFailsFourTimesApologisesOnceAndTheNextTurnTriesOnceMore() = runTest {
+        val parts = Parts(this, marks, warmUpMs = listOf(900), failedWarmUps = 5)
+        parts.recovery.warmUp(this).await()
+        assertEquals(listOf(4_200L), parts.speechOut.apologisedAtMs)
+        delay(800)
+        parts.recovery.answerOnceWarm(this, TurnAsker.User, { "Any codes?" }) { answer }.words()
+        assertEquals(listOf(0L, 500L, 2_100L, 4_200L, 5_000L), parts.warmUpsStartedAtMs)
+        assertEquals(listOf(4_200L, 5_000L), parts.speechOut.apologisedAtMs)
     }
 
     @Test

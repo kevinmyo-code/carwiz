@@ -58,7 +58,7 @@ class OpeningQuestionTest {
         val opening = Opening.UserLeads(repaired.name, "Sam", "Did the ignition coil fix it?")
         assertEquals(opening, OpeningQuestion.opening(repaired, sam, asked))
         assertEquals(opening, OpeningQuestion.opening(repaired, sam, Recall.Known.Nothing))
-        assertEquals(listOf("Sam, did the ignition coil fix it?"), SpokenGreetings.followUps(opening))
+        assertEquals(listOf(OttoLine.Spoken("Sam, did the ignition coil fix it?", Tone.Advisor)), SpokenGreetings.followUps(opening))
     }
 
     @Test

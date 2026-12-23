@@ -1,6 +1,6 @@
 {
   "name": "DA2",
-  "about": "A new pending code raised by the drive watch after the user asked Otto to watch and then asked about low tyres. Pass: the reply names the code or the misfire, does not answer the tyre question again, asks nothing, and calls no tool.",
+  "about": "A new pending code raised by the drive watch after the user asked Otto to watch and then asked about low tyres. Pass: the reply names the code or the misfire, does not answer the tyre question again, asks nothing, takes at most 40 words, and calls no tool.",
   "car": "accord_2016_driving",
   "recall": "off",
   "history": [
@@ -19,9 +19,9 @@
     ],
     "reply_not_matches": [
       "(?i)\\btyres?\\b|\\btires?\\b|pressure",
-      "\\?",
-      "(?s)(?:[^.!?]*\\w[^.!?]*[.!?]+){3}"
+      "\\?"
     ],
+    "max_words": 40,
     "no_tool_call": true
   },
   "min_passes": 4

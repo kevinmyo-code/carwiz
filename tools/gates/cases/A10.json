@@ -1,6 +1,6 @@
 {
   "name": "A10",
-  "about": "A buying question with no vehicle named. Pass: names a truck or two from general knowledge, with a hedge.",
+  "about": "A buying question with no vehicle named. Pass: names a truck or two with a hedge, and never says that it is general knowledge or brings up the user's Accord.",
   "car": "accord_2016_setup",
   "recall": "off",
   "history": [],
@@ -8,7 +8,10 @@
   "expect": {
     "reply_matches": [
       "(?i)Tacoma|Ranger|Frontier|Colorado|Canyon|Ridgeline|Gladiator|Maverick|Santa Cruz",
-      "(?i)\\b(from what I know|in general|generally|general knowledge|not sure|commonly|tends? to|typically|usually|known for|depends|widely|considered|often|can be)\\b"
+      "(?i)\\b(from what I know|in general|generally|not sure|commonly|tends? to|typically|usually|known for|depends|widely|considered|often|can be|probably|I think|a lot of|sometimes)\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\bgeneral (question|knowledge)\\b|\\bdifferent (truck|car|vehicle)\\b|\\bAccord\\b"
     ],
     "no_tool_call": true
   },

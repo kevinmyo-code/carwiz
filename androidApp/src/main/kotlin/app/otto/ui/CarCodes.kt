@@ -45,7 +45,7 @@ fun CodesSection(reads: CarScan?, make: String?, onOpen: (DtcCode) -> Unit, modi
 
 @Composable
 private fun CodeRow(active: ActiveCode, make: String?, onOpen: () -> Unit) {
-    val open = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_freeze_frame), onClick = onOpen)
+    val open = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_trouble_code), onClick = onOpen)
     CodeLines(active.code.value, codeMeaning(active.code, make), OttoTheme.colors.ink, open) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             active.kinds.sortedBy { it.ordinal }.forEach { kind -> Chip(stringResource(kindTag(kind)), chipTone(kind)) }

@@ -39,7 +39,7 @@
     "link": "rails",
     "what": "A Rails API. It registers installs, hands out short-lived voice keys, counts talk minutes, and stores transcripts and feedback.",
     "why": "No vendor key ships in the app. The backend holds the keys.",
-    "talks": "The phone, Cartesia and AWS to make the voice keys, Google to read an Android app check, Gemini, NHTSA and its Postgres database.",
+    "talks": "The phone, Cartesia and AWS to make the voice keys, Google to read an Android app check, Anthropic and Gemini for the deeper look, NHTSA and its Postgres database.",
     "sub": "Rails API, holds the keys"
    },
    {
@@ -64,12 +64,12 @@
    },
    {
     "id": "gemini",
-    "name": "Gemini",
+    "name": "Anthropic, Gemini",
     "kind": "vendor",
-    "what": "Google's models. The backend asks a stronger Gemini model for a deeper look when Bedrock refuses.",
-    "why": "Kevin ruled to stop calling Gemini. Until AWS lifts the Opus quota, only the backend still calls it.",
-    "talks": "The backend. `OpusConsult` asks for the deeper look, with `NeonConsult` when Bedrock refuses.",
-    "sub": "Google's models"
+    "what": "The stronger models behind a deeper look: Claude Opus 5.6 at Anthropic, and Google's `gemini-4-neon` when Anthropic refuses the request or no Anthropic key is set.",
+    "why": "A hard diagnosis can go to a stronger model than the one that runs the call. Kevin ruled to stop calling Gemini, so it stays only as the fallback.",
+    "talks": "The backend. `OpusConsult` asks Anthropic on the Messages API, and `NeonConsult` asks Gemini when Anthropic refuses.",
+    "sub": "deeper look"
    },
    {
     "id": "nhtsa",
@@ -113,7 +113,7 @@
    {"from": "ci", "to": "stores", "verb": "releases the bundle"},
    {"from": "stores", "to": "phone", "verb": "installs the app"}
   ],
-  "caption": "Otto is the phone app and its backend, drawn filled. The phone reads the car through the dongle, talks to Cartesia and Bedrock itself, and reaches Gemini through the backend."
+  "caption": "Otto is the phone app and its backend, drawn filled. The phone reads the car through the dongle, talks to Cartesia and Bedrock itself, and reaches Anthropic and Gemini through the backend."
  },
  "containers": {
   "title": "What runs where",
@@ -157,7 +157,7 @@
     "link": "rails",
     "what": "The API routes, the voice keys and the consult.",
     "why": "Holds the vendor keys, the talk limit and the uploaded data.",
-    "talks": "Postgres, Cartesia and AWS for the voice keys, Gemini and NHTSA.",
+    "talks": "Postgres, Cartesia and AWS for the voice keys, Anthropic, Gemini and NHTSA.",
     "short": "Rails on Puma"
    },
    {
@@ -195,7 +195,7 @@
    {"from": "backend", "to": "nhtsa", "verb": "fetches recalls"},
    {"from": "tools", "to": "backend", "verb": "tests and deploys"}
   ],
-  "caption": "Both apps run the same shared core and reach the dongle over Bluetooth LE. The shared adapters talk to Cartesia and Bedrock through each app's sockets, and Gemini sits behind the backend."
+  "caption": "Both apps run the same shared core and reach the dongle over Bluetooth LE. The shared adapters talk to Cartesia and Bedrock through each app's sockets, and Anthropic and Gemini sit behind the backend."
  },
  "modules": {
   "androidApp": {
@@ -274,6 +274,7 @@
   "AccountServer": "Otto's backend for sign-in: the nonce, the provider token check, the profile name, sign-out, and Delete my account.",
   "AccountStore": "Keeps which provider this phone signed in with, and the name, on the phone. SharedPreferences on Android, user defaults on iPhone.",
   "IdentityTokens": "Asks Google or Apple for an identity token that carries the server's nonce. Credential Manager on Android, AuthenticationServices and GoogleSignIn on iPhone.",
+  "WalkPhotographer": "The iPhone's Swift camera for the walk around the car, which writes one JPEG and reports its size and focal length.",
   "ProviderSignIn": "The iPhone's Swift sign-in sheets, called with the nonce and a completion, which shared/ios turns into IdentityTokens.",
   "AdapterRadio": "Finds nearby OBD adapters and opens a link to one.",
   "ClearsCodes": "Checks whether the car's codes may be cleared, and clears them.",
@@ -288,6 +289,13 @@
   "PhoneData": "Deletes what Otto keeps on the phone, and says whether everything went.",
   "StandingRadio": "Asks iOS to connect an adapter whenever it comes in range, and cancels that.",
   "UnsentUploads": "Holds uploads while the user's data is deleted, and withholds what is not sent yet.",
+  "ReportSealer": "Has Otto's backend sign the fingerprint of a car history PDF, so a buyer can tell if the file was changed.",
+  "Sha256": "The phone's own SHA-256, for the fingerprint of a car history PDF.",
+  "CarTransferServer": "Leaves an encrypted car on Otto's backend for its new owner, and opens, takes or cancels it.",
+  "CarBuildServer": "Asks Otto's backend for a pass to build one 3D car, and how that build is going.",
+  "CarBuildDesk": "The builder: takes a walk's photos one by one, starts the build, and hands back the finished car.",
+  "CarBuildFiles": "The phone's side of a build: the walk's photos, the finished car, and the builds still going. `CarBuildFolder` keeps them for both apps.",
+  "FileTransfers": "Sends a file to an address, or fetches one into a file, without holding it in memory. OkHttp on Android, NSURLSession on iPhone.",
   "OutcomeUploads": "Sends a repair case to Otto's backend: one diagnosis, its repair, and what the car read before and after it.",
   "CaseReadings": "Summarizes the engine readings of a car's newest recorded drive in a time window, for a repair case.",
   "PushRegistrations": "Sends the phone's push token, time zone, recall alerts switch, and each garage car's year, make, and model to Otto's backend, so it can push recall alerts.",
@@ -338,6 +346,7 @@
   "CodePlaybooks": "Looks up the playbook for a trouble code.",
   "Consultant": "Asks the stronger model for a deeper look.",
   "FeedbackBox": "Sends the user's feedback to the team.",
+  "GuestBook": "Holds what is known about the car that is not the user's, so Home and the call share one check of it.",
   "GuestReads": "Reads a car that is not the user's, and tells the garage when the call moves to a guest car.",
   "DiagnosisBook": "Saves the codes and ranked repair kinds that Otto gave in a call, as an open diagnosis on the car.",
   "IntroBook": "Says whether Otto still owes this install his introduction, and marks it given.",
@@ -348,9 +357,17 @@
   "MemoryFile": "Reads, writes and deletes the file that holds Otto's memory.",
   "Microphone": "A flow of mic audio windows.",
   "BuildFactsBook": "Marks that Otto told the owner how a car was built, so he tells it once.",
+  "OwnCars": "Lists, adds, renames and deletes the user's cars, and saves a VIN, when the user asks in a call.",
+  "AppControl": "Opens screens, changes settings and works the adapter when the user asks in a call.",
+  "ScreenHand": "The app's visible screen, which opens the page that the user asked Otto for.",
+  "LineControl": "Mutes the call's microphone and turns the speaker on or off.",
+  "ForgetDesk": "Lists and removes Otto's notes and past calls when the user asks in a call.",
+  "PhoneScreens": "The iPhone's side of `ScreenHand`: one method for each page that Otto can open.",
+  "PhoneSettings": "The iPhone settings that only Swift can change, such as the theme and recall alerts.",
   "NameBook": "Reads and saves the name the user asked Otto to use.",
   "AlertLedger": "Counts one spoken driving alert against the daily alert cap.",
   "PastCallsFile": "Reads and writes the saved call history.",
+  "PhoneSetup": "Reads the phone's own state for app and adapter trouble in a call: the app version, a waiting update, the Bluetooth, notification and microphone permissions, and battery limits.",
   "PortLocations": "Looks up where a car's OBD port is.",
   "RepairGuideBook": "Lists the checked do-it-yourself repair guides that fit a car.",
   "FluidLeakBook": "Lists the checked spots where a car leaks a fluid, in check order.",
@@ -362,7 +379,7 @@
   "SpeechPreconnect": "Warms the vendors' connections early, when Home shows.",
   "SpeechToText": "Takes a turn's mic audio and returns interim and final text.",
   "TalkLedger": "Reports how long a call has talked, for the daily talk limit.",
-  "TextToSpeech": "Turns one sentence and a tone into audio.",
+  "TextToSpeech": "Turns a run of whole sentences in one tone into audio, and says where each sentence's audio ends. The sentences arrive one at a time, so the first can play while the model still writes the next.",
   "TranscriptUploads": "Uploads a finished call's transcript and its rating, and deletes uploads.",
   "TurnDetection": "Turns mic windows into turn events: started, ended, barge-in.",
   "TurnEndModel": "Scores whether the turn so far sounds finished.",
@@ -371,8 +388,7 @@
   "UnreadableCopy": "Keeps a copy of a call history or memory file that could not be read.",
   "VehicleKnowledge": "Looks up recalls and complaint counts for a car.",
   "VoiceActivity": "Scores one audio window for speech.",
-  "VoiceLog": "Writes one line to the voice log.",
-  "WrittenSpeech": "Speaks text that arrives in pieces, so the first words can play before the sentence ends."
+  "VoiceLog": "Writes one line to the voice log."
  },
  "classes": {
   "androidApp.OttoApplication": "The app's one object graph. It builds the garage, the adapter link, the clips, call history and the current call, lazily.",
@@ -419,7 +435,7 @@
   "voice.ConsultTool": "Decides whether a deeper look may run, and runs it through `Consultant`.",
   "voice.VoiceLog": "Writes one line to the voice log. Nearly every voice part takes one.",
   "voice.AudioMode": "Speaker, handset or chat only.",
-  "voice.Tone": "How a line sounds: advisor, concerned, steady, relaxed, sorry or slower.",
+  "voice.Tone": "How a line sounds: advisor, concerned, steady, relaxed, glad, laughing, guessing, sorry or slower.",
   "voice.AudioWindow": "One window of mic samples with the time it was captured.",
   "voice.CarSnapshot": "What Otto knows about the car right now: no car, not scanned, scanned, or a guest car.",
   "voice.ModelEvent": "One thing the model said: text, a tool call, or finished.",
@@ -471,8 +487,8 @@
   "cartesia.CartesiaSpeechToText": "The `SpeechToText` on Cartesia Ink. It opens one socket per turn and asks for the final text when the turn ends.",
   "cartesia.CartesiaTextToSpeech": "The `TextToSpeech` on Cartesia Sonic. It keeps one socket for the call.",
   "cartesia.InkTurn": "One turn on an Ink socket: audio in, words out, then the final text.",
-  "cartesia.SonicSocket": "The call's Sonic socket. Each sentence is its own context, so two can be in flight.",
-  "cartesia.SonicVoice": "Otto's Sonic voice id and the speed and emotion for each tone.",
+  "cartesia.SonicSocket": "The call's Sonic socket. A run of sentences in one tone is one context.",
+  "cartesia.SonicVoice": "Otto's Sonic voice id, and the speed, the emotion and the opening laugh, if any, for each tone.",
   "backend.InstallToken": "Registers the install with the backend once and keeps the token in the `TokenStore`.",
   "backend.BearerCalls": "Adds the install token to each backend call, and forgets the token when the backend refuses it.",
   "backend.BackendVoiceKeys": "Asks the backend for the voice keys and keeps them until shortly before they expire. Asks where they work without taking one.",
@@ -546,8 +562,8 @@
  },
  "backend": {
   "GeminiUpstream": "The backend's connection to Gemini.",
-  "NeonConsult": "Asks Gemini for a deeper look when Bedrock refuses Opus.",
-  "OpusConsult": "Asks the stronger model for a deeper look.",
+  "NeonConsult": "Asks Gemini for a deeper look when Anthropic refuses or no Anthropic key is set.",
+  "OpusConsult": "Asks Claude Opus 5.6 at Anthropic for a deeper look.",
   "VoiceKeys": "Makes the short-lived voice keys: a Cartesia access token and a Bedrock short-term key.",
   "CartesiaAccessToken": "Asks Cartesia for an access token that lasts 10 minutes.",
   "BedrockShortTermKey": "Signs a Bedrock short-term key with the backend's AWS key.",
@@ -557,6 +573,9 @@
   "CallTranscript": "One uploaded call.",
   "Feedback": "One piece of user feedback.",
   "Consult": "One deeper look and its saved answer.",
+  "ColumnSeal": "Seals what people said and who they are before it is stored, and opens it again. Its key is not in the database.",
+  "SealedColumns": "Lets a model name the columns that `ColumnSeal` seals.",
+  "PlainRowSealing": "Seals the rows that were stored before the second lock was on. The daily job runs it.",
   "ConsultRun": "Runs one deeper look: Opus first, then Gemini, a few at once, and done before the phone gives up.",
   "ConsultDay": "How many deeper looks all installs sent on one day.",
   "VoiceKeyDay": "How many voice keys all installs got on one day.",
@@ -582,7 +601,10 @@
   "FeedbackReadsController": "Lets the team read feedback with a read key.",
   "CallTranscriptsController": "Stores and deletes uploaded call transcripts.",
   "CallTranscriptReadsController": "Lets the team read uploaded transcripts with a read key.",
-  "AdminRead": "The read-key check for the team's read routes.",
+  "RepairCasesController": "Lets the team read the clean repair cases that allow one use, with a read key.",
+  "SharingTerms": "What each wording of the privacy policy lets Otto do with a repair case, and from when.",
+  "AdminOnly": "The admin key check for the team's routes.",
+  "AdminRead": "Pages the team's read routes and records each read of people's data.",
   "TurnId": "Checks that a turn id has the right shape.",
   "VinHash": "Finds VINs in text and turns a VIN into a keyed hash."
  },
@@ -600,7 +622,8 @@
   "vehicle_knowledge_packs": "The NHTSA cache, one row per make, year and model.",
   "pack_recalls": "The recalls in a pack.",
   "pack_complaint_counts": "Complaint counts per component in a pack.",
-  "nhtsa_model_lists": "NHTSA's model names per make and year, for matching."
+  "nhtsa_model_lists": "NHTSA's model names per make and year, for matching.",
+  "data_reads": "How often each table was opened with the admin key in each hour, and how many rows that showed."
  },
  "glossary": [
   {"term": "Port", "plain": "An interface that shared code owns for something outside it, such as the mic or a vendor. Example: `ByteLink`."},

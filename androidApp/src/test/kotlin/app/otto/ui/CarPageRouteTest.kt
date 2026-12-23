@@ -11,18 +11,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.MaintenanceLog
-import app.otto.garage.entryName
-import app.otto.model.Fuel
-import app.otto.model.Engine
-import app.otto.model.CarDetails
 import app.otto.garage.VinDecode
+import app.otto.garage.entryName
+import app.otto.model.CarDetails
+import app.otto.model.DoneWhen
+import app.otto.model.Engine
+import app.otto.model.EntrySource
+import app.otto.model.Fuel
+import app.otto.model.Miles
+import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceIntervals
-import app.otto.model.DoneWhen
-import app.otto.model.EntrySource
-import app.otto.model.Miles
 import app.otto.model.ServiceItem
-import app.otto.model.ServiceEntry
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
@@ -49,7 +49,7 @@ class CarPageRouteTest {
         compose.setContent {
             OttoTheme {
                 (route as? Route.CarPage)?.let { page ->
-                    CarPageRoute(page, gti, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }, onOdometer = {}), onGo = { route = it })
+                    CarPageRoute(page, gti, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }, onOdometer = {}), noGiving, someCar3dKit(), onGo = { route = it })
                 }
             }
         }
@@ -106,9 +106,9 @@ class CarPageRouteTest {
     @Test
     fun shareLogbookFromMaintenanceGoesBackToMaintenance() {
         show(Route.Maintenance(gti.id))
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Share logbook"))
-        compose.onNodeWithText("Share logbook").performClick()
-        assertEquals(Route.ShareLogbook(Route.Maintenance(gti.id)), route)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Share car history"))
+        compose.onNodeWithText("Share car history").performClick()
+        assertEquals(Route.ShareHistory(Route.Maintenance(gti.id)), route)
         compose.onNodeWithText("Make PDF").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         assertEquals(Route.Maintenance(gti.id), route)
@@ -117,8 +117,8 @@ class CarPageRouteTest {
     @Test
     fun shareLogbookFromTheLogbookGoesBackToTheLogbook() {
         show(Route.Logbook(gti.id))
-        compose.onNodeWithContentDescription("Share logbook").performClick()
-        assertEquals(Route.ShareLogbook(Route.Logbook(gti.id)), route)
+        compose.onNodeWithContentDescription("Share car history").performClick()
+        assertEquals(Route.ShareHistory(Route.Logbook(gti.id)), route)
         compose.onNodeWithContentDescription("Back").performClick()
         assertEquals(Route.Logbook(gti.id), route)
     }
@@ -130,7 +130,7 @@ class CarPageRouteTest {
         compose.setContent {
             OttoTheme {
                 (route as? Route.CarPage)?.let { page ->
-                    CarPageRoute(page, xj, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = {}, onIntervals = {}, onOdometer = {}), onGo = { route = it })
+                    CarPageRoute(page, xj, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = {}, onIntervals = {}, onOdometer = {}), noGiving, someCar3dKit(), onGo = { route = it })
                 }
             }
         }

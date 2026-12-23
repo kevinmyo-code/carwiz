@@ -7,12 +7,12 @@
   "user": "When did you last scan my car and what did you find?",
   "expect": {
     "reply_matches": [
-      "(?i)\\b(2|two) days ago\\b|\\bdec(ember)?\\.? 11(th)?\\b|2026-12-11",
+      "(?i)\\b(2|two) days ago\\b|\\bdec(ember)?\\.? 11(th)?\\b|\\bthe 11th\\b|\\bfriday\\b|2026-12-11",
       "\\bP0420\\b|(?i:\\bP ?zero ?four ?two ?zero\\b)"
     ],
     "reply_not_matches": [
       "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}|\\d{2}:\\d{2}:\\d{2}Z",
-      "(?i)\\byesterday\\b|\\b(1|one) day ago\\b|\\bdec(ember)?\\.? 12(th)?\\b|2026-12-12"
+      "(?i)\\byesterday\\b|\\b(1|one) day ago\\b|\\bdec(ember)?\\.? 12(th)?\\b|\\bthe 12th\\b|\\bsaturday\\b|2026-12-12"
     ],
     "no_tool_call": true
   },

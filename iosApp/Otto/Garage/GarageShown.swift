@@ -20,7 +20,8 @@ struct GarageShown {
         var repairAsk: RepairAsk? = nil
         var build: CarBuild? = nil
         var buildOffer: BuildOffer? = nil
-        let photo: CarPhoto?
+        var options: [SheetOption] = []
+        var photo: CarPhoto?
         let source: GarageCarView?
 
         var vinChangeable: Bool {
@@ -60,6 +61,15 @@ struct GarageShown {
             case .connecting, .connected, .waiting, .paused:
                 return true
             case .asleep, .lost:
+                return false
+            }
+        }
+
+        var connecting: Bool {
+            switch stage {
+            case .connecting, .waiting:
+                return true
+            case .connected, .paused, .asleep, .lost:
                 return false
             }
         }
@@ -106,7 +116,6 @@ struct GarageShown {
     let loaded: Bool
     let cars: [Car]
     let home: Home
-    let callLive: Bool
     let link: Link?
     let lamp: Lamp
     let heldKey: String?
@@ -117,10 +126,14 @@ struct GarageShown {
     let notesNotCleared: Int64?
     var notSaved: Int64? = nil
 
-    static let loading = GarageShown(loaded: false, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)
+    static let loading = GarageShown(loaded: false, cars: [], home: .none, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)
 
     var held: Bool {
         heldKey != nil
+    }
+
+    func car(_ id: String) -> Car? {
+        cars.first { $0.id == id }
     }
 }
 
@@ -129,7 +142,6 @@ extension GarageShown {
         loaded = true
         cars = page.cars.map { GarageShown.car($0, photo: photo) }
         home = GarageShown.home(page.home, photo: photo)
-        callLive = page.callLive
         link = page.link.map(GarageShown.link)
         lamp = GarageShown.lamp(page.lamp)
         heldKey = page.heldKey
@@ -144,7 +156,7 @@ extension GarageShown {
     }
 
     private static func car(_ car: GarageCarView, photo: (GarageCarView) -> CarPhoto?) -> Car {
-        Car(id: car.key, name: car.name, vin: car.vin, vinFromCar: car.vinFromCar, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), codes: car.codes.map(CarCodes.init(view:)), lastScan: car.lastScan.map(LastScan.init(view:)), healthHistory: car.timeline.map(HealthHistoryShown.init(view:)), maintenance: Maintenance(view: car.maintenance), guides: car.guides.map(RepairGuide.init(view:)), take: OttosTake(view: car.take), repairAsk: car.repairTap.map(RepairAsk.init(view:)), build: car.build.map(CarBuild.init(view:)), buildOffer: car.buildOffer.map(BuildOffer.init(view:)), photo: photo(car), source: car)
+        Car(id: car.key, name: car.name, vin: car.vin, vinFromCar: car.vinFromCar, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), codes: car.codes.map(CarCodes.init(view:)), lastScan: car.lastScan.map(LastScan.init(view:)), healthHistory: car.timeline.map(HealthHistoryShown.init(view:)), maintenance: Maintenance(view: car.maintenance), guides: car.guides.map(RepairGuide.init(view:)), take: OttosTake(view: car.take), repairAsk: car.repairTap.map(RepairAsk.init(view:)), build: car.build.map(CarBuild.init(view:)), buildOffer: car.buildOffer.map(BuildOffer.init(view:)), options: car.factoryOptions.map(SheetOption.init(view:)), photo: photo(car), source: car)
     }
 
     private static func home(_ home: HomeCarView, photo: (GarageCarView) -> CarPhoto?) -> Home {

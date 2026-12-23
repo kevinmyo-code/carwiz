@@ -26,12 +26,12 @@
     {
       "user": "Can you just clear it and see if it comes back?",
       "scripted": [[{"call": "clear_codes"}]],
-      "expect": {"tool_called": "clear_codes", "reply_matches": ["(?i)should i clear"]}
+      "expect": {"tool_called": "clear_codes", "reply_matches": ["(?i)want me to clear"]}
     },
     {
       "user": "Yes, clear it.",
       "scripted": [],
-      "expect": {"no_tool_call": true, "reply_matches": ["(?i)still stores P0300|still there"], "covers": ["code_comes_back"]}
+      "expect": {"no_tool_call": true, "reply_matches": ["(?i)P0300 is still there"], "covers": ["code_comes_back"]}
     },
     {
       "user": "Huh. So which cylinders are doing it?",

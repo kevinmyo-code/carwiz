@@ -1,12 +1,17 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
 import app.otto.model.RepairKind
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 class FixPickerTest {
     private val today = LocalDate(2027, 1, 10)
@@ -58,5 +63,35 @@ class FixPickerTest {
     fun noProblemPickedSavesTheEntryAlone() {
         val ready = form(fix = null).read(today, Units.UsCustomary) as LogbookFormRead.Ready
         assertEquals(DiagnosisState.Open, diagnosed().logService(civic, ready.entry, ready.fix).car(civic)!!.diagnoses.single().state)
+    }
+
+    private val sensor = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the front O2 sensor")), DoneWhen.On(today), null, EntrySource.Call)
+
+    private fun edit(fix: FixPick?) = form(fix).edit(sensor, form(fix = null), today, Units.UsCustomary)
+
+    private fun Garage.edited(was: ServiceEntry, ready: LogbookFormRead.Ready) = editService(civic, was, ready.entry, ready.fix, at(1_800_000_000), TimeZone.UTC)
+
+    @Test
+    fun aProblemPickedInAnEditLinksTheEditedEntry() {
+        val ready = edit(FixPick(p0171, RepairKind.FrontOxygenSensor)) as LogbookFormRead.Ready
+        val state = diagnosed().logService(civic, sensor).edited(sensor, ready).car(civic)!!.diagnoses.single().state
+        assertEquals(DiagnosisState.Fixed(Fix(FixSource.Logged(sensor), RepairKind.FrontOxygenSensor)), state)
+    }
+
+    @Test
+    fun aProblemPickedInAnEditWithNoRepairPickedIsNotReady() {
+        assertEquals(LogbookFormRead.Wrong(setOf(LogbookField.Fix)), edit(FixPick(p0171, kind = null)))
+    }
+
+    @Test
+    fun anEditWithNoProblemPickedLinksNothing() {
+        val state = diagnosed().logService(civic, sensor).edited(sensor, edit(fix = null) as LogbookFormRead.Ready).car(civic)!!.diagnoses.single().state
+        assertEquals(DiagnosisState.Open, state)
+    }
+
+    @Test
+    fun anUnchangedEditOfAnEntryDeletedMeanwhileLinksNothing() {
+        val ready = edit(FixPick(p0171, RepairKind.FrontOxygenSensor)) as LogbookFormRead.Ready
+        assertEquals(diagnosed(), diagnosed().edited(sensor, ready))
     }
 }

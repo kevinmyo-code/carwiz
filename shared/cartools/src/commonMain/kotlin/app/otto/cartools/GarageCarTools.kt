@@ -17,6 +17,7 @@ import app.otto.obd.MonitorTests
 import app.otto.voice.AdapterReads
 import app.otto.voice.AdapterSeen
 import app.otto.voice.AdapterSetup
+import app.otto.voice.AppCheckup
 import app.otto.voice.CarDetailsBook
 import app.otto.voice.CarReadings
 import app.otto.voice.CarSnapshot
@@ -35,6 +36,7 @@ import app.otto.voice.MaintenanceBook
 import app.otto.voice.ModelEvent
 import app.otto.voice.NumberedEntry
 import app.otto.voice.OttoTool
+import app.otto.voice.OwnCars
 import app.otto.voice.PortLocations
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupTrigger
@@ -69,6 +71,8 @@ class GarageCarTools(
     private val ownCar: () -> CarId?,
     private val clearing: ClearsCodes,
     private val history: DriveHistoryBook,
+    override val ownCars: OwnCars,
+    private val checkup: AppCheckup,
 ) : CarTools, CarReadings {
     override fun car(): CarSnapshot = snapshot()
 
@@ -87,9 +91,13 @@ class GarageCarTools(
     override val fluidLeaks: FluidLeakBook = GarageFluidLeakBook(checkedFluidLeaks, checkedRepairGuides)
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
-        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, fluidLeaks, history, snapshot), units(), now(), zone())
+        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, fluidLeaks, history, checkup, snapshot), units(), now(), zone())
 
-    override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units()).unlessHeldBack(adapterReads())
+    override fun live(): LiveWindow = liveOf(snapshot().details)
+
+    override fun guestLive(guest: CarDetails): LiveWindow = liveOf(guest)
+
+    private fun liveOf(car: CarDetails): LiveWindow = liveWindow(live.value, time.markNow(), units(), car).unlessHeldBack(adapterReads())
 
     override suspend fun quickCheckOffered() {
         maintenance.quickCheckOffered()

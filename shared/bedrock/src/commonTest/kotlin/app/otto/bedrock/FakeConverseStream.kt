@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
 
-class FakeConverseStream(private val chunks: List<ByteArray>) : ConverseStream {
+class FakeConverseStream(private val chunks: List<ByteArray>, private val beforeEachChunk: () -> Unit = {}) : ConverseStream {
     class Asked(val url: String, val headers: Map<String, String>, val body: String)
 
     val asked = mutableListOf<Asked>()
@@ -18,6 +18,9 @@ class FakeConverseStream(private val chunks: List<ByteArray>) : ConverseStream {
     override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = flow {
         asked += Asked(url, headers, body)
         refusal?.let { throw it }
-        chunks.asFlow().collect { emit(it) }
+        chunks.asFlow().collect {
+            beforeEachChunk()
+            emit(it)
+        }
     }
 }

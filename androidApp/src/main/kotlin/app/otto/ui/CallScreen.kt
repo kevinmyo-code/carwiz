@@ -5,16 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.theme.OttoSize
@@ -53,15 +50,21 @@ fun CallScreen(
     val onCall = OttoTheme.colors.onCall
     Column(modifier.background(OttoTheme.colors.callPage)) {
         TopBar(onLeave, tint = onCall) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(end = OttoSpace.near)) {
                 Text(stringResource(R.string.call_title), style = OttoTheme.type.subtitle, color = onCall)
-                carName?.let { Text(it, style = OttoTheme.type.small, color = onCall) }
+                Text(
+                    listOfNotNull(stringResource(R.string.call_role), carName).joinToString(PARTS_APART),
+                    style = OttoTheme.type.small,
+                    color = onCall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             callTime()?.let { Text(it, style = OttoTheme.type.subtitle, color = onCall) }
         }
         if (demoVoice) Chip(stringResource(R.string.call_demo_voice), ChipTone.Neutral, Modifier.padding(horizontal = OttoSpace.section))
         TranscriptRoom(
-            stateBlock = { StateBlock(look, holdHint(state)) },
+            stateBlock = { CallStateBlock(look, holdHint(state)) },
             transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails, Modifier.padding(top = OttoSpace.row)) },
             notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, state.stop, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
@@ -81,21 +84,6 @@ fun CallScreen(
             onClick = onHangUp,
             modifier = Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSize.hangUpAbove, bottom = OttoSize.hangUpBelow),
         )
-    }
-}
-
-@Composable
-private fun StateBlock(look: CallLook, @StringRes hint: Int?) {
-    val onCall = OttoTheme.colors.onCall
-    Column(Modifier.fillMaxWidth().padding(horizontal = OttoSpace.section).padding(top = OttoSpace.near)) {
-        Text(
-            stringResource(look.word),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = OttoTheme.type.hero,
-            color = onCall,
-        )
-        CallMeter(look.motion, MeterSurface.Call, Modifier.padding(top = OttoSize.meterAbove))
-        hint?.let { Text(stringResource(it), Modifier.padding(top = OttoSpace.near), style = OttoTheme.type.small, color = onCall) }
     }
 }
 
@@ -124,6 +112,7 @@ private fun troubleText(trouble: PhotoTrouble): Int = when (trouble) {
     PhotoTrouble.Unreadable -> R.string.call_photo_unreadable
     PhotoTrouble.CallOver -> R.string.call_photo_call_over
     PhotoTrouble.NoPhotoApp -> R.string.call_photo_no_app
+    PhotoTrouble.CameraRefused -> R.string.call_photo_camera_refused
 }
 
 @PreviewLightDark

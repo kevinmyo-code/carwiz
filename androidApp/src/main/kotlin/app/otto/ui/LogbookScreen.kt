@@ -59,7 +59,7 @@ fun LogbookScreen(
         TopBar(onBack) {
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onShare) {
-                Icon(OttoIcons.Share, contentDescription = stringResource(R.string.share_logbook), tint = OttoTheme.colors.ink)
+                Icon(OttoIcons.Share, contentDescription = stringResource(R.string.share_history), tint = OttoTheme.colors.ink)
             }
         }
         ScreenTitle(stringResource(R.string.logbook), line = titleLine(car.name, car.maintenance.entries.size))

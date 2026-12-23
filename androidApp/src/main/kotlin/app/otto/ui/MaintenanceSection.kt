@@ -15,9 +15,8 @@ private const val MOST_DUE_ROWS = 3
 fun MaintenanceSection(car: SavedCar, due: List<ServiceDue>, units: Units, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val shown = due.mostUrgentFirst().take(MOST_DUE_ROWS)
     ListBlock(modifier, head = stringResource(R.string.maintenance)) {
-        if (car.maintenance.entries.isEmpty()) BlockLine(stringResource(R.string.maintenance_empty))
         Ruled(shown) { ServiceDueRow(it, units) }
-        if (shown.isNotEmpty()) Rule()
+        Rule()
         OpenRow(stringResource(R.string.maintenance_and_logbook), odometerLine(car.odometers.current, units), onOpen)
     }
 }

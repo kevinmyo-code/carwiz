@@ -2,6 +2,7 @@ package app.otto.garage.playbook
 
 import app.otto.model.CarDetails
 import app.otto.model.Engine
+import app.otto.model.Induction
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,10 +37,21 @@ class NissanVariantsTest {
 
     @Test
     fun aGearCodeSendsTheDriverToTheThrottleSensorFirst() {
-        assertEquals(listOf("NTB98-024a", "NTB97-028"), bulletinsFor("P0731", nissan(1996)))
-        assertEquals(listOf("NTB97-028"), bulletinsFor("P0731", nissan(1998)))
-        assertEquals(listOf("NTB98-024a"), bulletinsFor("P0120", nissan(1995)))
-        assertEquals(emptyList(), bulletinsFor("P0120", nissan(1997)))
+        assertEquals(listOf("NTB98-024a", "NTB97-028", "NTB99-053b"), bulletinsFor("P0731", nissan(1996)))
+        assertEquals(listOf("NTB97-028", "NTB99-053b"), bulletinsFor("P0731", nissan(1998)))
+        assertEquals(listOf("NTB98-024a", "NTB99-053b"), bulletinsFor("P0120", nissan(1995)))
+        assertEquals(listOf("NTB99-053b"), bulletinsFor("P0120", nissan(1997)))
+        assertEquals(listOf("NTB99-053b"), bulletinsFor("P1705", nissan(1997)))
+    }
+
+    @Test
+    fun anObd2CarGetsNissansOwnChecksForItsCommonCodes() {
+        fun manualsFor(code: String, year: Int) = variantsFor(code, nissan(year)).mapNotNull { (it.source as? FactoryManual)?.book }
+        assertEquals(listOf("1995 to 1998 Nissan 240SX service manuals"), manualsFor("P0325", 1995))
+        listOf("P0400", "P0171").forEach { code ->
+            assertEquals(listOf("1996 to 1998 Nissan 240SX service manuals"), manualsFor(code, 1996), code)
+            assertEquals(emptyList(), variantsFor(code, nissan(1995)), code)
+        }
     }
 
     @Test
@@ -51,10 +63,18 @@ class NissanVariantsTest {
     }
 
     @Test
-    fun onlyAnS13WithItsOwnTwinCamEngineGetsTheKa24deLeakMap() {
+    fun eachNissanEngineGetsItsOwnLeakMap() {
         assertEquals("Nissan KA24DE", VacuumLeakMaps.of(nissan(1992)).engine)
-        listOf(nissan(1990), nissan(1996), nissan(1992, liters = 2.0)).forEach { car ->
-            assertEquals("Any engine", VacuumLeakMaps.of(car).engine, "${car.year} ${car.engine}")
-        }
+        assertEquals("Nissan SR20DET", VacuumLeakMaps.of(nissan(1992, liters = 2.0)).engine)
+        assertEquals("Any engine", VacuumLeakMaps.of(nissan(1990)).engine)
+        assertEquals("Any engine", VacuumLeakMaps.of(nissan(1996)).engine)
+        assertEquals("Any engine", VacuumLeakMaps.of(nissan(1996, "Altima")).engine)
+    }
+
+    @Test
+    fun aSilviaGetsTheTurboLeakMapOnlyOnceItsTurboIsKnown() {
+        fun silvia(induction: Induction?) = CarDetails("Nissan", "Silvia", 1992, Engine.Combustion(2.0, 4, induction = induction), null)
+        assertEquals("Nissan SR20DET", VacuumLeakMaps.of(silvia(Induction.Turbocharged)).engine)
+        assertEquals("Any engine", VacuumLeakMaps.of(silvia(null)).engine)
     }
 }

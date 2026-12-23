@@ -31,6 +31,7 @@ class CurrentCallTest {
         keep = { kept += it },
         now = { clock },
         training = { helpImprove },
+        appVersion = "0.9.0",
     )
 
     private fun TestScope.chatCall(mode: AudioMode, car: CarSnapshot, replies: List<List<ModelEvent>>): OttoCall {
@@ -107,7 +108,7 @@ class CurrentCallTest {
     }
 
     @Test
-    fun anEndedCallIsKeptWithItsStartItsCarItsLengthAndItsLines() = runTest {
+    fun anEndedCallIsKeptWithItsStartItsCarItsLengthItsLinesAndTheVersionThatTookIt() = runTest {
         val calls = calls()
         calls.start(AudioMode.ChatOnly)
         delay(1_000)
@@ -121,6 +122,20 @@ class CurrentCallTest {
         assertEquals(30.seconds, call.length)
         assertEquals(listOf(Who.Otto, Who.Otto, Who.User, Who.Otto), call.lines.map { it.who })
         assertEquals("Any codes?", call.gist)
+        assertEquals("0.9.0", call.appVersion)
+    }
+
+    @Test
+    fun aCallHungUpByVoiceIsKeptOnceWithItsGoodbye() = runTest {
+        val calls = calls(replies = listOf(listOf(ModelEvent.ToolCall("control_app", mapOf("action" to "hang_up")))))
+        calls.start(AudioMode.ChatOnly)
+        delay(1_000)
+        calls.call.value?.type("Hang up.")
+        delay(10_000)
+        assertEquals(CallState.Ended, calls.call.value?.state?.value)
+        calls.close()
+        delay(1)
+        assertEquals(listOf("Hang up.", "Okay, bye for now."), kept.single().lines.takeLast(2).map { (it as PastLine.Said).text })
     }
 
     @Test

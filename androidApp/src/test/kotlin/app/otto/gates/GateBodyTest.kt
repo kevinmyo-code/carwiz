@@ -3,6 +3,7 @@ package app.otto.gates
 import app.otto.bedrock.ConverseRequest
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelPrompt
+import app.otto.voice.ReplyLength
 import app.otto.voice.SetupStop
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,9 +28,9 @@ class GateBodyTest {
 
     private val copiedStops = mapOf(
         "PA" to SetupStop.PermissionMissing,
-        "PC" to SetupStop.PermissionInSettings,
+        "PC" to SetupStop.PermissionInAndroidSettings,
         "PB2" to SetupStop.PermissionMissing,
-        "PC2" to SetupStop.PermissionInSettings,
+        "PC2" to SetupStop.PermissionInAndroidSettings,
         "PD" to SetupStop.PermissionMissing,
         "NF1" to SetupStop.NoAdapterFound,
         "NF2" to SetupStop.NoAdapterFound,
@@ -55,7 +56,9 @@ class GateBodyTest {
 
     private fun calledName(content: JsonObject) = called(content).getValue("name").jsonPrimitive.content
 
-    private fun answered(content: JsonObject) = parts(content).single().getValue("toolResult").jsonObject
+    private fun answered(content: JsonObject) = parts(content).single { "toolResult" in it }.getValue("toolResult").jsonObject
+
+    private fun textsBeforeTheLengthNote(content: JsonObject, length: ReplyLength) = texts(content).also { assertEquals(length.note, it.last()) }.dropLast(1)
 
     private fun result(answered: JsonObject) = answered.getValue("content").jsonArray.single().jsonObject.getValue("json").jsonObject.getValue("result").jsonPrimitive.content
 
@@ -73,7 +76,8 @@ class GateBodyTest {
             val turns = contents(GateBody.of(case))
             val userAt = turns.indexOfLast { said -> texts(said).any { case.ask.text in it } }
             assertEquals("user", turns.last().getValue("role").jsonPrimitive.content, case.name)
-            assertEquals(turns.lastIndex - 2 * case.turn.size, userAt, case.name)
+            val toolRounds = case.turn.size + if (case.lookedUp.isEmpty()) 0 else 1
+            assertEquals(turns.lastIndex - 2 * toolRounds, userAt, case.name)
             case.turn.lastOrNull()?.let { round ->
                 assertEquals(round.calls.mapNotNull { it.response }, answerTexts(turns.last()).zip(round.calls).mapNotNull { (told, call) -> told.takeIf { call.response != null } }, case.name)
             }
@@ -124,14 +128,15 @@ class GateBodyTest {
     fun aSilentCarSendsTheAppsCarSilentLiveBlockWithTheUsersWords() {
         val asked = texts(contents(GateBody.of(case("[]", car = "accord_2016_car_silent"))).last()).joinToString("\n")
         assertTrue("The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off." in asked, asked)
-        assertTrue("not read" !in asked, asked)
+        assertTrue("not read" !in asked.substringAfter("Live data the app added"), asked)
     }
 
     @Test
     fun theLeanTrimCarSendsItsLongTermTrimWithItsSign() {
-        val asked = texts(contents(GateBody.of(case("[]", car = "accord_2016_lean_trim"))).last()).joinToString("\n")
-        assertTrue("- long term fuel trim bank 1: +10.2 %, 1 s ago" in asked, asked)
-        assertTrue("- short term fuel trim bank 1: +2.3 %, 1 s ago" in asked, asked)
+        val asked = texts(contents(GateBody.of(GateCases.all().single { it.name == "L1" })).last()).joinToString("\n")
+        assertTrue("- long term fuel trim bank 1: adding more fuel than normal, so the engine runs lean, averaging +10.2 %\n" in asked, asked)
+        assertTrue("- short term fuel trim bank 1: normal, averaging +2.3 %\n" in asked, asked)
+        assertTrue("- coolant temperature: normal\n" in asked, asked)
     }
 
     @Test
@@ -212,6 +217,7 @@ class GateBodyTest {
         assertEquals("connect_adapter", calledName(turns[1]))
         assertEquals(called(turns[1]).getValue("toolUseId"), answered(turns[2]).getValue("toolUseId"))
         assertEquals("The adapter is not connected.", answerText(turns[2]))
+        assertEquals(listOf(ReplyLength.Told.note), texts(turns[2]))
     }
 
     @Test
@@ -224,7 +230,7 @@ class GateBodyTest {
         val turns = contents(body)
         assertEquals(listOf("read_freeze_frame", "connect_adapter"), listOf(turns[1], turns[3]).map { parts(it).single().getValue("toolUse").jsonObject.getValue("name").jsonPrimitive.content })
         assertEquals(listOf("toolResult", "text"), parts(turns.last()).map { it.keys.single() })
-        assertEquals(ModelPrompt.ANSWER_WITHOUT_TOOLS, texts(turns.last()).single())
+        assertEquals(listOf(ModelPrompt.ANSWER_WITHOUT_TOOLS, ReplyLength.Told.note), texts(turns.last()))
         assertTrue("toolConfig" in body, body.keys.toString())
     }
 
@@ -253,22 +259,22 @@ class GateBodyTest {
 
     @Test
     fun aCarryOnRunsTheOwedConnectAndAddsWhatItAnsweredAfterTheUsersWords() {
-        val last = texts(contents(GateBody.of(carried(connectedNoCodes))).last())
+        val last = textsBeforeTheLengthNote(contents(GateBody.of(carried(connectedNoCodes))).last(), ReplyLength.Told)
         assertEquals("Nothing popped up.", last.first())
         assertTrue(last.last().startsWith("The app ran connect_adapter by itself"), last.last())
-        assertTrue("Connected to OBDLink CX, and the first read worked. Tell the user it is connected. No trouble codes are stored." in last.last(), last.last())
+        assertTrue("Connected to OBDLink CX, and the first read worked. Tell the user it is connected, unless it already was. No trouble codes are stored." in last.last(), last.last())
     }
 
     @Test
     fun aCarryOnThatConnectsWithCodesReportsThem() {
-        val carryOn = """{"stopped_on": "PermissionInSettings", "then": {"connected": "OBDLink CX", "codes": [{"code": "P0420", "meaning": "Catalyst System Efficiency Below Threshold Bank 1"}]}}"""
-        val ran = texts(contents(GateBody.of(carried(carryOn))).last()).last()
+        val carryOn = """{"stopped_on": "PermissionInAndroidSettings", "then": {"connected": "OBDLink CX", "codes": [{"code": "P0420", "meaning": "Catalyst System Efficiency Below Threshold Bank 1"}]}}"""
+        val ran = textsBeforeTheLengthNote(contents(GateBody.of(carried(carryOn))).last(), ReplyLength.Told).last()
         assertTrue("Trouble codes: P0420 (Catalyst System Efficiency Below Threshold Bank 1)." in ran, ran)
     }
 
     @Test
     fun aCarryOnThatStopsAgainReportsTheStop() {
-        val ran = texts(contents(GateBody.of(carried("""{"stopped_on": "PermissionMissing", "then": "NoAdapterFound"}"""))).last()).last()
+        val ran = textsBeforeTheLengthNote(contents(GateBody.of(carried("""{"stopped_on": "PermissionMissing", "then": "NoAdapterFound"}"""))).last(), ReplyLength.Told).last()
         assertTrue(ran.startsWith("The app ran connect_adapter by itself"), ran)
         assertTrue(SetupStop.NoAdapterFound.nextStep in ran, ran)
     }

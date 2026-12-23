@@ -1,6 +1,11 @@
 package app.otto
 
 import android.app.Application
+import app.otto.backend.AccountLink
+import app.otto.backend.GoogleIdentityTokens
+import app.otto.backend.OkHttpCalls
+import app.otto.backend.PrefsAccountStore
+import app.otto.backend.ShownActivity
 import app.otto.backend.WantedBuildsSource
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
@@ -11,10 +16,6 @@ import app.otto.background.createRecallChannel
 import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
-import app.otto.backend.AccountLink
-import app.otto.backend.GoogleIdentityTokens
-import app.otto.backend.PrefsAccountStore
-import app.otto.backend.ShownActivity
 import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
@@ -23,7 +24,15 @@ import app.otto.car.VpicVinDecoder
 import app.otto.cartools.GarageNameBook
 import app.otto.crash.CrashCollection
 import app.otto.crash.FirebaseCrashCollection
+import app.otto.garage.CarHandovers
+import app.otto.garage.CarLeftover
 import app.otto.garage.PendingLog
+import app.otto.garage.SealedReports
+import app.otto.garage.model3d.Car3dFolder
+import app.otto.garage.model3d.Car3dShelf
+import app.otto.garage.model3d.CarBuilds
+import app.otto.garage.walk.CarWalkFolder
+import app.otto.garage.walk.CarWalking
 import app.otto.graph.AppUpdates
 import app.otto.graph.BackendPorts
 import app.otto.graph.DataDeletion
@@ -40,42 +49,55 @@ import app.otto.log.RollingLogFile
 import app.otto.log.catchCrashes
 import app.otto.log.sharedDebugLog
 import app.otto.log.writePastExits
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.privacy.androidFiles
+import app.otto.push.fetchPushToken
 import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
+import app.otto.settings.SavedCarAlerts
 import app.otto.settings.SavedDeclinedBuild
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
+import app.otto.settings.VoiceSettings
 import app.otto.settings.unitsFor
+import app.otto.setup.AndroidPhoneSetup
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.DriveFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.storage.car3dFolder
+import app.otto.storage.carBuildFolder
+import app.otto.storage.carWalkFolder
 import app.otto.sync.AesGcmCipher
 import app.otto.sync.SyncServer
+import app.otto.ui.OwnCarCheckPages
 import app.otto.ui.sharedPdfs
 import app.otto.update.PlayStore
 import app.otto.voice.CallClips
 import app.otto.voice.ClipDecoder
 import app.otto.voice.ClipsAhead
 import app.otto.voice.FixedClips
-import app.otto.voice.MediaCodecClipDecoder
 import app.otto.voice.HomeWarmUp
+import app.otto.voice.MediaCodecClipDecoder
+import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
-import app.otto.push.fetchPushToken
+import app.otto.walk.CameraXWalkCamera
+import app.otto.walk.SensorWalkMotion
+import app.otto.walk.WalkGear
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.firebase.FirebaseApp
 import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -100,6 +122,8 @@ open class OttoApplication : Application(), BackgroundHost {
     val savedHelpImprove: SavedHelpImprove by lazy { SavedHelpImprove(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedRecallAlerts: SavedRecallAlerts by lazy { SavedRecallAlerts(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    val savedCarAlerts: SavedCarAlerts by lazy { SavedCarAlerts(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
@@ -136,6 +160,20 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val carPhotos: CarPhotoFolder by lazy { CarPhotoFolder(filesDir) }
 
+    val car3d: Car3dFolder by lazy { car3dFolder(filesDir) }
+
+    val carWalks: CarWalkFolder by lazy { carWalkFolder(filesDir) }
+
+    val carBuilds: CarBuilds by lazy {
+        CarBuilds(vendorWiring.carBuilds(this, debugLog), vendorWiring.builderDesk(debugLog), carBuildFolder(filesDir, carWalks, car3d), scope)
+    }
+
+    val car3dShelf: Car3dShelf by lazy { Car3dShelf(car3d, carBuilds, scope) }
+
+    val carWalking: CarWalking by lazy { CarWalking(carWalks, scope, carBuilds::forget) }
+
+    open val walkGear: WalkGear by lazy { WalkGear(CameraXWalkCamera(this), SensorWalkMotion(this)) }
+
     private val linkGate = LinkGate()
 
     protected open val pastCallsWork: CoroutineDispatcher get() = Dispatchers.IO
@@ -152,18 +190,47 @@ open class OttoApplication : Application(), BackgroundHost {
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
-            VpicVinDecoder(OkHttpClient()),
-            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this), vendorWiring.pushRegistrations(this)),
-            UserSwitches(savedRemembers.on, savedHelpImprove.on, savedRecallAlerts.on),
+            AndroidPhoneSetup(this) { appUpdates.waiting },
+            BuildConfig.VERSION_NAME,
+            VpicVinDecoder(OkHttpCalls(OkHttpClient())),
+            BackendPorts(
+                vendorWiring.uploadsTranscripts,
+                vendorWiring.transcriptUploads(this),
+                vendorWiring.outcomeUploads(this),
+                vendorWiring.logUploads(this),
+                vendorWiring.feedback(this),
+                vendorWiring.pushRegistrations(this),
+                vehicleKnowledge,
+            ),
+            UserSwitches(
+                savedRemembers.on,
+                savedHelpImprove.on,
+                savedRecallAlerts.on,
+                savedCarAlerts.on,
+                VoiceSettings(savedAppearance, savedRecallAlerts, savedCarAlerts, savedHelpImprove, savedRemembers)::choose,
+            ),
             linkGate.open,
             linkGate.appShown,
             ::units,
             { mode, car, parts -> phoneCall(this, vendorWiring, parts, clips.decoded(), turnModels, debugLog, mode, car) },
             cameraShot(this)::delete,
+            mapOf(CarLeftover.Photo to { carPhotos.remove(it) }, CarLeftover.Model3d to { car3d.remove(it) }, CarLeftover.Walk to { car -> carBuilds.forget(car).also { carWalks.remove(car) } }),
             debugLog,
             pendingLog,
             log,
         )
+    }
+
+    protected open val vehicleKnowledge: VehicleKnowledge get() = vendorWiring.vehicleKnowledge(this)
+
+    val carCheckPages: OwnCarCheckPages by lazy { OwnCarCheckPages(graph.carChecks) }
+
+    val sealedReports: SealedReports by lazy {
+        SealedReports(vendorWiring.reportSealer(this), { MessageDigest.getInstance("SHA-256").digest(it) }, debugLog)
+    }
+
+    val carHandovers: CarHandovers by lazy {
+        CarHandovers(graph.garage, vendorWiring.carTransfers(this, debugLog), AesGcmCipher(), Clock.System, debugLog)
     }
 
     protected open val wantedBuilds: WantedBuildsSource get() = vendorWiring.wantedBuilds()
@@ -197,10 +264,10 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val syncServer: SyncServer get() = vendorWiring.syncServer(this)
 
-    val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher(), carPhotos::remove)) }
+    val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher())) }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)
+        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3d, carWalks, carBuilds, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), phoneSync, own, Dispatchers.IO)
     }
 

@@ -1,9 +1,10 @@
 package app.otto.ui
 
-import app.otto.model.ServiceItem
-import java.io.IOException
+import app.otto.car3d.importZip
 import app.otto.garage.AdapterRadio
+import app.otto.garage.CarDeletion
 import app.otto.garage.CarForm
+import app.otto.garage.CarLeftover
 import app.otto.garage.CarWatch
 import app.otto.garage.Connection
 import app.otto.garage.DriveBook
@@ -17,28 +18,36 @@ import app.otto.garage.SavedHold
 import app.otto.garage.SelectedCar
 import app.otto.garage.SetAside
 import app.otto.garage.TextFile
+import app.otto.garage.model3d.Car3dFile
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.OdometerSource
+import app.otto.model.PrintedSheet
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.ByteLink
 import app.otto.obd.LivePid
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.DriveFolder
-import app.otto.voice.CallMemory
+import app.otto.storage.car3dFolder
+import app.otto.storage.carWalkFolder
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
-import app.otto.voice.demo.NoCallMemory
+import app.otto.walk.takeAPhoto
+import app.otto.walk.walkShot
+import java.io.File
+import java.io.IOException
+import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.io.path.createTempDirectory
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Clock
@@ -70,10 +79,10 @@ class GarageViewModelTest {
     private val saved = SavedGarage(GarageStore(file, SetAside { }))
     private var forgets = true
     private val forgotten = mutableListOf<CarId>()
-    private val memory = object : CallMemory by NoCallMemory {
-        override suspend fun forgetCar(car: CarId): Boolean = forgets.also { forgotten += car }
-    }
     private val photoFolder = CarPhotoFolder(createTempDirectory("files").toFile(), main)
+    private val car3d = car3dFolder(createTempDirectory("files").toFile(), main)
+    private val walkFiles = createTempDirectory("files").toFile()
+    private val carWalks = carWalkFolder(walkFiles, main)
     private val drives = DriveBook(DriveFolder(createTempDirectory("files").toFile(), main))
     private val photo = Photo(byteArrayOf(1, 2, 3), PhotoType.Jpeg)
 
@@ -90,7 +99,19 @@ class GarageViewModelTest {
             now = { Instant.DISTANT_PAST }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = { error("no VIN is decoded here") },
             drives = drives,
         )
-        return GarageViewModel(saved, watch, memory, photoFolder, drives).also { runCurrent() }
+        val files = mapOf<CarLeftover, suspend (CarId) -> Unit>(CarLeftover.Photo to photoFolder::remove, CarLeftover.Model3d to car3d::remove, CarLeftover.Walk to carWalks::remove)
+        return GarageViewModel(saved, watch, photoFolder, CarDeletion(saved, drives, { car -> forgets.also { forgotten += car } }, files)).also { runCurrent() }
+    }
+
+    @Test
+    fun aBuildSheetIsSavedWithTheCarAndCanBeRemoved() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.saveBuildSheet(gti, PrintedSheet(bmwSheet.options))
+        advanceUntilIdle()
+        assertEquals(bmwSheet.options, saved.garage.value?.car(gti)?.buildSheet?.options)
+        viewModel.removeBuildSheet(gti)
+        advanceUntilIdle()
+        assertNull(assertNotNull(saved.garage.value?.car(gti)).buildSheet)
     }
 
     @Test
@@ -307,6 +328,26 @@ class GarageViewModelTest {
         runCurrent()
         assertNull(viewModel.photos.value[gti])
         assertNull(photoFolder.photo(gti))
+    }
+
+    @Test
+    fun deletingACarDeletesIts3dModel() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        assertIs<Car3dFile.Kept>(car3d.importZip(gti))
+        viewModel.delete(gti)
+        runCurrent()
+        assertEquals(Car3dFile.None, car3d.read(gti))
+        assertNull(viewModel.photoNotice.value)
+    }
+
+    @Test
+    fun deletingACarDeletesThePhotosTakenAroundIt() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        carWalks.keep(gti, walkShot(slot = 0), ::takeAPhoto)
+        viewModel.delete(gti)
+        runCurrent()
+        assertNull(carWalks.read(gti))
+        assertNull(viewModel.photoNotice.value)
     }
 
     private class Text(var text: String? = null) : TextFile {

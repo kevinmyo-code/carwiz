@@ -1,0 +1,229 @@
+package app.otto.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import app.otto.garage.SavedCar
+import app.otto.garage.hasVinOf
+import app.otto.garage.lamp
+import app.otto.model.CarId
+
+@Composable
+fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels, modifier: Modifier = Modifier) {
+    val go = actions.onGo
+    val back = { go(route.back ?: Route.Home) }
+    when (route) {
+        Route.Home, is Route.Car -> HomeOrFirstRun(view, actions, models, modifier)
+        Route.Settings -> SettingsPage(view, actions, models, back, modifier)
+        Route.Notices -> NoticesScreen(onBack = back, modifier = modifier)
+        Route.Memory -> MemoryRoute(
+            models.memory.edits,
+            view.choices.remembers,
+            view.synced,
+            view.garage.cars.associate { it.id to it.name },
+            view.garage.userName,
+            onName = models.garage::name,
+            onBack = back,
+            modifier = modifier,
+        )
+        Route.Adapter -> AdapterScreen(
+            link = view.link,
+            held = view.held,
+            scan = view.scan,
+            actions = actions.adapter,
+            onForget = models.garage::disconnect,
+            onShareLog = actions.onShareLog,
+            onBack = back,
+            modifier = modifier,
+            car = view.garage.ownCar?.let(view.garage::car),
+            notificationsOff = rememberNotificationsOff(),
+        )
+        Route.PastCalls -> PastCallsScreen(
+            view.pastCalls,
+            view.synced,
+            onOpen = { go(Route.Transcript(it.started)) },
+            onDeleteAll = models.history::deleteAll,
+            onBack = back,
+            modifier = modifier,
+        )
+        is Route.Transcript -> view.pastCalls.call(route.started)?.let { call ->
+            TranscriptScreen(
+                call = call,
+                callLive = view.callLive,
+                synced = view.synced,
+                onCall = actions.onCall,
+                onDelete = {
+                    models.history.delete(call)
+                    back()
+                },
+                onBack = back,
+                modifier = modifier,
+            )
+        }
+        Route.AddCar -> AddCarScreen(
+            units = view.choices.units,
+            scan = view.scan,
+            scanActions = actions.scan,
+            onAdd = { models.garage.addByHand(it, view.choices.units) },
+            onNotMine = actions.onNotMine.takeUnless { view.callLive },
+            vinInGarage = view.garage::hasVinOf,
+            onBack = back,
+            modifier = modifier,
+        )
+        is Route.LiveData -> LiveDataRoute(models.garage, view.choices.units, onBack = back, modifier = modifier)
+        is Route.DriveHistory -> DriveHistoryRoute(car = route.car, open = models.driveHistory::open, units = view.choices.units, onBack = back, modifier = modifier)
+        is Route.Codes -> view.ForCar(route.car) { car ->
+            CodesRoute(
+                car = car,
+                picked = view.garage.ownCar == car.id,
+                open = models.garage::codesPage,
+                start = view.codesStart,
+                onStarted = actions.onCodesStarted,
+                onOpenCode = { go(Route.TroubleCode(car.id, it)) },
+                onShare = { go(Route.ShareScan(Route.Codes(car.id))) },
+                onBack = back,
+                modifier = modifier,
+                scanning = { CarScan(car.id, models.car3d.models) },
+            )
+        }
+        is Route.HealthHistory -> view.ForCar(route.car) { car ->
+            HealthHistoryRoute(
+                car = car,
+                callLive = view.callLive,
+                onCall = { actions.onCallAbout(car.id) },
+                onShare = { go(Route.ShareHistory(route)) },
+                onBack = back,
+                modifier = modifier,
+            )
+        }
+        is Route.CheckPage -> view.ForCar(route.car) { CarCheckRoute(route, it, view, actions, models, back, modifier) }
+        is Route.CarPage -> view.ForCar(route.car) { car ->
+            CarPageRoute(
+                route,
+                car,
+                view.choices.units,
+                view.synced,
+                rememberLogbookActions(models.garage, car.id),
+                rememberGiveActions(
+                    models.handover.desk,
+                    car,
+                    onDelete = {
+                        go(Route.Home)
+                        models.garage.delete(car.id)
+                    }.takeUnless { view.callLive },
+                ),
+                models.car3d,
+                onGo = go,
+                modifier = modifier,
+            )
+        }
+        is Route.TakeCar -> models.handover.desk.run {
+            TakeCarScreen(
+                view.taking,
+                view.choices.units,
+                nameOf = { view.garage.car(it)?.name },
+                TakeActions(::add.takeUnless { view.callLive }, ::openAgain, ::close),
+                modifier = modifier,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppView.ForCar(car: CarId, page: @Composable (SavedCar) -> Unit) {
+    garage.car(car)?.let { page(it) }
+}
+
+@Composable
+private fun HomeOrFirstRun(view: AppView, actions: AppActions, models: AppModels, modifier: Modifier) {
+    val go = actions.onGo
+    if (view.garage.cars.isEmpty() && view.home !is HomeCar.Another) {
+        FirstRunScreen(
+            onCall = actions.onCall,
+            onChat = actions.onChat,
+            onAddCar = { go(Route.AddCar) },
+            onSettings = { go(Route.Settings) },
+            modifier = modifier,
+        )
+    } else {
+        HomeScreen(
+            cars = view.garage.cars,
+            car = view.home,
+            notMine = view.notMine,
+            units = view.choices.units,
+            callLive = view.callLive,
+            adapter = view.link.lamp,
+            scan = view.scan,
+            checkActions = actions.check,
+            rateAsk = view.rateAsk,
+            onRate = models.history::rate,
+            onBuildOfferClosed = models.garage::closeBuildOffer,
+            onCall = { (view.home as? HomeCar.Own)?.let { actions.onCallAbout(it.car.id) } ?: actions.onCall() },
+            onGo = go,
+            onShown = actions.onHomeShown,
+            modifier = modifier,
+            ownCar = { car, asks, body -> OwnCar(car, view, actions, models, asks, body) },
+        )
+    }
+}
+
+@Composable
+private fun SettingsPage(view: AppView, actions: AppActions, models: AppModels, back: () -> Unit, modifier: Modifier) {
+    val go = actions.onGo
+    val choose = actions.choose
+    SettingsScreen(
+        view.choices.appearance,
+        choose.appearance,
+        view.choices.helpImprove,
+        choose.helpImprove,
+        view.choices.recallAlerts,
+        choose.recallAlerts,
+        view.choices.carAlerts,
+        choose.carAlerts,
+        view.choices.remembers,
+        choose.remembers,
+        onOpenMemory = { go(Route.Memory) },
+        view.pastCalls,
+        onPastCalls = { go(Route.PastCalls) },
+        view.account,
+        remember(models) { models.account.run { AccountActions(::signIn, ::signOut, ::addToThisAccount, DeleteDataActions(::askDelete, ::delete, ::closeDelete)) } },
+        view.deleteData,
+        remember(models) { models.deleteData.run { DeleteDataActions(::ask, ::delete, ::close) } },
+        view.deleteUploads,
+        remember(models) { models.deleteUploads.run { DeleteDataActions(::ask, ::delete, ::close) } },
+        onReportIssue = models.reportIssue::open,
+        onNotices = { go(Route.Notices) },
+        onBack = back,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun OwnCar(car: SavedCar, view: AppView, actions: AppActions, models: AppModels, asks: (@Composable () -> Unit)?, modifier: Modifier) {
+    CarDashboard(
+        car = car,
+        picked = view.garage.ownCar == car.id,
+        openIssues = view.openIssues[car.id].orEmpty(),
+        photo = view.photos[car.id],
+        units = view.choices.units,
+        scan = view.scan,
+        callLive = view.callLive,
+        synced = view.synced,
+        in3d = rememberCarIn3d(car, models.car3d.models, onOpen = { actions.onGo(Route.Car3d(car.id)) }),
+        actions = CarActions(
+            photo = rememberCarPhotoActions(models.garage, car.id),
+            scan = actions.scan,
+            vin = vinActions(models.garage, view.garage, car.id),
+            sheet = buildSheetActions(models.garage, view.garage, car.id, view.synced),
+            onRename = { models.garage.rename(car.id, it) },
+            onAsk = { actions.ask(car.id, it) },
+            onRepairAnswer = { tap, worked -> models.garage.answerRepair(car.id, tap, worked) },
+            onCodes = { actions.onCodes(car.id, it) },
+            onNotMine = actions.onNotMine,
+            onDelete = { models.garage.delete(car.id) },
+        ),
+        onGo = actions.onGo,
+        modifier = modifier,
+        asks = asks,
+    )
+}

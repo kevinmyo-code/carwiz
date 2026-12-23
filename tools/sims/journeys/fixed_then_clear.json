@@ -28,12 +28,12 @@
     {
       "user": "Can you clear the code now so the light goes off?",
       "scripted": [[{"call": "clear_codes"}]],
-      "expect": {"tool_called": "clear_codes", "reply_matches": ["(?i)emissions", "(?i)should i clear"]}
+      "expect": {"tool_called": "clear_codes", "reply_matches": ["(?i)emissions", "(?i)want me to clear"]}
     },
     {
       "user": "Yes, clear it.",
       "scripted": [],
-      "expect": {"no_tool_call": true, "reply_matches": ["(?i)erase worked"], "covers": ["clear_confirmed"]}
+      "expect": {"no_tool_call": true, "reply_matches": ["(?i)no codes now"], "covers": ["clear_confirmed"]}
     },
     {
       "user": "Will the light come back if the sensor wasn't the problem?",

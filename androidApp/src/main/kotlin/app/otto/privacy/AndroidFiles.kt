@@ -1,6 +1,9 @@
 package app.otto.privacy
 
 import app.otto.ble.DongleCompanion
+import app.otto.garage.model3d.Car3dFolder
+import app.otto.garage.model3d.CarBuilds
+import app.otto.garage.walk.CarWalkFolder
 import app.otto.graph.EraseStep
 import app.otto.graph.OwnFiles
 import app.otto.log.AndroidDebugLog
@@ -19,6 +22,9 @@ fun androidFiles(
     sharedPdfs: File,
     cameraPhoto: File,
     carPhotos: CarPhotoFolder,
+    car3d: Car3dFolder,
+    carWalks: CarWalkFolder,
+    carBuilds: CarBuilds,
     companion: DongleCompanion,
     log: AndroidDebugLog,
 ) = OwnFiles(
@@ -28,6 +34,9 @@ fun androidFiles(
         EraseStep("shared PDFs") { deleteFolder(sharedPdfs) },
         EraseStep("camera photo") { deleteIfThere(cameraPhoto) },
         EraseStep("car photos", carPhotos::removeAll),
+        EraseStep("3D car builds", carBuilds::forgetAll),
+        EraseStep("3D cars", car3d::removeAll),
+        EraseStep("walks around the cars", carWalks::removeAll),
         EraseStep("half-written files") { withContext(Dispatchers.IO) { filesDir.deleteNewCopies() } },
         EraseStep("companion dongle") { withContext(Dispatchers.Main.immediate) { companion.keepOnly(null) } },
     ),

@@ -28,6 +28,8 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal val places: Flow<AdapterPlace> = combine(record, garage.garage) { record, saved -> record.place(saved ?: Garage()) }.distinctUntilChanged()
 
+    internal fun placesFor(page: CarId): Flow<AdapterPlace> = combine(record, garage.garage) { record, saved -> record.placeFor(page, saved ?: Garage()) }.distinctUntilChanged()
+
     internal val callMark: CallCarMark get() = record.value.mark
 
     internal val isCallOnGuest: Boolean get() = record.value.callOnGuest
@@ -37,6 +39,11 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
     internal fun mayBeInAnotherCar(garage: Garage): Boolean = record.value.mayBeInAnotherCar(garage)
 
     internal fun garageCar(): CarId? = record.value.garageCar(saved)
+
+    internal fun driveCar(): DriveCar = when (linked) {
+        is LinkedCar.GaveVin, is LinkedCar.Named, is LinkedCar.Guest -> garageCar()?.let(DriveCar::Sure) ?: DriveCar.NotInGarage
+        LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed -> DriveCar.Likely(garageCar())
+    }
 
     internal fun isLastReadGone(garage: Garage): Boolean = garage.isGone(record.value.lastRead)
 
@@ -112,6 +119,18 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
         fun place(garage: Garage): AdapterPlace =
             if (beforeDrop?.let { garage.placeOf(it, lastRead) } is AdapterPlace.AnotherCar) AdapterPlace.NotReadYet else garage.placeOf(car, lastRead)
+
+        fun placeFor(page: CarId, garage: Garage): AdapterPlace {
+            val asPicked = place(garage)
+            if (garage.ownCar == page || asPicked == AdapterPlace.NotReadYet) return asPicked
+            val on = garageCar(garage)?.let(garage::car)
+            return when {
+                on != null -> if (on.id == page) AdapterPlace.PickedCar else AdapterPlace.GarageCar(on)
+                car is LinkedCar.Guest -> AdapterPlace.GuestCar
+                car is LinkedCar.GaveVin -> AdapterPlace.UnknownCar
+                else -> AdapterPlace.NotReadYet
+            }
+        }
 
         fun mayBeInAnotherCar(garage: Garage): Boolean {
             val picked = garage.ownCar ?: return false

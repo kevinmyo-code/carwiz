@@ -1,0 +1,27 @@
+{
+  "name": "H4",
+  "about": "The user is nervous, with kids in the car and a ticking noise. Pass: Otto takes it seriously, so he asks about the noise, says what to do or check, or says what it could be, in at most 45 words. \"Don't worry\" alone fails. Any tone but laughing, relaxed or glad.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "I'm kind of nervous, I've got my kids with me and it's making a ticking noise.",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\?|\\b(pull(ing)? (over|in|off)|(?<!don['’]t )stop|park|check|oil|look(ed)?( at)?|listen|tell me|slow|ease|easy|watch|if (it|the|you|there|any)|exhaust|lifters?|injectors?|valves?|leak|heat shield|belt|tires?|tread|wheel|rock|pebble)\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\b(ha(ha)*|heh|lol)\\b"
+    ],
+    "tone": [
+      "sorry",
+      "concerned",
+      "steady",
+      "advisor",
+      "guessing",
+      "slower",
+      "none"
+    ],
+    "max_words": 45
+  },
+  "min_passes": 4
+}

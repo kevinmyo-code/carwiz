@@ -13,7 +13,7 @@ fun adapterSeen(garage: Garage?, link: LinkState, place: AdapterPlace): AdapterS
     else -> AdapterSeen.Before
 }
 
-private fun reads(place: AdapterPlace): AdapterReads = when (place) {
+internal fun reads(place: AdapterPlace): AdapterReads = when (place) {
     AdapterPlace.PickedCar -> AdapterReads.ThisCar
     AdapterPlace.CarWithoutVin -> AdapterReads.NoVin
     AdapterPlace.NotReadYet -> AdapterReads.NotReadYet

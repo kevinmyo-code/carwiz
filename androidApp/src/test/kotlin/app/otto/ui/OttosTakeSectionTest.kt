@@ -135,32 +135,7 @@ class OttosTakeSectionTest {
         val gti = car("GTI", reads(stored = codes("P0171"))).copy(diagnoses = listOf(failed))
         compose.setContent {
             OttoTheme {
-                CarDashboard(
-                    car = gti,
-                    picked = true,
-                    openIssues = listOf("Shakes above 60 mph"),
-                    photo = null,
-                    photoActions = CarPhotoActions({}, {}, {}),
-                    units = Units.UsCustomary,
-                    scan = ScanState.Idle,
-                    scanActions = ScanActions({}, {}, {}, {}, {}),
-                    callLive = callLive,
-                    onBack = {},
-                    onSwitch = {},
-                    onRename = {},
-                    vinActions = noVinTyped,
-                    onMaintenance = {},
-                    onCall = {},
-                    onAsk = { asked += it },
-                    onRepairAnswer = { _, _ -> },
-                    onLiveData = {},
-                    onCodes = {},
-                    onHealthHistory = {},
-                    onShareScan = {},
-                    onDriveHistory = {},
-                    onGuides = {},
-                    onOpenCode = {},
-                )
+                OwnCarShown(car = gti, openIssues = listOf("Shakes above 60 mph"), callLive = callLive, actions = carActions(onAsk = { asked += it }))
             }
         }
     }

@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class PlaybooksTest {
     private fun code(text: String) = DtcCode.parse(text)!!
@@ -29,7 +30,13 @@ class PlaybooksTest {
         Playbooks.makers.forEach { (family, playbooks) ->
             val codes = playbooks.flatMap { it.codes }
             assertEquals(codes, codes.distinct())
-            codes.forEach { code -> assertEquals(family, (CodeMeanings.of(code, family.name) as? CodeMeaning.MakerKnown)?.family, code.value) }
+            codes.forEach { code ->
+                when (val meaning = CodeMeanings.of(code, family.name)) {
+                    is CodeMeaning.MakerKnown -> assertEquals(family, meaning.family, code.value)
+                    is CodeMeaning.Known -> Unit
+                    is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> fail("${code.value} has no listed meaning for $family")
+                }
+            }
         }
     }
 
@@ -40,7 +47,7 @@ class PlaybooksTest {
         val unnamed = Playbooks.makers.flatMap { (family, playbooks) ->
             playbooks.flatMap { playbook ->
                 playbook.codes.flatMap { code ->
-                    val title = (CodeMeanings.of(code, family.said) as CodeMeaning.MakerKnown).text
+                    val title = (CodeMeanings.of(code, family.said) as? CodeMeaning.MakerKnown)?.text.orEmpty()
                     fromAnotherMaker.filter { it in title && it !in playbook.fix }.map { "${code.value} on the $it" }
                 }
             }

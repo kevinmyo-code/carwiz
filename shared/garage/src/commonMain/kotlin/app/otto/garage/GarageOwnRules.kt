@@ -9,6 +9,7 @@ private fun SavedCar.underOwnRules(): SavedCar = copy(
     notKnown = notKnown - answeredSince(),
     diagnoses = diagnoses.underOwnRules(),
     maintenance = maintenance.underOwnRules(),
+    buildSheet = buildSheet?.takeIf { it.fits(vin) },
 )
 
 private fun SavedCar.answeredSince(): Set<CriticalDetail> {

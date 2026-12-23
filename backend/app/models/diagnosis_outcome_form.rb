@@ -25,6 +25,15 @@ module DiagnosisOutcomeForm
 
   CASE_RULES = RULES.except("outcome_id").merge("result" => :case_result?).freeze
 
+  OPTIONAL_RULES = {
+    "grade" => :grade?,
+    "evidence" => :evidence?,
+    "call_id" => :call_id?,
+    "guess_version" => :app_version?
+  }.freeze
+
+  ABSENT = OPTIONAL_RULES.transform_values { nil }.freeze
+
   JUDGED = { "fixed" => :kind?, "proof" => :proof?, "days_to_result" => :days? }.freeze
 
   RESULT_RULES = {
@@ -45,10 +54,10 @@ module DiagnosisOutcomeForm
 
   def parse_case(outcome_id, body)
     raise Invalid, "outcome_id is not valid" unless outcome_id?(outcome_id)
-    raise Invalid, "grade is not valid" if body.key?("grade") && !grade?(body["grade"])
-    raise Invalid, "evidence is not valid" if body.key?("evidence") && !CaseEvidenceForm.valid?(body["evidence"])
-    fields = body.except("grade", "evidence")
-    checked(fields, case_rules(fields)).merge("outcome_id" => outcome_id, "grade" => body["grade"], "evidence" => body["evidence"])
+    optional = body.slice(*OPTIONAL_RULES.keys)
+    optional.each { |field, value| raise Invalid, "#{field} is not valid" unless send(OPTIONAL_RULES.fetch(field), value) }
+    fields = body.except(*OPTIONAL_RULES.keys)
+    checked(fields, case_rules(fields)).merge(ABSENT, optional, "outcome_id" => outcome_id)
   end
 
   def case_rules(body)
@@ -84,6 +93,10 @@ module DiagnosisOutcomeForm
   def proof?(value) = PROOFS.include?(value)
 
   def grade?(value) = GRADES.include?(value)
+
+  def evidence?(value) = CaseEvidenceForm.valid?(value)
+
+  def call_id?(value) = CallTranscriptForm.call_id?(value)
 
   def driver_or_absent?(value) = value == "driver" || absent?(value)
 

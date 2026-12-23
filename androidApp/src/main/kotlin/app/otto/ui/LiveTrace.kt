@@ -23,9 +23,10 @@ private const val GRID_RULES = 3
 fun LiveTrace(trace: List<TracePoint>, height: Dp, stroke: Dp, modifier: Modifier = Modifier, grid: Boolean = false) {
     val ink = OttoTheme.colors.ink
     val quiet = OttoTheme.colors.quiet
+    val glide = rememberTraceGlide(trace)
     Canvas(modifier.fillMaxWidth().height(height)) {
         if (grid) gridRules(quiet)
-        drawPath(tracePath(trace, inset = stroke.toPx()), ink, style = Stroke(stroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(tracePath(glide, inset = stroke.toPx()), ink, style = Stroke(stroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -37,9 +38,10 @@ private fun DrawScope.gridRules(color: Color) {
     }
 }
 
-private fun DrawScope.tracePath(trace: List<TracePoint>, inset: Float): Path = Path().apply {
+private fun DrawScope.tracePath(glide: TraceGlide, inset: Float): Path = Path().apply {
     var drawing = false
-    trace.forEach { point ->
+    glide.to.indices.forEach { index ->
+        val point = glide.at(index)
         val y = point.y
         if (y == null) {
             drawing = false

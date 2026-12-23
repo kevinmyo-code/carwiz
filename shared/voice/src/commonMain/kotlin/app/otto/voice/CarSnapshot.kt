@@ -8,6 +8,7 @@ import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.DecodeWarning
 import app.otto.model.ExactCar
+import app.otto.model.FactoryOption
 import app.otto.model.OdometerReadings
 import app.otto.model.ScanHistory
 import app.otto.model.ServiceDue
@@ -37,6 +38,7 @@ sealed interface CarSnapshot {
         val savedFrame: SavedFrame? = null,
         val called: String? = car,
         val bmwCodes: BmwEngineCodes? = null,
+        val monitors: SmogMonitors? = null,
     ) : CarSnapshot
 }
 
@@ -62,6 +64,7 @@ data class CarSetup(
     val openCodedDiagnoses: List<CallDiagnosis> = emptyList(),
     val repairToAsk: RepairDone? = null,
     val buildToTell: BuildFacts? = null,
+    val factoryOptions: List<FactoryOption> = emptyList(),
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
 }

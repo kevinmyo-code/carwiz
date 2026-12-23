@@ -1,8 +1,8 @@
 class AppCheckMetrics
   TOP_REASONS = 5
 
-  def initialize(people:, active:)
-    @people = people
+  def initialize(phones:, active:)
+    @phones = phones
     @active = active
   end
 
@@ -18,15 +18,16 @@ class AppCheckMetrics
 
   private
 
-  attr_reader :people, :active
+  attr_reader :phones, :active
 
   def enforced_from = Rails.configuration.x.app_check_enforced_from
 
   def checks_of(installs) = AppCheck.where(install_id: installs)
 
   def standings
-    counts = AppCheck.outcomes.keys.index_with(0).merge(checks_of(active).group(:outcome).count)
-    counts.merge("unchecked" => active.size - counts.values.sum)
+    people = Install.people.where(id: active).ids
+    counts = AppCheck.outcomes.keys.index_with(0).merge(checks_of(people).group(:outcome).count)
+    counts.merge("unchecked" => people.size - counts.values.sum, "robots" => active.size - people.size)
   end
 
   def top_reasons(checks)
@@ -36,7 +37,7 @@ class AppCheckMetrics
 
   def registered_since_enforced
     return unless enforced_from
-    registered = people.where(created_at: enforced_from.beginning_of_day..)
+    registered = phones.where(created_at: enforced_from.beginning_of_day..)
     checks = checks_of(registered)
     { phones: registered.count, passed: checks.passed.count, top_reasons: top_reasons(checks) }
   end

@@ -7,7 +7,6 @@ struct ProblemText {
 }
 
 enum GarageWords {
-    static let title = Words.garageTitle
     static let anotherCar = Words.anotherCar
     static let anotherCarLine = Words.anotherCarLine
     static let adapterTitle = Words.adapterTitle
@@ -18,7 +17,6 @@ enum GarageWords {
     static let adapterUse = Words.adapterUse
     static let adapterInUse = Words.adapterInUse
     static let adapterForget = Words.forget
-    static let adapterChange = Words.adapterChange
     static let notificationsOffLine = "Otto cannot show car alerts."
     static let bluetoothHowToAllow = "Allow Bluetooth for Otto in the app settings."
     static let debugLogNotShared = "Could not share the debug log. Try again."
@@ -47,22 +45,7 @@ enum GarageWords {
         case .incomplete:
             return Words.healthWordIncomplete
         case let .trouble(_, engineLight, codes):
-            return engineLight ? Words.healthEngineLight : activeCodes(codes)
-        }
-    }
-
-    static func scanLine(_ health: GarageShown.Health) -> String? {
-        switch health {
-        case .notScanned:
-            return nil
-        case let .clear(scanned):
-            return Words.homeClearScanned(ago(scanned))
-        case let .stillChecking(scanned, ready, supported):
-            return Words.healthStillChecking(ago(scanned), ready, supported)
-        case .incomplete:
-            return Words.healthIncomplete
-        case let .trouble(scanned, _, codes):
-            return "\(activeCodes(codes)). Scanned \(ago(scanned))"
+            return engineLight ? Words.healthEngineLight : Words.healthCodes(codes)
         }
     }
 
@@ -85,8 +68,21 @@ enum GarageWords {
     }
 
     static func missing(_ keys: [String]) -> String {
-        let words = keys.map { gaps[$0] ?? $0 }.joined(separator: ", ")
+        let words = gapWords(keys).joined(separator: ", ")
         return words.prefix(1).uppercased() + words.dropFirst()
+    }
+
+    static func needed(_ keys: [String]) -> String {
+        Words.recallsNeedDetails(listed(gapWords(keys)))
+    }
+
+    static func listed(_ names: [String]) -> String {
+        guard names.count > 1, let last = names.last else { return names.joined() }
+        return Words.listAnd(names.dropLast().joined(separator: ", "), last)
+    }
+
+    private static func gapWords(_ keys: [String]) -> [String] {
+        keys.map { gaps[$0] ?? $0 }
     }
 
     static let listingCheck = Words.problemNoAdapterListing(AdapterPicks.shared.LISTING_WORDS)
@@ -97,10 +93,6 @@ enum GarageWords {
             return ProblemText(what: key, tip: "")
         }
         return text
-    }
-
-    private static func activeCodes(_ codes: Int) -> String {
-        Words.healthCodes(codes)
     }
 
     static func ago(_ date: Date) -> String {

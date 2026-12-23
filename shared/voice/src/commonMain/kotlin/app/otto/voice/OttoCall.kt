@@ -1,6 +1,8 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoAppControl
 import app.otto.voice.demo.NoBuildFactsBook
+import app.otto.voice.demo.NoForgetDesk
 import app.otto.voice.demo.NoIntro
 import app.otto.voice.demo.NoNameBook
 import kotlin.concurrent.Volatile
@@ -34,9 +36,12 @@ class OttoCall(
     intro: IntroBook = NoIntro,
     names: NameBook = NoNameBook,
     builds: BuildFactsBook = NoBuildFactsBook,
+    guests: GuestBook = HeldGuest((start as? CallCar.Guest)?.car ?: GuestCar.NoDetails),
+    app: AppControl = NoAppControl,
+    forget: ForgetDesk = NoForgetDesk,
 ) {
     private val alertCap = vendors.alertCap
-    private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice)
+    private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice, guests = guests)
 
     init {
         vendors.speechToText.listenFor { ExpectedWords.of(carTools.car()) }
@@ -62,6 +67,7 @@ class OttoCall(
     private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock), clock)
     private val words = WordsSoFar()
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
+    private val hangUp = CallHangUp()
     private val coordinator = CallCoordinator(
         modes.microphone,
         TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes, words),
@@ -73,6 +79,8 @@ class OttoCall(
             watch,
             cards,
             names,
+            AppControlTool(app, modes, hangUp, carTools, log),
+            forget,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         timer,
@@ -82,6 +90,7 @@ class OttoCall(
         words = words,
         alertAsked = { alertCap?.said(log) },
         builds = builds,
+        hangUp = hangUp,
     )
 
     val car: String? get() = carTools.recorded()
@@ -92,6 +101,7 @@ class OttoCall(
     val onHold: StateFlow<HoldCause?> = modes.onHold
     val muted: StateFlow<Boolean> = modes.muted
     val voiceMode: StateFlow<AudioMode> = modes.voiceMode
+    val hungUp: StateFlow<Boolean> = hangUp.hungUp
     val deck: StateFlow<CardDeck> = cards.deck
 
     suspend fun run(ask: CallAsk? = null) {

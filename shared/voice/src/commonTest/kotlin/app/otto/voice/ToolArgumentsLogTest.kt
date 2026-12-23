@@ -81,4 +81,25 @@ class ToolArgumentsLogTest {
         assertTrue(recorded.none { it.startsWith("tool_args") && "given" in it }, recorded.joinToString("\n"))
         assertTrue(parts.log.any { it == "tool_args name=save_car_details args=make:given,odometer_miles:given" }, parts.log.joinToString("\n"))
     }
+
+    @Test
+    fun aGuestCarsVinIsKeptInNoLogAndNoToolAnswer() = runTest {
+        val vin = "1HGCM82633A004352"
+        val guest = ModelEvent.ToolCall("use_another_car", mapOf("make" to "Honda", "vin" to "1hgcm 82633 a004352", "reason" to "buying"))
+        val mistyped = ModelEvent.ToolCall("use_another_car", mapOf("vin" to "1HGCM82633A00435"))
+        val reads = FakeGuestReads(GuestRead.Stopped(SetupStop.CarSilent)).apply { answers = { GuestVin.LookedUp(it, VinLookup.UnknownVin) } }
+        val parts = OttoCallParts(this, AudioMode.ChatOnly, rounds = listOf(listOf(guest), listOf(mistyped), emptyList()), guestReads = reads)
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        parts.call.type("I'm looking at a Honda.")
+        delay(2_000)
+        calling.cancel()
+        val past = PastCall.of(parts.call, now, TrainingCopy.Due, appVersion = null)
+        val kept = parts.log + past.log.map { it.line } + past.toolAnswers.map { it.answer }
+        assertTrue(parts.log.any { it == "tool_args name=use_another_car args=make:given,reason:given,vin:given" }, parts.log.joinToString("\n"))
+        assertTrue(past.log.any { it.line == """tool_args name=use_another_car args={"make":"Honda","vin":"given","reason":"buying"}""" }, past.log.joinToString("\n"))
+        assertTrue(past.toolAnswers.any { "16 came through" in it.answer }, past.toolAnswers.joinToString("\n"))
+        assertTrue(kept.none { line -> line.filter(Char::isLetterOrDigit).uppercase().let { vin.dropLast(1) in it } }, kept.joinToString("\n"))
+        assertTrue(parts.log.none { "Honda" in it }, parts.log.joinToString("\n"))
+    }
 }

@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoAppControl
 import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,13 +27,16 @@ class OttoCallParts(
     failingRounds: Map<Int, Exception> = emptyMap(),
     alertCap: AlertCap? = null,
     talkLedger: TalkLedger? = null,
+    heard: List<String> = listOf("Any codes on my car?"),
+    app: AppControl = NoAppControl,
+    guestReads: GuestReads = noGuestReads,
 ) {
     val clock = TestClock(scope.testScheduler.timeSource)
     val speaker = FakeSpeaker(clock)
     val textToSpeech = FakeTextToSpeech(clock, silent = silent)
     val model = FakeLanguageModel(clock, rounds, firstTokenMs = firstTokenMs, nextTokenMs = nextTokenMs, failingRounds = failingRounds)
     val log = mutableListOf<String>()
-    val speechToText = FakeSpeechToText(clock)
+    val speechToText = FakeSpeechToText(clock, heard = heard)
     val call = OttoCall(
         first,
         CallAudio(microphone, speaker, routing, holds, bluetooth, refusals),
@@ -49,11 +53,12 @@ class OttoCallParts(
         ),
         clips,
         tools,
-        noGuestReads,
+        guestReads,
         knowledge,
         FakeMemory(),
         CallLog(VoiceLog { log += it }),
         { TimeZone.UTC },
         scope.testScheduler.timeSource,
+        app = app,
     )
 }

@@ -13,23 +13,24 @@ import app.otto.garage.LogbookFormRead
 import app.otto.garage.SavedCar
 import app.otto.garage.entry
 import app.otto.garage.entryName
+import app.otto.garage.fixProblems
 import app.otto.garage.guide.checkedRepairGuides
-import app.otto.model.ServiceInterval
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 
 class LogbookActions(
     val onLog: (LogbookFormRead.Ready) -> Unit,
-    val onEdit: (was: ServiceEntry, entry: ServiceEntry) -> Unit,
+    val onEdit: (was: ServiceEntry, now: LogbookFormRead.Ready) -> Unit,
     val onDelete: (ServiceEntry) -> Unit,
     val onIntervals: (Map<ServiceItem, ServiceInterval>) -> Unit,
     val onOdometer: (Miles) -> Unit,
 )
 
 @Composable
-fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boolean, actions: LogbookActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
+fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boolean, actions: LogbookActions, giving: GiveActions, car3d: Car3dKit, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
     val back = { onGo(page.back) }
     when (page) {
         is Route.Maintenance -> MaintenanceScreen(
@@ -37,9 +38,9 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
             units,
             actions.onLog,
             actions.onOdometer,
-            onOpenLogbook = { onGo(Route.Logbook(car.id, page.from)) },
-            onOpenIntervals = { onGo(Route.ServiceIntervals(car.id, page.from)) },
-            onOpenShare = { onGo(Route.ShareLogbook(page)) },
+            onOpenLogbook = { onGo(Route.Logbook(car.id)) },
+            onOpenIntervals = { onGo(Route.ServiceIntervals(car.id)) },
+            onOpenShare = { onGo(Route.ShareHistory(page)) },
             onBack = back,
             modifier = modifier,
         )
@@ -57,8 +58,8 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
             car,
             units,
             actions.onLog,
-            onOpen = { onGo(Route.LogbookEntry(car.id, it, page.from)) },
-            onShare = { onGo(Route.ShareLogbook(page)) },
+            onOpen = { onGo(Route.LogbookEntry(car.id, it)) },
+            onShare = { onGo(Route.ShareHistory(page)) },
             onBack = back,
             modifier = modifier,
         )
@@ -77,7 +78,20 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
                 RepairGuideScreen(car.name, guide, onBack = back, modifier = modifier)
             }
         }
-        is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
+        is Route.ShareHistory -> ShareHistoryScreen(car, units, rememberHistorySharing(car.name), onGive = { onGo(Route.GiveCar(page)) }, onBack = back, modifier = modifier)
+        is Route.GiveCar -> GiveCarRoute(car, synced, giving, onBack = back, modifier = modifier)
+        is Route.Car3d -> Car3dRoute(car, car3d.models, units, onPhotograph = { onGo(Route.CarWalk(car.id)) }, onBack = back, modifier = modifier)
+        is Route.CarWalk -> CarWalkRoute(
+            car,
+            car3d.walk,
+            car3d.gear,
+            onBuild = {
+                car3d.models.build(car.id)
+                onGo(Route.Car3d(car.id))
+            },
+            onBack = back,
+            modifier = modifier,
+        )
         is Route.ShareScan -> ShareScanScreen(car, units, rememberScanPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {
             var editing by rememberSaveable(page) { mutableStateOf<String?>(null) }
@@ -93,7 +107,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
                     onEditing = { editing = if (it) entry.entryName.value else null },
                     onEdit = {
                         actions.onEdit(entry, it)
-                        onGo(page.edited(entry, it))
+                        onGo(page.edited(entry, it.entry))
                     },
                     onDelete = {
                         back()
@@ -101,6 +115,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
                     },
                     onBack = back,
                     modifier = modifier,
+                    problems = car.fixProblems(),
                 )
             }
         }

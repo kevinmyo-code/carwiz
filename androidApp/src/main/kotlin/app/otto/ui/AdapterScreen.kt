@@ -14,7 +14,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.garage.activeAdapter
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 
@@ -25,8 +27,11 @@ fun AdapterScreen(
     scan: ScanState,
     actions: ScanActions,
     onForget: () -> Unit,
+    onShareLog: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    car: SavedCar? = null,
+    notificationsOff: Boolean = false,
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = OttoSpace.section)) {
         TopBar(onBack)
@@ -35,6 +40,7 @@ fun AdapterScreen(
             Block(head = stringResource(R.string.adapter_this_phone)) {
                 if (link == LinkState.Idle) Muted(stringResource(R.string.adapter_none))
                 else HeldLink(link, held, stringResource(R.string.forget), onForget)
+                if (link.activeAdapter != null && notificationsOff) NotificationsOffNotice(actions.onOpenAppSettings)
             }
             Block(head = stringResource(R.string.adapter_find_title)) {
                 when (scan) {
@@ -45,6 +51,9 @@ fun AdapterScreen(
                     ScanState.Idle, is ScanState.Found, is ScanState.NewCar -> MainButton(stringResource(R.string.adapter_find), actions.onStart)
                 }
             }
+            PortBlock(car)
+            AdapterPicksBlock()
+            QuietButton(stringResource(R.string.share_debug_log), onShareLog)
         }
     }
 }
@@ -60,6 +69,7 @@ private fun AdapterPreview() {
             scan = ScanState.Searching(listOf(obdLink, NearbyAdapter("22:33", "V-LINK")), target = null),
             actions = ScanActions({}, {}, {}, {}, {}),
             onForget = {},
+            onShareLog = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

@@ -42,7 +42,7 @@ class HealthHistoryShotsTest {
     }
 
     private fun opened(name: String, car: SavedCar, dark: Boolean) =
-        shot(name, dark) { HealthHistoryScreen(car.name, null, car.timeline(), callLive = false, onCall = {}, onBack = {}) }
+        shot(name, dark) { HealthHistoryScreen(car.name, null, car.timeline(), callLive = false, onCall = {}, onShare = {}, onBack = {}) }
 
     private fun block(car: SavedCar, dark: Boolean) =
         shot("health-history-block", dark) { HealthHistoryBlock(car.timeline(), null, onOpen = {}, Modifier.padding(OttoSpace.row)) }

@@ -12,11 +12,14 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.AdapterLamp
+import app.otto.garage.ScanState
 import app.otto.model.Units
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoTheme
@@ -45,10 +48,12 @@ class CallRatingShotsTest {
                 HomeScreen(
                     cars = listOf(daily),
                     car = HomeCar.Own(daily),
+                    notMine = null,
                     units = Units.UsCustomary,
                     callLive = false,
-                    picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
                     adapter = AdapterLamp.Connected,
+                    scan = ScanState.Idle,
+                    checkActions = noCheckActions,
                     rateAsk = RateAsk(Instant.parse("2026-12-12T09:00:00Z"), question),
                     onRate = { _, _ -> },
                     onBuildOfferClosed = {},
@@ -56,15 +61,19 @@ class CallRatingShotsTest {
                     onGo = {},
                     onShown = {},
                     modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+                    ownCar = ownCarShown,
                 )
             }
         }
     }
 
+    private fun scrollTo(ask: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(ask))
+
     private fun SemanticsNodeInteraction.assertTouchable() = performScrollTo().assertIsDisplayed().assertWidthIsAtLeast(OttoSize.touch).assertHeightIsAtLeast(OttoSize.touch)
 
     private fun howItWent(name: String, dark: Boolean) {
         show(RateQuestion.HowItWent, dark)
+        scrollTo("How did Otto do?")
         listOf("Thumbs up", "Thumbs down", "Close").forEach {
             compose.onNode(hasClickAction() and (hasContentDescription(it) or hasAnyDescendant(hasContentDescription(it)))).assertTouchable()
         }
@@ -74,6 +83,7 @@ class CallRatingShotsTest {
 
     private fun whatWentWrong(name: String, dark: Boolean) {
         show(RateQuestion.WhatWentWrong, dark)
+        scrollTo("What went wrong?")
         listOf("Misheard me", "Wrong diagnosis", "Too slow", "Something else").forEach { compose.onNode(hasClickAction() and hasText(it)).assertTouchable() }
         compose.activity.screen(name)
     }

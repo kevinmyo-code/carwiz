@@ -1,6 +1,8 @@
 package app.otto.voice
 
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
+import app.otto.model.Money
 import app.otto.model.RoughSpan
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
@@ -30,13 +32,28 @@ internal object ServiceWords {
         is ServiceWork.Described -> work.text
     }
 
-    fun toldNow(work: ServiceWork, done: DoneWhen, mileage: String?): String = words(spoken(work), toldNow(done), mileage)
+    fun toldNow(work: ServiceWork, done: DoneWhen, mileage: String?, details: EntryDetails): String = words(spoken(work), toldNow(done), mileage, details)
 
     fun logged(entry: ServiceEntry, units: Units, zone: TimeZone): String =
-        words(spoken(entry.work), logged(entry.done, zone), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" })
+        words(spoken(entry.work), logged(entry.done, zone), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" }, entry.details)
 
-    private fun words(work: String, done: String, mileage: String?): String =
+    fun words(work: String, done: String, mileage: String?): String =
         "$work $done" + mileage?.let { ", at $it" }.orEmpty()
+
+    private fun words(work: String, done: String, mileage: String?, details: EntryDetails): String = listOfNotNull(
+        words(work, done, mileage),
+        details.cost?.let { "cost ${amount(it)}" },
+        details.doneBy?.let { "done by ${it.text}" },
+        details.note?.let { "note: ${it.text}" },
+    ).joinToString(", ")
+
+    private fun amount(cost: Money): String {
+        val whole = "${cost.cents / CENTS_IN_A_UNIT}"
+        val cents = cost.cents % CENTS_IN_A_UNIT
+        return if (cents == 0L) whole else "$whole.${cents.toString().padStart(2, '0')}"
+    }
+
+    private const val CENTS_IN_A_UNIT = 100L
 
     fun toldNow(done: DoneWhen): String = when (done) {
         is DoneWhen.On -> "on ${done.day}"

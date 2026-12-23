@@ -22,10 +22,15 @@ fun GuidedTestCard(card: CallCard.GuidedTest, modifier: Modifier = Modifier) {
     Block(modifier, head = stringResource(R.string.card_test_label), note = stringResource(R.string.card_from_live_data)) {
         Text(card.code, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
         Text(look.name, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-        Column {
-            Ruled(look.steps) { step -> StepRow(step) }
-        }
+        TestSteps(look.steps)
         look.result.forEach { Text(it, style = OttoTheme.type.body, color = OttoTheme.colors.ink) }
+    }
+}
+
+@Composable
+fun TestSteps(steps: List<StepLook>) {
+    Column {
+        Ruled(steps) { step -> StepRow(step) }
     }
 }
 

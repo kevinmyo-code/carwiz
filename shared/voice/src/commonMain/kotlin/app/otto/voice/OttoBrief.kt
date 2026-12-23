@@ -29,32 +29,32 @@ object OttoBrief {
 
     const val TOOL_GAVE_NO_ANSWER = "(no result: the tool did not finish)"
 
-    const val CHECKING_THE_CAR = "One moment, I'm checking the car."
+    val CHECKING_THE_CAR = listOf("Hang on, let me look.", "One sec, let me check.", "Let me take a look.")
 
-    const val SENDING_IT = "One moment, I'm sending that."
+    const val ON_IT = "Hang on, I'm on it."
 
     private val DEEPER_LOOK_OPEN = "- A deeper look may be offered for these codes: call ${OttoTool.Consult.toolName} to offer one."
 
-    const val DEEPER_LOOK_FAILED = "Sorry, I couldn't finish looking into that. I can still help from what I see in the car's data."
+    const val DEEPER_LOOK_FAILED = "Sorry, I couldn't get to the bottom of that. I can still go by what the car's telling me."
 
-    const val DEEPER_LOOK_OFFER = "I can ask a stronger model to go over this with me. It takes about ten seconds. Want me to?"
+    const val DEEPER_LOOK_OFFER = "I could dig into this one properly. It takes about ten seconds. Want me to?"
 
-    const val FEEDBACK_SENT = "Sent. Thanks, the team will read it."
+    const val FEEDBACK_SENT = "Sent. Thanks, the team reads these."
 
-    const val FEEDBACK_NOT_SENT = "Sorry, I couldn't send that to the team just now. You can ask me to try again later."
+    const val FEEDBACK_NOT_SENT = "Ah, that didn't go through. Ask me again in a bit."
 
     private val NOT_SCANNED = "It has not been scanned yet, so you do not know its trouble codes. Never say it has no codes or scanned " +
         "clean. To read them, call ${OttoTool.ConnectAdapter.toolName}, even if the adapter is connected now."
 
-    private const val READS_AN_UNKNOWN_CAR = "But it is plugged into another car: the VIN it read matches no car in the garage, so what it " +
-        "reads is not this car's. Tell the user, and say the app is asking whether to add it as a new car."
+    private val READS_AN_UNKNOWN_CAR = "But it is plugged into another car: the VIN it read matches no car in the garage, so what it " +
+        "reads is not this car's. Tell the user, and ask whose car it is: ${OttoTool.ManageCar.toolName} saves it with ${CarAction.NameFound.wire}, or keeps it out with ${CarAction.NotMine.wire}."
 
     private const val READS_NO_VIN = "But it could not read the car's VIN, so you cannot confirm it is plugged into this car. If the " +
         "readings do not fit this car, say so."
 
     private const val READS_NO_CAR_YET = "The app has not read yet which car it is plugged into, so give no readings from it for now."
 
-    const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
+    const val LOOKING_INTO_IT = "Okay, give me about ten seconds to think this through."
 
     fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units, zone: TimeZone): String = buildList {
         add("Car facts for this call:")
@@ -103,6 +103,7 @@ object OttoBrief {
         add("- Last scan: ${DayAge.dated(car.at, car.asOf, zone)}.")
         addAll(ScanFacts.lastScanLines(car.codes, car.notRead, live = adapter.readsThisCar))
         addAll(BmwCodeFacts.lines(car.bmwCodes))
+        add(SmogFacts.line(car.monitors))
         addAll(ScanHistoryFacts.lines(car.history, units, zone))
     }
 }

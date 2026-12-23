@@ -50,7 +50,7 @@ struct LogbookEntrySheet: View {
         wrongFields: @escaping (LogbookEntry) -> Set<String>,
         onSave: @escaping (LogbookEntry) -> Void,
         onDismiss: @escaping () -> Void,
-        problems: [FixProblem] = []
+        problems: [FixProblem]
     ) {
         self.purpose = purpose
         self.distanceSymbol = distanceSymbol
@@ -80,7 +80,7 @@ struct LogbookEntrySheet: View {
                 Field(label: Words.logbookWork, text: $entry.words, placeholder: Words.logbookWorkHint, capitals: .sentences)
             }
             Field(label: Words.logbookMileage, text: $entry.mileage, keyboard: .numberPad, unit: distanceSymbol, wrong: wrong.contains("Mileage") ? Words.logbookMileageWrong : nil)
-            if case .add = purpose, !problems.isEmpty {
+            if purpose.linksFix, !problems.isEmpty {
                 FixChoice(problems: problems, entry: $entry)
             }
             if detailed {
@@ -120,6 +120,13 @@ private extension LogbookEntrySheet.Purpose {
         case .add: Words.logbookSave
         case .serviceDone: MaintenanceWords.logIt
         case .edit: Words.entrySaveChanges
+        }
+    }
+
+    var linksFix: Bool {
+        switch self {
+        case .add, .edit: true
+        case .serviceDone: false
         }
     }
 

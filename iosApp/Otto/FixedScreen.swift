@@ -5,7 +5,13 @@ enum FixedScreen {
         if let fixed = GarageShot.all[name] {
             return AnyView(GarageShotView(shot: fixed))
         }
-        if let fixed = ScanShots.named(name) {
+        if let fixed = CheckShots.all[name] {
+            return AnyView(GarageShotView(shot: .home(CheckShots.garage), check: fixed))
+        }
+        if let fixed = ScanShots.named(name) ?? HistoryShots.named(name) ?? HandoverShots.named(name) ?? Car3dShots.named(name) {
+            return fixed
+        }
+        if let fixed = CarEntryShots.named(name) ?? CarCheckShots.named(name) ?? TroubleCodeShots.named(name) ?? MemoryShots.named(name) {
             return fixed
         }
         if let fixed = CallShown.screenshots[name] {
@@ -16,9 +22,6 @@ enum FixedScreen {
         }
         if let fixed = LiveShots.all[name] {
             return AnyView(LiveDataScreen(shown: fixed, paused: false, onFocus: { _ in }, onPause: {}, onBack: {}))
-        }
-        if let fixed = MemoryShown.screenshots[name] {
-            return AnyView(MemoryScreen(shown: fixed, synced: false, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
         }
         if let account = AccountShots.all[name == "delete-data" ? "settings" : name] {
             return AnyView(
@@ -33,6 +36,8 @@ enum FixedScreen {
                     onHelpImprove: { _ in },
                     recallAlerts: true,
                     onRecallAlerts: { _ in },
+                    carAlerts: true,
+                    onCarAlerts: { _ in },
                     remembers: true,
                     onRemembers: { _ in },
                     onOpenMemory: {},
@@ -57,7 +62,7 @@ enum FixedScreen {
             return AnyView(DriveHistoryScreen(shown: fixed, calendar: { _ in DriveHistoryShown.fixedCalendar }, onPickDay: { _ in }, onPickReading: { _ in }, onBack: {}, startsPicking: name == "drive-history-calendar"))
         }
         if let fixed = HealthHistoryShown.screenshots[name] {
-            return AnyView(HealthHistoryScreen(car: "Daily driver", shown: fixed, callLive: false, onCall: {}, onBack: {}))
+            return AnyView(HealthHistoryScreen(car: "Daily driver", shown: fixed, callLive: false, onCall: {}, onShare: {}, onBack: {}))
         }
         if name == "transcript" || name == "delete-call" {
             return AnyView(TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, synced: true, onCall: {}, onDelete: {}, onBack: {}, startsAsking: name == "delete-call"))

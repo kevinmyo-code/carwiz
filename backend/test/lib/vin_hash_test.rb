@@ -54,4 +54,13 @@ class VinHashTest < ActiveSupport::TestCase
       "1234567890123 A 4352"
     ].each { refute VinHash.in_text?(it), it }
   end
+
+  test "a megabyte of text is checked in a fraction of a second, whatever it holds" do
+    [ "the car shakes at idle ", "a ", "1 ", "1HGCM8263 A00435 ", "a" ].each do |piece|
+      text = piece * (1_000_000 / piece.length)
+      started = Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID)
+      refute VinHash.in_text?(text), piece
+      assert_operator Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID) - started, :<, 1, piece
+    end
+  end
 end

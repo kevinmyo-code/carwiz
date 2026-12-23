@@ -13,6 +13,7 @@ import app.otto.voice.RaisedAlert
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 
@@ -24,13 +25,14 @@ class DriveAlertsTest {
     private val told = mutableListOf<RaisedAlert>()
     private var inCall = AlertInCall.NotSpoken
     private var make: String? = "Ford"
+    private val carAlerts = MutableStateFlow(true)
 
     private suspend fun raise(vararg alerts: DriveAlert) {
         val tellTheCall = { raised: RaisedAlert ->
             told += raised
             inCall
         }
-        DriveAlerts(flowOf(*alerts), tellTheCall, { make }, { Units.UsCustomary }, { alert, make, silent -> posted += Posted(alert, make, silent) }, DebugLog.Off).run()
+        DriveAlerts(flowOf(*alerts), tellTheCall, { make }, { Units.UsCustomary }, carAlerts, { alert, make, silent -> posted += Posted(alert, make, silent) }, DebugLog.Off).run()
     }
 
     @Test
@@ -64,5 +66,24 @@ class DriveAlertsTest {
         raise(DriveAlert.NewCodes(listOf(older)), DriveAlert.NewCodes(listOf(newer)))
         told[0].notice.joined(told[1].notice).repost(AlertUnsaid.Failed)
         assertEquals(Posted(DriveAlert.NewCodes(listOf(older, newer)), "Ford", silent = false), posted.last())
+    }
+
+    @Test
+    fun withCarAlertsOffOttoIsStillToldButNothingIsPosted() = runTest {
+        carAlerts.value = false
+        raise(overheating)
+        inCall = AlertInCall.Spoken
+        raise(overheating)
+        assertEquals(2, told.size)
+        assertEquals(emptyList(), posted)
+    }
+
+    @Test
+    fun turningCarAlertsOffDuringTheCallAlsoStopsTheAlertTheCallNeverSpoke() = runTest {
+        inCall = AlertInCall.Spoken
+        raise(overheating)
+        carAlerts.value = false
+        told.single().notice.repost(AlertUnsaid.CallEnded)
+        assertEquals(listOf(Posted(overheating, "Ford", silent = true)), posted)
     }
 }

@@ -21,13 +21,16 @@ import app.otto.theme.OttoTheme
 @Composable
 fun CallBar(look: CallLook, callTime: () -> String?, onReturn: () -> Unit, modifier: Modifier = Modifier) {
     val onCall = OttoTheme.colors.onCall
+    val doors = LocalCallDoors.current
+    val door = rememberCallDoor(DoorKind.Bar, OttoTheme.shapes.button)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = OttoSpace.row, vertical = OttoSpace.tight)
+            .then(with(door) { Modifier.asDoor() })
             .heightIn(min = OttoSize.callBar)
             .background(OttoTheme.colors.call, OttoTheme.shapes.button)
-            .clickable(role = Role.Button, onClick = onReturn)
+            .clickable(role = Role.Button, onClick = { doors?.tap(door); onReturn() })
             .padding(horizontal = OttoSize.callBarSides),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),

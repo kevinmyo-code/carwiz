@@ -10,7 +10,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.MaintenanceLog
 import app.otto.garage.SavedCar
-import app.otto.garage.ScanState
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
@@ -40,32 +39,7 @@ class MaintenanceSectionTest {
 
     private fun show(car: SavedCar) = compose.setContent {
         OttoTheme {
-            CarDashboard(
-                car = car,
-                picked = true,
-                openIssues = emptyList(),
-                photo = null,
-                photoActions = CarPhotoActions({}, {}, {}),
-                units = Units.UsCustomary,
-                scan = ScanState.Idle,
-                scanActions = ScanActions({}, {}, {}, {}, {}),
-                callLive = false,
-                onBack = {},
-                onSwitch = {},
-                onRename = {},
-                vinActions = noVinTyped,
-                onMaintenance = {},
-                onCall = {},
-                onAsk = {},
-                onRepairAnswer = { _, _ -> },
-                onLiveData = {},
-                onCodes = {},
-                onHealthHistory = {},
-                onShareScan = {},
-                onDriveHistory = {},
-                onGuides = {},
-                onOpenCode = {},
-            )
+            OwnCarShown(car = car)
         }
     }
 
@@ -78,13 +52,6 @@ class MaintenanceSectionTest {
     }
 
     private fun top(text: String): Float = compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y
-
-    @Test
-    fun aCarWithNoEntriesSaysHowEntriesGetThere() {
-        show(car("GTI"))
-        scrollTo("No entries yet. Tell Otto on a call when a service is done, and it lands here.")
-        compose.onNodeWithText("Due in about", substring = true).assertDoesNotExist()
-    }
 
     @Test
     fun eachLoggedItemGetsADueLineAndOnlyAnOverdueOrDueItemGetsAChip() {

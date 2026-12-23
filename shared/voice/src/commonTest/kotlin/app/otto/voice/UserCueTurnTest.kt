@@ -114,4 +114,26 @@ class UserCueTurnTest {
         val said = answerer(model).afterTheOilAnswer().answer(ModelMessage.UserSaid("Say that again?")).toList()
         assertEquals(listOf(ReplyText("Sure, again.", Tone.Slower)), said)
     }
+
+    @Test
+    fun aRepeatOpensOnAWordOrTwoAndFrustrationGetsOneSorry() {
+        assertEquals(
+            "The user asked you to say that again. Start with a word or two, such as \"Sure\", then give your last answer again, shorter and in simpler words.",
+            UserCue.Repeat.line,
+        )
+        assertEquals(
+            "The user sounds frustrated. Say sorry once, in two or three words, then give the answer they were after in one short sentence.",
+            UserCue.Frustrated.line,
+        )
+    }
+
+    @Test
+    fun aQuestionAboutACodeAsksForTheLikeliestCauseFirstAndTheCodeOnceWithNoOfficialTitle() {
+        assertEquals(
+            "Call code_playbook with the car's code now, before you answer, and follow its causes, fix, and guided test, the likeliest cause first. " +
+                "If you have not named the code yet in this call, say the code itself exactly as the car facts write it, such as P0420, " +
+                "and then what it means in plain words, never its official title.",
+            UserCue.CodesAsked.line,
+        )
+    }
 }

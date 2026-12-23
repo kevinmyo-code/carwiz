@@ -25,6 +25,8 @@ import app.otto.voice.NoDriveHistory
 import app.otto.voice.NoDetailsBook
 import app.otto.voice.NoKnowledge
 import app.otto.voice.NoPortLocations
+import app.otto.voice.demo.NoOwnCars
+import app.otto.voicetest.checkup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -65,6 +67,8 @@ class GarageMaintenanceBookTest {
         ownCar = { garage.garage.value?.ownCar },
         clearing = NoCodeClears,
         history = NoDriveHistory,
+        ownCars = NoOwnCars,
+        checkup = checkup(),
     )
 
     private fun log(vararg arguments: Pair<String, String>) = ModelEvent.ToolCall("log_service", mapOf(*arguments))

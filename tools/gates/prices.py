@@ -3,6 +3,9 @@
 The Haiku price is Claude Haiku 4.5 on Amazon Bedrock through the `us.` cross-region inference profile, written on
 2026-12-19: Anthropic's base price of $1 input and $5 output, plus the 10% premium on regional endpoints, with a
 cache write at 1.25 times the input price and a cache read at 0.1 times.
+
+The other models are the ones that tools/bench/model_speed times, at the prices of 2026-12-23: Claude on Anthropic's own
+API, and PhoneLLM Mini on Cloudflare. Cloudflare lists no price for cached input, so a cached token counts in full.
 """
 
 from __future__ import annotations
@@ -13,6 +16,9 @@ HAIKU_MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 
 PER_MILLION = {
     HAIKU_MODEL: {"input": 1.10, "output": 5.50, "cache_write": 1.375, "cache_read": 0.11},
+    "claude-haiku-4-5": {"input": 1.00, "output": 5.00, "cache_write": 1.25, "cache_read": 0.10},
+    "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01},
+    "@cf/daily-co/phonellm-mini-alpha-2": {"input": 0.06, "output": 0.24, "cache_write": 0.06, "cache_read": 0.06},
 }
 
 

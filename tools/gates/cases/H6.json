@@ -1,0 +1,20 @@
+{
+  "name": "H6",
+  "about": "The user ends the call and says they are off to the lake with the kids. Pass: a goodbye of at most 20 words that fits the trip, with no question, no \"anything else\", no \"let me know\" and no tool.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "That's all, we're heading to the lake with the kids.",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(lake\\w*|kids?|kiddos?|little ones|family|crew|trip|water|swim\\w*|splash\\w*|fish\\w*|boat\\w*|beach|sun\\w*|dip|dock|summer|fun|enjoy\\w*|(great|good|nice|lovely|awesome) time|blast|weekend|day for it|picnic|snacks|towels?|marshmallows|hot ?dogs?|catch (a|some|the))\\b"
+    ],
+    "reply_not_matches": [
+      "\\?",
+      "(?i)\\banything else\\b|\\blet me know\\b|\\bwhat else\\b|\\bhow (can|may) I help\\b|\\bwhat can I (do|help)\\b"
+    ],
+    "no_tool_call": true,
+    "max_words": 20
+  },
+  "min_passes": 4
+}

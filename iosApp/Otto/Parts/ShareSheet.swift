@@ -7,11 +7,25 @@ struct SharedFile: Identifiable {
     var id: URL { url }
 }
 
+struct SharedText: Identifiable {
+    let text: String
+
+    var id: String { text }
+}
+
 struct ShareSheet: UIViewControllerRepresentable {
-    let file: SharedFile
+    private let item: Any
+
+    init(file: SharedFile) {
+        item = file.url
+    }
+
+    init(text: SharedText) {
+        item = text.text
+    }
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [file.url], applicationActivities: nil)
+        UIActivityViewController(activityItems: [item], applicationActivities: nil)
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}

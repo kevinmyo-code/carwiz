@@ -54,6 +54,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         openCodedDiagnoses = car.openCodedDiagnoses.map(::callDiagnosis),
         repairToAsk = car.repairToAsk(now)?.let { due -> due.repair?.let { RepairDone(it, due.symptom) } },
         buildToTell = car.buildFactsToTell(),
+        factoryOptions = car.buildSheet?.options.orEmpty(),
     )
     val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id, car.spokenName)
     val latest = car.scans.last()
@@ -69,6 +70,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units, car.details.make), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
         called = car.spokenName,
         bmwCodes = latest.reads.bmwCodesForOtto(car.details),
+        monitors = latest.reads.smogMonitors(),
     )
 }
 

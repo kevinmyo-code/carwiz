@@ -10,22 +10,30 @@ struct GuidedTestFace: View {
         VStack(alignment: .leading, spacing: OttoSpace.near) {
             OttoText(code, .code)
             OttoText(name, .heading)
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    LogRow(ruled: index > 0) {
-                        SketchCanvas(sketch: step.sketch)
-                            .frame(width: GuidedTestFace.pictogram, height: GuidedTestFace.pictogram)
-                        VStack(alignment: .leading, spacing: 0) {
-                            OttoText(step.title, .strong)
-                            OttoText(step.detail, .small, color: OttoColors.muted)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        OttoText(step.done ? Words.cardStepDone : Words.cardStepToDo, .label, color: step.done ? OttoColors.muted : OttoColors.ink)
-                    }
-                }
-            }
+            TestStepRows(steps: steps)
             ForEach(Array(result.enumerated()), id: \.offset) { _, line in
                 OttoText(line, .body)
+            }
+        }
+    }
+}
+
+struct TestStepRows: View {
+    let steps: [ShownStep]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                LogRow(ruled: index > 0) {
+                    SketchCanvas(sketch: step.sketch)
+                        .frame(width: TestStepRows.pictogram, height: TestStepRows.pictogram)
+                    VStack(alignment: .leading, spacing: 0) {
+                        OttoText(step.title, .strong)
+                        OttoText(step.detail, .small, color: OttoColors.muted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    OttoText(step.done ? Words.cardStepDone : Words.cardStepToDo, .label, color: step.done ? OttoColors.muted : OttoColors.ink)
+                }
             }
         }
     }
@@ -61,6 +69,16 @@ struct MisfireFace: View {
     var body: some View {
         VStack(alignment: .leading, spacing: OttoSpace.near) {
             OttoText(misfire.code, .code)
+            MisfireLayout(misfire: misfire)
+        }
+    }
+}
+
+struct MisfireLayout: View {
+    let misfire: ShownMisfire
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: OttoSpace.near) {
             OttoText(misfire.heading, .heading)
             SketchCanvas(sketch: misfire.sketch, said: misfire.sketchSaid)
             OttoText(misfire.caption, .small, color: OttoColors.muted)
@@ -71,36 +89,4 @@ struct MisfireFace: View {
             }
         }
     }
-}
-
-private struct NumberedRow: View {
-    let number: Int?
-    let title: String
-    let detail: String
-    let ruled: Bool
-
-    var body: some View {
-        LogRow(ruled: ruled) {
-            if let number {
-                NumberDisc(number: number)
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                OttoText(title, .strong)
-                OttoText(detail, .small, color: OttoColors.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-}
-
-private struct NumberDisc: View {
-    let number: Int
-
-    var body: some View {
-        OttoText("\(number)", OttoType.code.sized(13, line: 16), color: OttoColors.card)
-            .frame(width: NumberDisc.size, height: NumberDisc.size)
-            .background(OttoColors.ink, in: Circle())
-    }
-
-    private static let size: CGFloat = 22
 }

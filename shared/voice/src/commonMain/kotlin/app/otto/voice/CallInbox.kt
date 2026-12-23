@@ -1,6 +1,9 @@
 package app.otto.voice
 
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
 
 internal class CallInbox {
     private val relayed = Channel<TurnEvent.Queued>(Channel.UNLIMITED)
@@ -8,7 +11,15 @@ internal class CallInbox {
 
     fun send(event: TurnEvent.Queued): Boolean = waiting.trySend(event).isSuccess
 
-    suspend fun relay(to: suspend (TurnEvent) -> Unit) {
+    fun merged(heard: Flow<TurnEvent>, sent: Flow<ModelMessage.FromUser>): Flow<TurnEvent> = channelFlow {
+        val sending = launch { sent.collect { send(TurnEvent.Sent(it)) } }
+        val holding = launch { relay(::send) }
+        heard.collect { send(it) }
+        sending.cancel()
+        holding.cancel()
+    }
+
+    private suspend fun relay(to: suspend (TurnEvent) -> Unit) {
         for (event in waiting) {
             relayed.trySend(event)
             to(event)

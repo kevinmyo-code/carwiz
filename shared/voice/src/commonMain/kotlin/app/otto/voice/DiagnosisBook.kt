@@ -10,5 +10,5 @@ interface DiagnosisBook {
 
     suspend fun answered(car: CarId, call: Instant, answer: RepairAnswer)
 
-    suspend fun save(car: CarId, call: Instant, diagnosis: CallDiagnosis)
+    suspend fun save(car: CarId, call: Instant, diagnosis: CallDiagnosis, appVersion: String?)
 }

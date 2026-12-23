@@ -7,6 +7,7 @@ import app.otto.garage.SavedCar
 import app.otto.garage.ScanProblem
 import app.otto.garage.SearchCut
 import app.otto.voice.AdapterSetup
+import app.otto.voice.PhoneKind
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupStage
 import app.otto.voice.SetupStop
@@ -14,6 +15,7 @@ import kotlin.time.Duration
 
 class GarageAdapterSetup(
     private val bluetooth: BluetoothRequest,
+    private val phone: PhoneKind,
     private val garage: () -> Garage?,
     private val guided: suspend (within: Duration) -> GuidedStep,
 ) : AdapterSetup {
@@ -48,8 +50,13 @@ class GarageAdapterSetup(
     }
 
     private fun permissionStop(): SetupStop = when (bluetooth.missing()) {
-        BluetoothAsk.InSettings -> SetupStop.PermissionInSettings
+        BluetoothAsk.InSettings -> settingsStop()
         BluetoothAsk.Prompt, BluetoothAsk.Showing, BluetoothAsk.Nothing -> SetupStop.PermissionMissing
+    }
+
+    private fun settingsStop(): SetupStop = when (phone) {
+        PhoneKind.Android -> SetupStop.PermissionInAndroidSettings
+        PhoneKind.Iphone -> SetupStop.PermissionInIphoneSettings
     }
 
     private fun stopFor(cut: SearchCut): SetupStop = when (cut) {

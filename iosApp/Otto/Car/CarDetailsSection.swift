@@ -2,23 +2,39 @@ import SwiftUI
 
 struct CarDetailsSection: View {
     let car: GarageShown.Car
-    let onPhoto: (PhotoPick) -> Void
-    let onRemovePhoto: () -> Void
+    let onEditDetails: () -> Void
     let onRename: () -> Void
     let onTypeVin: () -> Void
+    let onDelete: (() -> Void)?
+    @Environment(\.moves) private var moves
+    @State private var settled: Set<String>
+    @State private var onScreen = false
+
+    init(car: GarageShown.Car, onEditDetails: @escaping () -> Void, onRename: @escaping () -> Void, onTypeVin: @escaping () -> Void, onDelete: (() -> Void)?) {
+        self.car = car
+        self.onEditDetails = onEditDetails
+        self.onRename = onRename
+        self.onTypeVin = onTypeVin
+        self.onDelete = onDelete
+        _settled = State(initialValue: Set(AboutCarWords.known(car.about.details).map(\.id)))
+    }
 
     var body: some View {
         Block(head: AboutCarWords.title, note: decoded ? AboutCarWords.notAsked : nil) {
-            CarPhotoControls(photo: car.photo, onPick: onPhoto, onRemove: onRemovePhoto)
             lookup
             if let vin = car.vin {
                 FoundRow(label: AboutCarWords.vinLabel, value: vin, source: AboutCarWords.vinSource(fromCar: car.vinFromCar), ruled: false, face: CarDetailsSection.vinFace)
             }
             ForEach(Array(known.enumerated()), id: \.element.id) { index, row in
                 FoundRow(label: row.label, value: row.value, source: row.source, ruled: car.vin != nil || index > 0)
+                    .arrivesAsFound(place: placeAmongNew(row), when: moves && onScreen)
             }
             if let reading = about.odometer {
                 FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: car.vin != nil || !known.isEmpty)
+                    .arrivesAsFound(place: known.filter { !settled.contains($0.id) }.count, when: moves && onScreen)
+            }
+            if let received = about.fromEarlierOwner {
+                Muted(text: Words.carFromEarlierOwner(CarLogWords.day(received)))
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 0) { buttons }
@@ -26,6 +42,8 @@ struct CarDetailsSection: View {
             }
             .padding(.leading, -OttoSpace.row)
         }
+        .onAppear { onScreen = true }
+        .onChange(of: known.map(\.id)) { _, labels in settled = Set(labels) }
     }
 
     private static let vinFace = OttoType.code.sized(15, line: 22)
@@ -35,10 +53,18 @@ struct CarDetailsSection: View {
     }
 
     @ViewBuilder private var buttons: some View {
+        TextButton(text: Words.editDetails, action: onEditDetails)
         TextButton(text: AboutCarWords.rename, action: onRename)
         if car.vinChangeable {
             TextButton(text: car.vin == nil ? AboutCarWords.typeVin : AboutCarWords.changeVin, action: onTypeVin)
         }
+        if let onDelete {
+            TextButton(text: Words.deleteThisCar, action: onDelete)
+        }
+    }
+
+    private func placeAmongNew(_ row: KnownDetail) -> Int {
+        known.filter { !settled.contains($0.id) }.firstIndex { $0.id == row.id } ?? 0
     }
 
     private var decoded: Bool {
@@ -60,6 +86,7 @@ struct CarDetailsSection: View {
             EmptyView()
         case .pending:
             Muted(text: AboutCarWords.pending)
+                .modifier(Breathing(lowest: CarDetailsSection.lookingUpLowest))
         case .unreachable:
             Plain(text: AboutCarWords.unreachable)
         case .badAnswer:
@@ -72,50 +99,6 @@ struct CarDetailsSection: View {
             }
         }
     }
-}
 
-private struct FoundRow: View {
-    let label: String
-    let value: String
-    let source: String
-    let ruled: Bool
-    var face: OttoType = .heading
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if ruled {
-                RowRule()
-            }
-            HStack(spacing: OttoSpace.row) {
-                Punched(icon: .check)
-                    .foregroundStyle(OttoColors.ink)
-                VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                    OttoText(label, .label, color: OttoColors.muted)
-                    OttoText(value, face)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                OttoText(source, .small, color: OttoColors.muted)
-            }
-            .frame(minHeight: OttoSize.foundRow)
-            .accessibilityElement(children: .combine)
-        }
-    }
-}
-
-private struct Muted: View {
-    let text: String
-
-    var body: some View {
-        OttoText(text, .small, color: OttoColors.muted)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-private struct Plain: View {
-    let text: String
-
-    var body: some View {
-        OttoText(text, .body)
-            .fixedSize(horizontal: false, vertical: true)
-    }
+    private static let lookingUpLowest = 0.5
 }

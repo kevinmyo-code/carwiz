@@ -1,5 +1,8 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoAppControl
+import app.otto.voice.demo.NoForgetDesk
+import app.otto.voice.demo.NoLineControl
 import app.otto.voice.demo.NoNameBook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -24,16 +27,17 @@ class ModelAndTools(
     watch: DriveCallWatch = DriveCallWatch(),
     private val cards: CallCards = CallCards(),
     names: NameBook = NoNameBook,
+    private val control: AppControlTool = AppControlTool(NoAppControl, NoLineControl, CallHangUp(), tools, log),
+    forget: ForgetDesk = NoForgetDesk,
 ) : Answerer {
     private val name = CallName(names, log)
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
     private val clearCodes = ClearCodesTool(tools, log)
-    private val deleteService = DeleteServiceTool(tools, zone, log)
-    private val setInterval = SetIntervalTool(tools, log)
+    private val asking = AskingTools(clearCodes, DeleteServiceTool(tools, zone, log), SetIntervalTool(tools, log), ManageCarTool(tools, log), control, ForgetTool(forget, zone, log))
     private val background = BackgroundTools(log)
     private val playbooks = PlaybookLookUps(tools, issues, timer, cards)
-    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, clearCodes, deleteService, setInterval)
+    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, asking)
     private val conversation = mutableListOf<ModelMessage>()
     private val heardTurn = HeardThisTurn()
     private var answering: ModelMessage.FromUser? = null
@@ -43,6 +47,7 @@ class ModelAndTools(
     private var checkedInThisTurn = false
     private var answeredThisTurn = false
     private var confirming: Confirming? = null
+    private val laughs = LaughLimit()
     private var userTurns = 0
     private var userSaid: String? = null
     private var replyTone: Tone? = null
@@ -66,7 +71,7 @@ class ModelAndTools(
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
         ConversationTidy.before(guess, conversation, ottoSpokeThisTurn)
         val heard = heardTurn.trimmed(conversation)
-        val live = LiveBlock.of(tools.live())
+        val live = LiveBlock.of(tools.live(), guess.text, heard)
         val cue = UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue
         val ahead = playbooks.ahead(cue, guess.text, heard)
         return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ahead))
@@ -93,13 +98,15 @@ class ModelAndTools(
         wordlessTag = null
         val fromUser = turn !is ModelMessage.AppNoticed
         answering = turn
-        val heardLive = speculation?.live ?: LiveBlock.of(tools.live())
+        val before = conversation.toList()
+        val heardLive = speculation?.liveFor(turn) ?: LiveBlock.of(tools.live(), (turn as? ModelMessage.UserSaid)?.text, before)
         cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation, heardLive, tools.car(), tools.adapter()) }
         conversation += turn
         if (fromUser) userTurns++
         userSaid = (turn as? ModelMessage.UserSaid)?.text
         userSaid?.let { cards.userSaid(it, tools.onCall(), tools.units(), tools::leakMap) }
         if (fromUser) {
+            control.userTurn()
             val yes = feedback.answered(userTurns, userSaid) ?: clearCodes.answered(userTurns, userSaid)
             UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> ConversationTidy.settle(asked, result, conversation) }
             if (yes != null) return@flow afterYes(yes)
@@ -117,13 +124,13 @@ class ModelAndTools(
             round(1, heardLive, ToolUse.Withheld, speculation = null)
             return@flow
         }
-        val carried = SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }
+        val carried = SetupCarryOn.of(tools, turn) { checkIn(confirmations.checkingTheCar()) }
         if (carried == null && !fromUser) {
             conversation.removeAt(conversation.lastIndexOf(turn))
             return@flow
         }
         carried?.let { conversation += it }
-        val live = if (carried == null) heardLive else LiveBlock.of(tools.live())
+        val live = if (carried == null) heardLive else LiveBlock.of(tools.live(), userSaid, before)
         timer.liveInTurn(live)
         val ahead = speculation?.playbooksFor(turn)?.takeIf { carried == null } ?: playbooks.ahead(cue?.cue, userSaid.orEmpty(), conversation)
         conversation += playbooks.told(ahead)
@@ -165,9 +172,11 @@ class ModelAndTools(
         var refused: String? = null
         val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue)()
         val tag = ToneTag()
+        val plain = PlainWords()
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
         var modelSpoke = false
+        var brokeLine = false
         try {
             (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolUse != ToolUse.Undeclared).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
                 if (firstToken && event !is ModelEvent.Finished) {
@@ -177,13 +186,18 @@ class ModelAndTools(
                 when (event) {
                     is ModelEvent.Text -> {
                         modelSpoke = true
-                        sayModelWords(hold.feed(tag.feed(event.delta)), tag, said)
+                        sayModelWords(hold.feed(plain.feed(tag.feed(event.delta))), tag, said)
+                    }
+                    ModelEvent.ToolCallStarted -> if (toolUse == ToolUse.Allowed && modelSpoke && !brokeLine) {
+                        sayModelWords(hold.endClause(plain.feed(tag.end()) + plain.end()), tag, said)
+                        brokeLine = said.isNotEmpty() && !hold.hasClaim
+                        if (brokeLine) say(LINE_BREAK, Tone.Advisor)
                     }
                     is ModelEvent.ToolCall -> if (toolUse == ToolUse.Allowed) calls += event else refused = event.name
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
-            if (modelSpoke) hold.end(tag.end(), toolsCalled = calls.isNotEmpty()).let { end ->
+            if (modelSpoke) hold.end(plain.feed(tag.end()) + plain.end(), toolsCalled = calls.isNotEmpty()).let { end ->
                 sayModelWords(end.words, tag, said)
                 unbacked = end.unbacked
             }
@@ -201,7 +215,7 @@ class ModelAndTools(
         if (said.isNotBlank()) quickCheck.spoke(tools, timer)
         if (said.isNotBlank()) confirming?.modelAdded = true
         spokeThisRound = said.isNotEmpty()
-        if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK, Tone.Advisor)
+        if (said.isNotEmpty() && calls.isNotEmpty() && !brokeLine) say(LINE_BREAK, Tone.Advisor)
         return RoundEnd(calls, unbacked)
     }
 
@@ -212,7 +226,10 @@ class ModelAndTools(
         if (words.isEmpty()) return
         val tone = replyTone ?: (cue?.cue?.tone?.let { ToneRead(it, ToneSource.Rule) } ?: wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
             timer.toneSet(read)
-            read.tone.also { replyTone = it }
+            laughs.toneOf(read.tone, userTurns, opensAnswer = emitted == 0, userSaid).also {
+                if (it != read.tone) timer.toneGuarded(read.tone, it)
+                replyTone = it
+            }
         }
         ottoSpokeThisTurn = true
         said.append(words)
@@ -254,14 +271,15 @@ class ModelAndTools(
 
     private fun userLines(): List<String> = conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
 
-    override fun interrupted() = voidQuestions()
+    override fun interrupted() {
+        voidQuestions()
+        control.userTurn()
+    }
 
     private fun voidQuestions() {
         consult.interrupted()
         feedback.interrupted()
-        clearCodes.interrupted()
-        deleteService.interrupted()
-        setInterval.interrupted()
+        asking.interrupted()
     }
 
     private suspend fun FlowCollector<ReplyText>.afterYes(yes: AnsweredYes) = coroutineScope {
@@ -279,7 +297,7 @@ class ModelAndTools(
             return coroutineScope {
                 val switchesFirst = calls.withIndex().sortedBy { !it.value.switchesCar }.map { (at, call) ->
                     at to background.answering(this, call, userSaid, carBefore.name) { scope -> toolAnswers.start(scope, call, ottoSpokeThisTurn, userTurns, userSaid, userLines(), photoInTurn = conversation.any { it is ModelMessage.UserShowed }) }
-                        .also { if (call.switchesCar) it.outcome.await() }
+                        .also { if (call.switchesCar) awaitSwitch(it) }
                 }
                 sayOutcomes(calls, switchesFirst.sortedBy { it.first }.mapTo(answers) { it.second }, carBefore)
             }
@@ -290,11 +308,17 @@ class ModelAndTools(
         }
     }
 
+    private suspend fun FlowCollector<ReplyText>.awaitSwitch(switch: ToolAnswers.Answering) {
+        if (mayCheckIn) checkInIfSlow({ switch.outcome.await() }) { checkIn(confirmations.checkingTheCar()) }
+        switch.outcome.await()
+    }
+
+    private val mayCheckIn: Boolean get() = !spokeThisRound && !checkedInThisTurn
+
     private suspend fun FlowCollector<ReplyText>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<ToolAnswers.Answering>, carBefore: CarSnapshot): Boolean {
-        val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
-            mayCheckIn -> checkInIfSlow({ answers.map { it.outcome }.awaitAll() }) { checkIn(OttoBrief.CHECKING_THE_CAR) }
+            mayCheckIn -> checkInIfSlow({ answers.map { it.outcome }.awaitAll() }) { checkIn(confirmations.checkingTheCar()) }
         }
         val answered = calls.zip(answers).map { (call, answering) ->
             answering.outcome.await().also {
@@ -311,6 +335,7 @@ class ModelAndTools(
             if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
             if (spoken is ToolOutcome.ReadBack) feedback.readBack(userTurns, spoken.feedback)
             if (spoken is ToolOutcome.ClearAsk) clearCodes.asked(userTurns)
+            if (spoken is ToolOutcome.HangUp) control.goodbyeSaid()
             return true
         }
         lastSaveAt?.let { tellBeside(outcomes.filterIsInstance<ToolOutcome.Saved>().map { it.save }, carBefore, it) }

@@ -106,6 +106,7 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 - [x] Unit: backend form tests. Score self-tests over fixed outcomes. Garage tests for the upload queue, and client tests for the request.
 - [x] The privacy policy names the outcome upload before the release that sends it.
 - [x] Since 2026-12-21 the phone sends every stage of a diagnosis, not only the judged ones, and problems with no code count too. The control center shows the score and the open cases. See [the backend readme](../../backend/README.md#diagnosis-outcomes).
+- [x] Since 2026-12-23 a new case points to the call that it came from and names the version of Otto that guessed, so a guess that a repair proved wrong can become a case of E3. See [the call behind a case](../../backend/README.md#the-call-behind-a-case).
 - [ ] Live: a fix that a scan confirms on Kevin's phone shows in `score.py`. A confirm needs a clean scan 14 days after the fix.
 
 ## What stays unproven

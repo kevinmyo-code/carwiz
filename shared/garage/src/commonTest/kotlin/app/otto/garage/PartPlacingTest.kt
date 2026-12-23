@@ -8,6 +8,7 @@ import app.otto.model.DoneWhen
 import app.otto.model.DriverAnswer
 import app.otto.model.Engine
 import app.otto.model.EntrySource
+import app.otto.model.FactoryOption
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
@@ -19,7 +20,9 @@ import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.UserName
+import app.otto.sync.Arriving
 import app.otto.sync.Parts
+import app.otto.sync.PartsChange
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -109,7 +112,17 @@ class PartPlacingTest {
         phone.take(parts(carKey("civic") to """{"vin":"${civicVin.value}","colour":"red"}"""))
         assertEquals(wholeCivic.copy(decode = VinDecode.UnknownVin), phone.civic())
         phone.take(parts(carKey("civic") to """{"vin":"${corollaVin.value}"}"""))
-        assertEquals(wholeCivic.copy(vin = corollaVin), phone.civic())
+        assertEquals(wholeCivic.copy(vin = corollaVin, buildSheet = null), phone.civic())
+    }
+
+    @Test
+    fun aBuildSheetForAnotherVinThanTheCarNowHasIsDroppedAndTheAccountHearsOfIt() = runTest {
+        val phone = SyncedPhone().holds(Garage(listOf(bareCar.copy(vin = corollaVin))))
+        val stale = parts(carKey("bare", "buildSheet") to """{"givenAt":5,"vin":"${civicVin.value}","options":[{"name":"Sunroof"}]}""")
+        var agreed: Parts = emptyMap()
+        phone.synced.update(Arriving.Nothing) { PartsChange(stale, emptySet()) { placed -> someMarks.also { agreed = placed } } }
+        assertEquals(stale.keys, agreed.keys - phone.parts().keys)
+        assertEquals(null, phone.garage().cars.single().buildSheet)
     }
 
     @Test
@@ -158,6 +171,11 @@ class PartPlacingTest {
                 wholeCivic.copy(maintenance = log.copy(notKnown = log.notKnown + (ServiceItem.TireRotation to ms(5)))),
             ),
             Triple(listOf("quickCheck"), """{"at":5}""", wholeCivic.copy(maintenance = log.copy(offeredAt = ms(5)))),
+            Triple(
+                listOf("buildSheet"),
+                """{"givenAt":5,"options":[{"name":"Sunroof"}]}""",
+                wholeCivic.copy(buildSheet = BuildSheet(listOf(FactoryOption.of(null, "Sunroof")!!), ms(5))),
+            ),
             Triple(
                 listOf("clear", "1700000200000"),
                 """{"at":1700000200000,"before":["P0171"],"end":"Cleared"}""",
@@ -259,6 +277,15 @@ class PartPlacingTest {
         assertEquals(sent.upload, copyAfter(failed.copy(answer = DriverAnswer(RepairWorked.NotSure, ms(1_700_800_000_000), AnsweredBy.Tap))))
         assertEquals(OutcomeCopy.Undecided("outcome-1"), copyAfter(DiagnosisState.Confirmed(oilFix, ms(1_700_900_000_009), FixProof.Scan)))
         assertEquals(OutcomeCopy.Undecided("outcome-1"), copyAfter(DiagnosisState.Open))
+    }
+
+    @Test
+    fun aDiagnosisMadeHereKeepsTheVersionThatMadeItWhenAnotherPhoneChangesIt() = runTest {
+        val made = openDiagnosis.copy(appVersion = "0.9.0")
+        val phone = SyncedPhone().holds(Garage(listOf(wholeCivic.copy(diagnoses = listOf(made)))))
+        phone.take(partsOf(wholeCivic.copy(diagnoses = listOf(made.copy(state = DiagnosisState.Fixed(oilFix))))))
+        val changed = phone.civic().diagnoses.single()
+        assertEquals(DiagnosisState.Fixed(oilFix) to "0.9.0", changed.state to changed.appVersion)
     }
 
     @Test

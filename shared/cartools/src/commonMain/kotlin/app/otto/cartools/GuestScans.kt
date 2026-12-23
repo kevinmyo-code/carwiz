@@ -1,10 +1,8 @@
 package app.otto.cartools
 
-import app.otto.garage.ReadEnd
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
 import app.otto.garage.monitorCount
-import app.otto.garage.withTurbosFrom
 import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.CarOdometer
@@ -13,8 +11,7 @@ import app.otto.obd.ClearedCount
 import app.otto.obd.FreezeFrame
 import app.otto.obd.Reading
 import app.otto.obd.SinceCodesCleared
-import app.otto.voice.CallCar
-import app.otto.voice.GuestCar
+import app.otto.voice.GuestOdometer
 import app.otto.voice.GuestScan
 import app.otto.voice.Measured
 import app.otto.voice.MonitorTally
@@ -22,14 +19,16 @@ import app.otto.voice.PrePurchaseRead
 import app.otto.voice.StoredFrame
 
 fun guestScan(scan: Scan, decode: VinDecode?, units: Units): GuestScan {
-    val decoded = (decode as? VinDecode.Decoded)?.details?.withTurbosFrom((scan.reads.vin as? Reading.Read)?.value)
+    val vin = scan.vin?.let { lookedUp(it, checkNotNull(decode) { "a guest scan with a VIN has no decode" }) }
+    val decoded = vin?.decoded
     return GuestScan(
         at = scan.at,
-        decoded = decoded,
+        vin = vin,
         codes = scan.reads.codesForOtto(decoded?.make),
+        storedCodesRead = scan.reads.stored is Reading.Read,
         notRead = scan.reads.notRead(),
         frame = frameOf(scan.reads.freezeFrame, units, decoded?.make),
-        odometerKilometres = odometerOf(scan.reads.odometer),
+        odometer = odometerOf(scan.reads.odometer),
         prePurchase = scan.reads.sinceCleared?.let { prePurchaseRead(scan.reads, it, decoded?.make) },
         bmwCodes = scan.reads.bmwCodesForOtto(decoded ?: CarDetails.None),
     )
@@ -48,21 +47,14 @@ private fun measured(read: Reading<ClearedCount>): Measured = when (read) {
     is Reading.Read -> Measured.Value(read.value.value.toDouble(), read.value.atLeast)
 }
 
-private fun odometerOf(read: Reading<CarOdometer>?): Measured = when (read) {
-    null -> Measured.Failed(NOT_ASKED_ODOMETER)
-    is Reading.NotRead -> Measured.Failed(reason(read))
+private fun odometerOf(read: Reading<CarOdometer>?): GuestOdometer = when (read) {
+    null -> GuestOdometer.NotRead(NOT_ASKED_ODOMETER)
+    is Reading.NotRead -> GuestOdometer.NotRead(reason(read))
     is Reading.Read -> when (val odometer = read.value) {
-        CarOdometer.NotSupported -> Measured.Failed(NO_ODOMETER)
-        is CarOdometer.Kilometres -> Measured.Value(odometer.value)
+        CarOdometer.NotSupported -> GuestOdometer.NotReported
+        is CarOdometer.Kilometres -> GuestOdometer.Kilometres(odometer.value)
     }
 }
-
-private val unknownGuest = GuestCar.NoDetails
-
-val anotherCarCall: CallCar = CallCar.Guest(unknownGuest)
-
-fun guestCall(looked: ReadEnd.Looked, units: Units): CallCar =
-    CallCar.Guest(unknownGuest.scanned(guestScan(looked.scan, looked.decode, units)))
 
 private fun frameOf(read: Reading<FreezeFrame>?, units: Units, make: String?): StoredFrame = when (read) {
     null -> StoredFrame.Unavailable(NOT_ASKED)
@@ -75,4 +67,3 @@ private fun frameOf(read: Reading<FreezeFrame>?, units: Units, make: String?): S
 
 private const val NOT_ASKED = "the scan did not read the freeze frame"
 private const val NOT_ASKED_ODOMETER = "the scan did not read the odometer"
-private const val NO_ODOMETER = "the car does not report its odometer"

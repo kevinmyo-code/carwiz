@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -52,6 +52,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
     t.integer "tool_answers_withheld", default: 0, null: false
     t.string "rating", limit: 20
     t.string "rating_why", limit: 40
+    t.integer "turn_count"
+    t.integer "log_lines"
+    t.integer "tool_answer_count"
     t.index ["install_id", "call_id"], name: "index_call_transcripts_on_install_id_and_call_id", unique: true
     t.index ["started_at"], name: "index_call_transcripts_on_started_at"
     t.index ["uploaded_at"], name: "index_call_transcripts_on_uploaded_at"
@@ -59,6 +62,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
     t.check_constraint "log_withheld >= 0", name: "log_withheld_is_not_negative"
     t.check_constraint "tool_answers_withheld >= 0", name: "tool_answers_withheld_is_not_negative"
     t.check_constraint "turns_withheld >= 0", name: "withheld_is_not_negative"
+  end
+
+  create_table "car_builds", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "build_id", limit: 22, null: false
+    t.string "state", limit: 7, default: "waiting", null: false
+    t.string "reason", limit: 40
+    t.integer "photos", null: false
+    t.integer "seconds"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.index ["build_id"], name: "index_car_builds_on_build_id", unique: true
+    t.index ["created_at"], name: "index_car_builds_on_created_at"
+    t.index ["install_id"], name: "index_car_builds_on_install_id"
+    t.check_constraint "(state::text = 'failed'::text) = (reason IS NOT NULL)", name: "reason_only_when_failed"
+    t.check_constraint "(state::text = 'waiting'::text) = (finished_at IS NULL)", name: "waiting_until_finished"
+  end
+
+  create_table "car_transfers", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "code", limit: 22, null: false
+    t.string "claim_digest", limit: 64, null: false
+    t.binary "sealed"
+    t.boolean "app_confirmed", null: false
+    t.uuid "taken_by"
+    t.datetime "received_at"
+    t.datetime "created_at", null: false
+    t.index ["code"], name: "index_car_transfers_on_code", unique: true
+    t.index ["created_at"], name: "index_car_transfers_on_created_at"
+    t.index ["install_id"], name: "index_car_transfers_on_install_id"
+    t.check_constraint "(sealed IS NULL) = (received_at IS NOT NULL)", name: "sealed_until_received"
   end
 
   create_table "consult_days", primary_key: "day", id: :date, force: :cascade do |t|
@@ -81,6 +115,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
     t.check_constraint "findings_hmac::text ~ '^[0-9a-f]{64}$'::text", name: "findings_hmac_is_a_digest"
   end
 
+  create_table "data_reads", force: :cascade do |t|
+    t.string "dataset", limit: 40, null: false
+    t.datetime "hour", null: false
+    t.integer "reads", null: false
+    t.bigint "rows", null: false
+    t.datetime "last_at", null: false
+    t.index ["dataset", "hour"], name: "index_data_reads_on_dataset_and_hour", unique: true
+    t.check_constraint "reads > 0", name: "reads_are_positive"
+    t.check_constraint "rows >= 0", name: "rows_are_not_negative"
+  end
+
   create_table "diagnosis_outcomes", force: :cascade do |t|
     t.uuid "install_id", null: false
     t.string "outcome_id", limit: 36, null: false
@@ -98,6 +143,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
     t.datetime "created_at", null: false
     t.string "grade", limit: 20
     t.jsonb "evidence"
+    t.bigint "call_transcript_id"
+    t.string "guess_version", limit: 40
+    t.index ["call_transcript_id"], name: "index_diagnosis_outcomes_on_call_transcript_id"
     t.index ["install_id", "outcome_id"], name: "index_diagnosis_outcomes_on_install_id_and_outcome_id", unique: true
     t.index ["uploaded_at"], name: "index_diagnosis_outcomes_on_uploaded_at"
     t.check_constraint "days_to_result >= 0", name: "days_to_result_is_not_negative"
@@ -246,15 +294,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
   end
 
   create_table "tester_requests", force: :cascade do |t|
-    t.string "name", limit: 80, null: false
-    t.string "email", limit: 254, null: false
+    t.text "name", null: false
+    t.text "email", null: false
     t.string "phone", limit: 10, null: false
     t.string "car_make", limit: 40, null: false
     t.integer "car_year", null: false
     t.string "reason", limit: 20
     t.datetime "asked_at", null: false
+    t.string "email_digest", limit: 64
     t.index ["asked_at"], name: "index_tester_requests_on_asked_at"
     t.index ["email"], name: "index_tester_requests_on_email", unique: true
+    t.index ["email_digest"], name: "index_tester_requests_on_email_digest", unique: true
   end
 
   create_table "usage_turns", force: :cascade do |t|
@@ -274,7 +324,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "provider", limit: 20, null: false
     t.string "subject", limit: 255, null: false
-    t.string "name", limit: 80
+    t.text "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "sealed_apple_token"
@@ -326,7 +376,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
 
   add_foreign_key "app_checks", "installs", on_delete: :cascade
   add_foreign_key "call_transcripts", "installs", on_delete: :cascade
+  add_foreign_key "car_builds", "installs", on_delete: :cascade
+  add_foreign_key "car_transfers", "installs", on_delete: :cascade
   add_foreign_key "consults", "installs", on_delete: :cascade
+  add_foreign_key "diagnosis_outcomes", "call_transcripts", on_delete: :nullify
   add_foreign_key "diagnosis_outcomes", "installs", on_delete: :cascade
   add_foreign_key "diagnostic_logs", "installs", on_delete: :cascade
   add_foreign_key "feedbacks", "installs", on_delete: :cascade

@@ -30,7 +30,7 @@ import app.otto.theme.OttoTheme
 fun FirstRunScreen(
     onCall: () -> Unit,
     onChat: () -> Unit,
-    onGarage: () -> Unit,
+    onAddCar: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -38,9 +38,8 @@ fun FirstRunScreen(
         Row(
             Modifier.fillMaxWidth().heightIn(min = OttoSize.topBar).padding(start = OttoSpace.section, end = OttoSize.backInset),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(stringResource(R.string.first_run_label), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+            Text(stringResource(R.string.first_run_label), Modifier.weight(1f), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
             IconButton(onClick = onSettings) {
                 Icon(OttoIcons.Settings, contentDescription = stringResource(R.string.settings), tint = OttoTheme.colors.ink)
             }
@@ -62,7 +61,7 @@ fun FirstRunScreen(
             CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) {
                 SecondButton(stringResource(R.string.first_run_chat), onChat, Modifier.fillMaxWidth())
             }
-            QuietButton(stringResource(R.string.first_run_garage), onGarage, Modifier.align(Alignment.CenterHorizontally))
+            QuietButton(stringResource(R.string.first_run_add_car), onAddCar, Modifier.align(Alignment.CenterHorizontally))
         }
     }
 }
@@ -71,6 +70,6 @@ fun FirstRunScreen(
 @Composable
 private fun FirstRunPreview() {
     OttoTheme {
-        FirstRunScreen(onCall = {}, onChat = {}, onGarage = {}, onSettings = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
+        FirstRunScreen(onCall = {}, onChat = {}, onAddCar = {}, onSettings = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
     }
 }

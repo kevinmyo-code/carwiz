@@ -7,7 +7,7 @@ internal val PENTASTAR_JEEPS = listOf(
     CarMatch("Jeep", setOf("Grand Cherokee"), 2011..2021, liters = 3.6),
 )
 
-internal val JEEP_REPAIR_GUIDES = JEEP_XJ_REPAIR_GUIDES + listOf(
+internal val JEEP_REPAIR_GUIDES = JEEP_XJ_REPAIR_GUIDES + JEEP_XJ_ENGINE_GUIDES + JEEP_XJ_SENSOR_GUIDES + JEEP_XJ_CHASSIS_GUIDES + listOf(
     RepairGuide(
         id = "pentastar-oil-filter-housing",
         title = "Oil filter housing and oil cooler",

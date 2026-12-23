@@ -7,15 +7,15 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.otto.background.BackgroundWork
@@ -25,10 +25,10 @@ import app.otto.model.CarId
 import app.otto.settings.Appearance
 import app.otto.storage.PastCallsFolder
 import app.otto.theme.OttoColors
+import app.otto.ui.CallViewModel
 import app.otto.ui.assertCorner
 import app.otto.ui.assertTopCorner
 import app.otto.ui.screen
-import app.otto.ui.CallViewModel
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
 import app.otto.voice.PastCalls
@@ -44,9 +44,9 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.android.controller.ActivityController
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,7 +57,10 @@ class OttoAppTest {
 
     private val app = ApplicationProvider.getApplicationContext<OttoApplication>()
 
-    private fun launch(): ActivityController<MainActivity> = Robolectric.buildActivity(MainActivity::class.java).setup().also { compose.waitForIdle() }
+    private fun launch(): ActivityController<MainActivity> = Robolectric.buildActivity(MainActivity::class.java).setup().also {
+        compose.waitUntil(GARAGE_LOADS_WITHIN_MILLIS) { app.graph.garage.garage.value != null }
+        compose.waitForIdle()
+    }
 
     private fun ActivityController<MainActivity>.calls() = ViewModelProvider(get())[CallViewModel::class.java]
 
@@ -220,7 +223,6 @@ class OttoAppTest {
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         val activity = launch()
-        compose.onNodeWithText(CODES_TILE).performClick()
         compose.onNodeWithText("About GTI").performClick()
         compose.onNodeWithText(AGREE).performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission.requestedPermissions.toList()
@@ -231,7 +233,6 @@ class OttoAppTest {
     fun scanningAsksForNearbyDevicesBeforeItSearches() {
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         val activity = launch()
-        compose.onNodeWithText(CODES_TILE).performClick()
         val scan = hasText(SCAN) and hasClickAction()
         compose.onNode(hasScrollAction()).performScrollToNode(scan)
         compose.onNode(hasText(SCAN) and hasClickAction()).performClick()
@@ -379,6 +380,7 @@ class OttoAppTest {
 
     private companion object {
         val statusBarOnly: WindowInsetsCompat = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 48, 0, 0)).build()
+        const val GARAGE_LOADS_WITHIN_MILLIS = 10_000L
         const val CALL_BAR = "On a call with Otto. Tap to return"
         const val HANG_UP = "Hang up"
         const val AI_CONSENT = "Before you talk to Otto"

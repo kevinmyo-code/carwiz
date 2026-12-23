@@ -1,5 +1,5 @@
 class Install < ApplicationRecord
-  TEST_DEVICE_GONE_AFTER = 1.day
+  ROBOT_GONE_AFTER = 1.day
 
   class Gone < StandardError; end
 
@@ -17,10 +17,17 @@ class Install < ApplicationRecord
   has_one :push_registration, dependent: :delete
   has_many :watched_cars, dependent: :delete_all
   has_many :push_sends, dependent: :delete_all
+  has_many :car_transfers, dependent: :delete_all
+  has_many :car_builds, dependent: :delete_all
 
   enum :device, { phone: "phone", test_lab: "test_lab", likely_test_lab: "likely_test_lab" }, validate: true
 
-  scope :test_devices, -> { where.not(device: :phone) }
+  scope :marked_by_app_check, -> do
+    joins(:app_check).merge(AppCheck.with_robot_signs)
+      .where("app_checks.checked_at < installs.created_at + make_interval(secs => ?)", ROBOT_GONE_AFTER.to_i)
+  end
+  scope :robots, -> { where.not(device: :phone).or(where(id: marked_by_app_check.select(:id))) }
+  scope :people, -> { where.not(id: robots.select(:id)) }
 
   def self.register(device: :phone)
     token = SecureRandom.base58(32)
@@ -36,7 +43,7 @@ class Install < ApplicationRecord
   end
 
   def settle_device_guess
-    phone! if likely_test_lab? && created_at.before?(TEST_DEVICE_GONE_AFTER.ago)
+    phone! if likely_test_lab? && created_at.before?(ROBOT_GONE_AFTER.ago)
   end
 
   def forget!
@@ -174,6 +181,8 @@ class Install < ApplicationRecord
     keep_once(call_transcripts, "call_id", fields, today: call_transcripts.uploaded_on(day), limit: CallTranscript::DAILY_LIMIT, all_installs_full: CallTranscript.all_installs_full?(day))
   end
 
+  def lock_transcript_id(call_id) = call_transcripts.lock("FOR KEY SHARE").where(call_id:).pick(:id)
+
   def rate_call(call_id, rating) = held { call_transcripts.where(call_id:).update_all(rating).positive? }
 
   def keep_diagnostic_log(fields, day:)
@@ -184,8 +193,9 @@ class Install < ApplicationRecord
     keep_once(diagnosis_outcomes, "outcome_id", fields, today: diagnosis_outcomes.first_seen_on(day), limit: DiagnosisOutcome::DAILY_LIMIT)
   end
 
-  def keep_latest_outcome(fields, day:)
+  def keep_latest_outcome(kase, day:)
     held do
+      fields = kase.except("call_id").merge("call_transcript_id" => lock_transcript_id(kase["call_id"]))
       count = keep_outcome(fields, day:)
       next count unless count.outcome == :repeated
       diagnosis_outcomes.find_by!(outcome_id: fields["outcome_id"]).update!(fields.merge("uploaded_at" => Time.current))

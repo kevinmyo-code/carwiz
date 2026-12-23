@@ -21,7 +21,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -42,12 +44,20 @@ class CallViewModel(
 
     val shown: StateFlow<Boolean> = onScreen.asStateFlow()
 
+    private val chatShown = MutableStateFlow(false)
+
+    val chatOpen: StateFlow<Boolean> = chatShown.asStateFlow()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val screen: StateFlow<CallScreenState?> = current.call
         .flatMapLatest { call ->
             call?.let { screenOf(it) } ?: flowOf(null)
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    init {
+        viewModelScope.launch { current.call.collectLatest { call -> call?.hungUp?.first { it }?.let { hangUp() } } }
+    }
 
     private fun screenOf(call: OttoCall): Flow<CallScreenState> =
         combine(call.state, call.transcript, call.mode, call.onHold, photoTrouble) { state, lines, mode, hold, trouble ->
@@ -60,7 +70,7 @@ class CallViewModel(
     fun start(mode: AudioMode, car: CallCar = CallCar.Garage, ask: CallAsk? = null) {
         photoTrouble.value = null
         bluetooth.newCall()
-        onScreen.value = true
+        appear()
         starting?.cancel()
         starting = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             clipsReady()
@@ -76,7 +86,16 @@ class CallViewModel(
     fun startAskedCall(mode: AudioMode) = start(mode, carAsked, askedAbout)
 
     fun showLiveCall() {
-        if (current.onACall) onScreen.value = true
+        if (current.onACall) appear()
+    }
+
+    fun showChat(open: Boolean) {
+        chatShown.value = open
+    }
+
+    private fun appear() {
+        if (!onScreen.value) chatShown.value = false
+        onScreen.value = true
     }
 
     fun hide() {

@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarId
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,14 @@ class MemoryEdits(private val memory: CallMemory, private val scope: CoroutineSc
     val shelf: StateFlow<MemoryShelf> = memory.shelf.stateIn(scope, SharingStarted.Eagerly, MemoryShelf.Loading)
     val failed: StateFlow<Boolean> = notChanged.asStateFlow()
     val undo: StateFlow<ForgetUndo?> = undoable.asStateFlow()
+
+    fun learn(text: String, car: CarId?, then: (HandMemory) -> Unit) {
+        scope.launch { then(memory.learn(text, car)) }
+    }
+
+    fun answer(answer: ProfileAnswer, then: (HandMemory) -> Unit) {
+        scope.launch { then(memory.answer(answer)) }
+    }
 
     fun forget(item: MemoryItem) {
         scope.launch {

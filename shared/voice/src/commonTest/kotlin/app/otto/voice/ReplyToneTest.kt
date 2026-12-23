@@ -46,7 +46,7 @@ class ReplyToneTest {
         val said = answerer(model, tools).answer(ModelMessage.UserSaid("Any codes?")).toList()
         assertEquals(
             listOf(
-                ReplyText(OttoBrief.CHECKING_THE_CAR, Tone.Advisor),
+                ReplyText(FIRST_CHECK_IN, Tone.Advisor),
                 ReplyText("\n", Tone.Advisor),
                 ReplyText("You have P0420.", Tone.Concerned),
             ),

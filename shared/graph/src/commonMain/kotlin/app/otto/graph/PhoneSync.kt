@@ -1,7 +1,6 @@
 package app.otto.graph
 
 import app.otto.backend.AccountLink
-import app.otto.model.CarId
 import app.otto.sync.AccountSync
 import app.otto.sync.SyncCipher
 import app.otto.sync.SyncServer
@@ -14,7 +13,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class SyncPorts(val server: SyncServer, val cipher: SyncCipher, val removeCarPhoto: suspend (CarId) -> Unit)
+class SyncPorts(val server: SyncServer, val cipher: SyncCipher)
 
 class PhoneSync internal constructor(
     private val account: AccountLink,

@@ -19,8 +19,22 @@ When the backend has no key for Cartesia or Bedrock, the call fails at its warm-
 3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. The phone also sends `finalize` at each pause of 192 ms, so the words so far come back final while Otto still waits on the end of turn, and the model can start on them. A pause that the user talks past just adds more words. When the turn ends within 320 ms of audio after that `finalize`, and the user has not spoken since, the pause's `finalize` already covers every word. So the text is final when Cartesia answers its `flush_done`, and the phone sends no second one. Otherwise the phone sends `finalize` again at the end of the turn, and the text is final when Cartesia answers that one. It also sends a second one when the pause's answer held no words, or when a partial came after it. `InkTurn` holds the rule, and 320 ms is `WINDOWS_TOO_SHORT_FOR_A_WORD`. A fresh socket opens for the next turn as soon as the last one finishes.
 4. The model request goes to `https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse-stream`, with the Bedrock key as a bearer token. `ConverseRequest` builds the body. The answer comes back as AWS event-stream frames, which `EventStreamDecoder` reads and checks, and `ConverseReply` turns into text and tool calls.
 
-	The body has two cache points: one after the brief in `system`, and one after the last tool in `toolConfig.tools`. Haiku 4.5 caches only a prefix of 4,096 tokens or more, and the brief alone is about 3,200 tokens. With the tools, Kevin's test on 2026-12-18 cached about 5,800 tokens. A round that may not use tools still declares them, so that it reads the same cached prefix as every other round. Such a round is the last of three rounds, a turn the app starts while the car drives, or a turn that tells a background tool's result. `ToolUse.Withheld` marks it. Converse has no tool choice that forbids a call, so the request ends with one line that tells the model to answer in words, `ModelPrompt.ANSWER_WITHOUT_TOOLS`, and the phone never runs a tool the model calls anyway. On 2026-12-18, before that line existed, Haiku called `connect_adapter` in such a round. When the model calls a tool and says nothing, `ModelAndTools` asks once more with `ToolUse.Undeclared`, a request with no `toolConfig`. Converse rejects `toolUse` and `toolResult` blocks without a `toolConfig`, so that request tells the earlier tool rounds as text in the same roles: the call as assistant text, such as `(called read_freeze_frame)`, and the result as user text, such as `(read_freeze_frame returned) No freeze frame.` It misses the cache, because the brief alone is under the 4,096 token minimum. When the model spoke before the call, its words stand and the call is dropped. Both cases log `model_tool_refused`. Until 2026-12-21 every such round declared no tools and missed the cache. The cache numbers of a withheld round have not been read on a live call yet.
-5. Text to speech keeps one Cartesia socket for the call. Each sentence is its own Cartesia context, so two sentences can be in flight at once. A cut-off sentence cancels its context. The reply's first sentence is written into its context in whole words as the model streams them, with `continue: true`, and an empty last piece with `continue: false` closes it. The first piece waits for 4 whole words, or for fewer that end in a sentence or clause mark, such as "Okay,". It goes with `max_buffer_delay_ms` of 0, so Sonic starts on it at once. The later pieces go as their words arrive, with `max_buffer_delay_ms` of 200, so Cartesia gathers them into phrases. The 4-word first piece keeps Sonic from saying one or two words on their own, which it would say flatly. Words that may begin a claim such as "your adapter's connected" wait for the end of their clause. See [live data in a call](architecture.md#live-data-in-a-call). `ReplySentences.FIRST_PIECE_WORDS` and `SonicWire.FIRST_PIECE_BUFFER_MS` hold the two values. So the first audio can start before the model finishes the first sentence. The later sentences go whole, because their text is complete before the earlier audio ends. A first sentence in the relaxed tone goes whole, so that the tone guard can read it. If the model pauses for 500 ms mid-sentence, the written part closes and the rest goes whole, because Cartesia drops a context 1 second after its last audio. Otto speaks in Cartesia's Wade voice at 1.5 times normal speed, the fastest Sonic allows, with the `confident` emotion in his usual tone. Kevin picked Wade on 2026-12-18, after he found Carl too upbeat and Rashad too lazy, and raised him from 1.1 to 1.5 times the same day. Otto's tone sets Sonic's `emotion`, and the Slower tone drops the speed to 1.0. `SonicVoice` in `shared/cartesia` holds the table and the voice id.
+	The body has two cache points: one after the brief in `system`, and one after the last tool in `toolConfig.tools`. Haiku 4.5 caches only a prefix of 4,096 tokens or more, and the brief alone is about 3,200 tokens. With the tools, Kevin's test on 2026-12-18 cached about 5,800 tokens. A round that may not use tools still declares them, so that it reads the same cached prefix as every other round. Such a round is the last of three rounds, a turn the app starts while the car drives, or a turn that tells a background tool's result. `ToolUse.Withheld` marks it. Converse has no tool choice that forbids a call, so the request carries one line after the tool answers that tells the model to answer in words, `ModelPrompt.ANSWER_WITHOUT_TOOLS`, and the phone never runs a tool the model calls anyway. On 2026-12-18, before that line existed, Haiku called `connect_adapter` in such a round. When the model calls a tool and says nothing, `ModelAndTools` asks once more with `ToolUse.Undeclared`, a request with no `toolConfig`. Converse rejects `toolUse` and `toolResult` blocks without a `toolConfig`, so that request tells the earlier tool rounds as text in the same roles: the call as assistant text, such as `(called read_freeze_frame)`, and the result as user text, such as `(read_freeze_frame returned) No freeze frame.` It misses the cache, because the brief alone is under the 4,096 token minimum. When the model spoke before the call, its words stand and the call is dropped. Both cases log `model_tool_refused`. Until 2026-12-21 every such round declared no tools and missed the cache. The cache numbers of a withheld round have not been read on a live call yet.
+
+	Each request that answers the user ends with one line that says how long the answer is. `ReplyLength` picks it from the conversation alone: `Short`, `Told` after a tool or the app answered or the user showed a photo, or `Full` when the user asked for more or said yes to Otto's offer to tell more. The app never cuts an answer short. Some answers get no such line, because the app has already told Otto what to say: a turn the app starts, a save that the app read back to the user, a tool that still runs in the background, and a claim that the app corrected.
+5. Text to speech keeps one Cartesia socket for the call. An answer in one tone is one Cartesia context, so Sonic reads each sentence as the next part of the same speech. Until 2026-12-22 each sentence was its own context, and the voice started over at every full stop.
+
+	- `ReplySentences` turns the reply into `SpeechRun`s. A run holds the sentences that share one tone. A sentence goes into its run when it is whole, so `ToneGuard` can read all of it for a danger before any of it is said. The start of a tool call ends a sentence too. So the user hears "Let me check." while the model still writes the call, which takes about 0.3 to 0.8 s by estimate.
+	- `CartesiaTextToSpeech` sends each sentence with `continue: true` and a flush after it. An empty piece with `continue: false` closes the context. The first sentence goes with `max_buffer_delay_ms` of 0, `SonicWire.FIRST_PIECE_BUFFER_MS`, so Sonic starts on it at once. Each later sentence goes with 200 and a space in front of it, because Cartesia joins the pieces exactly as they are written.
+	- Cartesia answers each flush with `flush_done` after that sentence's sound, so the phone knows which sentences the user has heard. A first sentence with no buffer brings a second `flush_done` right behind the first. So the phone counts the end of a sentence only when sound has come since the last end.
+	- Never send part of a sentence. From 2026-12-18 to 2026-12-23 the first 4 words went ahead of the rest. A check on the real service on 2026-12-23 showed that Sonic speaks such words as an utterance of their own: it left 440 ms of silence in "Yeah, that's the gas" and "cap." The same sentence sent whole had no silence there. Waiting for the whole sentence starts the voice about 0.07 s later. See [what the fixes save](notes/reply-delay.md#what-the-fixes-save).
+	- A clause that makes a claim, such as "your adapter's connected", waits until the app backs it. See [live data in a call](architecture.md#live-data-in-a-call).
+	- A run closes when the answer ends, when the tone changes, and when no new sentence comes for 500 ms, because Cartesia drops a context 1 second after its last audio. The rest of the answer opens a new run. A sentence that the model had only begun goes into that run whole.
+	- An interruption cancels the context. A hold or a switch to chat only ends it at the next sentence end.
+
+	Otto speaks in Cartesia's Wade voice at 1.5 times normal speed, the fastest that Sonic allows. Kevin picked Wade on 2026-12-18, after he found Carl too upbeat and Rashad too lazy, and raised him from 1.1 to 1.5 times the same day. On 2026-12-22 he heard nine samples and picked the livelier Wade: the same voice and speed, with an emotion that fits each answer, a short laugh now and then, and the odd "uh" or "oh, yeah".
+
+	`SonicVoice` in `shared/cartesia` is the one table of the voice id and of each tone's emotion and speed. `Guessing` and `Slower` send no emotion, and `Slower` drops the speed to 1.0. An answer in the `Laughing` tone opens with Sonic's `[laughter]`. Only the Sonic request holds that mark, so it never reaches the screen or the history. See the tone row of [the voice module layout](architecture.md#voice-module-layout-checkpoint-2).
 
 What stays the same:
 
@@ -104,9 +118,9 @@ python tools/fixed_clips/render_fixed_clips.py --dry-run
 python tools/fixed_clips/render_fixed_clips.py --confirm-spend
 ```
 
-The set of 57 clips was rendered on 2026-12-18 for about $0.09. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
+The set holds 68 clips. On 2026-12-23, 40 of them were rendered again for about $0.04, because their words, their tones, or their number of takes had changed. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
 
-The dry run on 2026-12-18 planned 57 clips at about $0.08, and $0.32 if every clip needs every retry, under the default cap of $0.40. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. The script needs `ffmpeg` on the PATH, because it saves each clip as 64 kbps AAC-LC in an M4A, which both phones decode natively. It cuts the encoder's 1,024 samples of priming out of the clip's leading silence, so a decoder that keeps the priming plays the same lead-in as before. It decodes each file back once and refuses one that comes out short or garbled. Commit the M4A files and `manifest.json` in `fixed_clips`. `FixedClipsAssetsTest` fails if a kind is only partly rendered.
+The dry run lists the stale clips and their cost, and the cost if every clip needs every retry. The default cap is $0.40. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. The script needs `ffmpeg` on the PATH, because it saves each clip as 64 kbps AAC-LC in an M4A, which both phones decode natively. It cuts the encoder's 1,024 samples of priming out of the clip's leading silence, so a decoder that keeps the priming plays the same lead-in as before. It decodes each file back once and refuses one that comes out short or garbled. Commit the M4A files and `manifest.json` in `fixed_clips`. `FixedClipsAssetsTest` fails if a kind is only partly rendered.
 
 ## When an account runs out
 
@@ -153,17 +167,17 @@ gcloud iam service-accounts keys list --iam-account=otto-token-minter@<project i
 gcloud iam service-accounts keys disable <key id> --iam-account=otto-token-minter@<project id>.iam.gserviceaccount.com
 ```
 
-A variable that was never set makes its delete fail, which is harmless. `GEMINI_API_KEY` stays, because the consult falls back to `gemini-4-neon` when Bedrock refuses Opus.
+A variable that was never set makes its delete fail, which is harmless. `GEMINI_API_KEY` stays, because the consult falls back to `gemini-4-neon` when Anthropic refuses the request or the deploy has no Anthropic key.
 
 ### Amazon Bedrock
 
 Every call needs this section. Without the two Bedrock secrets, `POST /voice_tokens` answers `503`, and every call fails at its warm-up.
 
-`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month before credits, with email alerts at 50%, 80%, and 100%. AWS bills each Claude model as a service of its own, such as `Claude Haiku 4.5 (Amazon Bedrock Edition)`, so the budget's filter names every model that the template allows. `repo_check.py` fails when one is missing. The key that the backend makes carries this user's permissions, so a phone can call Claude Haiku 4.5 and nothing else. The template also makes a second IAM user, `otto-consult`, whose access key is kept as `otto/consult-key`. It may call only Claude Opus 5.5, and only the backend holds it, to sign its own [consult](../backend/README.md#consults) requests. So a phone's key cannot call Opus around the backend's cap of 3 consults a day. Each secret costs about $0.40 a month.
+`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month before credits, with email alerts at 50%, 80%, and 100%. AWS bills each Claude model as a service of its own, such as `Claude Haiku 4.5 (Amazon Bedrock Edition)`, so the budget's filter names every model that the template allows. `repo_check.py` fails when one is missing. The key that the backend makes carries this user's permissions, so a phone can call Claude Haiku 4.5 and nothing else. The secret costs about $0.40 a month.
 
 The backend's key needs no change for Haiku. `BedrockShortTermKey` signs a call to the `bedrock` service, the way `aws-bedrock-token-generator` does, so the same key works on `bedrock-runtime` and on `bedrock-mantle`. The IAM policy decides what it may call.
 
-1. In the Bedrock console, switch to **US East (Ohio)**, `us-east-2`. Open the model catalog and check that **Claude Haiku 4.5** and **Claude Opus 5.5** are available. The account must have run an Anthropic model once, which Kevin's laptop did on 2026-12-18.
+1. In the Bedrock console, switch to **US East (Ohio)**, `us-east-2`. Open the model catalog and check that **Claude Haiku 4.5** is available. The account must have run an Anthropic model once, which Kevin's laptop did on 2026-12-18.
 2. Deploy the template from the laptop. Use the email that should get the budget alerts, then open the confirmation link that AWS sends to it.
 
 	```sh
@@ -175,15 +189,12 @@ The backend's key needs no change for Haiku. `BedrockShortTermKey` signs a call 
 
 	Run the same command again after each change to the template. A day after a call, check that the budget's spend matches the Bedrock and Claude lines under **Bills** in the Billing console.
 
-3. Copy both access keys into GitHub secrets. The values go from AWS to GitHub through a pipe and are never shown.
+3. Copy the access key into GitHub secrets. The values go from AWS to GitHub through a pipe and are never shown.
 
 	```sh
 	secret=$(aws secretsmanager get-secret-value --profile carwiz --region us-east-2 --secret-id otto/voice-keys --query SecretString --output text)
 	echo "$secret" | jq -r .BEDROCK_TOKEN_ACCESS_KEY_ID | gh secret set BEDROCK_TOKEN_ACCESS_KEY_ID --repo kevinmyo-code/carwiz
 	echo "$secret" | jq -r .BEDROCK_TOKEN_SECRET_ACCESS_KEY | gh secret set BEDROCK_TOKEN_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
-	secret=$(aws secretsmanager get-secret-value --profile carwiz --region us-east-2 --secret-id otto/consult-key --query SecretString --output text)
-	echo "$secret" | jq -r .BEDROCK_CONSULT_ACCESS_KEY_ID | gh secret set BEDROCK_CONSULT_ACCESS_KEY_ID --repo kevinmyo-code/carwiz
-	echo "$secret" | jq -r .BEDROCK_CONSULT_SECRET_ACCESS_KEY | gh secret set BEDROCK_CONSULT_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 	unset secret
 	```
 
@@ -196,9 +207,7 @@ A stack deployed before the switch to Haiku lets the key call only Gemma on `bed
 | `UseShortTermKeys` | `bedrock:CallWithBearerToken` | `*` | `bedrock:bearerTokenType` equals `SHORT_TERM` |
 | `RunHaiku` | `bedrock:InvokeModel`, `bedrock:InvokeModelWithResponseStream` | `arn:aws:bedrock:us-east-2:<account>:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0` and `arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0` | None |
 
-A stack from before consults moved to Opus has no `otto-consult` user. Calls still run, but the backend answers every consult with `503` until the stack is updated and the `BEDROCK_CONSULT_ACCESS_KEY_ID` and `BEDROCK_CONSULT_SECRET_ACCESS_KEY` GitHub secrets hold the values from `otto/consult-key`. The user's policy `otto-consult-opus` has one statement, `RunOpusConsult`, which allows `bedrock:InvokeModel` on `arn:aws:bedrock:us-east-2:<account>:inference-profile/us.anthropic.claude-opus-5-5` and `arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-5`.
-
-Each foundation model ARN names every region, because the `us.` profile sends a request to `us-east-1`, `us-east-2`, or `us-west-2`.
+The foundation model ARN names every region, because the `us.` profile sends a request to `us-east-1`, `us-east-2`, or `us-west-2`.
 
 To update the stack in the console:
 
@@ -207,7 +216,34 @@ To update the stack in the console:
 3. Keep `AlertEmail` and `MonthlyBedrockBudgetUsd` as they are.
 4. On the last page, tick the box that allows IAM resources with custom names, and choose **Submit**.
 
-The update keeps the IAM user and its access key, so the GitHub secrets stay valid. To update from the laptop instead, run the `aws cloudformation deploy` command in step 2 again.
+The update keeps the IAM user `otto-voice-keys` and its access key, so the GitHub secrets stay valid. To update from the laptop instead, run the `aws cloudformation deploy` command in step 2 again.
+
+### The deeper look on Anthropic
+
+The backend runs [a deeper look](architecture.md#a-deeper-look-on-claude-opus) on Claude Opus 5.6 with an Anthropic API key that only the backend holds. A phone's Bedrock key cannot call Opus, so a phone cannot get around the backend's cap of 3 consults a day. Calls work without the Anthropic key, and every consult then goes to `gemini-4-neon`.
+
+1. In the [Anthropic Console](https://platform.claude.com), make a workspace for the consult alone, and give it a monthly spend limit. The limit then stops the consult and nothing else.
+2. Make an API key in that workspace.
+3. Save it as a GitHub secret. The command asks for the value.
+
+	```sh
+	gh secret set ANTHROPIC_CONSULT_API_KEY --repo kevinmyo-code/carwiz
+	```
+
+4. Run the **Deploy backend** workflow.
+
+After a consult, the backend's log holds an `anthropic_consult` line with `status=200`. A `consult_fallback` line means that Gemini was asked instead, and its `why` says the reason. See [consults](../backend/README.md#consults).
+
+#### Remove the old Bedrock consult key
+
+The consult ran on Amazon Bedrock before, with an access key of its own. Nothing reads that key now. These commands delete the two GitHub secrets that held it.
+
+```sh
+gh secret delete BEDROCK_CONSULT_ACCESS_KEY_ID --repo kevinmyo-code/carwiz
+gh secret delete BEDROCK_CONSULT_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
+```
+
+A secret that was never set makes its delete fail, which is harmless. Then deploy the template again, with the command in step 2 of [Amazon Bedrock](#amazon-bedrock). The update deletes the IAM user `otto-consult`, its access key, and the AWS secret `otto/consult-key`, because the template no longer names them.
 
 ### Deploy it
 
@@ -238,7 +274,7 @@ These lines are new on this path:
 
 | Line | Meaning |
 | --- | --- |
-| `bedrock_call model=… status=… first_chunk_ms=… total_ms=… prompt_tokens=… cached_tokens=… cache_write_tokens=… output_tokens=…` | One model request to Haiku on Bedrock. `prompt_tokens` counts every input token, cached or not. `cached_tokens` were read from the cache, and `cache_write_tokens` were written to it. |
+| `bedrock_call model=… status=… first_chunk_ms=… first_text_ms=… total_ms=… server_ms=… prompt_tokens=… cached_tokens=… cache_write_tokens=… output_tokens=…` | One model request to Haiku on Bedrock. The first message holds no text, so `first_text_ms` comes later than `first_chunk_ms`. `server_ms` is Bedrock's own count of the whole request, so `total_ms` minus `server_ms` is the time that the phone's connection took. `prompt_tokens` counts every input token, cached or not. `cached_tokens` were read from the cache, and `cache_write_tokens` were written to it. |
 | `model_prime ms=…`, `model_prime failed cause=…` | The call start filled the model's prompt cache, or could not. |
 | `bedrock_prime model=… status=… cache_write_tokens=…` | The request behind `model_prime`, with the same fields as `bedrock_call`. The next `bedrock_call` of the call should show its `cache_write_tokens` as `cached_tokens`. |
 | `model_tool_refused tool=… round=…` | The model called a tool in a round that withheld tools. The phone did not run it. With no words in that round, the next `bedrock_call` is the same round asked again with no tools declared. |
@@ -252,7 +288,8 @@ These lines are new on this path:
 | `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |
 | `alert_turn count failed why=…`, `alert_turn_limit reached, so alerts post as notifications until midnight UTC` | An alert turn's count did not reach the backend, or the day's alert cap is reached. See [alerts in a call](architecture.md#alerts-in-a-call). |
 | `stt_warm replaced reason=closed` | The waiting speech to text socket had closed, so the turn opened a new one. |
-| `tts_socket replaced reason=closed` | The text to speech socket had closed, so the next sentence opened a new one. |
-| `tts_first_text after_last_word_ms=…` | The reply's first text reached the text to speech, once per spoken turn. It is the first written piece. |
+| `tts_socket replaced reason=closed` | The text to speech socket had closed, so the next answer opened a new one. |
+| `tts_context ended_early` | Cartesia ended an answer's context while the phone was still writing words into it, so the rest of the answer was not said. |
+| `tts_first_text after_last_word_ms=…` | The reply's first text reached the text to speech, once per spoken turn. It is the whole first sentence. |
 
-The time from `end_of_turn` to `first_audio` is the reply delay. `stt_final` shows the speech to text part of it, and `model_request` and `model_first_token` show the model part. A turn with no `stt_activity_end sent` line ended on the words that its last pause had already flushed. `tts_first_text` splits the rest. The time from `model_first_token` to `tts_first_text` is the wait for the first piece of text, and the time from `tts_first_text` to `first_audio` is the voice's own. `tools/evals/reply_latency.py` splits every turn of the uploaded calls this way. See [its readme](../tools/evals/README.md#see-where-each-replys-delay-goes).
+The time from `end_of_turn` to `first_audio` is the reply delay. `stt_final` shows the speech to text part of it, and `model_request` and `model_first_token` show the model part. When a model round opens with a tool call, `model_first_token` marks the start of that call. A turn with no `stt_activity_end sent` line ended on the words that its last pause had already flushed. `tts_first_text` splits the rest. The time from `model_first_token` to `tts_first_text` is the wait for the first whole sentence, and the time from `tts_first_text` to `first_audio` is the voice's own. `tools/evals/reply_latency.py` splits every turn of the uploaded calls this way. See [its readme](../tools/evals/README.md#see-where-each-replys-delay-goes).

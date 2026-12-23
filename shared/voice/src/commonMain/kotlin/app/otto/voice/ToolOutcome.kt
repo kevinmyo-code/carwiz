@@ -27,6 +27,11 @@ sealed interface ToolOutcome {
         override val result: String get() = ClearWords.ASKED
     }
 
+    data object HangUp : Spoken {
+        override val line: String get() = AppControlWords.GOODBYE
+        override val result: String get() = AppControlWords.HANGING_UP
+    }
+
     data class ReadBack(val feedback: Feedback) : Spoken {
         override val line: String get() = feedback.readBack
         override val result: String get() = FeedbackOutcome.READ_BACK

@@ -11,6 +11,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -19,10 +20,13 @@ import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
 import app.otto.ui.AccountViewModel
 import app.otto.ui.CallViewModel
+import app.otto.ui.Car3dKit
+import app.otto.ui.CheckedCar
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
 import app.otto.ui.DriveHistoryViewModel
 import app.otto.ui.GarageViewModel
+import app.otto.ui.HandoverViewModel
 import app.otto.ui.MemoryViewModel
 import app.otto.ui.OttoApp
 import app.otto.ui.PastCallsViewModel
@@ -38,7 +42,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.graph.garage, app.graph.carWatch, app.graph.callMemory, app.carPhotos, app.graph.drives)
+                GarageViewModel(app.graph.garage, app.graph.carWatch, app.carPhotos, app.graph.carDeletion)
             }
         }
     }
@@ -56,7 +60,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                PastCallsViewModel(app.graph.callHistory, app.graph.transcriptUploader, app.graph.callMemory)
+                PastCallsViewModel(app.graph.callHistory, app.graph.pastCallDeletion)
             }
         }
     }
@@ -100,11 +104,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val handover: HandoverViewModel by viewModels {
+        viewModelFactory {
+            initializer { HandoverViewModel((application as OttoApplication).carHandovers) }
+        }
+    }
+
+    private val car3dKit: Car3dKit by lazy { (application as OttoApplication).run { Car3dKit(car3dShelf, carWalking) { walkGear } } }
+
     override fun onStart() {
         super.onStart()
         val app = application as OttoApplication
         app.background.gate.appShown(true)
         app.shownActivity.shown(this)
+        app.carBuilds.resume()
     }
 
     override fun onStop() {
@@ -116,8 +129,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (openCarLink(intent)) return
         calls.showLiveCall()
         openTappedRecall(intent)
+    }
+
+    private fun openCarLink(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        return intent.dataString?.let(handover.desk::opened) ?: false
     }
 
     private fun openTappedRecall(intent: Intent?) {
@@ -127,15 +146,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) openTappedRecall(intent)
+        if (savedInstanceState == null && !openCarLink(intent)) openTappedRecall(intent)
         val app = application as OttoApplication
         setContent {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
             val recallAlerts by app.savedRecallAlerts.on.collectAsStateWithLifecycle()
+            val carAlerts by app.savedCarAlerts.on.collectAsStateWithLifecycle()
             val aiAgreed by app.savedAiConsent.agreed.collectAsStateWithLifecycle()
             val update by app.appUpdates.prompt.collectAsStateWithLifecycle(initialValue = null)
+            val checked = remember(app) { CheckedCar(app.graph.carChecker, app.graph::callCar, app.graph::checkInstead) }
             val dark = appearance.isDark(isSystemInDarkTheme())
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -146,6 +167,7 @@ class MainActivity : ComponentActivity() {
                 UpdateGate(update?.need, onUpdate = updateFlow::start, onNotNow = app.appUpdates::notNow) {
                     OttoApp(
                         garage,
+                        checked,
                         calls,
                         history,
                         memory,
@@ -154,6 +176,10 @@ class MainActivity : ComponentActivity() {
                         deleteUploads,
                         reportIssue,
                         driveHistory,
+                        handover,
+                        car3dKit,
+                        app.carCheckPages,
+                        app.graph.screenDesk,
                         app.units,
                         app.background.refusal.raised,
                         app.dongleCompanion,
@@ -163,6 +189,8 @@ class MainActivity : ComponentActivity() {
                         onHelpImprove = app.savedHelpImprove::choose,
                         recallAlerts = recallAlerts,
                         onRecallAlerts = app.savedRecallAlerts::choose,
+                        carAlerts = carAlerts,
+                        onCarAlerts = app.savedCarAlerts::choose,
                         remembers = remembers,
                         onRemembers = app.savedRemembers::choose,
                         aiAgreed = aiAgreed,
