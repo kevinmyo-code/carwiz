@@ -67,8 +67,6 @@ import okhttp3.OkHttpClient
 
 class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
     private companion object {
-        const val CONNECT_TIMEOUT_S = 10L
-        const val READ_TIMEOUT_S = 30L
         const val SOCKET_PING_EVERY_S = 20L
         const val INSTALL_PREFS = "install"
         const val DEMO_VOICE = "demo_voice"
@@ -79,9 +77,7 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
 
     val uploadsTranscripts: Boolean = backend != null
 
-    private val http by lazy {
-        OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS).readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
-    }
+    private val http by lazy { ottoHttpClient() }
 
     // CONSTRAINT: InstallBearer registers from inside a backend call that holds one of the shared dispatcher's per-host slots, so registration gets its own dispatcher, or calls waiting on it could take every slot and deadlock.
     private val registering by lazy { http.newBuilder().dispatcher(Dispatcher()).build() }

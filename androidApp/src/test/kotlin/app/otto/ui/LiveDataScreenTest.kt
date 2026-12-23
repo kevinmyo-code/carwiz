@@ -59,7 +59,7 @@ class LiveDataScreenTest {
     @Test
     fun theScreenSaysHowManyValuesItReadsAndFocusesEngineSpeed() {
         show(drive())
-        compose.onNodeWithText("Reading 7 values from the car, once a second").assertExists()
+        compose.onNodeWithText("7 values from the car, every second").assertExists()
         compose.onNodeWithText("Engine speed").assertExists()
         compose.onNodeWithText("Low").assertExists()
         compose.onNodeWithText("5 min ago").assertExists()
@@ -69,13 +69,13 @@ class LiveDataScreenTest {
     fun aScreenThatReadsAnotherCarNamesIt() {
         val accord = SavedCar(CarId("accord"), "Accord", vin = null, scans = emptyList())
         show(drive(AdapterPlace.GarageCar(accord)))
-        compose.onNodeWithText("Reading 7 values from another car, Accord, once a second").assertExists()
+        compose.onNodeWithText("7 values from another car, Accord, every second").assertExists()
     }
 
     @Test
     fun aScreenThatReadsACarOutsideTheGarageSaysItIsAnotherCar() {
         show(drive(AdapterPlace.UnknownCar))
-        compose.onNodeWithText("Reading 7 values from another car, once a second").assertExists()
+        compose.onNodeWithText("7 values from another car, every second").assertExists()
     }
 
     @Test
@@ -101,7 +101,7 @@ class LiveDataScreenTest {
     @Test
     fun withNoAdapterTheScreenSaysSoAndHasNothingToPause() {
         show(LiveBoard.of(CallLive(LiveStatus.NoAdapter, emptyMap()), TestTimeSource().markNow(), Units.Metric))
-        compose.onNodeWithText("No adapter connected. Connect one to see live data.").assertExists()
+        compose.onNodeWithText("No adapter connected.").assertExists()
         compose.onNodeWithText("Pause").assertDoesNotExist()
     }
 

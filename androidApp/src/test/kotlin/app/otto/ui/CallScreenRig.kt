@@ -64,7 +64,7 @@ abstract class CallScreenRig {
     }
 
     protected companion object {
-        const val MIC_OFF = "Speaker needs the microphone"
+        const val MIC_OFF = "No microphone access"
         const val NOTIFICATIONS_OFF = "Notifications are off"
         const val PHOTO_SENT = "Photo sent to Otto"
     }

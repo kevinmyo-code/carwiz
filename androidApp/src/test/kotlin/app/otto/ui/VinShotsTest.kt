@@ -49,7 +49,7 @@ class VinShotsTest {
                 }
             }
         }
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("About this car"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Car details"))
         compose.onNodeWithText(button).performScrollTo().assertIsDisplayed()
     }
 
@@ -60,24 +60,24 @@ class VinShotsTest {
 
     private fun sheet(name: String, text: String, dark: Boolean = false) {
         thisPhoneHasACamera()
-        show(oldJeep, dark, "Type the VIN")
-        compose.onNodeWithText("Type the VIN").performClick()
+        show(oldJeep, dark, "Add VIN")
+        compose.onNodeWithText("Add VIN").performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement(text)
         compose.onNodeWithText("Save").assertIsDisplayed()
         compose.activity.screenWithSheet(name)
     }
 
-    @Test fun aCarWithoutAVinInLight() = section("vin-none-light", oldJeep, "Type the VIN")
+    @Test fun aCarWithoutAVinInLight() = section("vin-none-light", oldJeep, "Add VIN")
 
-    @Test fun aCarWithoutAVinInDark() = section("vin-none-dark", oldJeep, "Type the VIN", dark = true)
+    @Test fun aCarWithoutAVinInDark() = section("vin-none-dark", oldJeep, "Add VIN", dark = true)
 
-    @Test fun aTypedVinInLight() = section("vin-typed-light", typed, "Change the VIN")
+    @Test fun aTypedVinInLight() = section("vin-typed-light", typed, "Edit VIN")
 
-    @Test fun aTypedVinInDark() = section("vin-typed-dark", typed, "Change the VIN", dark = true)
+    @Test fun aTypedVinInDark() = section("vin-typed-dark", typed, "Edit VIN", dark = true)
 
     @Test
     @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 2f)
-    fun aTypedVinAtTheLargestTextOnASmallPhone() = section("vin-typed-large-light", typed, "Change the VIN")
+    fun aTypedVinAtTheLargestTextOnASmallPhone() = section("vin-typed-large-light", typed, "Edit VIN")
 
     @Test fun aVinFromTheCarInLight() = section("vin-from-car-light", reported, "Rename")
 
@@ -98,9 +98,9 @@ class VinShotsTest {
                 CompositionLocalProvider(LocalReducedMotion provides true) { PhotoApps().Provide { VinSheet(null, typed, onDismiss = {}, reader) } }
             }
         }
-        compose.onNodeWithText("Scan with camera").performClick()
+        compose.onNodeWithText("Scan VIN").performClick()
         compose.runOnIdle { reader.answers(line) }
-        compose.onNodeWithText("Scan with camera").assertIsDisplayed()
+        compose.onNodeWithText("Scan VIN").assertIsDisplayed()
         compose.activity.screenWithSheet(name)
     }
 

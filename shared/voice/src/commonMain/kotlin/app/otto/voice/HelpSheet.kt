@@ -54,7 +54,7 @@ object HelpSheet {
                 "The home screen shows the picked car, and the names at its top switch cars. A car's service entries are in its \"Logbook\". Calls are in \"Past calls\", in \"Settings\".",
                 "To show one of them, ${opens(AskedScreen.Home.wire, AskedCarScreen.Logbook.wire, AskedScreen.PastCalls.wire, AskedScreen.Memory.wire)}. ${AskedScreen.Memory.wire} is the notes from calls.",
                 "Past calls stay on the phone they were made on. Cars, logbook entries, and call notes reach another phone only when both are signed in to the same account.",
-                "Notes from calls open from \"Settings\". None are taken while \"Remember between calls\" is off.",
+                "Notes from calls open from \"Settings\". None are taken while \"Call memory\" is off.",
             ),
         )
         AppTrouble.AccountSync -> Help(
@@ -62,7 +62,7 @@ object HelpSheet {
                 "You cannot see the account or its sync from this call. \"Settings\" shows both under \"Account\", so ask what it says there. To open it, ${opens(AskedScreen.Settings.wire)}.",
                 "Sync waits during a call and goes on after it. If it fails, it tries again by itself.",
                 "Sign-in may not be switched on yet. If it keeps failing, that can be why. The cars and notes stay on this phone.",
-                "If the cars here came from another account, \"Add them to this account\" shows there.",
+                "If the cars here came from another account, \"Add to this account\" shows there.",
             ),
             android = listOf("Sign in with \"Continue with Google\". This phone has no Apple sign-in."),
             iphone = listOf("Sign in with Apple or \"Continue with Google\". Those are two separate accounts, so use the same one on each phone."),

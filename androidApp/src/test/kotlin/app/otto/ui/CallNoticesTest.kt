@@ -60,7 +60,7 @@ class CallNoticesTest : CallScreenRig() {
         val long = List(20) { TranscriptLine(if (it % 2 == 0) Who.Otto else Who.User, "Line $it about the catalyst.") }
         show(pickedUp.copy(transcript = long, mode = AudioMode.ChatOnly, photoTrouble = PhotoTrouble.Unreadable), mic = MicAccess.InSettings)
         compose.onNodeWithText("Line 19 about the catalyst.").assertIsDisplayed()
-        compose.onNodeWithText("Otto could not open that photo", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Couldn't open that photo", substring = true).assertIsDisplayed()
         compose.onNodeWithText("App settings").assertIsDisplayed()
     }
 }

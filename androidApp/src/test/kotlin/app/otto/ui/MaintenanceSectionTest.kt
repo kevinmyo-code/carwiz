@@ -103,14 +103,14 @@ class MaintenanceSectionTest {
     fun theLogbookRowSaysTheUserToldOttoTheOdometer() {
         val told = OdometerReadings.of(OdometerReading(Miles(93_342), Clock.System.now(), OdometerSource.Told))
         section(car("GTI").copy(odometers = told), emptyList())
-        compose.onNodeWithText("93,342 mi, you told Otto").assertExists()
+        compose.onNodeWithText("93,342 mi, from you").assertExists()
     }
 
     @Test
     fun theLogbookRowSaysWhenTheOdometerIsNotKnown() {
         var opened = false
         compose.setContent { OttoTheme { MaintenanceSection(car("GTI"), emptyList(), Units.UsCustomary, onOpen = { opened = true }) } }
-        compose.onNodeWithText("Odometer not known yet").assertExists()
+        compose.onNodeWithText("Odometer unknown").assertExists()
         compose.onNodeWithText("Maintenance and logbook").performClick()
         assertTrue(opened)
     }

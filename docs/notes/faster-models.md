@@ -2,7 +2,7 @@
 
 Kevin asked on 2026-12-23 for a priced test of faster models against Claude Haiku 4.5 on Amazon Bedrock, the model that answered Otto's calls until then. This note holds the result, the checks before he switched to Claude Haiku 5.5, and what the public pages said that day. Read [where a reply's delay goes](reply-delay.md) first.
 
-**Claude Haiku 5.5, straight from Anthropic, had its first sentence ready about 0.15 s sooner, for about an eighth of the price.** It passed about as many of the model gates. But its replies were longer, and in 2 of 77 it talked about "the user" to the user. Kevin picked it the same day, once its wording was fixed. It then passed [72 of 73 gates](#the-checks-before-the-switch), and [every call](../direct-voice.md) asks it first. Nobody has timed it on a phone yet.
+**Claude Haiku 5.5, straight from Anthropic, had its first sentence ready about 0.15 s sooner, for about an eighth of the price.** It passed about as many of the model gates. But its replies were longer, and in 2 of 77 it talked about "the user" to the user. Kevin picked it the same day, once its wording was fixed. It then passed [72 of 73 gates](#the-checks-before-the-switch), and [every call](../direct-voice.md) asks it first. [Kevin's first call with it](reply-delay.md#the-first-call-on-haiku-55) had only two turns, and there it began no sooner than Haiku 4.5.
 
 ## What the test found
 
@@ -130,7 +130,7 @@ To add a model, put it in `tools/bench/model_speed/models.py` and its price in `
 
 ## Other ways to start sooner
 
-- **Send only the new messages.** Anthropic's API can [keep a conversation](https://platform.claude.com/docs/en/build-with-claude/message-threads) for about 5 minutes, so each later request leaves out the brief and the tools. That would remove nearly all of the 26 KB that the phone uploads for each request. But each answer can be continued only once. Otto sends about 2.5 requests a turn and drops the guesses that the user talks past, so a dropped guess could hold the conversation when the next one needs it. Bedrock does not have this at all.
+- **Send only the new messages.** Anthropic's API can [keep a conversation](https://platform.claude.com/docs/en/build-with-claude/message-threads) for about 5 minutes, so each later request leaves out the brief and the tools. That would remove most of the 12 KB that the phone uploads for each request, [in gzip](reply-delay.md#requests-that-make-the-trip-once). But each answer can be continued only once. Otto sends about 2.5 requests a turn and drops the guesses that the user talks past, so a dropped guess could hold the conversation when the next one needs it. Bedrock does not have this at all.
 - **Bedrock's own faster mode.** It [covers](https://docs.aws.amazon.com/bedrock/latest/userguide/latency-optimized-inference.html) Claude 3.5 Haiku and no newer Haiku.
 
 ## Left out

@@ -87,7 +87,7 @@ class DriveAlertNotificationTest {
     fun aNewMakerCodePostsTheMeaningForTheCarsMake() {
         allow()
         app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P1000"))), "Ford", Units.Metric, log)
-        assertEquals("OBD System Readiness Test Not Complete. From a public Ford code list.", posted().single().text())
+        assertEquals("OBD System Readiness Test Not Complete. Source: a public Ford code list.", posted().single().text())
     }
 
     @Test

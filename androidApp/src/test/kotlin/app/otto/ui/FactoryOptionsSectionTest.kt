@@ -38,16 +38,16 @@ class FactoryOptionsSectionTest {
     fun aCarWithoutASheetOffersToAddOne() {
         show(null)
         compose.onNodeWithText("Factory options").assertExists()
-        compose.onNodeWithText("The VIN doesn't hold the options.", substring = true).assertExists()
-        compose.onNodeWithText("Add its build sheet").performClick()
-        compose.onNodeWithText("Paste the option list").assertExists()
+        compose.onNodeWithText("The VIN doesn't list options.", substring = true).assertExists()
+        compose.onNodeWithText("Add build sheet").performClick()
+        compose.onNodeWithText("Option list").assertExists()
     }
 
     @Test
     fun theFirstFourOptionsShowAndTheRestAreOneTapAway() {
         show(bmwSheet)
         compose.onNode(hasText("Automatic gearbox") and hasText("205")).assertExists()
-        compose.onNodeWithText("Parts may have been changed since.", substring = true).assertExists()
+        compose.onNodeWithText("Parts may have changed since.", substring = true).assertExists()
         compose.onNodeWithText("Hi-fi speakers").assertDoesNotExist()
         compose.onNodeWithText("See all 6").performClick()
         compose.onNodeWithText("Hi-fi speakers").assertExists()
@@ -57,12 +57,12 @@ class FactoryOptionsSectionTest {
     fun removingTheSheetAsksFirst() {
         show(bmwSheet, synced = true)
         compose.onNodeWithText("See all 6").performClick()
-        tap("Remove the build sheet")
+        tap("Remove build sheet")
         compose.onNodeWithText("You're signed in, so this happens on all your phones.").assertExists()
         compose.onNodeWithText("Cancel").performClick()
         assertEquals(0, removed)
         compose.onNodeWithText("See all 6").performClick()
-        tap("Remove the build sheet")
+        tap("Remove build sheet")
         compose.onNodeWithText("Delete").performClick()
         assertEquals(1, removed)
     }
@@ -71,7 +71,7 @@ class FactoryOptionsSectionTest {
     fun aShortSheetCanBeRemovedFromTheBlock() {
         show(bmwSheet.copy(options = bmwSheet.options.take(2)))
         compose.onNodeWithText("See all", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Remove the build sheet").performClick()
+        compose.onNodeWithText("Remove build sheet").performClick()
         compose.onNodeWithText("Delete").performClick()
         assertEquals(1, removed)
     }

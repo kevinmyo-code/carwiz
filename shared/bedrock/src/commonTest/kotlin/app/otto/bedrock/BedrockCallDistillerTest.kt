@@ -1,6 +1,7 @@
 package app.otto.bedrock
 
 import app.otto.model.CarId
+import app.otto.voice.BodyPacking
 import app.otto.voice.DailyLimitReached
 import app.otto.voice.Distilled
 import app.otto.voice.MemoryChange
@@ -62,6 +63,15 @@ class BedrockCallDistillerTest {
     }
 
     @Test
+    fun aDistilIsSentPlainBecauseBedrockDoesNotReadGzip() = runTest {
+        val link = answering(answered("""{"note": "n", "changes": []}"""))
+
+        distilled(link)
+
+        assertEquals(BodyPacking.Plain, link.asked.single().packing)
+    }
+
+    @Test
     fun aDistilWithNoKeyIsTriedAgainLaterWithNothingSent() = runTest {
         val link = answering(answered("""{"note": "n", "changes": []}"""))
 
@@ -97,7 +107,7 @@ class BedrockCallDistillerTest {
     @Test
     fun aModelThatDoesNotAnswerInTimeFails() = runTest {
         val silent = object : ModelLink by answering("") {
-            override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = flow { awaitCancellation() }
+            override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> = flow { awaitCancellation() }
         }
         assertEquals(Distilled.Failed(BedrockCallDistiller.TIMED_OUT), distilled(silent))
     }
@@ -105,7 +115,7 @@ class BedrockCallDistillerTest {
     @Test
     fun aRequestThatNeverReachedBedrockIsTriedAgainLater() = runTest {
         val unreachable = object : ModelLink by answering("") {
-            override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = flow { throw IllegalStateException("no route to host") }
+            override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> = flow { throw IllegalStateException("no route to host") }
         }
         assertEquals(Distilled.Retry(BedrockCallDistiller.NOT_SENT), distilled(unreachable))
     }
@@ -113,7 +123,7 @@ class BedrockCallDistillerTest {
     @Test
     fun anAnswerCutAfterItsFirstBytesFails() = runTest {
         val cut = object : ModelLink by answering("") {
-            override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = flow {
+            override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> = flow {
                 emit("""{"output":""".encodeToByteArray())
                 throw IllegalStateException("connection reset")
             }

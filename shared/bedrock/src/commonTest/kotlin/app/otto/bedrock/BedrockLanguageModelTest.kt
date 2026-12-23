@@ -2,6 +2,7 @@ package app.otto.bedrock
 
 import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
+import app.otto.voice.BodyPacking
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelLink
@@ -49,6 +50,17 @@ class BedrockLanguageModelTest {
         val sent = link.asked.single()
         assertEquals("https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse-stream", sent.url)
         assertEquals(mapOf("Authorization" to "Bearer bedrock-api-key-abc", "Content-Type" to "application/json"), sent.headers)
+    }
+
+    @Test
+    fun turnsAndPrimesAreSentPlainBecauseBedrockDoesNotReadGzip() = runTest {
+        val link = FakeModelLink(said)
+        val question = asked(listOf(ModelMessage.UserSaid("Hi")))
+
+        model(link).prime(PromptStart.of(question))
+        model(link).stream(question).toList()
+
+        assertEquals(listOf(BodyPacking.Plain, BodyPacking.Plain), link.asked.map { it.packing })
     }
 
     @Test

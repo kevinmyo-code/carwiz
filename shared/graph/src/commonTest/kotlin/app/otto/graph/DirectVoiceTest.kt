@@ -12,6 +12,7 @@ import app.otto.cartesia.CartesiaSockets
 import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
 import app.otto.voice.AudioWindow
+import app.otto.voice.BodyPacking
 import app.otto.voice.ConsultReply
 import app.otto.voice.ConsultRequest
 import app.otto.voice.ConsultWhy
@@ -66,7 +67,7 @@ class DirectVoiceTest {
             hostsWarmed += url
         }
 
-        override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> {
+        override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> {
             val host = hostOf(url)
             hostsAsked += host
             return flowOf(if (host == ANTHROPIC) anthropicAnswer else bedrockAnswer)

@@ -2,8 +2,8 @@
 // and repo_check fails when they differ. Change a word in strings_car_build.xml, then rerun the script.
 
 extension Words {
-    static let buildCard = "How it was built"
-    static let buildPlant = "Built in"
+    static let buildCard = "Factory specs"
+    static let buildPlant = "Assembly"
     static let buildPower = "Power"
     static func buildPowerWhenNew(_ a1: some BinaryInteger) -> String { "\(a1) hp when new" }
     static let buildDrive = "Drive"
@@ -25,8 +25,8 @@ extension Words {
     static let gearboxAutomatedManual = "Automated manual"
     static func gearboxSpeeds(_ a1: some CustomStringConvertible, _ a2: some BinaryInteger) -> String { "\(a1), \(a2)-speed" }
     static func engineLitersKind(_ a1: Double, _ a2: some CustomStringConvertible) -> String { "\(String(format: "%.1f", a1)) L \(a2)" }
-    static func buildOffer(_ a1: some CustomStringConvertible) -> String { "Otto looked up your \(a1)" }
-    static let buildOfferUnnamed = "Otto looked up your car"
-    static func buildOfferPlant(_ a1: some CustomStringConvertible) -> String { "Built in \(a1). Call him to hear the rest." }
-    static func buildOfferPower(_ a1: some BinaryInteger) -> String { "\(a1) hp when new. Call him to hear the rest." }
+    static func buildOffer(_ a1: some CustomStringConvertible) -> String { "Factory specs for your \(a1)" }
+    static let buildOfferUnnamed = "Factory specs for your car"
+    static func buildOfferPlant(_ a1: some CustomStringConvertible) -> String { "Built in \(a1). Call Otto for more." }
+    static func buildOfferPower(_ a1: some BinaryInteger) -> String { "\(a1) hp when new. Call Otto for more." }
 }

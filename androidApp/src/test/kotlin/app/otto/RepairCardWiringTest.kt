@@ -52,19 +52,19 @@ class RepairCardWiringTest {
 
     @Test
     fun aYesForACodeWaitsForTheScansAndSaysSo() =
-        assertTapped(RepairWorked.Yes, assertIs<DiagnosisState.Fixed>(tapped(coil, "Yes", "Thanks. Otto will check that no code comes back.")).answer)
+        assertTapped(RepairWorked.Yes, assertIs<DiagnosisState.Fixed>(tapped(coil, "Yes", "Saved. The next scans will confirm it.")).answer)
 
     @Test
     fun aYesForAProblemWithNoCodeEndsTheCase() =
-        assertTapped(RepairWorked.Yes, assertIs<DiagnosisState.Confirmed>(tapped(gasket, "Yes", "Thanks. Otto noted that it worked.")).answer)
+        assertTapped(RepairWorked.Yes, assertIs<DiagnosisState.Confirmed>(tapped(gasket, "Yes", "Saved as fixed.")).answer)
 
     @Test
     fun aNoEndsTheCaseAndOffersAnotherLook() =
-        assertTapped(RepairWorked.No, assertIs<DiagnosisState.Failed>(tapped(coil, "No", "Sorry it didn't. Otto can look again on your next call.")).answer)
+        assertTapped(RepairWorked.No, assertIs<DiagnosisState.Failed>(tapped(coil, "No", "Saved as not fixed.")).answer)
 
     @Test
     fun notSureYetKeepsTheCaseOpen() =
-        assertTapped(RepairWorked.NotSure, assertIs<DiagnosisState.Fixed>(tapped(coil, "Not sure yet", "Okay. Otto noted that you're not sure yet.")).answer)
+        assertTapped(RepairWorked.NotSure, assertIs<DiagnosisState.Fixed>(tapped(coil, "Not sure", "Saved as not sure.")).answer)
 
     private companion object {
         const val SAVED_WITHIN = 10_000L

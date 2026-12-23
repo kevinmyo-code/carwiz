@@ -1,6 +1,6 @@
 # What moves to a new iPhone
 
-The iPhone app keeps its past calls, Otto's notes, and its drive recordings in folders under Application Support marked with `NSURLIsExcludedFromBackupKey` (`shared/ios/src/iosMain/kotlin/app/otto/ios/PhoneFolder.kt`). Its garage folder is not marked, so it is backed up like the rest of Application Support, as Android backs up the garage. It keeps the **Remember between calls** switch in `NSUserDefaults` (`DefaultsRemembers.kt`), and the install token in the keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (`iosApp/Otto/Platform/KeychainTokenStore.swift`). This note says what Apple documents about each of the three when a user moves to a new iPhone or restores one. It uses only Apple sources. Each source was read on 2026-12-16.
+The iPhone app keeps its past calls, Otto's notes, and its drive recordings in folders under Application Support marked with `NSURLIsExcludedFromBackupKey` (`shared/ios/src/iosMain/kotlin/app/otto/ios/PhoneFolder.kt`). Its garage folder is not marked, so it is backed up like the rest of Application Support, as Android backs up the garage. It keeps the **Call memory** switch in `NSUserDefaults` (`DefaultsRemembers.kt`), and the install token in the keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (`iosApp/Otto/Platform/KeychainTokenStore.swift`). This note says what Apple documents about each of the three when a user moves to a new iPhone or restores one. It uses only Apple sources. Each source was read on 2026-12-16.
 
 ## The answer
 

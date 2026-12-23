@@ -145,7 +145,7 @@ class VoiceScreensTest {
 
     private companion object {
         const val GARAGE_LOADS_WITHIN_MILLIS = 10_000L
-        const val CALL_BAR = "On a call with Otto. Tap to return"
+        const val CALL_BAR = "On a call. Tap to return"
         const val HANG_UP = "Hang up"
         const val FIND_ADAPTERS = "Find adapters"
     }
