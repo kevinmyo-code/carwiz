@@ -295,7 +295,7 @@ The lock does not protect against somebody who has both the database and the ser
 The lock came in two releases, because old and new code run side by side during a deploy, and because a bad release is rolled back to the one before. Code from before the lock would send sealed text to a phone, or file it as a GitHub issue.
 
 1. Release `v0.1.200` is the first that opens sealed values. It still writes plain text.
-2. A later release has the switch on, and seals. From then on, [a rollback must not go past `v0.1.200`](../docs/server-down.md#roll-back-the-server).
+2. Release `v0.1.215` is the first that has the switch on, and seals. From then on, [a rollback must not go past `v0.1.200`](../docs/server-down.md#roll-back-the-server).
 
 [Keep a copy of `SECRET_KEY_BASE`](../docs/aws-setup.md#keep-a-copy-of-the-keys-that-open-data), because nothing else opens the sealed text.
 
