@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Time language models on Otto's own request, against the model that the app uses today.
+
+    ./gradlew :androidApp:dumpGates
+    python tools/bench/model_speed/run.py --confirm-spend
+    python tools/bench/model_speed/run.py --confirm-spend --answers haiku-5.5-anthropic --cap 0.50
+
+The first run asks every model the questions of questions.json, one after another, inside the same dumped call about a
+made-up car. Each question goes to each model in turn, and another model goes first each time. Each service keeps one
+connection open, as a call does. The run prints when the first word and the first whole sentence came. Otto's voice
+starts on a whole sentence, so the first sentence is the time to compare. The second run sends the model gates once, to
+today's model and to the ones named, and checks each answer with the gate's own expectations.
+
+Today's model signs in with the AWS CLI's login. The other services need the settings that models.py names, each a line
+of --properties or an environment variable. A model with no settings is left out. The questions cost about $0.11 for the
+four models. The gates cost about $0.21 on today's model when the prompt cache holds, and up to $0.71 when it does not.
+A run stops when its spend reaches --cap, and prints what it has.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import os
+import random
+import statistics
+import sys
+import uuid
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(REPO / "tools"), str(REPO / "tools" / "gates")]
+import aws_login
+import prices
+import run_gates
+import spend_approval
+from line import Line, Refused, Timed
+from models import MODELS, TODAY, Model
+
+QUESTIONS = Path(__file__).with_name("questions.json")
+CALL = "M3"
+ASKED_IN_CALL = "How often should I rotate the tires?"
+DEFAULT_CAP_USD = 0.20
+SPEED, ANSWERS = "speed", "answers"
+MOST_FAILED = 3
+RESAMPLES = 10_000
+
+
+def settings(properties: Path, profile: str) -> dict:
+    """Every setting that is there. A file that Notepad saved may start with a byte order mark."""
+    names = {name for model in MODELS.values() for name in model.needs} - {"AWS_LOGIN"}
+    lines = properties.read_text(encoding="utf-8-sig").splitlines() if properties.is_file() else []
+    written = {name.strip(): value.strip() for name, _, value in (line.partition("=") for line in lines)}
+    found = {name: written.get(name) or os.environ.get(name, "").strip() for name in names}
+    return {"AWS_LOGIN": aws_login.Login(profile), "SESSION": f"speed-{uuid.uuid4()}", **{name: value for name, value in found.items() if value}}
+
+
+def asking(converse: dict, question: str) -> dict:
+    """The dumped call with another last question. The app's live data stays under it."""
+    *before, last = converse["messages"]
+    text = last["content"][0]["text"]
+    if ASKED_IN_CALL not in text:
+        raise SystemExit(f"gate {CALL} no longer ends with {ASKED_IN_CALL!r}")
+    return {**converse, "messages": [*before, {"role": "user", "content": [{"text": text.replace(ASKED_IN_CALL, question)}]}]}
+
+
+def in_turn(lines: list[Line], number: int) -> list[Line]:
+    first = number % len(lines)
+    return lines[first:] + lines[:first]
+
+
+class Bench:
+    def __init__(self, lines: list[Line], ledger: prices.Ledger) -> None:
+        self.lines, self.ledger = lines, ledger
+        self.rows: list[dict] = []
+        self.passed: dict[str, dict[str, bool]] = {line.model.name: {} for line in lines}
+
+    def ask(self, line: Line, item: str, converse: dict) -> Timed:
+        self.ledger.check()
+        timed = line.ask(converse)
+        usd = self.ledger.charge(line.model.name, line.model.id, timed.usage)
+        self.rows.append({"model": line.model.name, "item": item, "usd": usd, **dataclasses.asdict(timed)})
+        return timed
+
+    def failed(self, line: Line, item: str, why: Exception) -> None:
+        print(f"{line.model.name} failed on {item!r}: {why}", flush=True)
+        self.rows.append({"model": line.model.name, "item": item, "failed": f"{type(why).__name__}: {why}"})
+        given_up = isinstance(why, Refused) or sum("failed" in row for row in self.rows if row["model"] == line.model.name) >= MOST_FAILED
+        if given_up and line.model.name == TODAY:
+            raise SystemExit("today's model does not answer, so there is nothing to compare with")
+        if given_up:
+            self.lines.remove(line)
+
+    def questions(self, converse: dict, asked: list[str]) -> None:
+        for line in list(self.lines):
+            try:
+                self.ask(line, "warm up", asking(converse, "Hi."))
+            except (Refused, OSError) as e:
+                self.failed(line, "warm up", e)
+        for number, question in enumerate(asked):
+            for line in in_turn(self.lines, number):
+                try:
+                    timed = self.ask(line, question, asking(converse, question))
+                    print(f"{number + 1:>2} {line.model.name:<20} first word {timed.words_ms} ms, first sentence {timed.sentence_ms} ms, "
+                          f"all {timed.total_ms} ms{' called ' + ', '.join(timed.calls) if timed.calls else ''}", flush=True)
+                except (Refused, OSError) as e:
+                    self.failed(line, question, e)
+
+    def gates(self, gates: list[dict]) -> None:
+        for number, gate in enumerate(gates):
+            for line in in_turn(self.lines, number):
+                try:
+                    timed = self.ask(line, gate["name"], gate["body"])
+                except (Refused, OSError) as e:
+                    self.failed(line, gate["name"], e)
+                    continue
+                tone, words = run_gates.tone_of(timed.text)
+                why = run_gates.failed(gate["expect"], words, tone, timed.calls)
+                self.passed[line.model.name][gate["name"]] = why is None
+                print(run_gates.run_line(f"{gate['name']} {line.model.name}", 1, 1, why, words, tone, timed.calls), flush=True)
+
+
+def middle(values: list[float]) -> str:
+    return f"{statistics.median(values):.0f}" if values else "-"
+
+
+def slow(values: list[float]) -> str:
+    """The time that nine replies in ten beat."""
+    return f"{sorted(values)[max(0, -(-len(values) * 9 // 10) - 1)]:.0f}" if values else "-"
+
+
+def against_today(rows: list[dict], name: str) -> str:
+    """How much later the model's first sentence came than today's, over the items that both answered in words."""
+    theirs, today = ({row["item"]: row["sentence_ms"] for row in rows if row["model"] == model and row.get("sentence_ms")} for model in (name, TODAY))
+    gaps = [theirs[item] - today[item] for item in sorted(theirs.keys() & today.keys())]
+    if len(gaps) < 2:
+        return f"{name}: too few replies to compare"
+    chance = random.Random(0)
+    medians = sorted(statistics.median(chance.choices(gaps, k=len(gaps))) for _ in range(RESAMPLES))
+    low, high = medians[RESAMPLES // 40], medians[-RESAMPLES // 40]
+    return f"{name}: first sentence against today's {statistics.median(gaps):+.0f} ms (95% range {low:+.0f} to {high:+.0f}, {len(gaps)} pairs)"
+
+
+def report(rows: list[dict], trips: dict[str, int], ledger: prices.Ledger) -> list[str]:
+    timed = [row for row in rows if row["item"] != "warm up"]
+    lines = [f"{'model':<20} {'replies':>7} {'failed':>6} {'tool':>4} {'trip':>5} {'word':>6} {'sentence':>9} {'slowest':>8} {'all':>6} {'in':>6} {'cached':>6} {'out':>4} {'usd':>7}"]
+    for name, trip in trips.items():
+        mine = [row for row in timed if row["model"] == name]
+        said = [row for row in mine if "failed" not in row]
+        sentences = [row["sentence_ms"] for row in said if row["sentence_ms"]]
+        usage = [prices.converse_usage(row["usage"]) for row in said]
+        lines.append(f"{name:<20} {len(said):>7} {len(mine) - len(said):>6} {sum(bool(row['calls']) for row in said):>4} {trip:>5} "
+                     f"{middle([row['words_ms'] for row in said if row['words_ms']]):>6} {middle(sentences):>9} {slow(sentences):>8} "
+                     f"{middle([row['total_ms'] for row in said]):>6} {middle([sum(each.values()) - each['output'] for each in usage]):>6} "
+                     f"{middle([each['cache_read'] for each in usage]):>6} {middle([each['output'] for each in usage]):>4} {ledger.spent.get(name, 0):>7.4f}")
+    served = [row["server_ms"] for row in timed if row.get("server_ms")]
+    return [*lines, f"Amazon's own time for a whole reply: {middle(served)} ms", *(against_today(timed, name) for name in trips if name != TODAY)]
+
+
+def compared(passed: dict[str, dict[str, bool]]) -> list[str]:
+    today, lines = passed[TODAY], []
+    for name, theirs in passed.items():
+        both = today.keys() & theirs.keys()
+        if name == TODAY or not both:
+            continue
+        old, new = sum(today[case] for case in both), sum(theirs[case] for case in both)
+        lost, won = (sorted(case for case in both if had[case] and not has[case]) for had, has in ((today, theirs), (theirs, today)))
+        lines.append(f"{name}: {new} of {len(both)} cases passed, today's model {old}. {run_gates.verdict(run_gates.two_proportion_z(old, new, len(both)))}")
+        lines.append(f"  only today's passed: {', '.join(lost) or 'none'}; only {name} passed: {', '.join(won) or 'none'}")
+    return lines
+
+
+def chosen(found: dict, answers: list[str], models: dict[str, Model]) -> list[Model]:
+    ready = []
+    for model in models.values():
+        missing = [name for name in model.needs if name not in found]
+        if answers and model.name not in (TODAY, *answers):
+            continue
+        if missing:
+            print(f"left out {model.name}: no {' and no '.join(missing)}")
+        else:
+            ready.append(model)
+    if len(ready) < 2:
+        raise SystemExit("no other model to compare with")
+    return ready
+
+
+def main(argv: list[str], models: dict[str, Model] = MODELS) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--answers", nargs="+", metavar="MODEL", default=[], choices=[name for name in models if name != TODAY],
+                        help="check the gate answers of these models instead of timing the questions")
+    parser.add_argument("--cap", type=float, default=DEFAULT_CAP_USD, help=f"stop at this many US dollars (default {DEFAULT_CAP_USD:.2f})")
+    parser.add_argument("--properties", type=Path, default=REPO / "local.properties")
+    parser.add_argument("--aws-profile", default="carwiz")
+    parser.add_argument("--out", type=Path, default=REPO / "build" / "model_speed")
+    spend_approval.add_flag(parser)
+    args = parser.parse_args(argv)
+    spend_approval.require(parser, args)
+
+    kind = ANSWERS if args.answers else SPEED
+    gates = run_gates.load(run_gates.BODIES, run_gates.CASES, [] if args.answers else [CALL], "")
+    found = settings(args.properties, args.aws_profile)
+    bench = Bench([Line(model, found) for model in chosen(found, args.answers, models)], prices.Ledger(cap_usd=args.cap))
+    trips = {line.model.name: line.trip_ms() for line in bench.lines}
+    try:
+        if args.answers:
+            bench.gates(gates)
+        else:
+            bench.questions(gates[0]["body"], json.loads(QUESTIONS.read_text(encoding="utf-8")))
+    except prices.OverBudget as e:
+        print(f"stopped: {e}")
+    finally:
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / f"{kind}.json").write_text(json.dumps(bench.rows, indent=1), encoding="utf-8")
+    print(*report(bench.rows, trips, bench.ledger), *compared(bench.passed), *bench.ledger.lines(), sep="\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

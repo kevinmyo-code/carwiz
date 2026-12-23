@@ -99,6 +99,8 @@ jobs:
         run: python tools/bench/turn_end/run_selftest.py
       - name: Pause flush bench self-test
         run: python tools/bench/pause_flush/run_selftest.py
+      - name: Model speed bench self-test
+        run: python tools/bench/model_speed/run_selftest.py
       - name: BLE bridge self-test
         run: python tools/promo/ble_bridge_selftest.py
       - name: Car builder self-test
