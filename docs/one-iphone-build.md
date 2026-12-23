@@ -1,27 +1,34 @@
-# Land several pull requests with one iPhone build
+# Land a change with one iPhone build
 
-An iPhone build takes 14 to 33 minutes once a Mac has it, as measured on 2026-12-22. When several pull requests wait for `dev`, let the last one carry the others. One build then covers them all.
+An iPhone build takes 14 to 37 minutes once a Mac has it, as measured on 2026-12-22, and free Macs are scarce. One build is enough for a change, and also for several changes that land together.
+
+## Start with a trial build
+
+A trial build is an iPhone build of a branch. It needs no pull request. A later push to the branch does not stop it, but a second trial build of the branch does. A pull request with the same iPhone files needs no iPhone build of its own.
+
+1. Merge `dev` into your branch, and push the branch.
+2. Run `python tools/checks/get_mac.py <branch>`.
+3. When a Mac has the trial build, open the pull request. Its job `trial-build` waits until the app is built, which takes about 15 minutes. The other checks run in the meantime.
+4. The trial build then takes screenshots for about 17 minutes. No check waits for them. Before you merge a change that people can see, look at them.
+
+`IOS_PATHS` in `tools/checks/ci_paths.py` lists the iPhone files. A change to any of them after the trial build needs a new build. If the pull request was open before a Mac had the trial build, stop its `checks` run and start it again. GitHub refuses the second command until the run has stopped:
+
+```
+gh api -X POST repos/{owner}/{repo}/actions/runs/<run id>/cancel
+gh api -X POST repos/{owner}/{repo}/actions/runs/<run id>/rerun
+```
 
 ## Let the last pull request carry the others
 
+When several pull requests wait for `dev`, let the last one carry the others. One build then covers them all.
+
 1. Agree on the order with the other sessions. Let one session keep the line.
 2. Merge the branch of each earlier pull request into the branch of the last one. Resolve the conflicts there, and run the tests.
-3. Push the last branch, and run `python tools/checks/get_mac.py <number>` to get its build a Mac.
-4. Do not push to that branch while a Mac runs its build. A push stops the build.
-5. When `all-checks` is green, merge the last pull request with squash. Name the others in the commit message.
-6. Close the others with a comment that names the pull request that carried them. The `merged-branches` workflow then deletes their branches.
+3. Give the last branch a trial build, and open its pull request.
+4. When `all-checks` is green, merge the last pull request with squash. Name the others in the commit message.
+5. Close the others with a comment that names the pull request that carried them. The `merged-branches` workflow then deletes their branches.
 
 Keep the earlier pull requests open until the last one has merged. If its build fails, an earlier one can still land alone.
-
-## Build new Swift before your turn
-
-Run `python tools/checks/get_mac.py <branch>` for a trial build. The build needs no pull request, and a later push to the branch does not stop it.
-
-A trial build that passed also counts for the pull request. When the `checks` workflow starts, it looks for a passed trial build with the same iPhone files and then skips its own iPhone build. `IOS_PATHS` in `tools/checks/ci_paths.py` lists those files. A change to any of them after the trial needs a new build. If the pull request was open before the trial passed, start all its checks again:
-
-```
-gh api -X POST repos/{owner}/{repo}/actions/runs/<run id>/rerun
-```
 
 ## Take `dev` in after the merge
 
@@ -55,6 +62,9 @@ These steps avoid the conflicts when your branch holds the last commit of the me
 	git merge --no-edit origin/dev
 	```
 
-## Keep a running build when `dev` moves
+## Resolve a conflict while a build runs
 
-A merge into `dev` can conflict with a pull request whose build is running. Do not push the fix there, because the push stops the build. When the conflict is a few lines, take those lines out of `dev` with a small pull request. Put them back after the other one has merged. #665 did this for #663.
+A merge into `dev` can conflict with your pull request while a Mac builds it.
+
+- With a trial build, merge `dev` into your branch and push. The trial build still counts if the merge changes no iPhone file.
+- A push stops the pull request's own build. When the conflict is a few lines, take those lines out of `dev` with a small pull request instead. Put them back after yours has merged. #665 did this for #663.
