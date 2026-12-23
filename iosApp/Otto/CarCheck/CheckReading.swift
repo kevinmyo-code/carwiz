@@ -40,7 +40,7 @@ struct ReadAsk: View {
                 TonalButton(text: word, enabled: false, action: actions.read.onStart)
             case .reading:
                 CheckProgress(step: check.step, scan: scan, read: actions.read)
-            case .readFailed, .noneNamed, .notFinished, .readOwnCar:
+            case .readFailed, .noneNamed, .notFinished, .lastInOwnCar, .readOwnCar:
                 ReadNotice(step: check.step, actions: actions)
             }
         }
@@ -61,6 +61,15 @@ struct ReadNotice: View {
             StopBanner(title: Words.checkNoneNamed, line: Words.checkNoneNamedLine, next: Words.checkPickAdapter, onNext: actions.onOpenAdapter, onClose: actions.read.onDismiss)
         case .notFinished:
             StopBanner(title: Words.checkNotFinished, line: Words.checkNotFinishedLine, next: Words.tryAgain, onNext: actions.read.onStart, onClose: actions.read.onDismiss)
+        case let .lastInOwnCar(name):
+            StopBanner(
+                title: Words.checkLastInOwnCar(name),
+                line: Words.checkLastInOwnCarLine,
+                next: Words.checkInThisCar,
+                close: Words.checkNotInThisCar,
+                onNext: actions.read.onStart,
+                onClose: actions.read.onDismiss
+            )
         case let .readOwnCar(id, name):
             StopBanner(title: Words.checkOwnCarRead(name), line: Words.checkOwnCarReadLine, next: Words.openCar(name), onNext: { actions.onOpenCar(id) }, onClose: actions.read.onDismiss)
         }
@@ -71,6 +80,7 @@ private struct StopBanner: View {
     let title: String
     let line: String
     let next: String
+    var close = Words.close
     let onNext: () -> Void
     let onClose: () -> Void
 
@@ -78,7 +88,7 @@ private struct StopBanner: View {
         Banner(title: title, line: line) {
             HStack(spacing: OttoSpace.row) {
                 SolidButton(text: next, wide: false, action: onNext)
-                TextButton(text: Words.close, action: onClose)
+                TextButton(text: close, action: onClose)
             }
         }
     }

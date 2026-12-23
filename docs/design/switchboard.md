@@ -720,6 +720,7 @@ The result has these blocks. The name in the top bar shows the year and the mode
 - Only a VIN mismatch and faults that the car reports take the `alert` fill. Pending codes alone do not, and they never hide that the stored codes were not read. "Nothing found so far" always says what is missing or that a fault can still hide.
 - On a mismatch, a block with both VINs whole in `code`, what to compare them with, and "Fix what I typed". It does not accuse the seller.
 - "What the VIN says" and "From the car", as rows with the name in `muted` and the value in `heading`. Only known VIN rows show. "From the car" comes first once the car is read. It also holds the read button, the search and read progress, and the reason a read stopped, in the words of the Scan block. A row whose read failed says "Not read". The mileage says "The car doesn't share it" only when the car reports that it has no odometer. When other codes read but the stored codes did not, a "Stored codes" row says so.
+- When the adapter last read a garage car that gives no VIN and has not been unplugged since, the read button first gives way to a question: "The adapter was last in your Truck" (`check_last_in_own_car`), "Is it in the car you're checking now? If not, plug it in there first.", with "Yes, read it" and "No".
 - "Reports on 2018 Accords", with the recall count and the two parts that owners complain about most. The recalls "cover some" of these cars. The app never says that one is open on this car.
 - "Before you pay", for a car the user might buy: three rows that open NHTSA, NICB, and VinAudit in the browser. They say free or paid and give no price. The address never holds the VIN.
 - "Check a different car", a quiet button that clears the check.
@@ -755,7 +756,9 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 
 #### A car that is still checking itself
 
-Clearing the codes, or a dead battery, resets the readiness monitors, which are the car's own checks. Until they finish, a scan finds no codes even when the fault is still there. So a car says "All clear" only when a scan read no codes, the engine light is off, and at most one monitor is not ready. The [EPA guidelines](https://dmv.ny.gov/brochure/what-do-you-mean-my-cars-not-ready) let a car from 2001 or later pass an emissions test with one monitor not ready, and some cars rarely finish their last one.
+Clearing the codes, or a dead battery, resets the readiness monitors, which are the car's own checks. Until they finish, a scan finds no codes even when the fault is still there. So a car says "All clear" only when a scan read no codes, the engine light is off, the car lists at least one monitor, and at most one is not ready. The [EPA guidelines](https://dmv.ny.gov/brochure/what-do-you-mean-my-cars-not-ready) let a car from 2001 or later pass an emissions test with one monitor not ready, and some cars rarely finish their last one.
+
+Some cars list no monitors at all, so a scan cannot tell. The health word is then "No codes so far" too, with the usual line of the last scan and the mileage. Health history says "The car lists no readiness monitors, so a problem could still be hidden." (`health_note_no_monitors`), and the car check says "The car doesn't report any" (`check_self_checks_none`) beside "Self-checks". Otto wrote these words, and Kevin has not signed them off.
 
 With two or more monitors not ready, the health word is "No codes so far", on Home. It takes the `card` fill and no icon.
 

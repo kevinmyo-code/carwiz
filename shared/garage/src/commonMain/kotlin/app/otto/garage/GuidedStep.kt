@@ -9,6 +9,8 @@ sealed interface GuidedStep {
 
     data class OwnCar(val adapter: NearbyAdapter, val car: CarId, val codes: List<ActiveCode>?) : GuidedStep
 
+    data class LastInOwnCar(val car: CarId) : GuidedStep
+
     data class Looked(val adapter: NearbyAdapter, val scan: Scan, val decode: VinDecode?) : GuidedStep
 
     data class CodesNotRead(val adapter: NearbyAdapter) : GuidedStep

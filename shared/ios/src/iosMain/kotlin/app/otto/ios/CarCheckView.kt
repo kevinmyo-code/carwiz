@@ -38,6 +38,8 @@ object CheckNoneNamedView : CheckStepView()
 
 object CheckNotFinishedView : CheckStepView()
 
+class CheckLastInOwnCarView internal constructor(val name: String) : CheckStepView()
+
 class CheckReadOwnCarView internal constructor(val key: String, val name: String) : CheckStepView()
 
 class CheckedCarView internal constructor(
@@ -83,6 +85,7 @@ private fun stepView(step: CheckStep): CheckStepView = when (step) {
     CheckStep.Waiting -> CheckWaitingView
     is CheckStep.LookingUp -> CheckLookingUpView
     CheckStep.Reading -> CheckReadingView
+    is CheckStep.LastInOwnCar -> CheckLastInOwnCarView(step.name)
     is CheckStep.ReadOwnCar -> CheckReadOwnCarView(step.id.value, step.name)
     is CheckStep.ReadStopped -> when (val trouble = step.why.trouble) {
         is ReadTrouble.Problem -> CheckReadFailedView(trouble.problem.name)

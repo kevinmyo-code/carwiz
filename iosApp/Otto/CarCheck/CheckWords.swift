@@ -72,7 +72,10 @@ enum CheckWords {
     }
 
     static func selfChecks(_ checks: CheckShown.SelfChecks) -> String {
-        checks.unfinished == 0 ? Words.checkSelfChecksDone : Words.checkSelfChecksLeft(checks.unfinished, checks.supported)
+        if checks.supported == 0 {
+            return Words.checkSelfChecksNone
+        }
+        return checks.unfinished == 0 ? Words.checkSelfChecksDone : Words.checkSelfChecksLeft(checks.unfinished, checks.supported)
     }
 
     static func sinceClear(_ since: CheckShown.SinceClear) -> String {

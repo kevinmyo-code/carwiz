@@ -31,6 +31,9 @@ extension CheckShown {
         if let failed = view as? CheckReadFailedView {
             return .readFailed(problem: failed.problem)
         }
+        if let last = view as? CheckLastInOwnCarView {
+            return .lastInOwnCar(name: last.name)
+        }
         if let own = view as? CheckReadOwnCarView {
             return .readOwnCar(id: own.key, name: own.name)
         }

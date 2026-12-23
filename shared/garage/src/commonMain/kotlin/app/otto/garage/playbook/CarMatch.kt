@@ -20,17 +20,20 @@ data class CarMatch(
     }
 
     fun fits(car: CarDetails): Boolean =
-        car.make.sameName(make) &&
-            models.any { car.model.sameName(it) } &&
+        car.make?.sameNameAs(make) == true &&
             car.year?.let { it in years } == true &&
+            isNamed(car) &&
             (liters == null || (car.engine as? Engine.Combustion)?.liters?.let { abs(it - liters) < LITERS_TOLERANCE } == true) &&
             (fuel == null || car.fuel == fuel) &&
             (induction == null || (car.engine as? Engine.Combustion)?.induction == induction) &&
             car.build.trim !in exceptTrims
 
-    private fun String?.sameName(other: String): Boolean = this != null && squeezed() == other.squeezed()
+    private fun isNamed(car: CarDetails): Boolean {
+        val said = car.model ?: return false
+        return hasModel(said) || car.year?.let { withoutChassisCode(make, said, it) }?.let(::hasModel) == true
+    }
 
-    private fun String.squeezed(): String = filter { it.isLetterOrDigit() }.uppercase()
+    private fun hasModel(name: String): Boolean = models.any { it.sameNameAs(name) }
 
     private companion object {
         const val LITERS_TOLERANCE = 0.05

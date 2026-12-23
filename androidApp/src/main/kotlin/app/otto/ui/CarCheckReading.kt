@@ -29,6 +29,10 @@ fun CheckProgress(step: CheckStep, scan: ScanState, read: ScanActions) {
 fun ReadNotice(step: CheckStep, actions: CarCheckActions) {
     when (step) {
         is CheckStep.ReadStopped -> StopNotice(step.why.trouble, actions)
+        is CheckStep.LastInOwnCar -> Banner(stringResource(R.string.check_last_in_own_car, step.name), line = stringResource(R.string.check_last_in_own_car_line)) {
+            MainButton(stringResource(R.string.check_in_this_car), actions.read.onStart)
+            QuietButton(stringResource(R.string.check_not_in_this_car), actions.read.onDismiss)
+        }
         is CheckStep.ReadOwnCar -> Banner(stringResource(R.string.check_own_car_read, step.name), line = stringResource(R.string.check_own_car_read_line)) {
             MainButton(stringResource(R.string.open_car, step.name), { actions.onOpenCar(step.id) })
             QuietButton(stringResource(R.string.close), actions.read.onDismiss)

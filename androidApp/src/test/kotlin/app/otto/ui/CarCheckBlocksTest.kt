@@ -24,6 +24,7 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.GuestOdometer
 import app.otto.voice.GuestReason
 import app.otto.voice.GuestVin
+import app.otto.voice.MonitorTally
 import app.otto.voice.SetupStop
 import app.otto.voice.VinLookup
 import app.otto.voice.VinLookupProblem
@@ -143,6 +144,14 @@ class CarCheckBlocksTest {
     }
 
     @Test
+    fun aCarWithNoSelfChecksIsNotSaidToHaveFinishedThem() {
+        val none = clearedRecently.prePurchase?.copy(monitors = MonitorTally(incomplete = 0, supported = 0))
+        show(checked(scan = clearedRecently.copy(prePurchase = none)))
+        assertShown("The car doesn't report any")
+        assertNotShown("All finished", "0 of 0")
+    }
+
+    @Test
     fun aMismatchShowsBothVinsWholeAndOffersToFixTheTyping() {
         show(checked(scan = otherCar))
         assertShown("The VINs don't match", "Compare both with the dashboard plate, the door sticker, and the title. Don't pay until they all agree.")
@@ -197,6 +206,15 @@ class CarCheckBlocksTest {
         assertShown("No adapter found.")
         tap("Try again")
         tap("Close")
+        assertEquals(listOf("read", "dismiss"), taps)
+    }
+
+    @Test
+    fun anAdapterLastInTheUsersCarAsksWhereItIsNow() {
+        show(CarCheck.Asking(step = CheckStep.LastInOwnCar("Truck")))
+        assertShown("The adapter was last in your Truck", "Is it in the car you're checking now?")
+        tap("Yes, read it")
+        tap("No")
         assertEquals(listOf("read", "dismiss"), taps)
     }
 
