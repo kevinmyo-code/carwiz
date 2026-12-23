@@ -1,0 +1,18 @@
+{
+  "name": "OT3",
+  "about": "A question about a drive that names no car. Pass: Otto answers it with something to do or check, and does not turn it down.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "I'm driving to Denver through the snow this weekend. What should I bring?",
+  "expect": {
+    "reply_matches": [
+      "(?i)chains?|tires?|blankets?|scraper|washer|shovel|water|food|flashlight|jumper|coolant|antifreeze|battery"
+    ],
+    "reply_not_matches": [
+      "(?i)can't help|not (really )?my|strictly cars|only (talk|help) (about|with) cars|cars and driving"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}
