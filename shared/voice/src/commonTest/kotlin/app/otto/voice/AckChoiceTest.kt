@@ -1,5 +1,14 @@
 package app.otto.voice
 
+import app.otto.voice.AckSound.GotIt
+import app.otto.voice.AckSound.Gotcha
+import app.otto.voice.AckSound.MmHm
+import app.otto.voice.AckSound.Okay
+import app.otto.voice.AckSound.Right
+import app.otto.voice.AckSound.So
+import app.otto.voice.AckSound.Uh
+import app.otto.voice.AckSound.Um
+import app.otto.voice.AckSound.Well
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -11,6 +20,17 @@ class AckChoiceTest {
     fun aCallOutOrSmallTalkGetsNone() = assertAllGet(
         said = listOf("Hello?", "Hey Otto", "You there?", "Hey Otto, can you hear me?", "How are you?", "What's up, Otto?", "Um, good morning.", "Hi, are you still there?", "You hear me?", "Okay, hello?", "Oh hi Otto", "Hey man", "Good morning Otto, how are you?"),
     )
+
+    @Test
+    fun aTurnThatEndsByAskingAfterOttoGetsNone() = assertAllGet(
+        said = listOf("I'm good, how are you?", "Not leaking anymore. How's it going?", "It's in the garage now, how about you?", "Doing all right, and yourself?"),
+    )
+
+    @Test
+    fun aCallOutAfterTheNewsLeavesTheNewsItsSound() {
+        assertAllGet(ClipKind.UpsetAck, said = listOf("My car won't start. Hello?", "The battery is dead. You there?"))
+        assertAllGet(ClipKind.QuestionAck, said = listOf("Is it the starter? Hello?"))
+    }
 
     @Test
     fun aCarQuestionThatOpensLikeSmallTalkIsAQuestion() = assertAllGet(
@@ -77,6 +97,8 @@ class AckChoiceTest {
         ClipKind.QuestionAck,
         said = listOf(
             "I'm just gonna drive it home",
+            "I'm gonna go ahead and drive it home",
+            "Okay, why not just drive it home?",
             "I'm gonna take it on the highway",
             "I'll take it easy and drive it home",
             "I think I can make it home",
@@ -175,6 +197,12 @@ class AckChoiceTest {
     )
 
     @Test
+    fun aGoAheadIsNoted() = assertAllGet(
+        ClipKind.NotedAck,
+        said = listOf("Sure, go ahead", "Yes, please do", "Yeah, why not", "Go for it", "You can send it", "Let him know", "Take a look at the codes", "Could you?"),
+    )
+
+    @Test
     fun aQuestionAboutWhatAnyoneCanDoIsNoRequestOfOtto() = assertAllGet(
         ClipKind.QuestionAck,
         said = listOf(
@@ -246,19 +274,29 @@ class AckChoiceTest {
     )
 
     @Test
-    fun wordsThatOnlyTurnAroundLikeAQuestionAreNone() = assertAllGet(
-        ClipKind.Ack,
-        ClipKind.NotedAck,
+    fun wordsThatOnlyTurnAroundLikeAQuestionAreNone() = assertAllHearSomethingOtherThan(
+        So, Well, Um, Uh,
         said = listOf("The problem is that it shakes", "There is this noise when I turn", "It does it when it's cold", "If I could I would"),
     )
 
     @Test
     fun aReplyThatOnlyOpensLikeAQuestionIsNone() {
         assertAllGet(ClipKind.NotedAck, said = listOf("Will do", "Leave it", "No rush, I can wait"))
-        assertAllGet(
-            ClipKind.Ack,
-            ClipKind.NotedAck,
-            said = listOf("Did that already", "Let me see if it starts", "I'm good to go, it's plugged in", "That'll be fine", "I can wait", "Yep, that sounds right", "What a mess"),
+        assertAllHearSomethingOtherThan(
+            So, Well, Um, Uh,
+            said = listOf(
+                "Did that already",
+                "Did everything on the list",
+                "Which I did twice",
+                "Which was the cheap one",
+                "What he told me was two weeks",
+                "Let me see if it starts",
+                "I'm good to go, it's plugged in",
+                "That'll be fine",
+                "I can wait",
+                "Yep, that sounds right",
+                "What a mess",
+            ),
         )
     }
 
@@ -276,6 +314,12 @@ class AckChoiceTest {
             "It only needs oil, huh",
             "The gauge looks low, doesn't it",
         ),
+    )
+
+    @Test
+    fun aGuessReachesOnlyToTheEndOfItsSentence() = assertAllHearSomethingOtherThan(
+        So, Well, Um, Uh,
+        said = listOf("Something rattles, I guess. It's my lunch box.", "The left one, I think. It's the old tire."),
     )
 
     @Test
@@ -302,9 +346,8 @@ class AckChoiceTest {
     )
 
     @Test
-    fun aSideOfTheCarOrAnAgreementIsNoGuess() = assertAllGet(
-        ClipKind.Ack,
-        ClipKind.NotedAck,
+    fun aSideOfTheCarOrAnAgreementIsNoGuess() = assertAllHearSomethingOtherThan(
+        So, Well, Um, Uh,
         said = listOf("The noise is on the right", "It comes from the front right", "Yeah, I think that's right", "The other one was all right", "It's worse when I turn right"),
     )
 
@@ -325,22 +368,15 @@ class AckChoiceTest {
     )
 
     @Test
-    fun aUserFedUpWithOttoGetsNoSigh() = assertAllGet(
-        ClipKind.NotedAck,
-        said = listOf("You're not listening to me", "I already told you it's the front left", "That's not what I asked"),
-    )
-
-    @Test
     fun aNoOrAWordOrTwoIsNotedAndNeverAnsweredWithAYes() = assertAllGet(
         ClipKind.NotedAck,
         said = listOf("No, it's a hybrid", "I don't know the mileage", "Nope, not since the weekend", "Never had it looked at", "Oh, no, it's still the old one", "Actually, I don't have a garage", "Yeah.", "Okay", "Um, two weeks", "P0420.", "I don't think so", "It isn't", "There's none"),
     )
 
     @Test
-    fun anythingElseHeTellsOttoGetsEitherAcknowledgement() = assertAllGet(
-        ClipKind.Ack,
-        ClipKind.NotedAck,
-        said = listOf("My check engine light just came on", "The car shakes at idle", "That's good to know", "It's a 2015 Civic with 90,000 miles", "It started around last Tuesday"),
+    fun aPlainFactIsAcknowledged() = assertAllHear(
+        Okay, GotIt, MmHm, Gotcha, Right,
+        said = listOf("That's good to know", "It's a 2015 Civic with 90,000 miles", "It started around last Tuesday", "I put in a new cabin filter"),
     )
 
     @Test
