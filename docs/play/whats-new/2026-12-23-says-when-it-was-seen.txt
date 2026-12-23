@@ -1,0 +1,1 @@
+Otto now says when a problem comes from your last scan, and tells you when a reading is still normal.
