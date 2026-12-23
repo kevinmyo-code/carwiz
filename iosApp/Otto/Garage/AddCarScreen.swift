@@ -3,7 +3,10 @@ import SwiftUI
 struct AddCarScreen: View {
     let distanceSymbol: String
     let wrongFields: (HandCar) -> Set<String>
+    let scan: GarageShown.Scan
+    let scanActions: ScanActions
     let onAdd: (HandCar) -> Void
+    let onNotMine: (() -> Void)?
     let onBack: () -> Void
     @State private var car = HandCar()
 
@@ -14,6 +17,7 @@ struct AddCarScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: OttoSpace.apart) {
                     FormHeadline(text: Words.addCarTitle)
+                    ScanPanel(scan: scan, actions: scanActions)
                     Block(head: Words.addCarNeeds, note: Words.addCarLeaveEmpty, spacing: OttoSpace.gutter) {
                         VinField(label: Words.vinOptional, text: $car.vin, wrong: wrongVin(wrong))
                         DetailFields(car: $car, wrong: wrong)
@@ -21,6 +25,11 @@ struct AddCarScreen: View {
                     }
                     Block {
                         Field(label: Words.carNameOptional, text: named, help: Words.carNameHelp)
+                    }
+                    if let onNotMine {
+                        Block(spacing: 0) {
+                            OpenPageRow(name: GarageWords.anotherCar, line: GarageWords.anotherCarLine, action: onNotMine)
+                        }
                     }
                 }
                 .padding(.horizontal, OttoSpace.edge)

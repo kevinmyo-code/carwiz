@@ -45,7 +45,15 @@ struct RunningApp: View {
     }
 
     private func go(to next: AppScreen, from shown: AppScreen) {
-        visit.go(to: next, from: shown)
+        visit.go(to: landing(on: next), from: shown)
+    }
+
+    private func landing(on next: AppScreen) -> AppScreen {
+        guard case let .car(id) = next, !call.live else { return next }
+        if let car = garage.shown.car(id) {
+            garage.select(car)
+        }
+        return .home
     }
 
     private func opened() {

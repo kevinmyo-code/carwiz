@@ -7,15 +7,10 @@ struct MaintenanceSection: View {
 
     var body: some View {
         Block(head: Words.maintenance, spacing: 0) {
-            if maintenance.log.isEmpty {
-                OttoText(MaintenanceWords.carEmpty, .small, color: OttoColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, OttoSpace.tight)
-            }
             ForEach(Array(due.enumerated()), id: \.element.id) { index, item in
                 DueRow(due: item, ruled: index > 0)
             }
-            ListRow(ruled: !due.isEmpty, action: onOpen) {
+            ListRow(ruled: true, action: onOpen) {
                 VStack(alignment: .leading, spacing: OttoSpace.lines) {
                     OttoText(Words.maintenanceAndLogbook, .heading)
                     OttoText(MaintenanceWords.odometerRow(odometer), .small, color: OttoColors.muted)

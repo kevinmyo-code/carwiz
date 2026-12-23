@@ -14,7 +14,7 @@ enum CheckShots {
         ),
     ]
 
-    static let garage = GarageShown(loaded: true, cars: GarageShot.cars, home: .another, callLive: false, link: nil, lamp: .connected, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)
+    static let garage = GarageShown(loaded: true, cars: GarageShot.cars, home: .another, link: nil, lamp: .connected, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)
 
     private static let adVin = "1HGCV1F3XJA000417"
     private static let dashVin = "1HGCV1F1XJA009052"

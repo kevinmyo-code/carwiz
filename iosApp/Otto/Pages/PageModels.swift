@@ -53,7 +53,7 @@ struct PageModels: ViewModifier {
 
     private func show(_ screen: AppScreen) {
         switch screen {
-        case .home: homeWarmUp.homeShown()
+        case .home, .car: homeWarmUp.homeShown()
         case .liveData: live.show()
         case .settings: account.refresh()
         case .memory: memory.show()
@@ -61,7 +61,7 @@ struct PageModels: ViewModifier {
             if let car = garage.shown.car(id) {
                 codes.show(car)
             }
-        case let .driveHistory(id, _):
+        case let .driveHistory(id):
             if let car = garage.shown.car(id) {
                 driveHistory.show(car)
             }

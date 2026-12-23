@@ -1,20 +1,19 @@
 enum AppScreen {
     case home
-    case garage
     case car(String)
-    indirect case maintenance(String, MaintenancePage, back: AppScreen)
-    indirect case liveData(back: AppScreen)
+    case maintenance(String, MaintenancePage)
+    case liveData(String)
     case codes(String)
     indirect case shareScan(String, back: AppScreen)
     indirect case shareHistory(String, back: AppScreen)
     indirect case giveCar(String, back: AppScreen)
-    indirect case driveHistory(String, back: AppScreen)
+    case driveHistory(String)
     case healthHistory(String)
     case repairGuides(String)
     indirect case repairGuide(car: String, guide: String, back: AppScreen)
     case check(String, Check)
     indirect case editDetails(String, back: AppScreen)
-    indirect case addCar(back: AppScreen)
+    case addCar
     case adapter
     case settings
     case memory
@@ -36,13 +35,13 @@ extension AppScreen {
         switch self {
         case .home:
             return nil
-        case .garage, .car, .adapter, .settings:
+        case .car, .addCar, .adapter, .settings:
             return .home
-        case let .maintenance(id, page, back):
-            return page.back.map { .maintenance(id, $0, back: back) } ?? back
-        case let .liveData(back), let .shareScan(_, back), let .shareHistory(_, back), let .giveCar(_, back), let .driveHistory(_, back), let .addCar(back), let .editDetails(_, back), let .repairGuide(_, _, back):
+        case let .maintenance(id, page):
+            return page.back.map { AppScreen.maintenance(id, $0) } ?? AppScreen.car(id)
+        case let .shareScan(_, back), let .shareHistory(_, back), let .giveCar(_, back), let .editDetails(_, back), let .repairGuide(_, _, back):
             return back
-        case let .codes(id), let .healthHistory(id), let .repairGuides(id):
+        case let .liveData(id), let .codes(id), let .driveHistory(id), let .healthHistory(id), let .repairGuides(id):
             return .car(id)
         case let .check(id, check):
             return check.back.map { AppScreen.check(id, $0) } ?? AppScreen.car(id)
@@ -55,16 +54,14 @@ extension AppScreen {
 
     var key: [String] {
         switch self {
-        case .home: ["home"]
-        case .garage: ["garage"]
-        case let .car(id): ["car", id]
-        case let .maintenance(id, page, _): [page.key, id]
-        case .liveData: ["live data"]
+        case .home, .car: ["home"]
+        case let .maintenance(id, page): [page.key, id]
+        case let .liveData(id): ["live data", id]
         case let .codes(id): ["codes", id]
         case let .shareScan(id, _): ["share scan", id]
         case let .shareHistory(id, _): ["share history", id]
         case let .giveCar(id, _): ["give car", id]
-        case let .driveHistory(id, _): ["drive history", id]
+        case let .driveHistory(id): ["drive history", id]
         case let .healthHistory(id): ["health history", id]
         case let .repairGuides(id): ["repair guides", id]
         case let .repairGuide(id, guide, _): ["repair guide", id, guide]
