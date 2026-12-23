@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
+import app.otto.voice.demo.NoOwnCars
 
 interface CarTools {
     fun car(): CarSnapshot
@@ -21,6 +22,8 @@ interface CarTools {
     fun leakMap(car: CarDetails): LeakMap? = null
 
     val fluidLeaks: FluidLeakBook
+
+    val ownCars: OwnCars get() = NoOwnCars
 
     suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer
 

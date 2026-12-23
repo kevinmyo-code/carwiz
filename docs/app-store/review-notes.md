@@ -49,7 +49,7 @@ Answer the questionnaire in App Store Connect this way. Each content question ge
 | Violence, sexual content, profanity, horror, drugs, gambling, contests | None | Otto talks about cars. |
 | Medical or treatment information | None | |
 | Unrestricted web access | No | Otto opens no web pages. |
-| User-generated content shared with other users | No | Nothing a user says reaches another user. |
+| User-generated content shared with other users | No | Nothing a user says on a call reaches another user. A car's new owner gets the repair names that the last owner typed, and only through [a link that the last owner makes](../privacy-policy.md#when-you-give-a-car-to-its-new-owner-through-our-server). Other owners get only [counts of repairs](../privacy-policy.md#repair-cases). |
 | Messaging or chat with other people | No | The user talks only to Otto. |
 
 The privacy policy says that Otto is for people 18 and over, as on Google Play. If the questionnaire offers an age floor, pick 18+. Kevin decides whether to keep that floor for the store.

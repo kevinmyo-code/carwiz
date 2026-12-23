@@ -58,7 +58,15 @@ fun SavedCar.fixProblems(): List<FixProblem> =
     openCodedDiagnoses.map { diagnosis -> FixProblem(diagnosis.codes.sortedBy { it.value }, (diagnosis.kinds + RepairKind.Other).distinct()) }
 
 fun Garage.logService(id: CarId, entry: ServiceEntry, fix: FixFor?, now: Instant, zone: TimeZone): Garage =
-    logService(id, entry, now, zone).let { logged -> fix?.let { logged.fixed(id, it.code, Fix(FixSource.Logged(entry), it.kind)) } ?: logged }
+    logService(id, entry, now, zone).fixedBy(id, entry, fix)
+
+fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry, fix: FixFor?, now: Instant, zone: TimeZone): Garage =
+    editService(id, was, entry, now, zone).fixedBy(id, entry, fix)
+
+private fun Garage.fixedBy(id: CarId, entry: ServiceEntry, fix: FixFor?): Garage {
+    val inTheLog = car(id)?.maintenance?.placeOf(entry) != null
+    return if (fix == null || !inTheLog) this else fixed(id, fix.code, Fix(FixSource.Logged(entry), fix.kind))
+}
 
 enum class LogbookField { Day, Work, Mileage, Cost, DoneBy, Note, Fix }
 
@@ -68,20 +76,15 @@ sealed interface LogbookFormRead {
     data class Wrong(val fields: Set<LogbookField>) : LogbookFormRead
 }
 
-fun LogbookForm.read(today: LocalDate, units: Units): LogbookFormRead {
-    val read = entry(
-        work = work.read(),
-        done = DoneWhen.On(day).takeIf { day <= today },
-        miles = typed(mileage) { miles(it, units) },
-        cost = typed(cost, Money::typed),
-        doneBy = typed(doneBy, DoneBy::of),
-        note = typed(note, EntryNote::of),
-        source = EntrySource.App,
-    )
-    val pick = fix ?: return read
-    val kind = pick.kind ?: return LogbookFormRead.Wrong((read as? LogbookFormRead.Wrong)?.fields.orEmpty() + LogbookField.Fix)
-    return (read as? LogbookFormRead.Ready)?.copy(fix = FixFor(pick.code, kind)) ?: read
-}
+fun LogbookForm.read(today: LocalDate, units: Units): LogbookFormRead = entry(
+    work = work.read(),
+    done = DoneWhen.On(day).takeIf { day <= today },
+    miles = typed(mileage) { miles(it, units) },
+    cost = typed(cost, Money::typed),
+    doneBy = typed(doneBy, DoneBy::of),
+    note = typed(note, EntryNote::of),
+    source = EntrySource.App,
+).fixing(fix)
 
 fun LogbookForm.edit(entry: ServiceEntry, start: LogbookForm, today: LocalDate, units: Units): LogbookFormRead = entry(
     work = if (work == start.work) entry.work else work.read(),
@@ -91,7 +94,13 @@ fun LogbookForm.edit(entry: ServiceEntry, start: LogbookForm, today: LocalDate, 
     doneBy = kept(doneBy, start.doneBy, entry.details.doneBy, DoneBy::of),
     note = kept(note, start.note, entry.details.note, EntryNote::of),
     source = entry.source,
-)
+).fixing(fix)
+
+private fun LogbookFormRead.fixing(pick: FixPick?): LogbookFormRead {
+    if (pick == null) return this
+    val kind = pick.kind ?: return LogbookFormRead.Wrong((this as? LogbookFormRead.Wrong)?.fields.orEmpty() + LogbookField.Fix)
+    return (this as? LogbookFormRead.Ready)?.copy(fix = FixFor(pick.code, kind)) ?: this
+}
 
 internal sealed interface Typed<out T> {
     data class Read<T>(val value: T?) : Typed<T>

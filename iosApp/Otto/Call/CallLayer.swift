@@ -36,13 +36,13 @@ struct CallLayer: View {
 
     private func place(on screen: GeometryProxy, in room: CGRect) -> CallPlace? {
         guard let spot = candidates.first(where: { spots[$0] != nil }), let bounds = spots[spot].map({ screen[$0] }), bounds.intersects(room) else { return nil }
-        return CallPlace(bounds: bounds, corner: spot.corner(of: bounds), dial: spot.dial.flatMap { spots[$0] }.map { screen[$0] })
+        return CallPlace(bounds: bounds, corner: bounds.height / 2, dial: spot.dial.flatMap { spots[$0] }.map { screen[$0] })
     }
 
     private var candidates: [CallSpot] {
         switch cover {
-        case .full, .folding: [.block]
-        case .none, .growing: openedByBar ? [.bar] : [.block, .pill, .bar]
+        case .full, .folding: [.pill]
+        case .none, .growing: openedByBar ? [.bar] : [.pill, .bar]
         }
     }
 

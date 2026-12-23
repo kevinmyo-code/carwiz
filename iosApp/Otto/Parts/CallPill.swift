@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct CallPill: View {
-    let callLive: Bool
-    let about: String?
+    let title: String
+    let line: String?
     let action: () -> Void
 
     var body: some View {
@@ -11,11 +11,11 @@ struct CallPill: View {
                 Punched(icon: .dial, size: OttoSize.callPillIcon)
                     .callSpot(.pillDial)
                 VStack(alignment: .leading, spacing: 0) {
-                    OttoText(CallWords.call(live: callLive), .subtitle, color: OttoColors.onCall)
+                    OttoText(title, .subtitle, color: OttoColors.onCall)
                         .oneLine()
-                    if !callLive, let about {
-                        OttoText(about, .small, color: OttoColors.onCall)
-                            .lineLimit(1)
+                    if let line {
+                        OttoText(line, .small, color: OttoColors.onCall)
+                            .lineLimit(2)
                             .truncationMode(.tail)
                     }
                 }
@@ -34,5 +34,11 @@ struct CallPill: View {
         .padding(.horizontal, OttoSpace.edge)
         .padding(.top, OttoSpace.near)
         .padding(.bottom, OttoSize.callPillFoot)
+    }
+}
+
+extension CallPill {
+    init(callLive: Bool, about: String?, action: @escaping () -> Void) {
+        self.init(title: CallWords.call(live: callLive), line: callLive ? nil : about, action: action)
     }
 }

@@ -15,6 +15,7 @@ internal object ToolArguments {
         OttoTool.SaveCarDetails.toolName to CarDetailsArguments.logged,
         OttoTool.SummarizeLiveData.toolName to mapOf(OttoTool.SECONDS_ARGUMENT to ::wholeSeconds),
         OttoTool.LinkFix.toolName to LinkFixTool.logged,
+        OttoTool.ManageCar.toolName to ManageCarArguments.logged,
     )
 
     private val neverKept: Map<String, Set<String>> = mapOf(OttoTool.UseAnotherCar.toolName to setOf(GuestCarArguments.VIN))

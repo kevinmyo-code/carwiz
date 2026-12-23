@@ -14,9 +14,7 @@ class ToolAnswers(
     private val feedback: FeedbackTool,
     private val watch: DriveCallWatch,
     private val cards: CallCards,
-    private val clearCodes: ClearCodesTool,
-    private val deleteService: DeleteServiceTool,
-    private val setInterval: SetIntervalTool,
+    private val asking: AskingTools,
 ) {
     class Answering(val outcome: Deferred<ToolOutcome>, val consult: RunningConsult? = null)
 
@@ -30,9 +28,12 @@ class ToolAnswers(
             ToolRoute.Consult -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
             ToolRoute.Feedback -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             ToolRoute.WatchDrive -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
-            ToolRoute.ClearCodes -> Answering(scope.async { answerOf(call, VendorWait.Tool) { clearCodes.admit() } })
-            ToolRoute.DeleteService -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { deleteService.answer(call.arguments, userTurns, userSaid) }) })
-            ToolRoute.SetServiceInterval -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { setInterval.answer(call.arguments, userTurns, userSaid) }) })
+            ToolRoute.ClearCodes -> Answering(scope.async { answerOf(call, VendorWait.Tool) { asking.clearCodes.admit() } })
+            ToolRoute.DeleteService -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { asking.deleteService.answer(call.arguments, userTurns, userSaid) }) })
+            ToolRoute.SetServiceInterval -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { asking.setInterval.answer(call.arguments, userTurns, userSaid) }) })
+            ToolRoute.ManageCar -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { asking.manageCar.answer(call.arguments, userTurns, userSaid) }) })
+            ToolRoute.ControlApp -> Answering(scope.async { answerOf(call, VendorWait.Tool) { asking.control.answer(call.arguments, userTurns, userSaid) } })
+            ToolRoute.Forget -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { asking.forget.answer(call.arguments, userTurns, userSaid) }) })
             is ToolRoute.OnCar, null -> SaidYear.checked(call, userLines, tools.car()).let { year ->
                 scope.onCar(year, userSaid, PhotoOdometer.held(year.call)?.takeIf { photoInTurn })
             }

@@ -55,6 +55,14 @@ struct TonalLabel: View {
     }
 }
 
+struct SolidLabel: View {
+    let text: String
+
+    var body: some View {
+        PillLabel(text: text, wide: false, ink: OttoColors.onInk, fill: OttoColors.ink)
+    }
+}
+
 struct TextButton: View {
     let text: String
     var color: Color = OttoColors.ink

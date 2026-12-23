@@ -2,7 +2,6 @@ import Foundation
 
 enum LiveWords {
     static let title = Words.liveData
-    static let about = Words.liveDataAbout
     static let starting = Words.liveStarting
     static let noAdapter = Words.liveNoAdapter
     static let carSilent = Words.liveCarSilent

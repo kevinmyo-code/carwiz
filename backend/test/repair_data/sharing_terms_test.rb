@@ -4,12 +4,13 @@ class SharingTermsTest < ActiveSupport::TestCase
   include RepairCaseRows
 
   POLICY = Rails.root.join("../docs/privacy-policy.md")
-  FIRST, SECOND, THIRD = SharingTerms::WORDINGS.map(&:from)
+  FIRST, SECOND, THIRD, FOURTH = SharingTerms::WORDINGS.map(&:from)
   JUST = Rational(1, 1_000_000)
-  AROUND_EACH_START = [ FIRST, SECOND, THIRD ].flat_map { [ it - JUST, it, it + JUST ] }.freeze
+  AROUND_EACH_START = [ FIRST, SECOND, THIRD, FOURTH ].flat_map { [ it - JUST, it, it + JUST ] }.freeze
   CODE = "score_by_code"
   CAR_TOO = [ CODE, "score_by_car" ].freeze
   REPAIRS_TOO = [ *CAR_TOO, "learn_repairs" ].freeze
+  OWNERS_TOO = [ *REPAIRS_TOO, "answer_owners" ].freeze
 
   test "the newest wording is the one in the privacy policy" do
     assert_includes POLICY.read, SharingTerms::WORDINGS.last.text, <<~SAY
@@ -26,8 +27,8 @@ class SharingTermsTest < ActiveSupport::TestCase
   end
 
   test "a wording holds from its time up to the next one's, and the last has no end" do
-    assert_equal [ nil, 1, 1, 1, 2, 2, 2, 3, 3 ], AROUND_EACH_START.map { SharingTerms.at(it)&.number }
-    assert_equal 3, SharingTerms.at(Time.utc(2100)).number
+    assert_equal [ nil, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4 ], AROUND_EACH_START.map { SharingTerms.at(it)&.number }
+    assert_equal 4, SharingTerms.at(Time.utc(2100)).number
   end
 
   test "a use needs the wording at the first send and the wording at the last send" do
@@ -37,6 +38,8 @@ class SharingTermsTest < ActiveSupport::TestCase
       [ FIRST, THIRD ] => [ CODE ],
       [ SECOND, THIRD ] => CAR_TOO,
       [ THIRD, THIRD ] => REPAIRS_TOO,
+      [ THIRD, FOURTH ] => REPAIRS_TOO,
+      [ FOURTH, FOURTH ] => OWNERS_TOO,
       [ THIRD, FIRST ] => [ CODE ]
     }.each { |(first_sent, last_sent), uses| assert_equal uses, SharingTerms.allowed(first_sent, last_sent), [ first_sent, last_sent ].inspect }
   end
@@ -50,7 +53,7 @@ class SharingTermsTest < ActiveSupport::TestCase
       assert_equal by_rule.map(&:id), RepairCases.allowing(use).order(:id).ids, use
       assert_equal kept.size - by_rule.size, RepairCases.without_permission(use), use
     end
-    assert_equal [ 64, 25, 4, 0, 0, 0, 0 ], SharingTerms::USES.keys.map { RepairCases.allowing(it).count }
+    assert_equal [ 121, 64, 25, 4, 0, 0, 0 ], SharingTerms::USES.keys.map { RepairCases.allowing(it).count }
   end
 
   test "a use that is not in the list is refused" do

@@ -3,15 +3,23 @@ package app.otto.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.AdapterLamp
 import app.otto.garage.MaintenanceLog
 import app.otto.garage.SavedCar
@@ -44,8 +52,10 @@ import kotlinx.datetime.todayIn
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h4000dp")
 class HomeScreenTest {
     @get:Rule
     val compose = createComposeRule()
@@ -59,14 +69,14 @@ class HomeScreenTest {
     private val truck = car("Weekend truck")
     private val corolla = car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)).drivenTo(84_210)
 
-    private fun show(car: HomeCar, cars: List<SavedCar> = listOf(daily, truck), callLive: Boolean = false, rateAsk: RateAsk? = null) = compose.setContent {
+    private fun show(car: HomeCar, cars: List<SavedCar> = listOf(daily, truck), notMine: HomeCar.Another? = car as? HomeCar.Another, callLive: Boolean = false, rateAsk: RateAsk? = null) = compose.setContent {
         OttoTheme {
             HomeScreen(
                 cars = cars,
                 car = car,
+                notMine = notMine,
                 units = Units.UsCustomary,
                 callLive = callLive,
-                picks = CarPicks(onPick = { taps += "pick ${it.value}" }, onAnotherCar = { taps += "another" }, onAddCar = { taps += "add car" }),
                 adapter = AdapterLamp.NoAdapter,
                 scan = ScanState.Idle,
                 checkActions = noCheckActions,
@@ -76,11 +86,14 @@ class HomeScreenTest {
                 onCall = { taps += "call" },
                 onGo = { went += it },
                 onShown = {},
+                ownCar = { own, asks, body -> OwnCarShown(own, body, callLive = callLive, onGo = { went += it }, asks = asks) },
             )
         }
     }
 
-    private fun openPicker(name: String) = compose.onNodeWithContentDescription("Car: $name. Choose a car").performClick()
+    private fun scrollTo(node: SemanticsMatcher) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(node)
+
+    private fun name(car: String) = compose.onNode(hasText(car) and isSelectable())
 
     private fun tile(name: String, line: String) = compose.onNode(hasText(name) and hasText(line))
 
@@ -90,17 +103,19 @@ class HomeScreenTest {
     }
 
     @Test
-    fun theCallBlockCallsOttoAboutTheSelectedCar() {
+    @Config(qualifiers = "w360dp-h640dp")
+    fun theCallPillCallsOttoAboutTheShownCar() {
         show(HomeCar.Own(daily))
         compose.onNodeWithText("About Daily driver").assertExists()
-        compose.onNodeWithText("Call Otto").performScrollTo().performClick()
+        compose.onNodeWithText("Call Otto").assertIsDisplayed().performClick()
         assertEquals(listOf("call"), taps)
     }
 
     @Test
-    fun duringACallTheCallBlockReturnsToIt() {
+    @Config(qualifiers = "w360dp-h640dp")
+    fun duringACallTheCallPillReturnsToIt() {
         show(HomeCar.Own(daily), callLive = true)
-        compose.onNodeWithText("Return to call").performScrollTo().performClick()
+        compose.onNodeWithText("Return to call").assertIsDisplayed().performClick()
         assertEquals(listOf("call"), taps)
     }
 
@@ -137,7 +152,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun aScannedCarWithFactsNotYetToldOffersThemOverTheCallBlockUntilClosed() {
+    fun aScannedCarWithFactsNotYetToldOffersThemUntilClosed() {
         show(HomeCar.Own(builtTruck()))
         compose.onNodeWithText("Otto looked up your F-150").assertExists()
         compose.onNodeWithText("Built in Dearborn, Michigan. Call him to hear the rest.").assertExists()
@@ -177,13 +192,11 @@ class HomeScreenTest {
     }
 
     @Test
-    fun aCarInTroubleShowsItsHealthItsLastScanAndItsOdometerWithoutStats() {
+    fun aCarInTroubleShowsItsHealthItsLastScanAndItsOdometer() {
         show(HomeCar.Own(corolla))
         compose.onNodeWithText("Engine light on").assertExists()
         compose.onNodeWithText("Scanned", substring = true).assertExists()
-        compose.onNodeWithText("84,210 mi", substring = true).assertExists()
-        compose.onNodeWithText("Monitors").assertDoesNotExist()
-        compose.onNodeWithText("Odometer", substring = true).assertDoesNotExist()
+        compose.onNode(hasText("Scanned", substring = true) and hasText("84,210 mi", substring = true)).assertExists()
     }
 
     @Test
@@ -194,12 +207,15 @@ class HomeScreenTest {
     }
 
     @Test
-    fun eachTileOpensItsPageAndBackLeadsHomeFromTheCarsPages() {
+    fun eachTileOpensItsPageAndBackLeadsToTheCar() {
         show(HomeCar.Own(corolla))
-        listOf("Codes", "Maintenance", "Live data", "Drive history").forEach { compose.onNodeWithText(it).performClick() }
+        listOf("Codes", "Maintenance", "Live data", "Drive history").forEach {
+            scrollTo(hasText(it) and hasClickAction())
+            compose.onNode(hasText(it) and hasClickAction()).performClick()
+        }
         val id = CarId("Mum's Corolla")
-        assertEquals(listOf(Route.Car(id), Route.Maintenance(id, CameFrom.Home), Route.LiveData(id, CameFrom.Home), Route.DriveHistory(id, CameFrom.Home)), went)
-        assertEquals(List<Route?>(3) { Route.Home }, went.drop(1).map { it.back })
+        assertEquals(listOf(Route.Codes(id), Route.Maintenance(id), Route.LiveData(id), Route.DriveHistory(id)), went)
+        assertEquals(List<Route?>(4) { Route.Car(id) }, went.map { it.back })
     }
 
     @Test
@@ -227,7 +243,7 @@ class HomeScreenTest {
     fun aCarNeverScannedSaysSoOnItsCodesTile() {
         show(HomeCar.Own(truck.drivenTo(12_000)))
         tile("Codes", "Not scanned yet").assertExists()
-        compose.onNodeWithText("12,000 mi").assertExists()
+        compose.onAllNodesWithText("12,000 mi").onFirst().assertExists()
     }
 
     @Test
@@ -250,11 +266,11 @@ class HomeScreenTest {
     }
 
     @Test
-    fun theMissingDetailsMarkerNamesTheGapsAndOpensTheCar() {
+    fun theMissingDetailsMarkerNamesTheGapsAndOpensTheDetailsForm() {
         show(HomeCar.Own(daily))
         compose.onNodeWithText("Missing").assertExists()
         compose.onNodeWithText("Make", substring = true).performClick()
-        assertEquals(listOf<Route>(Route.Car(CarId("Daily driver"))), went)
+        assertEquals(listOf<Route>(Route.EditDetails(CarId("Daily driver"))), went)
     }
 
     @Test
@@ -268,6 +284,7 @@ class HomeScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h640dp")
     fun aCheckedCarKeepsTheCallAboutItInReachWithoutScrolling() {
         show(HomeCar.Another(checked()))
         compose.onNodeWithText("About 2018 Honda Accord").assertIsDisplayed()
@@ -282,6 +299,7 @@ class HomeScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h640dp")
     fun duringACallACheckedCarKeepsTheWayBackToTheCallInReach() {
         show(HomeCar.Another(checked()), callLive = true)
         compose.onNodeWithText("Return to call").assertIsDisplayed().performClick()
@@ -294,45 +312,9 @@ class HomeScreenTest {
         show(HomeCar.None)
         compose.onNodeWithText("About", substring = true).assertDoesNotExist()
         compose.onNodeWithText("No car yet").assertExists()
-        compose.onNodeWithText("Pick Add a car at the top, or plug in an adapter and scan.").assertExists()
-        compose.onNodeWithContentDescription("Car: Add a car. Choose a car").assertExists()
-    }
-
-    @Test
-    fun thePickerListsEachCarAndPicksOne() {
-        show(HomeCar.Own(daily))
-        openPicker("Daily driver")
-        compose.onNode(hasText("Daily driver") and isSelected()).assertExists()
-        compose.onNodeWithText("Weekend truck").performClick()
-        assertEquals(listOf("pick Weekend truck"), taps)
-    }
-
-    @Test
-    fun thePickerOffersAnotherCarAndAddACarButNotTheGarage() {
-        show(HomeCar.Own(daily))
-        openPicker("Daily driver")
-        compose.onNodeWithText("My garage").assertDoesNotExist()
-        compose.onNodeWithText("Not my car").performClick()
-        openPicker("Daily driver")
-        compose.onNodeWithText("Add a car").performClick()
-        assertEquals(listOf("another", "add car"), taps)
-    }
-
-    @Test
-    fun duringACallThePickerCannotSwitchOrAddCars() {
-        show(HomeCar.Own(daily), callLive = true)
-        openPicker("Daily driver")
-        compose.onNodeWithText("Weekend truck").assertIsNotEnabled()
-        compose.onNodeWithText("Not my car").assertIsNotEnabled()
-        compose.onNodeWithText("Add a car").assertIsNotEnabled()
-    }
-
-    @Test
-    fun theGarageKeyOpensTheGarageAndTheGearOpensSettings() {
-        show(HomeCar.Own(daily))
-        compose.onNodeWithContentDescription("My garage").performClick()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        assertEquals(listOf<Route>(Route.Garage, Route.Settings), went)
+        compose.onNodeWithText("Tap the plus at the top to add one, or plug in an adapter and scan.").assertExists()
+        compose.onNodeWithContentDescription("Add a car").performClick()
+        assertEquals(listOf<Route>(Route.AddCar), went)
     }
 
     @Test
@@ -353,7 +335,23 @@ class HomeScreenTest {
         var shown by mutableStateOf(AdapterLamp.NoAdapter)
         compose.setContent {
             OttoTheme {
-                HomeScreen(listOf(daily), HomeCar.Own(daily), Units.UsCustomary, callLive = false, CarPicks({}, {}, {}), shown, ScanState.Idle, noCheckActions, rateAsk = null, onRate = { _, _ -> }, onBuildOfferClosed = {}, onCall = {}, onGo = { went += it }, onShown = {})
+                HomeScreen(
+                    cars = listOf(daily),
+                    car = HomeCar.Own(daily),
+                    notMine = null,
+                    units = Units.UsCustomary,
+                    callLive = false,
+                    adapter = shown,
+                    scan = ScanState.Idle,
+                    checkActions = noCheckActions,
+                    rateAsk = null,
+                    onRate = { _, _ -> },
+                    onBuildOfferClosed = {},
+                    onCall = {},
+                    onGo = { went += it },
+                    onShown = {},
+                    ownCar = ownCarShown,
+                )
             }
         }
         words.forEach { (lamp, word) ->
@@ -361,5 +359,45 @@ class HomeScreenTest {
             compose.onNodeWithContentDescription(word).performClick()
         }
         assertEquals(List<Route>(words.size) { Route.Adapter }, went)
+    }
+
+    @Test
+    fun withOneCarHomeShowsOnlyItsNameAndNothingToPick() {
+        show(HomeCar.Own(daily), cars = listOf(daily))
+        compose.onNodeWithText("Daily driver").assertExists()
+        compose.onNode(isSelectable()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add a car").assertDoesNotExist()
+    }
+
+    @Test
+    fun withMoreCarsTheirNamesSwitchBetweenThem() {
+        show(HomeCar.Own(daily))
+        name("Daily driver").assertIsSelected()
+        name("Weekend truck").assertIsNotSelected().performClick()
+        assertEquals(listOf<Route>(Route.Car(CarId("Weekend truck"))), went)
+    }
+
+    @Test
+    fun aCarThatIsNotMineTakesAPlaceAmongTheNames() {
+        show(HomeCar.Another(CarCheck.Asking()), cars = listOf(daily))
+        name("Not my car").assertIsSelected()
+        name("Daily driver").performClick()
+        assertEquals(listOf<Route>(Route.Car(CarId("Daily driver"))), went)
+    }
+
+    @Test
+    fun duringACallTheNamesStillShowOtherCarsButNoCarCanBeAdded() {
+        show(HomeCar.Own(daily), callLive = true)
+        name("Weekend truck").performClick()
+        compose.onNodeWithContentDescription("Add a car").assertIsNotEnabled()
+        assertEquals(listOf<Route>(Route.Car(CarId("Weekend truck"))), went)
+    }
+
+    @Test
+    fun theGearOpensSettingsAndNoGarageIsLeft() {
+        show(HomeCar.Own(daily))
+        compose.onNodeWithContentDescription("My garage").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Settings").performClick()
+        assertEquals(listOf<Route>(Route.Settings), went)
     }
 }

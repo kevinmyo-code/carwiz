@@ -22,6 +22,6 @@ struct CarCheckActions {
         onStartOver: {},
         onOpenCar: { _ in },
         onOpenAdapter: {},
-        read: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {})
+        read: .ignored
     )
 }

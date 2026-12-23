@@ -24,15 +24,14 @@ import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 
 @Composable
-fun MissingDetailsMarker(gaps: List<CriticalGap>, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null) {
+fun MissingDetailsMarker(gaps: List<CriticalGap>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     if (gaps.isEmpty()) return
-    val press = onOpen?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = OttoSize.marker)
             .background(OttoTheme.colors.card, OttoTheme.shapes.tile)
-            .then(press)
+            .clickable(role = Role.Button, onClick = onOpen)
             .padding(horizontal = OttoSize.tileSides, vertical = OttoSpace.near),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),
@@ -44,7 +43,7 @@ fun MissingDetailsMarker(gaps: List<CriticalGap>, modifier: Modifier = Modifier,
             style = OttoTheme.type.small,
             color = OttoTheme.colors.muted,
         )
-        if (onOpen != null) Icon(OttoIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(OttoSize.chevron), tint = OttoTheme.colors.muted)
+        Icon(OttoIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(OttoSize.chevron), tint = OttoTheme.colors.muted)
     }
 }
 

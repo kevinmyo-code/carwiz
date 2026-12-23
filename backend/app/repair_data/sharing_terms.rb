@@ -33,6 +33,12 @@ module SharingTerms
       from: Time.utc(2026, 12, 22, 8, 43, 57),
       text: "To measure how often Otto's first guess and his first three guesses were right, by car and by kind of problem, to see which diagnoses still wait for a result, and to learn what the car read before and after each repair.",
       uses: %w[score_by_code score_by_car learn_repairs].freeze
+    ),
+    Wording.new(
+      number: 4,
+      from: Time.utc(2026, 12, 24),
+      text: "To measure how often Otto's first guess and his first three guesses were right, by car and by kind of problem, to see which diagnoses still wait for a result, to learn what the car read before and after each repair, and to tell other owners how often a repair fixed the same problem, from at least 5 owners of similar cars.",
+      uses: %w[score_by_code score_by_car learn_repairs answer_owners].freeze
     )
   ].freeze
 

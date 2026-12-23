@@ -37,14 +37,14 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
         ToolRoute.Task(CarTask.LogService),
         ToolWait.Inline,
         "Save a service or repair to the car's maintenance log, such as an oil change the user just told you about: what was done, " +
-            "when, and the mileage if they know it. Also note an item the user does not know or wants to skip.",
+            "when, the mileage if they know it, and any cost, shop, or note they give. Also note an item the user does not know or wants to skip.",
         ServiceArguments::parameters,
     ),
     EditService(
         "edit_service",
         ToolRoute.Task(CarTask.EditService),
         ToolWait.Inline,
-        "Change an entry in the car's maintenance log when the user corrects it: what was done, when, or the mileage. Send " +
+        "Change an entry in the car's maintenance log when the user corrects or adds to it: what was done, when, the mileage, the cost, who did it, or the note. Send " +
             "only what the user changed; the rest of the entry stays as it is.",
         ServiceArguments::editParameters,
     ),
@@ -79,7 +79,8 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
         ToolRoute.Task(CarTask.ConnectAdapter),
         ToolWait.Inline,
         "Find the user's OBD adapter, connect to it, and read the car once to check that it works. Call it once the adapter " +
-            "is plugged in and the ignition is on. It says whether the first read worked and what it found, or why it stopped " +
+            "is plugged in and the ignition is on. With the adapter already connected, it scans the car again, so call it when the user " +
+            "asks for a new scan. It says whether the first read worked and what it found, or why it stopped " +
             "and what to do next.",
         { emptyList() },
     ),
@@ -205,6 +206,15 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "code's cause would show over time, such as a slow warm-up, a fuel trim, or battery voltage, and the adapter is not connected.",
         { listOf(ToolParameter(DAYS_ARGUMENT, ParameterType.Integer, "How many days back to look, from ${DAYS.first} to ${DAYS.last}. Leave it out for the last ${DEFAULT_DAYS}.", required = false)) },
     ),
+    ManageCar(
+        "manage_car",
+        ToolRoute.ManageCar,
+        ToolWait.Inline,
+        "Change the cars in the user's garage when the user asks you to: switch this call to another one, add, rename, or delete one, save " +
+            "a VIN the user reads out, or say whose car the adapter just found. The first call of delete and of set_vin changes nothing: " +
+            "it gives you what to ask. Call it again with the same values only if the user says yes on their next turn.",
+        { ManageCarArguments.parameters },
+    ),
     CheckFluidLeak(
         "check_fluid_leak",
         ToolRoute.Task(CarTask.CheckFluidLeak),
@@ -213,6 +223,23 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "safety warning for that fluid. Use it for a fluid leak, a spot under the car, or a burning oil, sweet, or fuel smell. " +
             "It is not for vacuum or boost leaks.",
         { listOf(ToolParameter(FLUID_ARGUMENT, ParameterType.OneOf(FluidLeakReport.FLUIDS), "The fluid that leaks, or not_sure if the user cannot tell.")) },
+    ),
+    ControlApp(
+        "control_app",
+        ToolRoute.ControlApp,
+        ToolWait.Inline,
+        "Work the app and this call for the user: open a screen or a share page, take or choose a photo, mute, turn the speaker on " +
+            "or off, show the chat, hang up, find or forget an adapter, or change a setting. Say only what its answer says happened. " +
+            "For signing in or out, the account, or deleting data or uploads, open settings: the user does those by hand.",
+        { AppControlArguments.parameters },
+    ),
+    Forget(
+        "forget",
+        ToolRoute.Forget,
+        ToolWait.Inline,
+        "Forget a note you kept from earlier calls, or delete past calls, when the user asks you to. For one note or one call, call it first " +
+            "without a number to get the list. Everything but a single note is asked first: the first call changes nothing and gives you what to ask.",
+        { ForgetArguments.parameters },
     ),
     TroubleshootApp(
         "troubleshoot_app",
@@ -273,6 +300,6 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
     }
 }
 
-val ModelEvent.ToolCall.switchesCar: Boolean get() = OttoTool.entries.firstOrNull { it.toolName == name }?.route is ToolRoute.Switch
+val ModelEvent.ToolCall.switchesCar: Boolean get() = OttoTool.entries.firstOrNull { it.toolName == name }?.route.let { it is ToolRoute.Switch || it == ToolRoute.ManageCar }
 
 val ModelEvent.ToolCall.wait: ToolWait get() = OttoTool.entries.firstOrNull { it.toolName == name }?.wait ?: ToolWait.Inline

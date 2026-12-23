@@ -11,7 +11,6 @@ enum OttoIcon: String {
     case down = "ic_down"
     case dial = "ic_otto_dial"
     case engine = "ic_engine"
-    case garage = "ic_garage"
     case gauge = "ic_gauge"
     case mute = "ic_mute"
     case hangUp = "ic_hang_up"

@@ -80,8 +80,5 @@ class KeepsPlaceTest {
         restoration.emulateSavedInstanceStateRestore()
         goTo(car)
         assertScrolledDown(car)
-        goTo(Route.Home)
-        goTo(car)
-        assertAtTheTop(car)
     }
 }

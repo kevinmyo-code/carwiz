@@ -709,9 +709,10 @@ The top three count confirmed gold and silver cases only, without those where th
 
 ### What a case may be used for
 
-A case may be used only as [the privacy policy](../docs/privacy-policy.md) said when the phone sent it. [`SharingTerms`](app/repair_data/sharing_terms.rb) lists each wording of that sentence, the time it was published, and the uses it allows. It also names four uses that no wording allows yet, so asking for one answers no case.
+A case may be used only as [the privacy policy](../docs/privacy-policy.md) said when the phone sent it. [`SharingTerms`](app/repair_data/sharing_terms.rb) lists each wording of that sentence, the time from which it counts, and the uses it allows. It also names three uses that no wording allows yet, so asking for one answers no case.
 
 - A use is allowed for a case only if the policy allowed it both times: when the server first got the case from any phone, and when it last did. So neither a phone that sends an old case again nor a new phone that sends an old phone's case widens what its owner agreed to, and a stricter wording narrows it. A case from before the first wording allows nothing.
+- Kevin ruled on 2026-12-22 that Otto may use the repairs in his answers to other owners, only as counts, and only from at least 5 owners of similar cars. The use is `answer_owners`. No code gives those counts yet. The code that does must refuse a count from fewer than 5 owners. The server knows installs and not people, so the policy says that each copy of the app counts as one owner.
 - The rule guards `GET /repair_cases`, `GET /admin/open_cases`, and the scores of `GET /admin/metrics`. It does not guard the database. Somebody who connects to it can read every row.
 
 When the sentence in the policy changes, `test/repair_data/sharing_terms_test.rb` fails until the new wording is in the list:
