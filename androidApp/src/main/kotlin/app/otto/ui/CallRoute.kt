@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.OttoApplication
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
@@ -23,7 +24,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
     val activity = checkNotNull(LocalActivity.current) { "the call screen needs an activity" }
     var mic by remember { mutableStateOf(activity.micAccess()) }
     var waitingFor by rememberSaveable { mutableStateOf<AudioMode?>(null) }
-    var chatOpen by rememberSaveable { mutableStateOf(false) }
+    val chatOpen by viewModel.chatOpen.collectAsStateWithLifecycle()
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         waitingFor?.takeIf { granted }?.let(viewModel::switchTo)
         waitingFor = null
@@ -51,7 +52,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         onHangUp = viewModel::hangUp,
         modifier = modifier,
         onMute = viewModel::mute,
-        onChat = { chatOpen = it },
+        onChat = viewModel::showChat,
         onLeave = leave,
         carName = carName,
         callTime = rememberCallTime(state.length),

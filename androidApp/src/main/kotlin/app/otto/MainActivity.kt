@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.graph.garage, app.graph.carWatch, app.graph.callMemory, app.carPhotos, app.car3d, app.carWalks, app.graph.drives)
+                GarageViewModel(app.graph.garage, app.graph.carWatch, app.carPhotos, app.graph.carDeletion)
             }
         }
     }
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                PastCallsViewModel(app.graph.callHistory, app.graph.transcriptUploader, app.graph.callMemory)
+                PastCallsViewModel(app.graph.callHistory, app.graph.pastCallDeletion)
             }
         }
     }
@@ -166,6 +166,7 @@ class MainActivity : ComponentActivity() {
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
             val recallAlerts by app.savedRecallAlerts.on.collectAsStateWithLifecycle()
+            val carAlerts by app.savedCarAlerts.on.collectAsStateWithLifecycle()
             val aiAgreed by app.savedAiConsent.agreed.collectAsStateWithLifecycle()
             val update by app.appUpdates.prompt.collectAsStateWithLifecycle(initialValue = null)
             val checked = remember(app) { CheckedCar(app.graph.carChecker, app.graph::callCar, app.graph::checkInstead) }
@@ -190,7 +191,9 @@ class MainActivity : ComponentActivity() {
                         driveHistory,
                         handover,
                         car3dTrial,
+                        app.carCheckPages,
                         app.savedTrialLock,
+                        app.graph.screenDesk,
                         app.units,
                         app.background.refusal.raised,
                         app.dongleCompanion,
@@ -200,6 +203,8 @@ class MainActivity : ComponentActivity() {
                         onHelpImprove = app.savedHelpImprove::choose,
                         recallAlerts = recallAlerts,
                         onRecallAlerts = app.savedRecallAlerts::choose,
+                        carAlerts = carAlerts,
+                        onCarAlerts = app.savedCarAlerts::choose,
                         remembers = remembers,
                         onRemembers = app.savedRemembers::choose,
                         aiAgreed = aiAgreed,

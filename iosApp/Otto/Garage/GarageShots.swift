@@ -1,12 +1,8 @@
 import Foundation
 import OttoShared
-import SwiftUI
 
 enum GarageShot {
-    case garage(GarageShown)
-    case notificationsOff(GarageShown)
-    case home(GarageShown, rateAsk: PastCallsShown.RateAsk? = nil)
-    case car(GarageShown.Car, typingVin: Bool = false)
+    case home(GarageShown, rateAsk: PastCallsShown.RateAsk? = nil, down: CGFloat = 0, sheet: CarSheet? = nil)
     case aboutCar(GarageShown.Car)
     case codes(GarageShown.Car, CodesStep)
     case maintenance(GarageShown.Car)
@@ -15,45 +11,47 @@ enum GarageShot {
     case guide(GarageShown.Car, RepairGuide)
     case logbook(GarageShown.Car, adding: Bool)
     case logbookEntry(GarageShown.Car, LogbookEntryScreen.Asking)
-    case freezeFrame(CarCodes.Row, CodeFrame.Trend?)
-    case adapter(GarageShown)
-    case addCar
+    case adapter(GarageShown, notificationsOff: Bool = false)
+    case addCar(GarageShown.Scan)
     case firstRun
 
     static let all: [String: GarageShot] = [
-        "garage": .garage(connected),
-        "notificationsoff": .notificationsOff(connected),
-        "pick": .garage(with(scan: .searching(adapters))),
-        "reading": .garage(with(scan: .reading(adapter: "OBDLink CX"))),
-        "bluetoothoff": .garage(with(scan: .failed(problem: "BluetoothOff"))),
-        "notallowed": .garage(with(scan: .failed(problem: "NotAllowed"))),
-        "noadapter": .garage(with(scan: .failed(problem: "NoAdapterFound"))),
-        "newcar": .garage(with(scan: .idle, newCar: GarageShown.NewCar(vin: "1HGCM82633A004352", couldBe: []))),
-        "addcar": .addCar,
+        "notificationsoff": .adapter(connected, notificationsOff: true),
+        "pick": .addCar(.searching(adapters)),
+        "reading": .addCar(.reading(adapter: "OBDLink CX")),
+        "bluetoothoff": .addCar(.failed(problem: "BluetoothOff")),
+        "notallowed": .addCar(.failed(problem: "NotAllowed")),
+        "noadapter": .addCar(.failed(problem: "NoAdapterFound")),
+        "newcar": .home(with(scan: .idle, newCar: GarageShown.NewCar(vin: "1HGCM82633A004352", couldBe: []))),
+        "addcar": .addCar(.idle),
         "firstrun": .firstRun,
         "homecar": .home(connected),
-        "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
-        "homechecking": .home(GarageShown(loaded: true, cars: [checkingCar], home: .own(checkingCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
-        "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homeclear": .home(only(clearCar)),
+        "homechecking": .home(only(checkingCar)),
+        "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
         "homerate": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .howItWent, source: nil)),
         "homeratewhy": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .whatWentWrong, source: nil)),
-        "homebuild": .home(GarageShown(loaded: true, cars: [builtTruck], home: .own(builtTruck), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homebuild": .home(only(builtTruck)),
+        "homeone": .home(only(cars[0])),
+        "homemany": .home(with(scan: .idle, cars: cars + [builtTruck])),
+        "homephoto": .home(only(photographed)),
+        "homenopicture": .home(only(clearCar)),
         "homewaiting": .home(with(scan: .idle, link: GarageShown.Link(stage: .waiting, adapter: "OBDLink CX"), lamp: .waiting)),
         "adapter": .adapter(with(scan: .searching(adapters), link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))),
         "adapternone": .adapter(with(scan: .idle)),
         "adapterlost": .adapter(with(scan: .failed(problem: "BluetoothOff"), link: GarageShown.Link(stage: .lost(problem: "NotAllowed"), adapter: "OBDLink CX"), lamp: .stopped)),
-        "car": .car(cars[0]),
+        "car": .home(only(cars[0]), down: 620),
         "codes": .codes(cars[0], .idle),
         "codes-scanning": .codes(cars[0], .scanning),
-        "carnew": .car(cars[1]),
-        "carclear": .car(clearCar),
-        "carchecking": .car(checkingCar),
-        "carbmw": .car(bmwCar),
-        "carfixed": .car(fixedCar),
+        "carnew": .home(only(cars[1])),
+        "carclear": .home(only(clearCar), down: 620),
+        "carchecking": .home(only(checkingCar), down: 620),
+        "carbmw": .home(only(bmwCar), down: 620),
+        "carfixed": .home(only(fixedCar), down: 500),
         "carbuild": .aboutCar(builtTruck),
         "vin-none": .aboutCar(cars[1]),
         "vin-typed": .aboutCar(typedTruck),
-        "vin-sheet": .car(cars[1], typingVin: true),
+        "vin-sheet": .home(only(cars[1]), sheet: .vin),
         "maintenance": .maintenance(cars[0]),
         "maintenancenone": .maintenance(cars[1]),
         "service-intervals": .intervals(cars[0]),
@@ -65,19 +63,7 @@ enum GarageShot {
         "logbook-entry": .logbookEntry(cars[0], .nothing),
         "edit-entry": .logbookEntry(cars[0], .edit),
         "delete-entry": .logbookEntry(cars[0], .delete),
-        "freezeframe": .freezeFrame(troubleCodes.rows[0], nil),
-        "freezeframetrend": .freezeFrame(CarCodes.Row(code: "P0301", kinds: [.stored], meaning: "Cylinder 1 Misfire Detected", frame: .saved(shortFrame)), leanTrend),
-        "freezeframenone": .freezeFrame(troubleCodes.rows[1], nil),
     ]
-
-    private static let leanTrend = CodeFrame.Trend(
-        name: "Long trim, bank 1",
-        from: DateComponents(year: 2026, month: 11, day: 29),
-        line: [0.30, 0.34, nil, 0.31, 0.36, 0.28, nil, 0.24, 0.27, 0.74, 0.70, 0.76, nil, 0.72, 0.30, 0.26, 0.22, nil, 0.25, 0.29, 0.31].enumerated().compactMap { day, y in
-            y.map { CGPoint(x: Double(day) / 20, y: $0) }
-        },
-        codeSet: 10.0 / 20
-    )
 
     static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
 
@@ -154,8 +140,6 @@ enum GarageShot {
         ]
     )
 
-    private static let shortFrame = CodeFrame.Sheet(read: scanned, condition: .idle, rows: Array(misfireFrame.rows.prefix(3)))
-
     private static let troubleScan = LastScan(
         scanned: scanned,
         activeCodes: 2,
@@ -199,6 +183,19 @@ enum GarageShot {
         GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, lastRead: nil, reportsNoOdometer: false), codes: nil, lastScan: nil, maintenance: .empty, guides: [], take: .needsScan, photo: nil, source: nil),
     ]
 
+    private static let clearScan = LastScan(
+        scanned: scanned,
+        activeCodes: 0,
+        codesRead: true,
+        monitors: LastScan.Monitors(complete: 5, supported: 5, rows: [])
+    )
+
+    private static let photographed: GarageShown.Car = {
+        var car = cars[0]
+        car.photo = SamplePhoto.car
+        return car
+    }()
+
     private static let clearCar = GarageShown.Car(
         id: "c3",
         name: "Weekend car",
@@ -208,12 +205,7 @@ enum GarageShot {
         missing: ["odometer"],
         about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, lastRead: nil, reportsNoOdometer: false),
         codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
-        lastScan: LastScan(
-            scanned: scanned,
-            activeCodes: 0,
-            codesRead: true,
-            monitors: LastScan.Monitors(complete: 5, supported: 5, rows: [])
-        ),
+        lastScan: clearScan,
         maintenance: .empty,
         guides: [],
         take: .allClear,
@@ -230,7 +222,7 @@ enum GarageShot {
         missing: [],
         about: accord,
         codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
-        lastScan: nil,
+        lastScan: clearScan,
         maintenance: dailyMaintenance,
         guides: [],
         take: .steps([OttosTake.Row(step: .service(oilDue), ask: asks.service(item: ServiceItem.oilchange))]),
@@ -260,7 +252,7 @@ enum GarageShot {
             reportsNoOdometer: false
         ),
         codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
-        lastScan: nil,
+        lastScan: clearScan,
         maintenance: .empty,
         guides: [],
         take: .allClear,
@@ -310,7 +302,7 @@ enum GarageShot {
                 BmwCodes.Row(code: "480A12", failingNow: false, meaning: .unlisted),
             ])
         ),
-        lastScan: nil,
+        lastScan: LastScan(scanned: scanned, activeCodes: 4, codesRead: true, monitors: nil),
         maintenance: .empty,
         guides: [],
         take: .steps([OttosTake.Row(step: .unexplained(codes: "P0011", count: 1), ask: asks.findCause(codes: ["P0011"]))]),
@@ -326,70 +318,11 @@ enum GarageShot {
 
     private static let connected = with(scan: .idle, link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))
 
-    private static func with(scan: GarageShown.Scan, link: GarageShown.Link? = nil, lamp: GarageShown.Lamp = .connected, newCar: GarageShown.NewCar? = nil) -> GarageShown {
-        GarageShown(loaded: true, cars: cars, home: .own(cars[0]), callLive: false, link: link, lamp: link == nil ? .noAdapter : lamp, heldKey: link == nil ? nil : adapters[0].id, scan: scan, foundCar: nil, newCar: newCar, problems: [], notesNotCleared: nil)
-    }
-}
-
-struct GarageShotView: View {
-    let shot: GarageShot
-    var callLive = false
-    private let actions = ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {})
-
-    var body: some View {
-        switch shot {
-        case let .garage(shown):
-            ZStack {
-                garage(shown, notificationsOff: false)
-                if let offer = shown.newCar {
-                    NewCarSheet(offer: offer, onClaim: { _ in }, onAdd: { _ in }, onJustCheck: {}, onDismiss: {})
-                }
-            }
-        case let .notificationsOff(shown):
-            garage(shown, notificationsOff: true)
-        case let .home(shown, rateAsk):
-            HomeScreen(garage: shown, check: .start, checkActions: .ignored, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onBuildOfferClosed: { _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
-        case let .adapter(shown):
-            AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
-        case let .car(car, typingVin):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, buildSheet: .ignored, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: { _ in }, onShareScan: {}, onBack: {}, startsTypingVin: typingVin)
-        case let .aboutCar(car):
-            ScrollView {
-                VStack(alignment: .leading, spacing: OttoSpace.apart) {
-                    if let build = car.build {
-                        BuildSection(build: build)
-                    }
-                    CarDetailsSection(car: car, onPhoto: { _ in }, onRemovePhoto: {}, onRename: {}, onTypeVin: {})
-                }
-                .padding(.horizontal, OttoSpace.edge)
-            }
-            .background(OttoColors.page.ignoresSafeArea())
-        case let .codes(car, step):
-            CodesScreen(car: car, step: step, onScan: {}, onClear: {}, onConfirm: {}, onCancel: {}, onOpenCode: { _ in }, onShareScan: {}, onBack: {})
-        case let .maintenance(car):
-            MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, odometerCheck: { _ in "Empty" }, onOdometer: { _ in }, onLogbook: {}, onIntervals: {}, onShare: {}, onBack: {})
-        case let .intervals(car):
-            ServiceIntervalsScreen(car: car, distanceSymbol: "mi", distances: 100...100_000, problems: { _ in [] }, onSave: { _ in }, onBack: {})
-        case let .guides(car):
-            RepairGuidesScreen(car: car, onOpen: { _ in }, onBack: {})
-        case let .guide(car, guide):
-            RepairGuideScreen(car: car, guide: guide, onBack: {})
-        case let .logbook(car, adding):
-            LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onOpen: { _ in }, onShare: {}, onBack: {}, startsAdding: adding)
-        case let .logbookEntry(car, asking):
-            if let entry = car.maintenance.log.first, let stored = entry.stored {
-                LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", synced: true, wrongFields: { _, _ in [] }, onEditing: { _ in }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
-            }
-        case let .freezeFrame(code, trend):
-            FreezeFrameScreen(code: code, trend: trend, onBack: {})
-        case .addCar:
-            AddCarScreen(distanceSymbol: "mi", wrongFields: { _ in [] }, onAdd: { _ in }, onBack: {})
-        case .firstRun:
-            FirstRunScreen(callLive: false, onCall: {}, onChat: {}, onGarage: {}, onSettings: {})
-        }
+    private static func only(_ car: GarageShown.Car) -> GarageShown {
+        with(scan: .idle, cars: [car])
     }
 
-    private func garage(_ shown: GarageShown, notificationsOff: Bool) -> some View {
-        GarageScreen(shown: shown, synced: false, notificationsOff: notificationsOff, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onShareLog: {}, onBack: {})
+    private static func with(scan: GarageShown.Scan, link: GarageShown.Link? = nil, lamp: GarageShown.Lamp = .connected, newCar: GarageShown.NewCar? = nil, cars: [GarageShown.Car] = GarageShot.cars) -> GarageShown {
+        GarageShown(loaded: true, cars: cars, home: .own(cars[0]), link: link, lamp: link == nil ? .noAdapter : lamp, heldKey: link == nil ? nil : adapters[0].id, scan: scan, foundCar: nil, newCar: newCar, problems: [], notesNotCleared: nil)
     }
 }

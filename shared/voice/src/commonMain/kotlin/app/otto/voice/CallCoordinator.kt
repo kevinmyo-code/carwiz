@@ -10,11 +10,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -32,6 +30,7 @@ class CallCoordinator(
     private val words: WordsSoFar = WordsSoFar(),
     private val alertAsked: () -> Unit = {},
     builds: BuildFactsBook = NoBuildFactsBook,
+    private val hangUp: CallHangUp = CallHangUp(),
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
@@ -64,6 +63,8 @@ class CallCoordinator(
             said.sayGoodbye(guard?.goodbye(limit) ?: Goodbye.DailyLimit)
         } catch (hangUp: OttoHangsUp) {
             said.sayGoodbye(hangUp.goodbye)
+        } catch (_: AskedToHangUp) {
+            hangUp.done()
         } catch (refused: AccountRefused) {
             timer.callStopped(refused.stop)
             accountStop.value = refused.stop
@@ -117,12 +118,13 @@ class CallCoordinator(
         val feed = SpeechToTextFeed(speechToText, timer)
         val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
         val guarding = launch { guard?.watch(timer::callTime, ::activity, said::askStillThere) }
+        val leaving = launch { hangUp.watch { !userBusy() && activity() == LineActivity.Quiet } }
         val saying = launch { speechToText.heardSoFar.collect { this@coroutineScope.heardSoFar(it) } }
         val following = Job(coroutineContext[Job]).also { replies.playedSoFar = it }
         answerer.runToolsIn(background) { holds.send(TurnEvent.ToolsBack) }
         if (ask == null) background.launch { primer.primeOnceWarm(warmed) }
         var last: TurnEvent? = null
-        heardOrSent(heard).collect { event ->
+        holds.merged(heard, sent.receiveAsFlow()).collect { event ->
             holds.handled(event)
             when (event) {
                 TurnEvent.BargeIn -> {
@@ -206,6 +208,7 @@ class CallCoordinator(
             last = event
         }
         guarding.cancel()
+        leaving.cancel()
         saying.cancel()
         following.cancel()
         background.cancel()
@@ -217,6 +220,8 @@ class CallCoordinator(
         reply?.active == true || turn is UserTurn.Settling -> LineActivity.Answering
         else -> LineActivity.Quiet
     }
+
+    private fun userBusy(): Boolean = turn != UserTurn.Quiet || question.unasked || hold is LineHold.OnHold
 
     private fun openingOwed(): Boolean = (hold as? LineHold.OnHold)?.openingOwed == true
 
@@ -277,8 +282,7 @@ class CallCoordinator(
     }
 
     private suspend fun CoroutineScope.noticed() {
-        val userBusy = turn != UserTurn.Quiet || question.unasked || hold is LineHold.OnHold
-        val due = notices.due(this, userBusy, reply) ?: return
+        val due = notices.due(this, userBusy(), reply) ?: return
         timer.appTurnStarted()
         reply = replies.answer(this, TurnAsker.of(due.turn), { due.turn }).also { talk ->
             if (due is TakenAlerts) {
@@ -376,14 +380,6 @@ class CallCoordinator(
 
     private fun cutOff() {
         if (reply?.active == true || reply?.paused == true || speechOut.playing) answerer.interrupted()
-    }
-
-    private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
-        val sending = launch { sent.receiveAsFlow().collect { send(TurnEvent.Sent(it)) } }
-        val holding = launch { holds.relay(::send) }
-        heard.collect { send(it) }
-        sending.cancel()
-        holding.cancel()
     }
 
     private suspend fun warmUp() {

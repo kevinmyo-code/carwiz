@@ -50,6 +50,7 @@ import app.otto.voice.MeaningSource
 import app.otto.voice.Measured
 import app.otto.voice.OdometerFacts
 import app.otto.voice.SavedFrame
+import app.otto.voice.SmogMonitors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -142,7 +143,7 @@ class CarSnapshotsTest {
         val active = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), CarCode("P1234", "Maker-specific code, not in the generic list, in the fuel and air metering group", source = MeaningSource.MakerUnknown))
         val marked = listOf(active[0], active[1].copy(pendingOnly = true))
         assertEquals(
-            CarSnapshot.Scanned(car = "GTI", at = at, asOf = at, codes = marked, notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"), setup = nothingKnown, history = ScanHistory.ofOneScan(at, active), id = CarId("GTI")),
+            CarSnapshot.Scanned(car = "GTI", at = at, asOf = at, codes = marked, notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"), setup = nothingKnown, history = ScanHistory.ofOneScan(at, active), id = CarId("GTI"), monitors = SmogMonitors(supported = 2, notComplete = listOf("evaporative system"), engineLightOn = false)),
             carSnapshot(Garage(cars = listOf(gti), selected = SelectedCar.Own(gti.id)), at, Units.UsCustomary),
         )
     }

@@ -46,6 +46,20 @@ final class GarageModel: ObservableObject {
         return garage.addByHand(name: car.name, vin: car.vin, make: car.make, model: car.model, year: car.year, engine: car.engine, fuel: car.fuel, odometer: car.odometer)
     }
 
+    func details(of car: GarageShown.Car) -> HandCar {
+        car.source.flatMap(garage.detailsForm(car:)).map(HandCar.init(details:)) ?? HandCar()
+    }
+
+    func wrongDetails(_ start: HandCar, _ details: HandCar) -> Set<String> {
+        Set(garage.wrongDetails(start: start.details, fields: details.details))
+    }
+
+    func saveDetails(_ details: HandCar, start: HandCar, for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.editDetails(car: source, start: start.details, fields: details.details)
+        logbookChanged(Words.detailsSaved)
+    }
+
     func addedShown(_ key: Int64) {
         if added == key {
             added = nil

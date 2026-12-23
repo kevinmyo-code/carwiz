@@ -51,6 +51,7 @@ class AdapterShotsTest {
         scan = scan,
         actions = ScanActions({}, {}, {}, {}, {}),
         onForget = {},
+        onShareLog = {},
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
@@ -59,9 +60,9 @@ class AdapterShotsTest {
     private fun Home(lamp: AdapterLamp, dark: Boolean) = HomeScreen(
         cars = listOf(daily),
         car = HomeCar.Own(daily),
+        notMine = null,
         units = Units.UsCustomary,
         callLive = false,
-        picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = lamp,
         scan = ScanState.Idle,
         checkActions = noCheckActions,
@@ -72,6 +73,7 @@ class AdapterShotsTest {
         onGo = {},
         onShown = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+        ownCar = ownCarShown,
     )
 
     private fun look(dark: Boolean) = if (dark) "dark" else "light"

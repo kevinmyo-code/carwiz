@@ -15,7 +15,7 @@ internal val BMW_BULLETIN_VARIANTS = listOf(
         codes("P0011", "P0012", "P0014", "P0015", "P0016", "P0017", "P0340", "P0341"),
         "BMW recalled some sixes built from September 2009 to July 2012 because the bolts on the VANOS gears, the cam timing " +
             "adjusters, can loosen or break, so the engine can lose power, stall, or fail to restart. A dealer fits new bolts " +
-            "free under NHTSA recall 14V-176 or 23V-707. Have the user check their VIN at nhtsa.gov/recalls or with a BMW dealer " +
+            "free under NHTSA recall 14V-176 or 23V-707. Check the VIN at nhtsa.gov/recalls or with a BMW dealer " +
             "before paying for anything. Signs are a rattle, lost power, and the check engine light; a BMW scanner shows cam " +
             "timing faults such as 2D5A, 2D5B, 2D60, 2D61, 2D9F, or 2DA1. If a bolt is already loose or broken, BMW replaces " +
             "that VANOS gear and removes any broken pieces, which can mean taking the oil pan off. With a rattle and these " +

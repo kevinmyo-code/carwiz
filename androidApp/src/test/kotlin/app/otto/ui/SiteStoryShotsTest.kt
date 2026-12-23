@@ -116,9 +116,9 @@ class SiteStoryShotsTest {
         HomeScreen(
             cars = listOf(shown),
             car = HomeCar.Own(shown),
+            notMine = null,
             units = Units.UsCustomary,
             callLive = false,
-            picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
             adapter = AdapterLamp.Connected,
             scan = ScanState.Idle,
             checkActions = noCheckActions,
@@ -129,6 +129,7 @@ class SiteStoryShotsTest {
             onGo = {},
             onShown = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+            ownCar = ownCarShown,
         )
     }
 

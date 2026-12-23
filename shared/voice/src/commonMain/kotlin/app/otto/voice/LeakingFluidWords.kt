@@ -2,11 +2,11 @@ package app.otto.voice
 
 import app.otto.model.LeakingFluid
 
-internal data class LeakingFluidWords(val spoken: String, val signs: String, val warning: String) {
-    val argument: String get() = spoken.replace(' ', '_')
+data class LeakingFluidWords(val spoken: String, val signs: String, val warning: String) {
+    internal val argument: String get() = spoken.replace(' ', '_')
 }
 
-internal val LeakingFluid.words: LeakingFluidWords
+val LeakingFluid.words: LeakingFluidWords
     get() = when (this) {
         LeakingFluid.EngineOil -> LeakingFluidWords(
             "engine oil",

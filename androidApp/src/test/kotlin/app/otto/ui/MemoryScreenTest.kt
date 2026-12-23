@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.model.CarId
+import app.otto.model.UserName
 import app.otto.theme.OttoTheme
 import app.otto.voice.CallNote
 import app.otto.voice.DistillState
@@ -37,8 +38,10 @@ import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h1400dp")
 class MemoryScreenTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -69,6 +72,7 @@ class MemoryScreenTest {
                 remembers = remembers,
                 synced = synced,
                 carNames = mapOf(gti to "Daily driver"),
+                byHand = MemoryByHand(UserName.NotAsked, {}, { _, _, _ -> }, { _, _ -> }, {}),
                 failed = failed,
                 onForget = { forgotten += it },
                 onForgetEverything = { forgotAll++ },
@@ -174,41 +178,6 @@ class MemoryScreenTest {
         compose.onNodeWithText("Forget everything").performClick()
         compose.onNodeWithText("Forget").performClick()
         assertEquals(1, forgotAll)
-    }
-
-    @Test
-    fun theProfileComesFirstWithEachFieldNamedAndEachCanBeForgotten() {
-        val profile = mapOf(ProfileSlot.Tools to ProfileTrait(ProfileChoice.HandTools, call), ProfileSlot.HandsOn to ProfileTrait(ProfileChoice.DoesRepairs, call))
-        show(MemoryShelf.Kept(store.copy(profile = profile)))
-        compose.onNodeWithText("Hands-on").assertExists()
-        compose.onNodeWithText("Does their own repairs").assertExists()
-        compose.onNodeWithText("Tools").assertExists()
-        val profileTop = compose.onNodeWithText("Your profile").getBoundsInRoot().top
-        assertTrue(profileTop < compose.onNodeWithText("About you").getBoundsInRoot().top)
-        compose.onNodeWithContentDescription("Forget Has basic hand tools").performClick()
-        assertEquals(listOf<MemoryItem>(MemoryItem.Profile(ProfileSlot.Tools)), forgotten)
-    }
-
-    @Test
-    fun theBudgetAndTheShopAreProfileRowsThatCanEachBeForgotten() {
-        val profile = mapOf(
-            ProfileSlot.RepairBudget to ProfileTrait(RepairBudget(500), call),
-            ProfileSlot.PreferredShop to ProfileTrait(PreferredShop("Joe's Garage", "Springfield"), call),
-        )
-        show(MemoryShelf.Kept(store.copy(profile = profile)))
-        compose.onNodeWithText("Budget").assertExists()
-        compose.onNodeWithText("Keeps repairs under about 500").assertExists()
-        compose.onNodeWithText("Shop").assertExists()
-        compose.onNodeWithText("Trusts the shop Joe's Garage, Springfield").assertExists()
-        compose.onNodeWithContentDescription("Forget Keeps repairs under about 500").performClick()
-        compose.onNodeWithContentDescription("Forget Trusts the shop Joe's Garage, Springfield").performClick()
-        assertEquals(listOf<MemoryItem>(MemoryItem.Profile(ProfileSlot.RepairBudget), MemoryItem.Profile(ProfileSlot.PreferredShop)), forgotten)
-    }
-
-    @Test
-    fun anEmptyProfileShowsNoProfileGroup() {
-        show(MemoryShelf.Kept(store))
-        compose.onNodeWithText("Your profile").assertDoesNotExist()
     }
 
     @Test

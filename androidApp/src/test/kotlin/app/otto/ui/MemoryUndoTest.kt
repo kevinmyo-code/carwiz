@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.otto.model.CarId
+import app.otto.model.UserName
 import app.otto.theme.OttoTheme
 import app.otto.voice.CallMemory
 import app.otto.voice.Forgetting
@@ -28,8 +29,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h1400dp")
 class MemoryUndoTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -69,7 +72,7 @@ class MemoryUndoTest {
         val edits = MemoryViewModel(memory).edits
         compose.setContent {
             OttoTheme {
-                if (onScreen.value) MemoryRoute(edits, remembers = true, synced = false, carNames = mapOf(CarId("gti") to "Daily driver"), onBack = {})
+                if (onScreen.value) MemoryRoute(edits, remembers = true, synced = false, carNames = mapOf(CarId("gti") to "Daily driver"), UserName.NotAsked, onName = {}, onBack = {})
             }
         }
         return edits

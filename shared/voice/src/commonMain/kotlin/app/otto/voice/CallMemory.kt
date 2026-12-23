@@ -19,6 +19,10 @@ interface CallMemory {
 
     suspend fun forgetCar(car: CarId): Boolean
 
+    suspend fun learn(text: String, car: CarId?): HandMemory
+
+    suspend fun answer(answer: ProfileAnswer): HandMemory
+
     suspend fun forget(item: MemoryItem): Forgetting
 
     suspend fun restore(item: Forgotten): Boolean

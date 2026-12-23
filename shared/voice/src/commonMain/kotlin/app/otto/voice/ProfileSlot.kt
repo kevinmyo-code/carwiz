@@ -7,4 +7,7 @@ enum class ProfileSlot(val wire: String) {
     FixPreference("fix_preference"),
     RepairBudget("repair_budget"),
     PreferredShop("preferred_shop"),
+    ;
+
+    val choices: List<ProfileChoice> get() = ProfileChoice.entries.filter { it.slot == this }
 }

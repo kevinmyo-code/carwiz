@@ -47,34 +47,7 @@ class OttosTakeShotsTest {
         compose.setContent {
             OttoTheme(dark) {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
-                    CarDashboard(
-                        car = corolla,
-                        picked = true,
-                        openIssues = listOf("Shakes above 60 mph"),
-                        photo = null,
-                        photoActions = CarPhotoActions({}, {}, {}, {}),
-                        units = Units.UsCustomary,
-                        scan = ScanState.Idle,
-                        scanActions = ScanActions({}, {}, {}, {}, {}),
-                        callLive = false,
-                        onBack = {},
-                        onSwitch = {},
-                        onRename = {},
-                        vinActions = noVinTyped,
-                        sheetActions = noSheetGiven,
-                        onMaintenance = {},
-                        onCall = {},
-                        onAsk = {},
-                        onRepairAnswer = { _, _ -> },
-                        onLiveData = {},
-                        onCodes = {},
-                        onHealthHistory = {},
-                        onShareScan = {},
-                        onDriveHistory = {},
-                        onGuides = {},
-                        onOpenCode = {},
-                        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
-                    )
+                    OwnCarShown(car = corolla, openIssues = listOf("Shakes above 60 mph"), modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
                 }
             }
         }

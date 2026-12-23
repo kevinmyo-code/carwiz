@@ -8,6 +8,8 @@ final class CallModel: ObservableObject {
     @Published private(set) var startedAt: Date?
     @Published var onCallScreen = false
     @Published private(set) var photoTrouble: PhotoTrouble?
+    @Published var photoAsked: PhotoSource?
+    @Published var chatOpen = false
     @Published private(set) var heldStart: (() -> Void)?
     @Published private(set) var mic = MicAccess.now
 
@@ -21,6 +23,9 @@ final class CallModel: ObservableObject {
         demoVoice = phone.demoVoice
         watch = phone.watch { [weak self] view in
             self?.shown = view.map(CallShown.init(view:))
+            if view?.hungUp == true {
+                self?.hangUp()
+            }
         }
     }
 
@@ -99,7 +104,7 @@ final class CallModel: ObservableObject {
 
     private func opensNewCall() -> Bool {
         opensNew = !live
-        onCallScreen = true
+        appear()
         guard opensNew else { return false }
         startedAt = Date()
         photoTrouble = nil
@@ -109,15 +114,23 @@ final class CallModel: ObservableObject {
     func hangUp() {
         phone.hangUp()
         startedAt = nil
-        onCallScreen = false
+        leave()
     }
 
     func returnToCall() {
         opensNew = false
+        appear()
+    }
+
+    private func appear() {
+        if !onCallScreen {
+            chatOpen = false
+        }
         onCallScreen = true
     }
 
     func leave() {
+        photoAsked = nil
         onCallScreen = false
     }
 
@@ -134,6 +147,14 @@ final class CallModel: ObservableObject {
 
     func mute(_ on: Bool) {
         phone.mute(on: on)
+    }
+
+    func attach(_ screens: VoiceScreens) {
+        phone.voiceScreens.attach(screens: screens)
+    }
+
+    func detachScreens() {
+        phone.voiceScreens.detach()
     }
 
     func type(_ text: String) {

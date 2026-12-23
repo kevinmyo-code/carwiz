@@ -49,7 +49,7 @@ class PageTurnTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val home = Route.Home
-    private val car = Route.Car(CarId("Daily driver"))
+    private val codes = Route.Codes(CarId("Daily driver"))
     private var route by mutableStateOf<Route>(home)
     private val taps = mutableListOf<Route>()
     private val open = mutableListOf<Route>()
@@ -106,23 +106,23 @@ class PageTurnTest {
     @Test
     fun theOldPageFadesWhileTheNewOneArrivesAndThenOnlyTheNewOneIsThere() {
         show()
-        goTo(car)
+        goTo(codes)
         pass(32)
         assertTrue(shadeAt(200) != Color.Black && shadeAt(200) != Color.White, "the old page is ${shadeAt(200)}")
         pass(300)
         assertEquals(Color.White, shadeAt(200))
         assertEquals(Color.Black, shadeAt(500))
-        assertEquals(listOf<Route>(car), open)
+        assertEquals(listOf<Route>(codes), open)
     }
 
     @Test
     fun aNewPageComesFromTheRightAndBackComesFromTheLeft() {
         show()
-        goTo(car)
+        goTo(codes)
         pass(80)
-        assertTrue(left("car:Daily driver 0") > 0)
+        assertTrue(left("codes:Daily driver 0") > 0)
         pass(300)
-        assertEquals(0f, left("car:Daily driver 0"))
+        assertEquals(0f, left("codes:Daily driver 0"))
         goTo(home)
         pass(80)
         assertTrue(left("home 0") < 0)
@@ -131,20 +131,20 @@ class PageTurnTest {
     @Test
     fun aPageOnItsWayOutTakesNoTapsAndAScreenReaderDoesNotSeeIt() {
         show()
-        goTo(car)
+        goTo(codes)
         compose.onNodeWithText("home 0", substring = true).assertDoesNotExist()
-        assertEquals(listOf<Route>(home, car), open)
+        assertEquals(listOf<Route>(home, codes), open)
         compose.onRoot().performTouchInput { click(Offset(180f, 200f)) }
         assertEquals(emptyList(), taps)
         compose.onRoot().performTouchInput { click(Offset(180f, 500f)) }
-        assertEquals(listOf<Route>(car), taps)
+        assertEquals(listOf<Route>(codes), taps)
     }
 
     @Test
     fun aFingerAlreadyDownOnThePageThatLeavesTapsNothing() {
         show()
         compose.onRoot().performTouchInput { down(Offset(180f, 200f)) }
-        goTo(car)
+        goTo(codes)
         compose.onRoot().performTouchInput { up() }
         frames(1)
         assertEquals(emptyList(), taps)
@@ -155,7 +155,7 @@ class PageTurnTest {
         show()
         compose.onNodeWithText("home 0").performClick()
         frames(2)
-        goTo(car)
+        goTo(codes)
         pass(32)
         goTo(home)
         assertNotEquals(Color.White, shadeAt(200))
@@ -170,24 +170,24 @@ class PageTurnTest {
     fun goingBackAndForthFastEndsOnTheLastPageWithEachPageOnceAtMost() {
         show()
         repeat(12) { turn ->
-            goTo(if (turn % 2 == 0) car else home)
+            goTo(if (turn % 2 == 0) codes else home)
             pass(16L * turn)
             assertEquals(open.distinct(), open)
         }
-        goTo(Route.Codes(car.id))
+        goTo(Route.Maintenance(codes.car))
         pass(500)
-        assertEquals(listOf<Route>(Route.Codes(car.id)), open)
-        compose.onNodeWithText("codes:Daily driver 0").assertIsDisplayed()
+        assertEquals(listOf<Route>(Route.Maintenance(codes.car)), open)
+        compose.onNodeWithText("maintenance:Daily driver 0").assertIsDisplayed()
     }
 
     @Test
     fun aPageWhoseCarIsDeletedLeavesAsItWas() {
         var shade by mutableStateOf(Color.Red)
-        route = car
+        route = codes
         compose.setContent {
             KeepsPlace(route, Modifier.fillMaxSize()) { shown, leaving ->
                 val seen = heldWhile(leaving, shade)
-                Box(Modifier.fillMaxSize().background(if (shown == car) seen else Color.Transparent))
+                Box(Modifier.fillMaxSize().background(if (shown == codes) seen else Color.Transparent))
             }
         }
         frames(1)
@@ -200,7 +200,7 @@ class PageTurnTest {
     @Test
     fun withAnimationsOffThePageChangesAtOnce() {
         show(still = true)
-        turnTo(car)
+        turnTo(codes)
         frames(1)
         assertEquals(Color.White, shadeAt(200))
         assertEquals(Color.Black, shadeAt(500))

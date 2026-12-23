@@ -23,7 +23,7 @@ object HelpSheet {
         AppTrouble.NoCarData -> Help(
             both = listOf(
                 "The adapter can connect while the car stays silent. Turn the ignition on. The engine can stay off.",
-                "Then tap \"Scan codes\" on the car's page to read the car again.",
+                "Then tap \"Scan codes\" on the home screen to read the car again.",
                 "Not every car reports every live value.",
             ),
         )
@@ -51,7 +51,7 @@ object HelpSheet {
         )
         AppTrouble.SavedData -> Help(
             both = listOf(
-                "Cars are in \"My garage\". A car's service entries are in its \"Logbook\". Calls are in \"Past calls\", in \"Settings\".",
+                "The home screen shows the picked car, and the names at its top switch cars. A car's service entries are in its \"Logbook\". Calls are in \"Past calls\", in \"Settings\".",
                 "Past calls stay on the phone they were made on. Cars, logbook entries, and call notes reach another phone only when both are signed in to the same account.",
                 "Notes from calls open from \"Settings\". None are taken while \"Remember between calls\" is off.",
             ),

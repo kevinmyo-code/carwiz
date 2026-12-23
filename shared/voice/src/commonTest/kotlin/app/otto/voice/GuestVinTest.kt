@@ -233,7 +233,7 @@ class GuestVinTest {
         assertContains(another("vin" to adVin.value), "offer to switch with use_garage_car")
         assertEquals("Toyota", tools.car().details.make)
         reads.answers = { GuestVin.OwnCar(CarId("civic"), "Civic") }
-        assertContains(another("vin" to otherVin.value), "the user opens the Civic in the garage in the app")
+        assertContains(another("vin" to otherVin.value), "picks the Civic on the home screen of the app")
     }
 
     @Test

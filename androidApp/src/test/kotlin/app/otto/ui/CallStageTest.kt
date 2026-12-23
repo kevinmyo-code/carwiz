@@ -67,7 +67,7 @@ class CallStageTest {
                                 var count by rememberSaveable { mutableIntStateOf(0) }
                                 Column(Modifier.fillMaxSize()) {
                                     Box(Modifier.fillMaxWidth().height(200.dp).clickable { count++ }) { Text("home $count") }
-                                    if (block) CallBlock("Call Otto", about = null, onClick = { onCall = true }, Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(200.dp))
+                                    if (block) CallPill("Call Otto", about = null, onClick = { onCall = true }, Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(200.dp))
                                 }
                             },
                             call = { _, _ ->

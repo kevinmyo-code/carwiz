@@ -11,13 +11,14 @@ class ToolAnswerLog {
     private var kept: List<AnsweredTool> = emptyList()
 
     fun add(at: Duration, tool: String, answer: String) {
-        synchronized(lock) { if (kept.size < ANSWERS) kept = kept + AnsweredTool(at, tool, answer.take(ANSWER_CHARS)) }
+        synchronized(lock) { if (kept.size < ANSWERS) kept = kept + AnsweredTool(at, tool, if (tool == OttoTool.Forget.toolName) FORGET_WITHHELD else answer.take(ANSWER_CHARS)) }
     }
 
     fun answers(): List<AnsweredTool> = synchronized(lock) { kept }
 
     companion object {
         const val ANSWERS = 200
+        const val FORGET_WITHHELD = "(not kept: it names what the user asked to forget)"
         const val ANSWER_CHARS = 4_000
     }
 }

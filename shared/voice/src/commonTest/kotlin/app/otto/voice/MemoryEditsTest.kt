@@ -34,6 +34,10 @@ class MemoryEditsTest {
 
         override suspend fun forgetCar(car: CarId) = true
 
+        override suspend fun learn(text: String, car: CarId?) = if (forgets) HandMemory.Saved else HandMemory.Failed
+
+        override suspend fun answer(answer: ProfileAnswer) = if (forgets) HandMemory.Saved else HandMemory.Failed
+
         override suspend fun forget(item: MemoryItem): Forgetting {
             if (!forgets) return Forgetting.Failed
             forgotten += item
@@ -107,6 +111,19 @@ class MemoryEditsTest {
         runCurrent()
         assertNull(edits.undo.value)
         assertTrue(edits.failed.value)
+    }
+
+    @Test
+    fun theScreenHearsHowAMemoryWrittenByHandEnded() = runTest {
+        val memory = Shelf()
+        val edits = editsOf(memory)
+        val ends = mutableListOf<HandMemory>()
+        edits.learn("Parks on a steep hill", null) { ends += it }
+        runCurrent()
+        memory.forgets = false
+        edits.answer(ProfileChoice.HandTools) { ends += it }
+        runCurrent()
+        assertEquals(listOf(HandMemory.Saved, HandMemory.Failed), ends)
     }
 
     private companion object {

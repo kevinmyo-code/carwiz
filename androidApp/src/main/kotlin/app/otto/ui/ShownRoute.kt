@@ -19,9 +19,9 @@ private fun Route.needsCar(): CarId? = when (this) {
     is Route.Codes -> car
     is Route.DriveHistory -> car
     is Route.HealthHistory -> car
-    is Route.FreezeFrame -> car
+    is Route.CheckPage -> car
     is Route.CarPage -> car
-    is Route.LiveData, is Route.AddCar, is Route.Transcript, is Route.TakeCar, Route.Home, Route.Garage, Route.Adapter, Route.Settings, Route.Memory, Route.PastCalls, Route.Notices -> null
+    is Route.LiveData, is Route.Transcript, is Route.TakeCar, Route.Home, Route.AddCar, Route.Adapter, Route.Settings, Route.Memory, Route.PastCalls, Route.Notices -> null
 }
 
 val Route.scansFor: CarId?
@@ -32,7 +32,10 @@ val Route.scansFor: CarId?
         else -> null
     }
 
-val Route.page: String
-    get() = if (this is Route.LogbookEntry) "entry of ${car.value}" else Route.saved(this)
+val Route.place: String
+    get() = if (this is Route.Car) Route.saved(Route.Home) else Route.saved(this)
 
-fun Route.leadsBackTo(other: Route): Boolean = generateSequence(back) { it.back }.any { it == other }
+val Route.page: String
+    get() = if (this is Route.LogbookEntry) "entry of ${car.value}" else place
+
+fun Route.leadsBackTo(other: Route): Boolean = generateSequence(back) { it.back }.any { it.place == other.place }

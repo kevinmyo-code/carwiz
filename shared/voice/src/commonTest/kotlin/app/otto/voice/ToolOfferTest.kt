@@ -38,22 +38,18 @@ class ToolOfferTest {
     }
 
     @Test
-    fun aConnectedGarageCarIsNotOfferedTheAdapterSetupTools() {
+    fun aConnectedGarageCarIsNotOfferedTheToolThatFindsThePort() {
         assertEquals(
-            OttoTool.entries - logChanges - setOf(OttoTool.ConnectAdapter, OttoTool.FindObdPort, OttoTool.UseGarageCar, OttoTool.LinkFix),
+            OttoTool.entries - logChanges - setOf(OttoTool.FindObdPort, OttoTool.UseGarageCar, OttoTool.LinkFix),
             offered(gtiWithACatalystCode, obdLinkConnected),
         )
     }
 
     @Test
-    fun aConnectedGarageCarWithNoScanIsOfferedTheConnectToolThatReadsIt() {
-        assertTrue(OttoTool.ConnectAdapter in offered(gtiNotSetUp, obdLinkConnected))
-    }
-
-    @Test
-    fun anAdapterPluggedIntoAnotherCarIsOfferedTheConnectToolThatAsksWhichCarItIs() {
-        listOf(AdapterReads.UnknownCar, AdapterReads.GarageCar("Accord")).forEach { reads ->
-            assertTrue(OttoTool.ConnectAdapter in offered(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX", reads)), "$reads")
+    fun theToolThatConnectsAndScansAgainIsOfferedInEveryState() {
+        val inAnotherCar = listOf(AdapterReads.UnknownCar, AdapterReads.GarageCar("Accord")).map { AdapterSeen.ConnectedNow("OBDLink CX", it) }
+        everyCar.forEach { car ->
+            (everyAdapter + inAnotherCar).forEach { adapter -> assertTrue(OttoTool.ConnectAdapter in offered(car, adapter), "$car $adapter") }
         }
     }
 

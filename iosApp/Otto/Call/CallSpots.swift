@@ -1,22 +1,15 @@
 import SwiftUI
 
 enum CallSpot {
-    case block
-    case blockDial
     case pill
     case pillDial
     case bar
 
     var dial: CallSpot? {
         switch self {
-        case .block: .blockDial
         case .pill: .pillDial
-        case .bar, .blockDial, .pillDial: nil
+        case .bar, .pillDial: nil
         }
-    }
-
-    func corner(of bounds: CGRect) -> CGFloat {
-        self == .block ? OttoRadius.block : bounds.height / 2
     }
 }
 

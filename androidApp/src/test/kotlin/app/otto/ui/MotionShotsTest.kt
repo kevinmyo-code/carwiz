@@ -68,9 +68,9 @@ class MotionShotsTest {
     private fun Home(shown: SavedCar) = HomeScreen(
         cars = listOf(shown),
         car = HomeCar.Own(shown),
+        notMine = null,
         units = Units.UsCustomary,
         callLive = false,
-        picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.Connected,
         scan = ScanState.Idle,
         checkActions = noCheckActions,
@@ -81,6 +81,7 @@ class MotionShotsTest {
         onGo = {},
         onShown = {},
         modifier = Modifier.fillMaxSize(),
+        ownCar = ownCarShown,
     )
 
     @Composable
