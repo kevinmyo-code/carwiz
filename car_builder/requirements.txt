@@ -1,3 +1,4 @@
+cuda-toolkit[curand]==13.2.2
 numpy==2.5.5
 onnxruntime-gpu==1.32.0
 pillow==13.0.0
