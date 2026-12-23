@@ -56,12 +56,13 @@ internal object SaidTurnWords {
     val CLOSING_WORDS = setOf("bye", "goodbye", "thanks", "thank")
     val UNFINISHED_ENDINGS = setOf("um", "uh", "and", "but", "or", "because", "so", "like")
 
-    private const val TROUBLES = "(won't|doesn't|didn't|wouldn't) start|(broke|broken) down|died|stranded|accident|crashed|totaled|rear ended|" +
+    private const val TROUBLES = "(won't|doesn't|didn't|wouldn't) start|(broke|broken) down|died(?! (down|off))|stranded|accident|crashed|totaled|rear ended|" +
         "((not|isn't) start|keeps (dy|stall))ing|dead|stalled|got (hit|towed|stolen|stuck)|(i'm|we're) stuck|hit (me|my)|stole|stolen|(broke|broken) into|" +
-        "flat tire|blew (up|a)|blown|failed (inspection|emissions|smog)|sucks|hate|annoying|frustrating|sick of|tired of|fed up|damn|shit|crap|ugh|(came|come) back on|on again|back again"
+        "flat tire|blew (up|a)|blown|failed (inspection|emissions|smog)|sucks|hate (this|that|it|my|when)|annoying|frustrating|sick of|tired of|fed up|ugh|(came|come) back on|on again|back again"
     val BAD_NEWS = Regex("\\b($TROUBLES)\\b")
     val BAD_NEWS_DENIED = Regex(
-        "\\b((never|hasn't|haven't|wasn't|without)( [a-z0-9']+){0,3} ($TROUBLES)|(not|no|isn't|aren't) (dead|blown|stolen))\\b",
+        "\\b((never|hasn't|haven't|wasn't|without)( [a-z0-9']+){0,3} ($TROUBLES)|(not|no|isn't|aren't) (dead|blown|stolen)|" +
+            "(fixed|replaced|changed|swapped|repaired|patched)( [a-z0-9']+){0,2} ($TROUBLES))\\b",
     )
     val OTTO = Regex("\\b(you|yours?|yourself|otto)\\b")
     val SAYS_NO = Regex("^(no|nope|nah|not|never|(i )?(don't|didn't|can't|haven't))\\b")

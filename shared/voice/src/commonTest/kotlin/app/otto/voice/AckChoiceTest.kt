@@ -252,8 +252,24 @@ class AckChoiceTest {
     fun badNewsThatNeverHappenedIsNoBadNews() = assertAllGet(
         ClipKind.Ack,
         ClipKind.NotedAck,
-        said = listOf("It's never been in an accident", "It hasn't died since Tuesday", "The thermostat is stuck open", "The battery isn't dead", "That fuse is not blown"),
+        said = listOf("It's never been in an accident", "It hasn't died since Tuesday", "The thermostat is stuck open", "The battery isn't dead", "That fuse is not blown", "The rattle died down"),
     )
+
+    @Test
+    fun aTroubleThatHeFixedGetsNoSympathy() = assertAllGet(
+        ClipKind.Ack,
+        ClipKind.NotedAck,
+        said = listOf("I replaced the dead battery on Sunday", "My neighbor fixed the flat tire", "I swapped out that blown fuse"),
+    )
+
+    @Test
+    fun aPartThatHeReplacedAndThatStillFailsIsBadNews() = assertAllGet(
+        ClipKind.UpsetAck,
+        said = listOf("I replaced the battery and it still won't start", "I changed the fuse and then it blew up"),
+    )
+
+    @Test
+    fun swearingAloneIsNoBadNews() = assertAllGet(ClipKind.Ack, ClipKind.NotedAck, said = listOf("Damn, that was quick", "Holy crap, this thing is smart"))
 
     @Test
     fun aNoOrAWordOrTwoIsNotedAndNeverAnsweredWithAYes() = assertAllGet(
