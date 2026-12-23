@@ -13,7 +13,8 @@ enum class ReplyLength(val note: String, internal val stopAfterWords: Int?) {
         60,
     ),
     Full(
-        "The user wants more this time. Give up to five short sentences, one step or one point in each, in the order they need them.",
+        "The user wants more this time. Give up to five short sentences, about 70 words in all, one step or one point in each, in the " +
+            "order they need them.",
         null,
     ),
     ;
