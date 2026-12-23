@@ -50,7 +50,7 @@ OBD adapter has Share debug log, as on Android. `RollingLog` in `shared/garage` 
 
 While a call is live and the call screen is closed, a jade call bar shows at the top of every screen, and a tap returns to the call. When Otto needs Bluetooth in a call and the user has turned it off for the app, the call screen shows a notice with an App settings button. A scan from a car's screen files on that car. A scan that matched a car opens that car when the user is on a page that shows the scan, which is Home, the car, Add car, or OBD adapter, and leaves any other page open.
 
-Text follows the system text size, up to `xxxLarge`. Home and First run stop at `xxLarge`, because Home does not scroll. `TextSizeLimit.swift` holds both limits.
+Text follows the system text size, up to `xxxLarge`. Home and First run stop at `xxLarge`, because Home does not scroll. `TextSizeLimit.swift` holds both limits. A sheet whose text does not fit fades at its foot while there is more to read, through `FadingScroll`. Its buttons stand side by side when their words fit, and one above the other when they do not.
 
 Past calls works as on Android. Settings has the Past calls row with the last call. Past calls lists each call and has Delete all calls, and a call opens its Transcript, which has the delete icon and the wide call button. Each delete asks first in the same sheet as Android, with the same words, and forgets the call's notes. The deletes and their toasts are `PastCallEdits` in `shared/voice`, shared with Android. With Help improve Otto on, the iPhone uploads a call's transcript, as Android does.
 

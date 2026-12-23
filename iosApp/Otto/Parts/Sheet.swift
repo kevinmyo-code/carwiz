@@ -18,7 +18,7 @@ struct Sheet<Content: View, Buttons: View>: View {
                 .accessibilitySortPriority(-1)
             VStack(alignment: .leading, spacing: OttoSpace.gutter) {
                 HugsContent {
-                    ScrollView {
+                    FadingScroll {
                         VStack(alignment: .leading, spacing: OttoSpace.gutter) {
                             VStack(alignment: .leading, spacing: OttoSpace.lines) {
                                 if let label {
@@ -33,8 +33,9 @@ struct Sheet<Content: View, Buttons: View>: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                HStack(spacing: OttoSpace.apart) {
-                    buttons
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: OttoSpace.apart) { buttons }
+                    VStack(spacing: OttoSpace.apart) { buttons }
                 }
                 .environment(\.footButtons, true)
             }
