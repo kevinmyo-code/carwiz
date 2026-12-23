@@ -1,5 +1,12 @@
 package app.otto.voice
 
+import app.otto.voice.AckSound.Gotcha
+import app.otto.voice.AckSound.GotIt
+import app.otto.voice.AckSound.Hmm
+import app.otto.voice.AckSound.Mm
+import app.otto.voice.AckSound.MmHm
+import app.otto.voice.AckSound.Okay
+import app.otto.voice.AckSound.Right
 import app.otto.voice.AckSound.So
 import app.otto.voice.AckSound.Uh
 import app.otto.voice.AckSound.Um
@@ -97,6 +104,27 @@ class AckForDangerTest {
 
     @Test
     fun aPlanThatCouldBurnHimNeverGetsASoundLikeAYes() = assertAllGet(ClipKind.QuestionAck, said = listOf("I'm gonna open the radiator cap", "I'm about to take off the radiator cap"))
+
+    @Test
+    fun aPlanOrAShrugNeverGetsASoundLikeAYes() = assertAllHear(
+        Hmm, Mm,
+        said = listOf(
+            "I'll look at it tomorrow",
+            "I'll just top it off and go",
+            "The battery light came on, gonna try to reach my sister's place",
+            "We're heading up to the lake with it on Friday",
+            "The belt squeals, but whatever",
+            "It clunks when I turn, I've had worse though",
+            "It's just the wheel shaking",
+            "The pads are getting thin, I guess",
+        ),
+    )
+
+    @Test
+    fun aPlanToGetHelpOrDoAStepIsNoted() = assertAllHear(
+        Okay, GotIt, MmHm, Gotcha, Right,
+        said = listOf("I'll get that checked", "I'm taking it to the shop", "I'll let you know how it goes", "Okay, I'll look for that", "I just filled it up", "It was just a blown fuse"),
+    )
 
     @Test
     fun aPlanThatHeGaveUpIsNoPlanToDriveOn() = assertAllGet(

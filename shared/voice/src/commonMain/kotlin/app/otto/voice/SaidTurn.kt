@@ -22,6 +22,7 @@ internal class SaidTurn(private val said: String) {
         get() = SaidQuestionWords.DRIVING_ON.containsMatchIn(words) || SaidQuestionWords.PLAYS_IT_DOWN.containsMatchIn(words) ||
             speaksOfADanger && (SaidQuestionWords.ALL_CLEAR.containsMatchIn(last.words) || BUT in words)
     val namesADanger: Boolean get() = speaksOfADanger && !point.opensLikeAQuestion && !point.wantsAYesOrNo && !waitsForAgreement && !objectsToOtto
+    val mayTakeAnOkayForAYes: Boolean get() = !speaksOfOtto && (SaidPlanWords.PLANS.containsMatchIn(opening) || SaidPlanWords.SHRUGS.containsMatchIn(opening))
     val asksForAnAction: Boolean get() = point.asksForAnAction || anySentenceHas(SaidTurnWords.GOES_AHEAD)
     val objectsToOtto: Boolean
         get() = SaidDoubtWords.OBJECTS.containsMatchIn(clauses) ||

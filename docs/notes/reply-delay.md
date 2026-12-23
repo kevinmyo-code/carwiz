@@ -140,12 +140,21 @@ The lists of sounds come from 960 made-up sentences, most of them hard ones, suc
 | --- | --- | --- | --- | --- | --- |
 | In view | 170 | 36% | 9% | 32% | 57% |
 | In view | 370 | 20% | 5% | 20% | 39% |
-| Held out | 170 | 37% | 17% | 31% | 55% |
+| Held out | 170 | 37% | 16% | 31% | 55% |
 | Held out | 250 | 18% | 9% | 23% | 39% |
 
 The rest of the time, a sentence gets a sound that its listener marked as neither.
 
 On Kevin's 21 turns, the sound fits on 19 with the new rules, up from 16. An AI session read those turns too, so no person has scored the sounds yet. Of the other two, one is doubtful. The other was a "no" with a question behind it, and it got its rule after that check.
+
+Two more sets test the risk that a sound passes for a yes. In each, 100 made-up sentences plan to drive on, put a repair off, or play a problem down. "Okay.", "Got it.", "Right.", and every sound that agrees count as a yes. The share is the chance that such a sentence gets one.
+
+| Set | A yes, before | A yes, now |
+| --- | --- | --- |
+| In view | 71% | 30% |
+| Held out | 77% | 46% |
+
+No list of words catches the rest, such as "If it dies it dies." So the answer after the sound has to say when the car is not safe to drive.
 
 ## The move to Claude Haiku 5.5
 
