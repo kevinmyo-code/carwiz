@@ -10,6 +10,7 @@ module DailyExpiry
     "talk_expiry" => -> { VoiceTalk.expired },
     "voice_key_day_expiry" => -> { VoiceKeyDay.expired },
     "consult_day_expiry" => -> { ConsultDay.expired },
+    "car_build_day_expiry" => -> { CarBuildDay.expired },
     "consult_expiry" => -> { Consult.expired },
     "tester_request_expiry" => -> { TesterRequest.expired },
     "car_transfer_expiry" => -> { CarTransfer.expired },

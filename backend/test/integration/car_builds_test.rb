@@ -96,11 +96,27 @@ class CarBuildsTest < ActionDispatch::IntegrationTest
   end
 
   test "all installs together have a daily limit" do
-    other = Install.authenticate(register)
-    CarBuild::ALL_INSTALLS_DAILY_LIMIT.times { |n| other.car_builds.create!(build_id: id("x#{n}-"), photos: 30, state: :ready, finished_at: NOON) }
+    CarBuildDay.take(Date.current) until CarBuildDay.used_up?(Date.current)
 
     ask("a")
     assert_equal [ 429, "all_installs_limit" ], refused
+  end
+
+  test "the builds of a day stay counted when their install is deleted" do
+    ask("a")
+    delete "/install", headers: bearer(@phone)
+
+    assert_empty CarBuild.all
+    assert_equal 1, CarBuildDay.used_on(Date.current)
+  end
+
+  test "a refused build is not counted for the day" do
+    ask("a")
+    ask("b")
+    ask("a", as: register)
+
+    assert_equal [ 400, "build_id is not free" ], refused
+    assert_equal 1, CarBuildDay.used_on(Date.current)
   end
 
   test "the finished cars of an account count on each of its phones" do
@@ -152,13 +168,6 @@ class CarBuildsTest < ActionDispatch::IntegrationTest
     end
     outcome("gone", state: "ready")
     assert_response :gone
-  end
-
-  test "deleting the install deletes its builds" do
-    ask("a")
-    delete "/install", headers: bearer(@phone)
-
-    assert_empty CarBuild.all
   end
 
   test "without a builder every build answers 503, and no outcome is believed" do

@@ -215,8 +215,8 @@ The phone sends photos of a car straight to [the builder](../car_builder/README.
 | `GET /car_builds/:build_id` | Phone | `200` with `state`, `reason`, and `finished_builds`. A `ready` build adds `car`, a `url` and a `pass` for 1 hour. `404` for a build of another install. |
 | `POST /car_build_outcomes` | Builder | `204` when the outcome is stored, or was before. `410` when the build is gone, so the builder deletes the car. |
 
-- `POST /car_builds` refuses with an `error`: `app_check` (`403`), `one_at_a_time` or `build_is_over` (`409`), `daily_limit` after 3 builds of an install in a UTC day, `all_installs_limit` after 20 of all installs together (`429`), and `builder_not_configured` (`503`).
-- A build costs money when it starts, so the daily limits count every start. `finished_builds` counts only `ready` builds, over all phones of the account when the install is signed in. Nothing limits it yet, because Kevin has not picked plans.
+- `POST /car_builds` refuses with an `error`: `app_check` (`403`), `one_at_a_time` or `build_is_over` (`409`), `daily_limit` after 3 builds of an install in a UTC day, `all_installs_limit` after 20 of all installs together, `CarBuildDay::LIMIT` (`429`), and `builder_not_configured` (`503`).
+- A build costs money when it starts, so the daily limits count every start. `car_build_days` holds how many builds all installs started on each UTC day, one row a day with no install, and `DailyExpiry` deletes it after a year. `finished_builds` counts only `ready` builds, over all phones of the account when the install is signed in. Nothing limits it yet, because Kevin has not picked plans.
 - A build that the builder says nothing about for 4 hours shows as `failed` with `builder_silent`.
 - The builder signs an outcome with HMAC-SHA256 under `CAR_BUILDER_SECRET`, over its time and its body. The backend refuses one that is more than 5 minutes old.
 - The row holds no photo and nothing about the car.
