@@ -11,6 +11,7 @@ import kotlinx.atomicfu.locks.synchronized
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import platform.AVFAudio.AVAudioSession
@@ -31,6 +32,8 @@ import platform.UIKit.UIApplicationDidBecomeActiveNotification
 internal class AvAudioRouting(private val graph: CallAudioGraph, private val log: VoiceLog) : AudioRouting {
     private val lock = SynchronizedObject()
     private val tracked = RouteHolds(log)
+    private val watch = AvBluetoothWatch(log)
+    val bluetooth: StateFlow<Boolean> = watch.connected
 
     val holds: Flow<CallHold> = callbackFlow {
         val center = NSNotificationCenter.defaultCenter
@@ -55,6 +58,7 @@ internal class AvAudioRouting(private val graph: CallAudioGraph, private val log
             tried("choosing the call audio output") { audio.overrideOutputAudioPort(port, it) }
             tried("starting the call audio") { audio.setActive(true, it) }
             log.write("route mode=${mode.name}")
+            watch.start()
             tracked.routed(mode)
             true
         } catch (e: IllegalStateException) {
@@ -65,6 +69,7 @@ internal class AvAudioRouting(private val graph: CallAudioGraph, private val log
 
     override fun release() = synchronized(lock) {
         tracked.unrouted()
+        watch.stop()
         graph.stop()
         try {
             tried("releasing the call audio") {
