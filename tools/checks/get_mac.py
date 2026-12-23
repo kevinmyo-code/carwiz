@@ -12,8 +12,8 @@ import subprocess
 import sys
 import time
 
-LOOK_S = 30
-PAUSE_S = 5
+LOOK_S = 12
+PAUSE_S = 3
 MINUTES = 9
 RESTARTS_THAT_GITHUB_ALLOWS = 50
 IPHONE_JOBS = ("ios", "simulator-build")
