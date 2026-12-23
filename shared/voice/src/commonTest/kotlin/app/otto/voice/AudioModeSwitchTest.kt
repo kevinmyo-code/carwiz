@@ -14,10 +14,16 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class AudioModeSwitchTest {
-    private class Parts(scope: TestScope, first: AudioMode = AudioMode.Speaker, missing: Set<AudioMode> = emptySet(), car: Boolean = false) {
+    private class Parts(
+        scope: TestScope,
+        first: AudioMode = AudioMode.Speaker,
+        missing: Set<AudioMode> = emptySet(),
+        car: Boolean = false,
+        laterAudioMs: List<Long> = emptyList(),
+    ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val routing = FakeAudioRouting(missing)
-        val textToSpeech = FakeTextToSpeech(clock, firstAudioMs = listOf(0))
+        val textToSpeech = FakeTextToSpeech(clock, firstAudioMs = listOf(0), laterAudioMs = laterAudioMs)
         val speaker = FakeSpeaker(clock)
         var listening = 0
         val microphone = Microphone {
@@ -84,6 +90,24 @@ class AudioModeSwitchTest {
         }
         assertEquals(2, sounds.count { it is SpeechSound.Audio })
         assertEquals(listOf("One.", "Two."), parts.textToSpeech.spoken)
+    }
+
+    @Test
+    fun aSentenceThatBeginsInChatOnlyIsNotHeardFromItsMiddleOnceTheSpeakerIsBack() = runTest {
+        val parts = Parts(this, laterAudioMs = listOf(100))
+        val answer = flow {
+            emit("One.")
+            delay(400)
+            emit("Two.")
+        }
+        launch { parts.switch.textToSpeech.speak(answer, Tone.Advisor).collect { if (it is SpeechSound.Audio) parts.switch.speaker.play(it.audio) } }
+        delay(200)
+        parts.switch.switchTo(AudioMode.ChatOnly)
+        delay(350)
+        parts.switch.switchTo(AudioMode.Speaker)
+        delay(500)
+        assertEquals(listOf("One.", "Two."), parts.textToSpeech.spoken)
+        assertEquals(listOf(0L, 100L), parts.speaker.played.map { it.atMs })
     }
 
     @Test

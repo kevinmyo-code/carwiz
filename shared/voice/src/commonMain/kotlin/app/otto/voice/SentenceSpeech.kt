@@ -9,6 +9,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.collectIndexed
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
@@ -123,9 +125,25 @@ class SentenceSpeech(
 
     private suspend fun FlowCollector<ReplyAudio>.speakRun(run: SpeechRun, countedBefore: Int, onSpoken: (SpokenSentence) -> Unit, onText: () -> Unit): Int {
         var countedTo = countedBefore
-        var sentence = 0
+        var taken = 0
+        while (run.sentences.drop(taken).firstOrNull() != null) {
+            val first = taken
+            val rest = run.sentences.drop(first).onEach {
+                taken++
+                onText()
+            }
+            val tone = if (first == 0) run.tone else run.tone.afterOpening
+            countedTo = emitAudio(textToSpeech.speak(rest, tone), run, first, countedTo, onSpoken)
+            if (taken == first) taken++
+        }
+        return countedTo
+    }
+
+    private suspend fun FlowCollector<ReplyAudio>.emitAudio(sounds: Flow<SpeechSound>, run: SpeechRun, first: Int, countedBefore: Int, onSpoken: (SpokenSentence) -> Unit): Int {
+        var countedTo = countedBefore
+        var sentence = first
         var spoken: SpokenSentence? = null
-        textToSpeech.speak(run.sentences.onEach { onText() }, run.tone).eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).collect { sound ->
+        sounds.eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).collect { sound ->
             when (sound) {
                 SpeechSound.SentenceEnd -> {
                     spoken = null
