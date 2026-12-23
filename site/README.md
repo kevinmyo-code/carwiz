@@ -11,11 +11,17 @@ To see it, run `python -m http.server --directory site` and open <http://localho
 | `call.js` | The sample call: its lines, its screens and its sound. It shows the line that the page has scrolled to, or the line that is playing. |
 | `motion.js` | What scrolling drives. Each section is a scene: the repair, the sample call, and the features stay pinned while they play, the cards stack, the questions light up, and the form opens. With reduced motion on, or without JavaScript, the page shows the same content standing still, except that the sample call needs JavaScript. |
 | `sign-up.js` | The form that asks for a place in the test, and `SIGN_UP`, the address it sends to. While `SIGN_UP` is empty, the form says that the page is a draft and sends nothing. |
-| `screens/` | App screens, 720 pixels wide. `StoreShotsTest` makes them, and `SiteStoryShotsTest` makes the `story-` ones. `recalls`, `emissions` and `garage` are stills of the app from the promo video. The two engine drawings are 1440 pixels wide, because the page zooms in on them. |
+| `screens/` | App screens, 720 pixels wide. `StoreShotsTest` and `SiteStoryShotsTest` draw them from the app's code. The two engine drawings are 1440 pixels wide, because the page zooms in on them. |
 | `_headers` | A rule that Cloudflare Pages reads. `no-transform` stops Cloudflare from adding its Web Analytics script, which is on for all of `kevinwin.dev`. The page and the privacy policy say that there is no analytics. |
 | `share.jpg` | The picture that LinkedIn and chat apps show beside a link to the page. It is a screenshot of the opening. |
 | `sound/call.mp3` | The sample call. Otto speaks in his Cartesia voice, and the driver is re-voiced in another. |
 | `fonts/` | Red Hat Display and Red Hat Text, cut down to Latin letters. `OFL.txt` is their license, and [the notices](../THIRD_PARTY_NOTICES.md) name the source. |
+
+Make the screens again after the app's look changes:
+
+1. Run `./gradlew :androidApp:testDebugUnitTest --tests '*StoreShotsTest' --tests '*SiteStoryShotsTest'`.
+2. Run `python tools/release/site_screens.py androidApp/build/screens site/screens`. It adds a plain status bar and shrinks each screen.
+3. Take `share.jpg` again at 1200 x 630, because the opening shows the home screen.
 
 The page has no link into the test. Kevin ruled on 2026-12-22 that only people he picks can join, so the form asks for a place, and Kevin invites each tester by email. Its fields and [the privacy policy](../docs/privacy-policy.md#if-you-ask-to-join-the-test-on-our-website) change together.
 
