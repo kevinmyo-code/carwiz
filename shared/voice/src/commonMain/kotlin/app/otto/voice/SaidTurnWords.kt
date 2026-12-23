@@ -32,11 +32,20 @@ internal object SaidTurnWords {
         "\\b(safe|safely|unsafe|(okay|ok|fine|alright|all right|good) to|(keep|still|can|could|should)( $A_WORD_BUT_NO_DENIAL)? (drive|driving))\\b",
     )
 
+    val ALL_CLEAR = Regex("\\b(okay|ok|fine|alright|all right|normal)\\b")
+    val SUMS_UP = Regex(
+        "\\bso (it's|that's|this is|(it|this|that) means|i (should|need|can|could|have to)(?!')|you're (saying|telling)|you (mean|think)|basically)( |$)",
+    )
+    val TAG_QUESTION = Regex(
+        "(^| )((?!(the|my|front|rear|back|that's|it's|you're|is|are|was|all|yeah) )[a-z0-9']+ (right|correct|huh)|" +
+            "(isn't|aren't|wasn't|doesn't|don't|didn't|won't|can't) (it|they|that|this|he|she|i|we|you))$",
+    )
+
     private const val POLITELY = "((please|just|also|quickly) )*"
     private const val OTTOS_ACTIONS = "scan|rescan|check(?! engine\\b)|read|clear|save|log|add|update|show|pull|look|open|find|remind|delete|remove|set|" +
         "switch|send|write|note"
     val CAN_YOU = Regex(
-        "^((can|could|will) you|would you please) $POLITELY($OTTOS_ACTIONS|do (it|that|this|another|a( [a-z0-9']+)? (scan|test|check)))\\b",
+        "^((can|could|will) you|would you please) $POLITELY($OTTOS_ACTIONS|do (it|that|this|another|a( [a-z0-9']+)? (scan|test|check))|put( [a-z0-9']+){1,4} (log|logbook|notes?|list|records?))\\b",
     )
     val ANYONE_COULD = Regex("\\b(yourself|without|while|when|with an?)\\b")
     val ORDER = Regex(

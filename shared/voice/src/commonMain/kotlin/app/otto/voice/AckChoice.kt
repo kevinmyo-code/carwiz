@@ -5,7 +5,7 @@ internal enum class AckChoice(private vararg val sounds: ClipKind, val filler: B
     SomeoneIsHurtOrGone(filler = false, fits = { someoneIsHurtOrGone }),
     CallsOut(fits = { isSmallTalk }),
     WantsItAgain(fits = { UserCues.asksToRepeat(words) }),
-    SpeaksOfDrivingOn(ClipKind.QuestionAck, fits = { speaksOfDrivingOn }),
+    WantsTheAllClear(ClipKind.QuestionAck, fits = { wantsTheAllClear }),
     NamesADanger(ClipKind.NotedAck, fits = { namesADanger }),
     AsksOttoToDoSomething(ClipKind.NotedAck, fits = { asksForAnAction }),
     AsksAQuestion(ClipKind.QuestionAck, fits = { asksAQuestion }),

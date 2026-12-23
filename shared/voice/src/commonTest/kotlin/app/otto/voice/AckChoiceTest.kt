@@ -91,6 +91,17 @@ class AckChoiceTest {
     )
 
     @Test
+    fun aDangerThatHeCallsFineNeverGetsASoundLikeAYes() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf(
+            "It's smoking, that's fine, right",
+            "The brakes are grinding, but it's normal.",
+            "It ran hot. The coolant temp is okay.",
+            "The brakes are fine.",
+        ),
+    )
+
+    @Test
     fun aCarThatCannotBeDrivenIsNoTalkOfDrivingOn() = assertAllGet(
         ClipKind.NotedAck,
         said = listOf("I can't drive it like this", "We still can't drive the van", "The shop said don't keep it running and you can't drive it"),
@@ -124,6 +135,8 @@ class AckChoiceTest {
             "Alright man, will you rescan it?",
             "I mean, can you do another?",
             "You know, can you do a test?",
+            "Can you put that in the logbook?",
+            "Um, could you just put new wipers on my list?",
         ),
     )
 
@@ -138,6 +151,7 @@ class AckChoiceTest {
             "Could you read this with a cheap scanner?",
             "Will you do an oil change on a lease?",
             "Can you add oil when the engine is warm",
+            "Can you put 5W-30 in it?",
         ),
     )
 
@@ -165,6 +179,29 @@ class AckChoiceTest {
             "It idles at 600, is that low",
             "The light went off, what does that mean",
         ),
+    )
+
+    @Test
+    fun aGuessThatWaitsForAYesIsAQuestion() = assertAllGet(
+        ClipKind.QuestionAck,
+        said = listOf(
+            "So it's the alternator",
+            "So that means the pump is bad.",
+            "Okay, so I should replace both",
+            "So you're saying it's the sensor",
+            "It squeals when it's cold, so it's the belt.",
+            "It's the battery, right",
+            "That's the same code as before, correct",
+            "It only needs oil, huh",
+            "The gauge looks low, doesn't it",
+        ),
+    )
+
+    @Test
+    fun aSideOfTheCarOrAnAgreementIsNoGuess() = assertAllGet(
+        ClipKind.Ack,
+        ClipKind.NotedAck,
+        said = listOf("The noise is on the right", "It comes from the front right", "Yeah, I think that's right", "The other one was all right"),
     )
 
     @Test
