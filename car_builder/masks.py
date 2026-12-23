@@ -43,8 +43,12 @@ class Look:
 
 
 def circled_point(views: tuple[View, ...]) -> np.ndarray:
-    across = [np.eye(3) - np.outer(view.forward, view.forward) for view in views]
-    towards = [flat @ view.centre for flat, view in zip(across, views)]
+    return where_looks_meet([view.centre for view in views], [view.forward for view in views])
+
+
+def where_looks_meet(centres: list[np.ndarray], forwards: list[np.ndarray]) -> np.ndarray:
+    across = [np.eye(3) - np.outer(forward, forward) for forward in forwards]
+    towards = [flat @ centre for flat, centre in zip(across, centres)]
     return np.linalg.lstsq(np.sum(across, axis=0), np.sum(towards, axis=0), rcond=None)[0]
 
 

@@ -1,6 +1,10 @@
+import logging
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from enum import StrEnum
+
+log = logging.getLogger("car_builder")
 
 
 class Stage(StrEnum):
@@ -41,8 +45,10 @@ class BuildFailed(Exception):
 
 @contextmanager
 def running(stage: Stage) -> Iterator[None]:
+    began = time.monotonic()
     try:
         yield
+        log.info("stage=%s seconds=%.1f", stage, time.monotonic() - began)
     except StageStopped as stopped:
         raise BuildFailed(stage, stopped.reason, stopped.detail) from None
     except Exception as error:
