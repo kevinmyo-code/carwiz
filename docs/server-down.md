@@ -42,11 +42,15 @@ Lightsail keeps the latest 50 deployment versions, so an older one can start aga
 
 6. Revert or fix the change on `dev`, then [ship a release](release.md#how-a-release-ships).
 
+Once [the second lock](../backend/README.md#the-second-lock) is on, do not roll back past the release that brought it, the first one with `backend/app/second_lock/`. Older code cannot open sealed text, so it would send that text to phones and file it as GitHub issues. Fix the problem on `dev` instead, or roll back to that release or a later one. The version that you pick must also have the same `SECRET_KEY_BASE` as the one that failed. The lock is on when `config.x.second_lock_on` is `true` in `backend/config/application.rb`.
+
 The database keeps its newer schema. The older server works with it, because [a schema change must not break the code that is already running](aws-setup.md#deploy-the-backend). A local test on 2026-12-22 ran the server of release `v0.1.93` on the schema of `dev` at `238fbc0`. The server started and registered an install.
 
 ## Restore the database
 
 Restore when data was deleted or damaged, or when the instance does not start. RDS builds a new instance from its backups and leaves the old one as it is. The new instance holds everything up to the time that you pick, and nothing after it.
+
+Once [the second lock](../backend/README.md#the-second-lock) is on, the restored database needs the same `SECRET_KEY_BASE` that the server had when the backup was made. Without it, the server cannot open what people said, their names, and their email addresses, and nobody else can either. So do not change that secret during a restore. If it changed since the backup, [keep the old one as a second key](../backend/README.md#change-secret_key_base).
 
 These steps go back to any minute of the last day. For older damage, [start from a nightly copy](#start-from-a-nightly-copy) instead of items 1 and 2.
 

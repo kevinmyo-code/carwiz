@@ -8,6 +8,7 @@ class DataCatalogTest < ActiveSupport::TestCase
   NEVER = "never".freeze
   WAYS_TO_GO = %w[with step days queue request].freeze
   MAY_STAY = %w[public link usage].freeze
+  SEALED_LABELS = %w[words identity].freeze
   LISTS_NO_KEYS = %w[plain server].freeze
   NEW_COLLECTION = "It can be new collection, so check docs/privacy-policy.md, docs/play/data-safety.md, and docs/app-store/app-privacy.md too.".freeze
   CHECKED_AT_THE_DOOR = {
@@ -40,6 +41,24 @@ class DataCatalogTest < ActiveSupport::TestCase
     assert_none(stored - labelled) { "#{it} needs a label in config/data_catalog.yml. #{NEW_COLLECTION}" }
     assert_none(labelled - stored) { "#{it} has a label, and the database has no such column." }
     assert_none(labelled.tally.select { |_, labels| labels > 1 }.keys) { "#{it} is labelled more than once. Keep the label that fits." }
+  end
+
+  test "every column labelled words or identity is one that its model seals, and no other column is" do
+    Rails.application.eager_load!
+    labelled = TABLES.keys.flat_map { |table| fields(table).values_at(*SEALED_LABELS).compact.flatten.map { "#{table}.#{it}" } }
+    sealed = ApplicationRecord.descendants.flat_map { |model| model.encrypted_attributes.to_a.map { "#{model.table_name}.#{it}" } }
+
+    assert_none(labelled - sealed) do
+      "#{it} is labelled #{SEALED_LABELS.join(" or ")}, and its model does not seal it. Include SealedColumns in the model and name the column in `seals`. The column must be text or jsonb, because a sealed value is longer."
+    end
+    assert_none(sealed - labelled) { "#{it} is sealed, so label it #{SEALED_LABELS.join(" or ")}, or take it out of its model's `seals`." }
+  end
+
+  test "the daily expiry seals the old rows of every model that seals a column" do
+    Rails.application.eager_load!
+    sealing = ApplicationRecord.descendants.select { it.encrypted_attributes.present? }
+
+    assert_none(sealing - PlainRowSealing::MODELS.call) { "#{it} seals a column, and nothing seals its old rows. Add it to PlainRowSealing::MODELS." }
   end
 
   test "every label that the catalog uses is explained" do

@@ -14,4 +14,5 @@ Rails.application.configure do
   config.x.bedrock_consult_access_key_id = "AKIDCONSULTEXAMPLE"
   config.x.bedrock_consult_secret_access_key = "test-bedrock-consult-secret"
   config.x.sync_key_secret = SyncKeySecret.parse("5e" * 32)
+  config.x.second_lock_on = true if ENV["SECOND_LOCK_ON"] == "1"
 end

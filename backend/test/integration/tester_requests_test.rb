@@ -78,7 +78,7 @@ class TesterRequestsTest < ActionDispatch::IntegrationTest
   end
 
   test "a full list takes no new email, and still takes new answers for an email it holds" do
-    TesterRequest.insert_all!(Array.new(TesterRequest::MOST) { { name: "Sam", email: "sam#{it}@example.com", phone: "Android", car_make: "Honda", car_year: 2009, asked_at: Time.current } })
+    TesterRequest.insert_all!(Array.new(TesterRequest::MOST) { { name: "Sam", email: "sam#{it}@example.com", email_digest: TesterRequest.digest("sam#{it}@example.com"), phone: "Android", car_make: "Honda", car_year: 2009, asked_at: Time.current } })
 
     ask
     assert_response :service_unavailable
