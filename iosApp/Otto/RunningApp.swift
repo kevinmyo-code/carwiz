@@ -26,7 +26,9 @@ struct RunningApp: View {
         }
         .onChange(of: garage.shown.foundCar, initial: true) { _, found in
             guard let found else { return }
-            go(to: .car(found), from: page.screen)
+            if page.screen.showsScan {
+                go(to: .car(found), from: page.screen)
+            }
             garage.dismissScan()
         }
         .task(id: call.onCallScreen) {

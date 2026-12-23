@@ -25,10 +25,12 @@ import app.otto.cartesia.SonicSpeaker
 import app.otto.cartools.GarageNameBook
 import app.otto.crash.CrashCollection
 import app.otto.crash.FirebaseCrashCollection
+import app.otto.garage.AdapterRadio
 import app.otto.garage.CarHandovers
 import app.otto.garage.CarLeftover
 import app.otto.garage.PendingLog
 import app.otto.garage.SealedReports
+import app.otto.garage.VinDecoder
 import app.otto.garage.model3d.Car3dFolder
 import app.otto.garage.model3d.Car3dShelf
 import app.otto.garage.model3d.CarBuilds
@@ -185,6 +187,10 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private val linkGate = LinkGate()
 
+    protected open val radio: AdapterRadio get() = BleRadio(this, debugLog)
+
+    protected open val vinDecoder: VinDecoder get() = VpicVinDecoder(OkHttpCalls(OkHttpClient()))
+
     protected open val pastCallsWork: CoroutineDispatcher get() = Dispatchers.IO
 
     protected open val memoryWork: CoroutineDispatcher get() = Dispatchers.IO
@@ -198,10 +204,10 @@ open class OttoApplication : Application(), BackgroundHost {
         OttoGraph(
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
-            BleRadio(this, debugLog),
+            radio,
             AndroidPhoneSetup(this) { appUpdates.waiting },
             BuildConfig.VERSION_NAME,
-            VpicVinDecoder(OkHttpCalls(OkHttpClient())),
+            vinDecoder,
             BackendPorts(
                 vendorWiring.uploadsTranscripts,
                 vendorWiring.transcriptUploads(this),

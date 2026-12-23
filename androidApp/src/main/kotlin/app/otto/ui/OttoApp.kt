@@ -120,7 +120,7 @@ fun OttoApp(
 
     LaunchedEffect(scan) {
         val found = scan as? ScanState.Found ?: return@LaunchedEffect
-        go(Route.Car(found.car))
+        if (route.showsScan) go(Route.Car(found.car))
         viewModel.dismissScan()
     }
     LaunchedEffect(carAdded) {
