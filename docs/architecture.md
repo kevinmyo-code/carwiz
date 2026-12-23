@@ -175,7 +175,7 @@ Kevin set the target on 2026-12-11: the average turn takes about 1 second, from 
   - A question gets a thinking sound, such as "Hmm." or "So,", also when a detail follows it, as in "Can I make it home? It's ten miles." So does anything about driving on, a problem that the user plays down, or a guess at the cause, because "Yeah." after "So I can keep driving it." or "Okay." after "It's just the brakes." would pass for a yes. An objection to Otto, such as "But you said the belt was new.", gets "Hmm.", "Well,", or "Um,".
   - A request, a no, a short answer, and a named danger get "Okay." or "Got it."
   - Bad news about the car gets "Oh man." or "Ugh." A fix that did not help gets "Hmm.", "Oh man.", or "Mm."
-  - A problem that no other row knows gets "Hmm.", "Okay.", "Mm.", or "Right." It never gets "Mm-hm." or "Yeah.", which sound as if the problem did not matter. See [which sounds fit](notes/reply-delay.md#which-sounds-fit).
+  - A problem that no other row knows, or an "I don't know what that is.", gets "Hmm.", "Okay.", "Mm.", or "Right." It never gets "Mm-hm." or "Yeah.", which sound as if the problem did not matter. See [which sounds fit](notes/reply-delay.md#which-sounds-fit).
   - A plain fact gets "Okay.", "Mm-hm.", or the like.
   - Thanks, a goodbye, small talk, and an ask to say it again get no sound. Someone hurt or dead gets no sound and no filler either.
 - `SaidTurn` reads the user's words for that table. The phrases are in `SaidQuestionWords`, `SaidTroubleWords`, `SaidDoubtWords`, `SaidLossWords`, and `SaidTurnWords`. A "not" reaches only to the end of its clause, so "I don't have a flat" is no bad news, and "It's not the battery, it won't start" is.
