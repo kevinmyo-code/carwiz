@@ -13,7 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class PlaybooksAheadTest {
+class LookUpsAheadTest {
     private val marks = RecordedMarks()
     private val cards = CallCards()
     private val whatsWrong = ModelMessage.UserSaid("What's wrong with my car?")

@@ -6,7 +6,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-class PlaybooksAhead(private val calls: List<ModelEvent.ToolCall>, private val lookUp: suspend (ModelEvent.ToolCall) -> LookedUp) {
+class LookUpsAhead(private val calls: List<ModelEvent.ToolCall>, private val lookUp: suspend (ModelEvent.ToolCall) -> LookedUp) {
     private val asking = Mutex()
     private var held: List<LookedUp>? = null
 
@@ -26,6 +26,6 @@ class PlaybooksAhead(private val calls: List<ModelEvent.ToolCall>, private val l
 
     companion object {
         val AT_ONCE = 100.milliseconds
-        val None = PlaybooksAhead(emptyList()) { error("there is nothing to look up") }
+        val None = LookUpsAhead(emptyList()) { error("there is nothing to look up") }
     }
 }
