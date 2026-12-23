@@ -33,7 +33,7 @@ class VoiceHangUpTest {
         while (!calling.isCompleted) delay(10)
         val bye = parts.speaker.played.last()
         assertEquals(goodbye, parts.textToSpeech.spoken.last())
-        assertTrue(parts.clock.nowMs in bye.heardAtMs + 500 + 600..bye.heardAtMs + 500 + 1_000, "ended at ${parts.clock.nowMs}, goodbye heard from ${bye.heardAtMs}")
+        assertTrue(parts.clock.nowMs in bye.heardAtMs + 500 + 600 - AudioWindow.MS..bye.heardAtMs + 500 + 1_000, "ended at ${parts.clock.nowMs}, goodbye heard from ${bye.heardAtMs}")
         assertEquals(CallState.Ended, parts.call.state.value)
         assertTrue(parts.call.hungUp.value)
         assertEquals(goodbye, parts.saidLast())

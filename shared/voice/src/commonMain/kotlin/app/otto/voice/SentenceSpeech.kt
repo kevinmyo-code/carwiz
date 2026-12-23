@@ -23,7 +23,6 @@ class SentenceSpeech(
     private val timer: TurnTimer,
 ) : SpeechOut {
     private val playingOrQueued = mutableListOf<SpokenSentence>()
-    private val acks = AckChoice(clips.random)
     override val playing: Boolean get() = speaker.playing
 
     override fun ring() = when (val ring = clips.ring()) {
@@ -60,7 +59,7 @@ class SentenceSpeech(
         var filler = if (asker.filler) Filler.Due else Filler.Skipped
         val ackDue = launch {
             val said = heard?.await() ?: return@launch
-            if (filler == Filler.Due) acks.kindFor(said)?.takeIf(clips::has)?.let { filler = playAck(it) }
+            if (filler == Filler.Due) AckChoice.kindsFor(said).filter(clips::has).randomOrNull(clips.random)?.let { filler = playAck(it) }
         }
         val fillerDue = launch {
             if (filler == Filler.Skipped) return@launch
