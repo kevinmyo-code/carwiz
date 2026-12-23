@@ -1,5 +1,3 @@
-"""Say whether a trial iPhone build stands in for the iPhone build that this commit needs. Wait for one that is still building the app."""
-
 import os
 import subprocess
 import sys
@@ -38,7 +36,7 @@ def trials_of_these_files():
 def built_the_app(trial, pause):
     for _ in range(MINUTES * 60 // LOOK_S):
         ended = dict(line.split("\t") for line in ask(f"runs/{trial}/jobs", ".jobs[] | (., .steps[]) | select(.conclusion) | [.name, .conclusion] | @tsv"))
-        if JOB in ended or STEP_THAT_BUILDS_THE_APP in ended:
+        if JOB in ended or STEP_THAT_BUILDS_THE_APP in ended or ended.get(STEP_FOR_ANOTHER_REF) == "success":
             return ended.get(STEP_THAT_BUILDS_THE_APP) == "success" and ended[STEP_FOR_ANOTHER_REF] == "skipped"
         pause(LOOK_S)
     return False

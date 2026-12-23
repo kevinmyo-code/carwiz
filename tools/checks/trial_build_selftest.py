@@ -11,8 +11,9 @@ from unittest import mock
 
 import trial_build
 from trial_build import JOB, STEP_FOR_ANOTHER_REF, STEP_THAT_BUILDS_THE_APP
+from workflow_jobs import read_jobs
 
-IOS_WORKFLOW = (Path(__file__).parents[2] / ".github/workflows/ios.yml").read_text()
+STEPS = {step["name"]: step for step in read_jobs("ios.yml")[JOB]["steps"] if "name" in step}
 GH = """#!/bin/bash
 case "$2" in
   */ios.yml/runs?event=workflow_dispatch\\&status=success\\&*) answer=success ;;
@@ -115,9 +116,9 @@ CASES = [
     ("the wait ends when the trial is stopped", stands_in(THEN_ANDROID, 1, [BUILDING, STOPPED]), (False, 1)),
     ("the wait ends when the trial never does", stands_in(THEN_ANDROID, 1, repeat(BUILDING)), (False, MOST_LOOKS)),
     ("a trial of other iPhone files is not waited for", stands_in(THEN_IPHONE, 1, [BUILDING]), (False, 0)),
-    ("only a trial of another ref runs the step that gives it away", f"- name: {STEP_FOR_ANOTHER_REF}\n        if: inputs.ref != ''\n" in IOS_WORKFLOW, True),
-    ("the step that builds the app always runs", f"- name: {STEP_THAT_BUILDS_THE_APP}\n        env:\n" in IOS_WORKFLOW, True),
-    ("the job is there", f"\n  {JOB}:\n" in IOS_WORKFLOW, True),
+    ("a trial of another ref is not waited for", stands_in(THEN_ANDROID, 1, [job(other_ref="success")]), (False, 0)),
+    ("only a trial of another ref runs the step that gives it away", STEPS[STEP_FOR_ANOTHER_REF]["if"], "inputs.ref != ''"),
+    ("the step that builds the app always runs, and its failure fails the job", STEPS[STEP_THAT_BUILDS_THE_APP].keys() & {"if", "continue-on-error"}, set()),
 ]
 
 

@@ -4,16 +4,17 @@ An iPhone build takes 14 to 37 minutes once a Mac has it, as measured on 2026-12
 
 ## Start with a trial build
 
-A trial build is an iPhone build of a branch. It needs no pull request, and a later push to the branch does not stop it. A pull request with the same iPhone files needs no iPhone build of its own.
+A trial build is an iPhone build of a branch. It needs no pull request. A later push to the branch does not stop it, but a second trial build of the branch does. A pull request with the same iPhone files needs no iPhone build of its own.
 
 1. Merge `dev` into your branch, and push the branch.
 2. Run `python tools/checks/get_mac.py <branch>`.
 3. When a Mac has the trial build, open the pull request. Its job `trial-build` waits until the app is built, which takes about 15 minutes. The other checks run in the meantime.
 4. The trial build then takes screenshots for about 17 minutes. No check waits for them. Before you merge a change that people can see, look at them.
 
-`IOS_PATHS` in `tools/checks/ci_paths.py` lists the iPhone files. A change to any of them after the trial build needs a new build. If the pull request was open before a Mac had the trial build, start all its checks again:
+`IOS_PATHS` in `tools/checks/ci_paths.py` lists the iPhone files. A change to any of them after the trial build needs a new build. If the pull request was open before a Mac had the trial build, stop its `checks` run and start it again. GitHub refuses the second command until the run has stopped:
 
 ```
+gh api -X POST repos/{owner}/{repo}/actions/runs/<run id>/cancel
 gh api -X POST repos/{owner}/{repo}/actions/runs/<run id>/rerun
 ```
 
