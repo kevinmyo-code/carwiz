@@ -1,0 +1,76 @@
+package app.otto.voice
+
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class SoundsBeforeAnswerTest {
+    private val marks = RecordedMarks()
+    private val quickSoundEndsAtMs = 800L
+    private val fillerAtMs = quickSoundEndsAtMs + SoundsBeforeAnswer.SILENCE_AFTER_QUICK_SOUND.inWholeMilliseconds
+
+    private data class Heard(val atMs: Long, val kind: ClipKind?)
+
+    private suspend fun TestScope.heardWhen(said: String?, textAtMs: Long, saidAtMs: Long = 0, firstAudioMs: Long = 250, asker: TurnAsker = TurnAsker.User): List<Heard> {
+        val clock = TestClock(testScheduler.timeSource)
+        val speaker = FakeSpeaker(clock)
+        val speech = SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(firstAudioMs)), speaker, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val heard = CompletableDeferred<String>()
+        if (said != null) {
+            launch {
+                delay(saidAtMs)
+                heard.complete(said)
+            }
+        }
+        speech.speak(flow { delay(textAtMs); emit(ReplyText("One.", Tone.Advisor)) }, asker = asker, heard = heard) {}
+        assertEquals(emptyList(), speaker.stoppedAtMs)
+        return speaker.played.map { played -> Heard(played.heardAtMs, ClipKind.entries.find { kind -> FakeClipLibrary.recorded.getValue(kind).any { it.id == played.what } }) }
+    }
+
+    @Test
+    fun aSecondOfSilenceAfterTheQuickSoundBringsOneFiller() = runTest {
+        val heard = heardWhen("Why is the car shaking at idle?", textAtMs = 9_000)
+        assertEquals(listOf(Heard(0, ClipKind.QuestionAck), Heard(fillerAtMs, ClipKind.Filler), Heard(9_250, null)), heard)
+        assertEquals(listOf(TurnMark.FillerPlayed(fillerAtMs.milliseconds)), marks.all<TurnMark.FillerPlayed>())
+        assertEquals(emptyList(), marks.all<TurnMark.FillerSkipped>())
+    }
+
+    @Test
+    fun theFillerIsTimedFromTheEndOfALateQuickSoundNotFromTheStartOfTheReply() = runTest {
+        val heard = heardWhen("Why is the car shaking at idle?", textAtMs = 9_000, saidAtMs = 1_400)
+        assertEquals(listOf(Heard(1_400, ClipKind.QuestionAck), Heard(1_400 + fillerAtMs, ClipKind.Filler)), heard.take(2))
+    }
+
+    @Test
+    fun answerTextBeforeTheSecondIsOverSkipsTheFillerThoughItsAudioComesAfter() = runTest {
+        val heard = heardWhen("Why is the car shaking at idle?", textAtMs = fillerAtMs - 100, firstAudioMs = 700)
+        assertEquals(listOf(Heard(0, ClipKind.QuestionAck), Heard(fillerAtMs + 600, null)), heard)
+        assertEquals(listOf(TurnMark.FillerSkipped(FillerSkip.FirstText)), marks.all<TurnMark.FillerSkipped>())
+    }
+
+    @Test
+    fun anAnswerDuringTheQuickSoundWaitsForItAndSkipsTheFiller() = runTest {
+        val heard = heardWhen("Why is the car shaking at idle?", textAtMs = 100)
+        assertEquals(listOf(Heard(0, ClipKind.QuestionAck), Heard(quickSoundEndsAtMs, null)), heard)
+        assertEquals(listOf(TurnMark.FillerSkipped(FillerSkip.FirstAudio)), marks.all<TurnMark.FillerSkipped>())
+    }
+
+    @Test
+    fun wordsThatGetNoQuickSoundGetTheFillerOnItsUsualClock() = runTest {
+        val heard = heardWhen("Okay thanks a lot", textAtMs = 9_000)
+        assertEquals(listOf(Heard(SoundsBeforeAnswer.FILLER_AFTER_TURN_END.inWholeMilliseconds, ClipKind.Filler), Heard(9_250, null)), heard)
+    }
+
+    @Test
+    fun aDriveAlertGetsNoSoundAtAll() = runTest {
+        assertEquals(listOf(Heard(9_250, null)), heardWhen("Why is the car shaking at idle?", textAtMs = 9_000, asker = TurnAsker.Drive))
+        assertEquals(emptyList(), marks.all<TurnMark.FillerSkipped>())
+    }
+}

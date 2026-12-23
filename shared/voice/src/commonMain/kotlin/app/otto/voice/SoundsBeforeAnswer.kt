@@ -1,0 +1,50 @@
+package app.otto.voice
+
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+
+internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clips: ClipPicker, private val timer: TurnTimer) {
+    private var textCame = false
+    private var fillerDue = true
+
+    suspend fun play(heard: Deferred<String>?) {
+        val started = timer.stopwatch()
+        val said = withTimeoutOrNull(FILLER_AFTER_TURN_END) { heard?.await() }
+        val quickSound = said?.takeUnless { textCame }?.let { clips.quickSound(AckChoice.kindsFor(it), it) }
+        if (quickSound == null) {
+            delay(FILLER_AFTER_TURN_END - started.elapsedNow())
+        } else {
+            speaker.play(quickSound.clip)
+            timer.ackPlayed(quickSound.kind)
+            delay(speaker.untilQuiet + SILENCE_AFTER_QUICK_SOUND)
+        }
+        if (textCame) skipFiller(FillerSkip.FirstText) else playFiller(started)
+    }
+
+    fun answerTextCame() {
+        textCame = true
+    }
+
+    fun answerAudioCame() {
+        if (fillerDue) skipFiller(FillerSkip.FirstAudio)
+    }
+
+    private fun playFiller(started: TimeMark) {
+        fillerDue = false
+        speaker.play(clips.next(ClipKind.Filler))
+        timer.fillerPlayed(started)
+    }
+
+    private fun skipFiller(reason: FillerSkip) {
+        fillerDue = false
+        timer.fillerSkipped(reason)
+    }
+
+    companion object {
+        val FILLER_AFTER_TURN_END = 1_500.milliseconds
+        val SILENCE_AFTER_QUICK_SOUND = 1_000.milliseconds
+    }
+}

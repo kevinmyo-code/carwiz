@@ -65,7 +65,7 @@ internal class CallMarksTest : CoordinatedCallTest() {
     fun aSlowAnswerLogsTheFillerFromTheTurnEnd() = runTest {
         val call = SpokenCall(this, aTurn, clips = FakeClipLibrary.withoutAcks, perPieceMs = 2_000)
         call.coordinator.call()
-        assertEquals(listOf(TurnMark.FillerPlayed(SentenceSpeech.FILLER_AFTER_TURN_END_MS.milliseconds)), call.marks.all<TurnMark.FillerPlayed>())
+        assertEquals(listOf(TurnMark.FillerPlayed(SoundsBeforeAnswer.FILLER_AFTER_TURN_END)), call.marks.all<TurnMark.FillerPlayed>())
     }
 
     @Test
