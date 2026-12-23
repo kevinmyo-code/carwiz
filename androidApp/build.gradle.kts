@@ -138,6 +138,7 @@ dependencies {
     }
     debugImplementation(libs.compose.ui.test.manifest)
     debugImplementation(libs.compose.ui.tooling)
+    testImplementation(project(":shared:anthropic"))
     testImplementation(project(":shared:voicetest"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
