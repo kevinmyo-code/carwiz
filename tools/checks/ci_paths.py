@@ -30,9 +30,15 @@ BACKEND_PATHS = (
 IOS_PATHS = (
     "iosApp/",
     "shared/",
+    "androidApp/src/main/assets/fixed_clips/",
+    "androidApp/src/main/assets/fonts/",
+    "androidApp/src/main/assets/turn/",
+    "androidApp/src/main/res/font/",
     "gradle/",
     "build.gradle.kts",
     "settings.gradle.kts",
+    "gradle.properties",
+    "gradlew",
     "tools/sync/",
     ".github/workflows/ios.yml",
 )
