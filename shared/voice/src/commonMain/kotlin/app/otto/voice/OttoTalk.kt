@@ -23,6 +23,7 @@ class OttoTalk(
     val paused: Boolean get() = pausedAt != null
     val pausedFor: Duration get() = pausedAt?.elapsedNow() ?: Duration.ZERO
     val spokenChars: Int get() = maxOf(floor, count.spokenChars)
+    val hasAsked: Boolean get() = '?' in count.takenIn
 
     fun cancel(reason: CutReason) {
         if (job.isActive || paused) onCut(reason, count.shownChars, spokenChars, count.heardChars)

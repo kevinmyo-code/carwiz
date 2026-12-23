@@ -92,6 +92,11 @@ class WhenAYesCountsTest {
     }
 
     @Test
+    fun aYesAfterTheQuestionClearsEvenWhenAnEarlierYesCameAsItBegan() = runTest {
+        assertEquals(1, clearsAfter(askToClear, asTheQuestionBegins to "Yes.", QUESTION_BEGINS_MS + 3_700..QUESTION_BEGINS_MS + 4_200 to "Yes."))
+    }
+
+    @Test
     fun aYesBegunDuringTheQuestionClearsNothingWhenItsWordsComeAfterIt() = runTest {
         assertEquals(0, clearsAfter(askToClear, asTheQuestionBegins to "Yes please.", yesTakesMs = 2_800))
     }

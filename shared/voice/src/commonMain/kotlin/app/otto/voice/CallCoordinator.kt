@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -238,11 +239,7 @@ class CallCoordinator(
 
     private fun letOttoGo() {
         timer.bargeInOver()
-        turn = when (val now = turn) {
-            UserTurn.Quiet -> now
-            is UserTurn.Talking -> now.copy(overOtto = null)
-            is UserTurn.Settling -> now.copy(overOtto = null)
-        }
+        turn = turn.notOverOtto()
     }
 
     private fun CoroutineScope.turnStarted(event: TurnEvent.UserStarted, last: TurnEvent?) {
@@ -352,17 +349,14 @@ class CallCoordinator(
             }
             nod == NodMeaning.GoesBy || nod == NodMeaning.WaitsForTheEnd && hold != LineHold.Live -> {
                 timer.nodWentBy()
-                question.wentBy()
+                val nodded = question.wentBy()
                 talkOn(scope)
+                if (hold == LineHold.Live && reply?.hasAsked == true) {
+                    letOttoGo()
+                    answerNod(scope, TIME_TO_ANSWER, { nodded })
+                }
             }
-            nod == NodMeaning.WaitsForTheEnd && reply?.paused == false -> {
-                setVolume()
-                val known = timer.stopwatch()
-                speechOut.finishSaying(reply)
-                timer.nodWaited(known)
-                answerer.interrupted()
-                reply = replies.answer(scope, TurnAsker.User, question::whole, question::asked)
-            }
+            nod == NodMeaning.WaitsForTheEnd && reply?.paused == false -> answerNod(scope, Duration.ZERO, question::whole, question::asked)
             else -> {
                 over?.let { cutHeld(it.reason) }
                 reply = replies.answer(scope, TurnAsker.User, question::whole, question::asked, acknowledged = true)
@@ -372,6 +366,16 @@ class CallCoordinator(
         if ((turn as? UserTurn.Settling)?.job === coroutineContext[Job]) turn = UserTurn.Quiet
         setVolume()
     }.also { it.invokeOnCompletion { notices.quiet() } }
+
+    private suspend fun answerNod(scope: CoroutineScope, afterHeStops: Duration, words: suspend () -> ModelMessage.UserSaid, asking: () -> Unit = {}) {
+        setVolume()
+        val known = timer.stopwatch()
+        speechOut.finishSaying(reply)
+        delay(afterHeStops)
+        timer.nodWaited(known)
+        answerer.interrupted()
+        reply = replies.answer(scope, TurnAsker.User, words, asking)
+    }
 
     private fun talkOn(scope: CoroutineScope) {
         if (hold == LineHold.Live) reply?.takeIf { it.paused }?.let { reply = resays.start(scope, it) }

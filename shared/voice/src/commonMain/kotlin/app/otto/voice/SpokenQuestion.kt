@@ -70,9 +70,9 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
 
     fun asked() = clear()
 
-    fun wentBy() {
+    fun wentBy(): ModelMessage.UserSaid {
         wordsSoFar.userSpoke()
-        clear()
+        return ModelMessage.UserSaid(joined(shown)).also { clear() }
     }
 
     fun forget() {

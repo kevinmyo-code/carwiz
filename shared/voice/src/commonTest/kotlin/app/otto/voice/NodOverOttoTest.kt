@@ -93,6 +93,49 @@ class NodOverOttoTest {
     }
 
     @Test
+    fun aNodAsHisLastQuestionBeginsAnswersItWhenTheUserSaysNothingMore() = runTest {
+        val call = Call(this, 4_800L..5_000L to "Yeah.", reply = endsInAQuestion)
+        call.coordinator.call()
+        assertEquals(emptyList(), call.stoppedAtMs)
+        assertEquals(endsInAQuestion.map { it.words } + NEXT_ANSWER, call.wholeSentences)
+        assertEquals(listOf(QUESTION, "Yeah."), call.answerer.asked)
+        assertEquals(6_500 + TIME_TO_ANSWER.inWholeMilliseconds, call.answerer.turnsAtMs.last())
+        assertEquals(1, call.answerer.interruptions)
+    }
+
+    @Test
+    fun aNodAsHisLastQuestionBeginsGoesByOnceTheUserAnswersIt() {
+        for (answer in listOf(6_600L..7_200L, 7_900L..8_500L)) {
+            runTest {
+                val call = Call(this, 4_800L..5_000L to "Yeah.", answer to "Only when it's cold.", reply = endsInAQuestion)
+                call.coordinator.call()
+                assertEquals(listOf(QUESTION, "Only when it's cold."), call.answerer.asked, "answered at $answer")
+                assertEquals(listOf(QUESTION, "Yeah.", "Only when it's cold."), call.userLines, "answered at $answer")
+                assertEquals(0, call.answerer.interruptions, "answered at $answer")
+            }
+        }
+    }
+
+    @Test
+    fun aNodAsHisLastQuestionBeginsIsNotAnsweredAfterATypedMessageOrAHold() {
+        for (atMs in listOf(5_800L, 7_000L)) {
+            runTest {
+                val call = Call(this, 4_800L..5_000L to "Yeah.", reply = endsInAQuestion)
+                call.at(atMs) { call.coordinator.type(SAFE) }
+                call.coordinator.call()
+                assertEquals(listOf(QUESTION, SAFE), call.answerer.asked, "typed at $atMs")
+            }
+            runTest {
+                val call = Call(this, 4_800L..5_000L to "Yeah.", reply = endsInAQuestion)
+                call.at(atMs) { call.coordinator.hold() }
+                call.at(10_000) { call.coordinator.resume() }
+                call.coordinator.call()
+                assertEquals(listOf(QUESTION), call.answerer.asked, "held at $atMs")
+            }
+        }
+    }
+
+    @Test
     fun wordsThatGrowPastANodStopHimAtTheWordThatRulesItOut() = runTest {
         val call = Call(this, 5_000L..5_900L to "Yeah, but why?")
         call.hears(5_050, "Yeah")
@@ -286,6 +329,7 @@ class NodOverOttoTest {
         const val SAFE = "Is it safe to drive?"
         const val NEXT_ANSWER = "Good. Take it easy."
         val EXPLANATION = listOf("One coil is worn. ", "So one cylinder misses. ", "It's cheap to fix.")
+        val endsInAQuestion = listOf("It could be the coil. ", "Does it shake at idle?").map { TimedPiece(300, it) }
         val slowAnswer = listOf(TimedPiece(300, "One sec. "), TimedPiece(3_500, "One coil is worn. "), TimedPiece(300, "It's cheap to fix."))
     }
 }

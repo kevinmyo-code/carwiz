@@ -11,5 +11,6 @@ internal suspend fun SpeechOut.finishSaying(talk: OttoTalk?) {
     withTimeoutOrNull(PLAYING_AT_MOST) { while (playing) delay(PLAYING_CHECK_EVERY) }
 }
 
+internal val TIME_TO_ANSWER = 1_500.milliseconds
 private val PLAYING_CHECK_EVERY = 50.milliseconds
 private val PLAYING_AT_MOST = 2.seconds
