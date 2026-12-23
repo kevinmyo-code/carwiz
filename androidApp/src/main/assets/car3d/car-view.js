@@ -63,8 +63,13 @@ export class CarView {
     return ground;
   }
 
-  boxOf(part) {
-    return this.parts.get(part)?.reduce((box, mesh) => box.expandByObject(mesh), new Box3());
+  faceOf(part, out) {
+    const meshes = this.parts.get(part);
+    if (!meshes) return;
+    const middle = meshes.reduce((box, mesh) => box.expandByObject(mesh), new Box3()).getCenter(new Vector3());
+    const toward = new Vector3(...out).normalize(), outside = middle.clone().addScaledVector(toward, lens.far);
+    const seen = new Raycaster(outside, toward.negate()).intersectObjects(meshes, false)[0];
+    return (seen?.point ?? middle).toArray();
   }
 
   paint(colour) {
