@@ -27,20 +27,46 @@ class AckForTroubleTest {
             "I burned my hand on the radiator",
             "I hurt my back changing the tire",
             "My finger is bleeding",
+            "I burned myself on the exhaust",
+            "He passed a year ago",
+            "She passed on last spring",
         ),
     )
 
     @Test
     fun aCrashThatJustHappenedGetsNoSound() = assertAllGet(
-        said = listOf("I just crashed", "We just got in a wreck", "Somebody just ran into me", "A guy just hit me"),
+        said = listOf("I just crashed", "We just got in a wreck", "Somebody just ran into me", "A guy just hit me", "I just rolled my truck", "We just flipped over"),
     )
 
     @Test
     fun wordsThatOnlySoundLikeALossGetTheirUsualSound() = assertAllGet(
         ClipKind.Ack,
         ClipKind.NotedAck,
-        said = listOf("My brother passed me his old truck", "My son passed his test", "My husband's gone to get a jump", "I lost my dad's keys"),
+        said = listOf(
+            "My brother passed me his old truck",
+            "My son passed his test",
+            "He passed on the truck so I bought it",
+            "My husband's gone to get a jump",
+            "My wife's gone through three batteries",
+            "My kid's dying to drive it",
+            "I lost my dad's keys",
+        ),
     )
+
+    @Test
+    fun wordsThatOnlySoundLikeAnInjuryGetTheirUsualSound() {
+        assertAllGet(ClipKind.QuestionAck, said = listOf("Did I hurt my transmission?", "Is it gonna hurt my engine?"))
+        assertAllGet(
+            ClipKind.Ack,
+            ClipKind.NotedAck,
+            said = listOf(
+                "I just rolled over a hundred thousand miles",
+                "I just flipped the breaker",
+                "It just hit me that I never checked the oil",
+                "I broke my control arm",
+            ),
+        )
+    }
 
     @Test
     fun bleedingTheBrakesIsADangerWordAndNoInjury() = assertAllGet(
@@ -51,7 +77,14 @@ class AckForTroubleTest {
     @Test
     fun aCarThatDiedIsNoPersonWhoDied() = assertAllGet(
         ClipKind.UpsetAck,
-        said = listOf("It died at a light", "My Grand Cherokee died on the highway", "My wife's car died last night"),
+        said = listOf(
+            "It died at a light",
+            "My Grand Cherokee died on the highway",
+            "My wife's car died last night",
+            "She died on me at the light",
+            "He died at the light and I had to push him",
+            "She died and now she won't start",
+        ),
     )
 
     @Test
@@ -106,6 +139,11 @@ class AckForTroubleTest {
             "The light never came back on",
             "The codes came back clean",
             "The adapter light came back on",
+            "The lights are back to normal",
+            "The light went back off",
+            "The codes went back to zero",
+            "The code came back as a misfire",
+            "The dash lights came back on when I jumped it",
         ),
     )
 
@@ -132,6 +170,55 @@ class AckForTroubleTest {
             "The rattle died down",
             "The report shows no accident",
             "It started, so I'm not stranded",
+            "None of the fuses are blown",
+            "The fuse doesn't look blown",
+            "I checked for a blown fuse",
+            "Nobody hit me",
+            "I'm not sick of it yet",
+        ),
+    )
+
+    @Test
+    fun aTroubleThatHeSaysHeDoesNotSeeIsANo() = assertAllGet(
+        ClipKind.NotedAck,
+        said = listOf("I don't have a flat tire", "I don't see any blown fuses", "I don't think it's dead", "No codes came back"),
+    )
+
+    @Test
+    fun aNotReachesOnlyToTheEndOfItsClause() = assertAllGet(
+        ClipKind.UpsetAck,
+        said = listOf(
+            "Nothing, it won't start",
+            "No clicking, it just won't start",
+            "It's not the battery but it won't start",
+            "I'm not sure why it died",
+            "I have no idea why it won't start",
+            "I can't believe it died",
+            "My car won't start it just clicks",
+        ),
+    )
+
+    @Test
+    fun aTroubleWordInAnotherSenseIsNoBadNews() = assertAllGet(
+        ClipKind.Ack,
+        ClipKind.NotedAck,
+        said = listOf(
+            "The noise doesn't start until I hit fifty",
+            "I'm not starting it yet",
+            "It clunks when I hit a pothole",
+            "I hit the car wash yesterday",
+            "It happens at a dead stop",
+            "It's dead quiet",
+            "It sucks air through the hose",
+            "The shop broke down the cost for me",
+            "I backed into the garage",
+            "I blew the dust off the filter",
+            "I bought a wrecked Civic for parts",
+            "It was in an accident before I bought it",
+            "I unplugged it by accident",
+            "Clean title, accident free",
+            "I got stuck on step two",
+            "I need it for a long day tomorrow",
         ),
     )
 
@@ -150,6 +237,7 @@ class AckForTroubleTest {
             "It wouldn't start but now it does",
             "It wouldn't start but I got it going",
             "I had a dead battery last week but it's good now",
+            "The battery died last winter and I got a new one",
         ),
     )
 
@@ -160,6 +248,7 @@ class AckForTroubleTest {
             "I replaced the battery and it still won't start",
             "I changed the fuse and then it blew up",
             "I fixed it and it died again",
+            "I put in a new battery and it died again",
             "It died and they never fixed it",
             "It's not dead, it just won't start",
         ),

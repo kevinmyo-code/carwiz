@@ -79,8 +79,18 @@ class AckChoiceTest {
             "I have to drive to Denver tomorrow",
             "I'm just gonna keep going",
             "I just need to get home",
+            "I'll limp it home",
+            "I wanna drive it",
+            "I'm gonna run it till Friday",
+            "I'm taking it on a road trip tomorrow",
+            "I'm not pulling over",
+            "It's overheating but I'm almost home",
+            "The oil light's on but it runs great",
         ),
     )
+
+    @Test
+    fun aPlanThatCouldBurnHimNeverGetsASoundLikeAYes() = assertAllGet(ClipKind.QuestionAck, said = listOf("I'm gonna open the radiator cap", "I'm about to take off the radiator cap"))
 
     @Test
     fun aPlanThatHeGaveUpIsNoPlanToDriveOn() = assertAllGet(
@@ -234,6 +244,16 @@ class AckChoiceTest {
         ClipKind.NotedAck,
         said = listOf("The problem is that it shakes", "There is this noise when I turn", "It does it when it's cold", "If I could I would"),
     )
+
+    @Test
+    fun aReplyThatOnlyOpensLikeAQuestionIsNone() {
+        assertAllGet(ClipKind.NotedAck, said = listOf("Will do", "Leave it", "No rush, I can wait"))
+        assertAllGet(
+            ClipKind.Ack,
+            ClipKind.NotedAck,
+            said = listOf("Did that already", "Let me see if it starts", "I'm good to go, it's plugged in", "That'll be fine", "I can wait", "Yep, that sounds right", "What a mess"),
+        )
+    }
 
     @Test
     fun aGuessThatWaitsForAYesIsAQuestion() = assertAllGet(

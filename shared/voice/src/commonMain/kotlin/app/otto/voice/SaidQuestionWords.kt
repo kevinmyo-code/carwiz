@@ -6,6 +6,10 @@ internal object SaidQuestionWords {
         "what", "what's", "whats", "why", "how", "how's", "when", "where", "which", "who", "tell", "explain", "help",
     )
 
+    val OPENS_LIKE_A_QUESTION_BUT_ASKS_NONE = Regex(
+        "^(will do(?! (it|that|this|the|a|you)$WORD_END)|did (it|that|this)( (already|twice|before|yesterday|once|last [a-z]+|this [a-z]+))?$|what an?( [a-z]+){1,2}$)",
+    )
+
     private const val FINE = "fine|okay|ok|alright|all right"
     private const val A_STATE = "(bad|low|high|normal|safe|good|right|serious|dangerous|too|enough|$FINE)"
     private const val NO_QUESTION_AFTER = "(what|how|where|when|why|who|which|things?|problem|issue|trouble|deal|part|news|reason|point|happens|does|did|i|we|you|he|she|they)"
@@ -13,7 +17,7 @@ internal object SaidQuestionWords {
         "is it", "(is|was) (that|this) $A_STATE", "(will|would|can|could|should) (it|that|this|i|we)", "do (i|we) (need|have)", "does (it|that|this) (matter|mean)",
     )
     val ASKS_YES_OR_NO = Regex(
-        "(^|(^| )(?!$NO_QUESTION_AFTER )[a-z0-9']+ )$TURNED_AROUND(?![a-z0-9'])|(^| )(wonder|wondering|know|sure|tell me|ask|ask you|curious|see) (if|whether) ",
+        "(^|(^| )(?!$NO_QUESTION_AFTER )[a-z0-9']+ )$TURNED_AROUND(?![a-z0-9'])|(^| )(wonder|wondering|know|sure|tell me|ask|ask you|curious|(want|wanna|wanted|like)( to)? see) (if|whether) ",
     )
     val ASKS_INSIDE = saysAnyPhrase(
         "(what|how|why) (is|are|does|do|did|should|can|could|would|will|much|many|long|bad|often|far|come)", "what's", "how's",
@@ -33,27 +37,33 @@ internal object SaidQuestionWords {
         "so (it's|that's|this is|(it|this|that) means|i (should|need|can|could|have to)|i don't (need|have) to|basically|nothing|you're (saying|telling)|you (mean|think))",
         "so ((i'm|we're) (good|safe|set|clear|$FINE)|no (rush|hurry|big deal)|not (a|that|bad|serious|urgent))",
     )
+    private const val A_SIDE_OR_AN_AGREEMENT = "(the|my|front|rear|back|far|upper|lower|hard|turn|turning|pulls?|pulling|veers?|drifts?|go|goes|going|" +
+        "that's|it's|you're|is|are|was|were|all|yeah|sounds|looks|seems|feels|about|exactly)"
     val TAGGED_ON = Regex(
-        "(^| )((?!(the|my|front|rear|back|that's|it's|you're|is|are|was|were|all|yeah|turn|turning|pulls?|pulling|veers?|drifts?|go|goes|going) )[a-z0-9']+ (right|correct|huh)|" +
+        "(^| )((?!$A_SIDE_OR_AN_AGREEMENT )[a-z0-9']+ (right|correct|huh)|" +
             "(isn't|aren't|wasn't|doesn't|don't|didn't|won't|can't) (it|they|that|this|he|she|i|we|you))$",
     )
 
     private const val A_WORD_BUT_NO_DENIAL = "(?!(not|never|[a-z]+n't) )[a-z0-9']+"
     private const val PLANS_TO = "((?!(was|were|just) )[a-z0-9']+( just)? (gonna|going to)|(i|we)('ll| will)|(have|need|got|about) to)( just)?"
     val DRIVING_ON = saysAnyPhrase(
-        "safe", "safely", "unsafe", "($FINE|good) to(?! (know|hear|see|meet|talk|have)$WORD_END)",
+        "safe", "safely", "unsafe", "($FINE|good) to(?! (go|know|hear|see|meet|talk|have|be)$WORD_END)", "(it's|she's|he's|that's|is|are) good to go",
         "(keep|still|can|could|should)( $A_WORD_BUT_NO_DENIAL)? (drive|driving)", "been driving (it|on|with|around|like)",
         "(i'm|we're|be) driving (it|to|home|all|on|around)", "$PLANS_TO (drive|keep driving|take it (on|home|out|anyway|easy))",
-        "(plan to|want to|let's|scared to|afraid to|nervous to)( just)? drive", "$A_WORD_BUT_NO_DENIAL make it (home|to|there|back)",
+        "(plan to|want to|wanna|let's|scared to|afraid to|nervous to)( just)? drive", "(about|on) driving (it|to|home|there|back)", "road trip",
+        "(limp|limping|nurse|nursing) (it|her|him)", "(head|heading|headed) (home|to work)", "almost home", "$A_WORD_BUT_NO_DENIAL (run|running|use|using) it (till|until|like)",
+        "$A_WORD_BUT_NO_DENIAL make it (home|to|there|back)",
         "(need|want|have|hope|trying) to get (home|there|back|to work)", "gets? me (home|there|back|to work)", "(i|we|just|to|gonna|[a-z]+'ll|should|can|could) keep going",
     )
     val PLAYS_IT_DOWN = saysAnyPhrase(
-        "(can|could)( $A_WORD_BUT_NO_DENIAL)? wait", "(probably|should be|[a-z]+'ll be)( just)? (nothing|good|normal|$FINE)",
+        "(?!(i|we|you) )[a-z0-9']+ (can|could)( $A_WORD_BUT_NO_DENIAL)? wait", "(probably|should be|(?!that)[a-z]+'ll be)( just)? (nothing|good|normal|$FINE)",
         "(think|guess|figure|sure|$HAVE_SAID)( that)? (it's|that's|it is|it was|it'll be)( (just|probably))? (nothing|good|normal|$FINE)",
         "(it's|that's|is|was) (no|not a) big deal", "nothing (serious|major|to worry about)", "(don't|doesn't) (need|have) to (stop|pull|fix|worry|change|replace|tow)",
         "not (that|too|so) bad", "(don't|won't|not|not gonna|not going to) worr(y|ied) about", "(just|only) a (small|little|tiny|minor)", "[a-z]+'ll (hold|last)",
-        "ignor(e|ing) (it|that|this|the)", "put(ting)? (it|that) off", "leave it( for now| alone)?$", "deal with (it|that) later",
+        "ignor(e|ing) (it|that|this|the)", "put(ting)? (it|that) off", "([a-z]+'ll|gonna|going to|could|should)( just)? leave it",
+        "not (to )?(pull(ing)? over|stop(ping)?)", "deal with (it|that) later",
         "(gonna|going to) (wait|skip|hold off)", "not (gonna|going to) (fix|bother|pay|take)",
+        "(open|opening|pop|popping|remove|removing|unscrew|unscrewing|take|taking|pull|pulling)( [a-z]+){0,2} (radiator|coolant|pressure) cap",
     )
     val ALL_CLEAR = saysAnyPhrase("normal", FINE)
 }
