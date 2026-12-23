@@ -1,0 +1,96 @@
+require "net/http"
+
+class OpusConsult
+  MODEL = "claude-opus-5-6"
+  PATH = "/v1/messages"
+  VERSION = "2026-10-21"
+  BETA = "server-side-fallback-2026-07-01"
+  EFFORT = "low"
+  FALLBACKS = "default"
+  MAX_TOKENS = 8_192
+  ANSWERED = "end_turn"
+  OPEN_TIMEOUT_S = 5
+  READ_TIMEOUT_S = 30
+  USAGE = { input_tokens: "input_tokens", output_tokens: "output_tokens", cache_read_tokens: "cache_read_input_tokens" }.freeze
+
+  NoAnswer = Class.new(StandardError)
+  Refused = Class.new(NoAnswer)
+
+  def self.configured(config = Rails.configuration.x)
+    return nil if config.anthropic_consult_api_key.blank?
+    new(url: config.anthropic_url, api_key: config.anthropic_consult_api_key)
+  end
+
+  def initialize(url:, api_key:)
+    @uri = URI("#{url}#{PATH}")
+    @headers = { "content-type" => "application/json", "x-api-key" => api_key, "anthropic-version" => VERSION, "anthropic-beta" => BETA }
+  end
+
+  def answer(prompt)
+    started = now
+    response = post(request_body(prompt))
+    reply = parsed(response.body)
+    log(started, response.code, model: answered_by(reply), **usage(reply))
+    text_of(response.code.to_i, reply)
+  rescue Net::HTTPBadResponse => e
+    log(started, "none", failed: e.class.name)
+    raise NoAnswer, "anthropic answered with a response that is not HTTP"
+  rescue *VendorHttp::UPSTREAM_DOWN => e
+    log(started, "none", failed: e.class.name)
+    raise
+  end
+
+  private
+
+  def request_body(prompt)
+    {
+      model: MODEL,
+      max_tokens: MAX_TOKENS,
+      system: ConsultAsk::INSTRUCTION,
+      messages: [ { role: "user", content: prompt } ],
+      output_config: { effort: EFFORT },
+      fallbacks: FALLBACKS
+    }.to_json
+  end
+
+  def post(body)
+    request = Net::HTTP::Post.new(@uri, @headers)
+    request.body = body
+    Net::HTTP.start(@uri.host, @uri.port, use_ssl: @uri.scheme == "https", open_timeout: OPEN_TIMEOUT_S, read_timeout: READ_TIMEOUT_S) { it.request(request) }
+  end
+
+  def parsed(body)
+    JSON.parse(body.to_s)
+  rescue JSON::ParserError
+    nil
+  end
+
+  def answered_by(reply) = (reply["model"] if reply.is_a?(Hash)) || MODEL
+
+  def usage(reply)
+    counts = reply["usage"] if reply.is_a?(Hash)
+    return USAGE.transform_values { "none" } unless counts.is_a?(Hash)
+    USAGE.transform_values { Integer(counts.fetch(it, 0), exception: false) || 0 }
+  end
+
+  def text_of(status, reply)
+    raise Refused, "anthropic answered #{status}" unless status == 200
+    raise NoAnswer, "anthropic answered something that is not a JSON object" unless reply.is_a?(Hash)
+    stop = reply["stop_reason"]
+    text = text_blocks(reply).filter_map { it["text"] if it["text"].is_a?(String) }.join.strip
+    raise NoAnswer, "stop_reason=#{stop} with #{text.empty? ? "no" : "a cut off"} answer" if text.empty? || stop != ANSWERED
+    text
+  end
+
+  def text_blocks(reply)
+    content = reply["content"]
+    content.is_a?(Array) ? content.grep(Hash).select { it["type"] == "text" } : []
+  end
+
+  def log(started, status, **facts)
+    fields = { model: MODEL, status:, total_ms: (now - started).round, **facts }
+    Rails.logger.info("anthropic_consult #{fields.map { |name, value| "#{name}=#{value}" }.join(" ")}")
+  end
+
+  def now = Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_millisecond)
+end
