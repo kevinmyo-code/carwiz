@@ -167,16 +167,18 @@ class NodOverOttoTest {
     }
 
     @Test
-    fun aHoldWhileANodIsOpenAnswersNothingAndHeGoesOnAfterIt() {
-        for (heldAtMs in listOf(7_600L, 8_000L)) {
-            runTest {
-                val call = Call(this, 7_300L..7_500L to "Okay.")
-                call.at(heldAtMs) { call.coordinator.hold() }
-                call.at(10_000) { call.coordinator.resume() }
-                call.coordinator.call()
-                assertEquals(EXPLANATION, call.wholeSentences, "held at $heldAtMs")
-                assertEquals(listOf(QUESTION), call.answerer.asked, "held at $heldAtMs")
-                assertFalse(call.speechOut.lowered, "held at $heldAtMs")
+    fun aHoldWhileANodOrANoiseIsOpenAnswersNothingAndHeGoesOnAfterIt() {
+        for ((said, heldAtMs) in listOf(7_300L..7_500L to 7_400L, 7_300L..7_500L to 7_600L, 7_300L..7_500L to 8_000L, 5_000L..5_200L to 5_100L)) {
+            for (words in listOf("Okay.", "")) {
+                runTest {
+                    val call = Call(this, said to words)
+                    call.at(heldAtMs) { call.coordinator.hold() }
+                    call.at(10_000) { call.coordinator.resume() }
+                    call.coordinator.call()
+                    assertEquals(EXPLANATION, call.wholeSentences, "\"$words\" at $said, held at $heldAtMs")
+                    assertEquals(listOf(QUESTION), call.answerer.asked, "\"$words\" at $said, held at $heldAtMs")
+                    assertFalse(call.speechOut.lowered, "\"$words\" at $said, held at $heldAtMs")
+                }
             }
         }
     }
@@ -190,6 +192,21 @@ class NodOverOttoTest {
                 call.coordinator.call()
                 assertEquals(listOf(QUESTION, SAFE), call.answerer.asked, "typed at $typedAtMs")
                 assertEquals(1, call.wholeSentences.count { it == NEXT_ANSWER }, "typed at $typedAtMs")
+            }
+        }
+    }
+
+    @Test
+    fun wordsBegunBeforeATypedMessageStillCountAsTalkOverItsAnswer() {
+        for ((words, answeredAtMs) in listOf(SAFE to 2_200L, "Okay." to 3_200L)) {
+            runTest {
+                val leftOpen = ScriptedTurns(1_000L to TurnEvent.UserStarted(), 2_000L to TurnEvent.UserFinished(TurnEndReason.Short), openUntilMs = CALL_MS)
+                val call = Call(this, question = words, reply = listOf(TimedPiece(100, "One coil is worn.")), turns = leftOpen)
+                call.at(1_100) { call.coordinator.type(QUESTION) }
+                call.coordinator.call()
+                assertEquals(listOf(QUESTION, words), call.answerer.asked)
+                assertEquals(answeredAtMs, call.answerer.turnsAtMs.last(), words)
+                assertEquals(answeredAtMs, call.speechOut.played.first { it.words == "One coil is worn." }.endMs, words)
             }
         }
     }

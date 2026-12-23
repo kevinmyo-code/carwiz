@@ -350,7 +350,7 @@ class CallCoordinator(
                 question.forget()
                 talkOn(scope)
             }
-            nod == NodMeaning.GoesBy -> {
+            nod == NodMeaning.GoesBy || nod == NodMeaning.WaitsForTheEnd && hold != LineHold.Live -> {
                 timer.nodWentBy()
                 question.wentBy()
                 talkOn(scope)
