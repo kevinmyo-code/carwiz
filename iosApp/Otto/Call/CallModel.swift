@@ -161,6 +161,20 @@ final class CallModel: ObservableObject {
         phone.type(text: text)
     }
 
+    func ask(for source: PhotoSource) {
+        guard source == .camera else {
+            photoAsked = source
+            return
+        }
+        CameraAccess.open(
+            { [weak self] in
+                guard let self, self.onCallScreen else { return }
+                self.photoAsked = .camera
+            },
+            refused: { [weak self] in self?.photoTrouble = .cameraRefused }
+        )
+    }
+
     func photoChosen(_ read: @escaping () async throws -> Data) {
         Task { @MainActor [weak self] in
             do {

@@ -278,6 +278,10 @@ final class GarageModel: ObservableObject {
         }
     }
 
+    func photoCameraRefused() {
+        photoNotChanged(Words.callPhotoCameraRefused)
+    }
+
     func photoFailureShown(_ key: Int64) {
         if photoFailed?.key == key {
             photoFailed = nil
