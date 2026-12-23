@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 
 class VoiceHangUpTest {
     private val goodbye = "Okay, bye for now."
+    private val goodbyeAfterAQuickSound = "bye for now."
     private val hangUp = listOf(ModelEvent.ToolCall("control_app", mapOf("action" to "hang_up")))
     private val more = listOf(ModelEvent.Text("Sure, go on."))
 
@@ -32,7 +33,7 @@ class VoiceHangUpTest {
         val calling = launch { parts.call.run() }
         while (!calling.isCompleted) delay(10)
         val bye = parts.speaker.played.last()
-        assertEquals(goodbye, parts.textToSpeech.spoken.last())
+        assertEquals(goodbyeAfterAQuickSound, parts.textToSpeech.spoken.last())
         assertTrue(parts.clock.nowMs in bye.heardAtMs + 500 + 600 - AudioWindow.MS..bye.heardAtMs + 500 + 1_000, "ended at ${parts.clock.nowMs}, goodbye heard from ${bye.heardAtMs}")
         assertEquals(CallState.Ended, parts.call.state.value)
         assertTrue(parts.call.hungUp.value)
@@ -92,7 +93,7 @@ class VoiceHangUpTest {
     fun aCallOnHoldEndsOnlyAfterItResumes() = runTest {
         val parts = parts(AudioMode.Speaker, voice = arrayOf(quiet(4_000), speech(1_024), quiet(60_000)))
         val calling = launch { parts.call.run() }
-        while (goodbye !in parts.textToSpeech.spoken) delay(10)
+        while (goodbyeAfterAQuickSound !in parts.textToSpeech.spoken) delay(10)
         parts.holds.value = CallHold.Held(HoldCause.Loss)
         delay(20_000)
         assertFalse(calling.isCompleted)

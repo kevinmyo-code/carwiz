@@ -7,8 +7,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clips: ClipPicker, private val timer: TurnTimer) {
+    private val answerSoFar = StringBuilder()
     private var textCame = false
     private var fillerDue = true
+    var opener: DoubledOpener? = null
+        private set
 
     suspend fun play(heard: Deferred<String>?) {
         val started = timer.stopwatch()
@@ -17,6 +20,7 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
         if (quickSound == null) {
             delay(FILLER_AFTER_TURN_END - started.elapsedNow())
         } else {
+            opener = DoubledOpener(quickSound.clip)
             speaker.play(quickSound.clip)
             timer.ackPlayed(quickSound.kind)
             delay(speaker.untilQuiet + SILENCE_AFTER_QUICK_SOUND)
@@ -24,8 +28,11 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
         if (textCame) skipFiller(FillerSkip.FirstText) else playFiller(started)
     }
 
-    fun answerTextCame() {
-        textCame = true
+    fun answerWritten(words: String) {
+        if (textCame) return
+        answerSoFar.append(words)
+        val toSay = answerSoFar.toString()
+        textCame = (opener?.cutFrom(toSay) ?: toSay).isNotBlank()
     }
 
     fun answerAudioCame() {

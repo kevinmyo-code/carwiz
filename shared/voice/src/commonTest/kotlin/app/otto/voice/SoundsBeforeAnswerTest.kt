@@ -73,4 +73,44 @@ class SoundsBeforeAnswerTest {
         assertEquals(listOf(Heard(9_250, null)), heardWhen("Why is the car shaking at idle?", textAtMs = 9_000, asker = TurnAsker.Drive))
         assertEquals(emptyList(), marks.all<TurnMark.FillerSkipped>())
     }
+
+    private class Said(val words: List<String>, val chars: Int, val playedAtMs: List<Long>)
+
+    private suspend fun TestScope.sayTo(clips: ClipLibrary, vararg reply: Pair<Long, String>): Said {
+        val clock = TestClock(testScheduler.timeSource)
+        val speaker = FakeSpeaker(clock)
+        val voice = FakeTextToSpeech(clock)
+        val speech = SentenceSpeech(voice, speaker, ClipPicker(clips, Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        var chars = 0
+        val answer = flow {
+            reply.forEach { (afterMs, words) ->
+                delay(afterMs)
+                emit(ReplyText(words, Tone.Advisor))
+            }
+        }
+        speech.speak(answer, onSpoken = { chars += it.chars }, heard = CompletableDeferred("Can you scan it?")) {}
+        return Said(voice.spoken, chars, speaker.played.map { it.heardAtMs })
+    }
+
+    private val okayAndOneSec = FakeClipLibrary(mapOf(ClipKind.NotedAck to listOf(Clip("okay", "Okay.")), ClipKind.Filler to listOf(Clip("one_sec", "One sec."))))
+    private val oneSec = FakeClipLibrary(mapOf(ClipKind.Filler to listOf(Clip("one_sec", "One sec."))))
+
+    @Test
+    fun theVoiceLeavesOutTheOpenerThatTheQuickSoundSaidAndTheCharsCountItAsSaid() = runTest {
+        val said = sayTo(okayAndOneSec, 100L to "Okay, so the big thing is P0420.")
+        assertEquals(listOf("the big thing is P0420."), said.words)
+        assertEquals("Okay, so the big thing is P0420.".length, said.chars)
+    }
+
+    @Test
+    fun withNoQuickSoundTheVoiceSaysTheWholeAnswer() = runTest {
+        assertEquals(listOf("Okay, so the big thing is P0420."), sayTo(oneSec, 100L to "Okay, so the big thing is P0420.").words)
+    }
+
+    @Test
+    fun anOpenerAloneIsNoAnswerSoTheFillerStillCoversTheSilenceAfterIt() = runTest {
+        val said = sayTo(okayAndOneSec, 100L to "Got it.\n", 5_000L to "The scan is clean.")
+        assertEquals(listOf("The scan is clean."), said.words)
+        assertEquals(listOf(0L, fillerAtMs, 5_350L), said.playedAtMs)
+    }
 }

@@ -55,9 +55,9 @@ class SentenceSpeech(
     ): Unit = coroutineScope {
         val sounds = if (asker.filler) SoundsBeforeAnswer(speaker, clips, timer) else null
         val soundsDue = launch { sounds?.play(heard) }
-        val answer = reply.onEach { if (it.words.isNotBlank()) sounds?.answerTextCame() }
+        val answer = reply.onEach { sounds?.answerWritten(it.words) }
         try {
-            spokenAudio(answer, guard, onSpoken, onText = timer::answerTextHanded).collectIndexed { index, audio ->
+            spokenAudio(answer, guard, onSpoken, opener = { sounds?.opener }, onText = timer::answerTextHanded).collectIndexed { index, audio ->
                 if (index == 0) {
                     soundsDue.cancel()
                     sounds?.answerAudioCame()
@@ -102,11 +102,12 @@ class SentenceSpeech(
         reply: Flow<ReplyText>,
         guard: ToneGuard,
         onSpoken: (SpokenSentence) -> Unit,
+        opener: () -> DoubledOpener? = { null },
         onText: () -> Unit = {},
     ): Flow<ReplyAudio> = flow {
         coroutineScope {
             var countedTo = 0
-            for (run in ReplySentences(guard, timer::toneGuarded).of(this, reply)) countedTo = speakRun(run, countedTo, onSpoken, onText)
+            for (run in ReplySentences(guard, opener, timer::toneGuarded).of(this, reply)) countedTo = speakRun(run, countedTo, onSpoken, onText)
         }
     }
 

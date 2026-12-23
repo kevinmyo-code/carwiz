@@ -1,0 +1,75 @@
+package app.otto.voice
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class DoubledOpenerTest {
+    private fun after(sound: String, vararg heard: Pair<String, String>) {
+        val opener = DoubledOpener(Clip("sound", sound))
+        assertEquals(heard.toMap(), heard.associate { (written, _) -> written to opener.cutFrom(written) })
+    }
+
+    @Test
+    fun anOpenerWithItsPunctuationGoes() = after(
+        "Mm-hm.",
+        "Okay, the big thing is P0420." to "the big thing is P0420.",
+        "Oh no, that one is serious." to "that one is serious.",
+        "Alright! Clear it first." to "Clear it first.",
+        "All right, clear it first." to "clear it first.",
+        "Hmm... it could be the coil." to "it could be the coil.",
+        "Well\u2026 it could be the coil." to "it could be the coil.",
+    )
+
+    @Test
+    fun severalInARowAllGo() = after(
+        "Okay.",
+        "Oh, okay, got it. Your battery is low." to "Your battery is low.",
+        "Um, well, it depends." to "it depends.",
+    )
+
+    @Test
+    fun aSoThatLeadsOnFromAnotherOpenerGoesWithIt() = after(
+        "Okay.",
+        "Okay, so the big thing is P0420." to "the big thing is P0420.",
+        "Okay so that\u2019s the catalyst." to "that\u2019s the catalyst.",
+        "Okay, so far it holds." to "so far it holds.",
+        "Right, so much for that coil." to "so much for that coil.",
+    )
+
+    @Test
+    fun aWordThatBelongsToTheSentenceStays() = after(
+        "Okay.",
+        "Right now it's at 198." to "Right now it's at 198.",
+        "So the light is on." to "So the light is on.",
+        "Well done on the brakes." to "Well done on the brakes.",
+        "Okay to drive, but check it soon." to "Okay to drive, but check it soon.",
+        "Your car is okay, so drive on." to "Your car is okay, so drive on.",
+    )
+
+    @Test
+    fun aYesOrANoStays() = after(
+        "Okay.",
+        *listOf("Yeah", "Yep", "Yes", "No", "Nope", "Nah", "Sure", "Ha").map { "$it, it can wait." to "$it, it can wait." }.toTypedArray(),
+        "Okay, no, it can't wait." to "no, it can't wait.",
+    )
+
+    @Test
+    fun theSoundsOwnWordsGoEvenWhenTheyAreAYes() {
+        after("Yeah.", "Yeah, it can wait." to "it can wait.", "Yes, it can wait." to "Yes, it can wait.")
+        after("Mm-hm.", "Mm-hm, it can wait." to "it can wait.")
+        after("Uh huh.", "Uh-huh. It can wait." to "It can wait.")
+        after("Oh, man.", "Oh man, that's rough." to "that's rough.")
+    }
+
+    @Test
+    fun aSoRightAfterTheSoundSoGoes() = after(
+        "So,",
+        "So the light is on." to "the light is on.",
+        "So, it depends." to "it depends.",
+        "So far it holds." to "So far it holds.",
+        "The light is on." to "The light is on.",
+    )
+
+    @Test
+    fun aSentenceThatIsOnlyAnOpenerLeavesNothing() = after("Okay.", "Got it." to "", "Oh, okay." to "", "Yep." to "Yep.")
+}
