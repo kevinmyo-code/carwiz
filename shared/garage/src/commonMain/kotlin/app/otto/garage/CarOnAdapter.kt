@@ -45,6 +45,8 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed -> DriveCar.Likely(garageCar())
     }
 
+    internal fun isInGuest(vin: Vin?): Boolean = linked == LinkedCar.Guest(vin)
+
     internal fun ownCarInDoubt(): CarId? = record.value.ownCarInDoubt(saved)
 
     internal fun confirmInGuest(): Boolean = record.getAndUpdate { if (it.ownCarInDoubt(saved) == null) it else it.withGuest(vin = null) }.ownCarInDoubt(saved) != null

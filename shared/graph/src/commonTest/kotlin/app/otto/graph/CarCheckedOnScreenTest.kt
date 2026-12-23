@@ -8,6 +8,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.voice.CallCar
+import app.otto.voice.CallCarTools
 import app.otto.voice.GuestReason
 import app.otto.voice.KnowledgeLookup
 import app.otto.voice.OttoTool
@@ -19,6 +20,7 @@ import app.otto.voice.check.VinTrouble
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.minutes
@@ -212,6 +214,36 @@ class CarCheckedOnScreenTest {
         assertContains(phone.toolAnswer(OttoTool.ManageCar, "action" to "not_mine"), "the adapter is in the guest car")
         assertContains(phone.toolAnswer(OttoTool.ConnectAdapter), "P0301")
         assertContains(phone.toolAnswer(OttoTool.ManageCar, "action" to "not_mine"), "Nothing was changed")
+    }
+
+    private suspend fun TestScope.phoneThatCheckedTheCarInTheAd(): CallPhone {
+        val phone = phoneWithNotMyCarPicked(FakeCar(adVin, *hotDrive), ownVin = null)
+        phone.connect()
+        phone.graph.carChecker.read()
+        phone.wait(30.seconds)
+        assertEquals(adVin, phone.known().guest.scan?.vin?.vin)
+        return phone
+    }
+
+    @Test
+    fun aCallAboutTheCheckedCarGivesItsLiveValuesWhileTheAdapterIsStillInIt() = runTest {
+        val phone = phoneThatCheckedTheCarInTheAd()
+        phone.call()
+        assertContains(phone.ask("How hot is it?").live.text, "116")
+    }
+
+    @Test
+    fun aCallAboutTheCheckedCarGivesNoLiveValuesOfTheUsersCarTheAdapterWentBackTo() = runTest {
+        val phone = phoneThatCheckedTheCarInTheAd()
+        phone.graph.garage.update { it.select(gti) }
+        phone.moveDongleTo(FakeCar(null, *hotDrive))
+        phone.wait(1.minutes)
+        phone.graph.garage.update { it.selectAnotherCar() }
+        phone.call()
+        val asked = phone.ask("How hot is it?")
+        assertContains(asked.facts, "2003 Honda Accord")
+        assertFalse("116" in asked.live.text, asked.live.text)
+        assertEquals(CallCarTools.NOT_READ, phone.toolAnswer(OttoTool.SummarizeLiveData, "seconds" to "60"))
     }
 
     private val Garage.untouched get() = copy(adapters = emptyMap())

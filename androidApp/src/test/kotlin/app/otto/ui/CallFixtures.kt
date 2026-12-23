@@ -13,6 +13,7 @@ import app.otto.voice.Clip
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
+import app.otto.voice.GuestScan
 import app.otto.voice.demo.NoOwnCars
 import app.otto.voice.GuestVin
 import app.otto.voice.id
@@ -75,6 +76,8 @@ val noGuestReads = object : GuestReads {
     override suspend fun lookUp(vin: Vin): GuestVin = error("this test looks up no VIN")
 
     override suspend fun read(checklist: GuestChecklist): GuestRead = error("this test reads no guest car")
+
+    override fun isStillIn(car: GuestScan) = false
 
     override fun confirmInGuest() = false
 

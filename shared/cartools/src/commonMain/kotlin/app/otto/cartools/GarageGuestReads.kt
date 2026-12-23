@@ -11,6 +11,7 @@ import app.otto.obd.SinceClearedAsk
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
+import app.otto.voice.GuestScan
 import app.otto.voice.GuestVin
 import app.otto.voice.SetupResult
 import kotlin.time.Duration
@@ -23,6 +24,7 @@ class GarageGuestReads(
     private val onGuest: suspend () -> Unit,
     private val onOwnCar: suspend () -> Unit,
     private val confirmed: () -> Boolean,
+    private val inGuest: (vin: Vin?) -> Boolean,
     private val decoder: VinDecoder,
 ) : GuestReads {
     override suspend fun lookUp(vin: Vin): GuestVin =
@@ -31,6 +33,8 @@ class GarageGuestReads(
     override suspend fun movedToGuest() = onGuest()
 
     override suspend fun movedToOwnCar() = onOwnCar()
+
+    override fun isStillIn(car: GuestScan): Boolean = inGuest(car.vin?.vin)
 
     override fun confirmInGuest(): Boolean = confirmed()
 

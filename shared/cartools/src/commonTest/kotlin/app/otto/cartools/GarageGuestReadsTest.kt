@@ -101,6 +101,7 @@ class GarageGuestReadsTest {
         {},
         {},
         { false },
+        { false },
         decoder,
     )
 

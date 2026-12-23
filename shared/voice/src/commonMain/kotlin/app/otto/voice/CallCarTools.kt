@@ -30,7 +30,7 @@ class CallCarTools(
             CarPick.OwnCar -> CallCar.Garage
             CarPick.AnotherCar -> CallCar.Guest(guests.guest)
         }
-    private var adapterOnGuest = true
+    private var adapterOnGuest = (start as? CallCar.Guest)?.car?.scan?.let(guestReads::isStillIn) == true
     private var guestNumber = if (start is CallCar.Guest) 1 else 0
     private val ownCarsVisited = setOfNotNull(startedOnId).toMutableSet()
 

@@ -201,7 +201,7 @@ class OttoGraph(
     val setupRetry = SetupRetry(adapterSetup)
 
     private val guestReads: GuestReads =
-        GarageGuestReads(adapterSetup, { garage.garage.value }, units, carWatch.guided::readGuest, carWatch::callOnGuest, carWatch::callOnOwnCar, carWatch::confirmInGuest, vinDecoder)
+        GarageGuestReads(adapterSetup, { garage.garage.value }, units, carWatch.guided::readGuest, carWatch::callOnGuest, carWatch::callOnOwnCar, carWatch::confirmInGuest, carWatch::isInGuest, vinDecoder)
 
     val carChecker = CarChecker(scopes.screen, guestReads, backend.knowledge, voiceLog)
 

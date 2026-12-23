@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.CarId
 import app.otto.model.LiveFreshness
 import app.otto.model.Units
+import app.otto.model.Vin
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
 import kotlin.time.Duration.Companion.minutes
@@ -168,6 +169,8 @@ class CarWatch(
         forgetCallReads()
         onAdapter.callOnOwnCar()
     }
+
+    fun isInGuest(vin: Vin?): Boolean = onAdapter.isInGuest(vin)
 
     fun confirmInGuest(): Boolean = onAdapter.confirmInGuest()
 

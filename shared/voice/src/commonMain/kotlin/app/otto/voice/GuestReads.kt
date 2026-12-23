@@ -27,6 +27,8 @@ interface GuestReads {
 
     suspend fun read(checklist: GuestChecklist): GuestRead
 
+    fun isStillIn(car: GuestScan): Boolean
+
     fun confirmInGuest(): Boolean
 
     suspend fun movedToGuest()

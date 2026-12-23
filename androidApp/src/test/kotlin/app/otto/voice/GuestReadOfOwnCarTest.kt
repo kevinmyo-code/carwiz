@@ -83,6 +83,7 @@ class GuestReadOfOwnCarTest {
         {},
         {},
         { false },
+        { false },
         { error("this test looks up no VIN") },
     )
 

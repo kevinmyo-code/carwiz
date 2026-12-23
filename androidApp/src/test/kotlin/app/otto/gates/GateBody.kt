@@ -13,6 +13,7 @@ import app.otto.voice.FluidLeakBook
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
+import app.otto.voice.GuestScan
 import app.otto.voice.GuestVin
 import app.otto.voice.KnownIssues
 import app.otto.voice.LiveState
@@ -125,6 +126,8 @@ object GateBody {
             check(scripted.tool == call.name) { "${call.name} ran where the case scripts ${scripted.tool}" }
             return ToolAnswer.Told(checkNotNull(scripted.response) { "the app answers ${call.name} itself" })
         }
+
+        override fun isStillIn(car: GuestScan) = false
 
         override fun confirmInGuest() = false
 
