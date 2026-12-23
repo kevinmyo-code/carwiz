@@ -6,6 +6,7 @@ import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 sealed interface LogbookRow {
     val at: Instant
@@ -21,8 +22,10 @@ sealed interface LogbookRow {
     }
 }
 
-fun SavedCar.logbook(): List<LogbookRow> =
-    (maintenance.entries.map(LogbookRow::Service) + codesFound() + clears.map(LogbookRow::Clear)).sortedByDescending { it.at }
+fun SavedCar.logbook(zone: TimeZone): List<LogbookRow> =
+    (maintenance.entries.map(LogbookRow::Service) + codesFound() + clears.map(LogbookRow::Clear)).sortedByDescending { it.startsIn(zone) }
+
+private fun LogbookRow.startsIn(zone: TimeZone): Instant = if (this is LogbookRow.Service) entry.done.span(zone).start else at
 
 private fun SavedCar.codesFound(): List<LogbookRow.CodesFound> {
     var known = emptyMap<CodeKind, List<DtcCode>>()

@@ -1270,7 +1270,7 @@ The Car screen's Maintenance block lists up to three due rows, most urgent first
 - An "Upcoming service" block with a due row for every service item. An item with no entry has the due line "No record yet" in `muted` and no chip. Under the rows sits the tonal "Add a logbook entry".
 - A block with the list rows "Logbook", its second line "N entries" or "No entries yet", and "Service intervals", its second line "When each service comes due".
 
-**Logbook** reads like a paper logbook: one table, newest first. Kevin picked the ledger prototype. It shows these, top to bottom.
+**Logbook** reads like a paper logbook: one table, newest first. Kevin picked the ledger prototype. A service counts from the start of its day in the phone's zone, so it sits above a code found the evening before. It shows these, top to bottom.
 
 - The title "Logbook". Its line is the car's name, then " · " and "N entries" or "1 entry". N counts service entries, not code rows. With no entry the line is the car's name alone.
 - Filter chips All, Service, and Codes, 8 dp apart, each in a 48 dp target. The picked chip is `selected` and the others are neutral. Service shows service entries. Codes shows the code rows and the code clears. The chips are left out when the logbook is empty.
