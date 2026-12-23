@@ -114,14 +114,14 @@ class MemoryByHandTest {
     @Test
     fun everyPartOfTheProfileIsListedEvenWhenNothingIsSet() {
         show()
-        listOf("Your name", "Working on cars", "Tools", "Answers", "Repairs", "Repair budget", "Your shop").forEach { assertRow(it, "Not set") }
+        listOf("Your name", "DIY experience", "Tools", "Answers", "Repairs", "Repair budget", "Shop").forEach { assertRow(it, "Not set") }
     }
 
     @Test
     fun aTypedNameIsKeptAndRemovingItDeclinesIt() {
         show()
         open("Your name")
-        compose.onNodeWithText("Otto calls you this.").assertExists()
+        compose.onNodeWithText("Used on calls.").assertExists()
         type("Your name", " Kim ")
         save()
         assertEquals(UserName.Known("Kim"), name)
@@ -138,7 +138,7 @@ class MemoryByHandTest {
         show()
         open("Your name")
         type("Your name", "K".repeat(41))
-        compose.onNodeWithText("Use 40 characters or fewer.").assertExists()
+        compose.onNodeWithText("40 characters max.").assertExists()
         compose.onNodeWithText("Save").assertIsNotEnabled()
     }
 
@@ -172,10 +172,10 @@ class MemoryByHandTest {
     fun aBudgetMustBeAWholeNumber() {
         show()
         open("Repair budget")
-        type("Most you'd spend on a repair", "a lot")
-        compose.onNodeWithText("Use a whole number, like 500.").assertExists()
+        type("Repair budget", "a lot")
+        compose.onNodeWithText("Enter a whole number, such as 500.").assertExists()
         compose.onNodeWithText("Save").assertIsNotEnabled()
-        type("Most you'd spend on a repair", "1,500")
+        type("Repair budget", "1,500")
         save()
         assertEquals(RepairBudget(1500), kept().profile[ProfileSlot.RepairBudget]?.answer)
     }
@@ -183,11 +183,11 @@ class MemoryByHandTest {
     @Test
     fun aShopNeedsANameAndItsPlaceIsOptional() {
         show()
-        open("Your shop")
-        type("Where it is, optional", "Springfield")
+        open("Shop")
+        type("Location (optional)", "Springfield")
         compose.onNodeWithText("Save").assertIsNotEnabled()
         type("Shop name", "Joe's Garage")
-        type("Where it is, optional", "")
+        type("Location (optional)", "")
         save()
         assertEquals(PreferredShop("Joe's Garage", null), kept().profile[ProfileSlot.PreferredShop]?.answer)
     }
@@ -195,35 +195,35 @@ class MemoryByHandTest {
     @Test
     fun aWrittenMemoryIsAboutYouOrACar() {
         show()
-        open("Add something to remember")
+        open("Add note")
         compose.onNodeWithText("Save").assertIsNotEnabled()
-        type("What should Otto remember?", "Drives the highway to work")
+        type("Note", "Drives the highway to work")
         save()
-        open("Add something to remember")
-        type("What should Otto remember?", "Runs winter tyres")
+        open("Add note")
+        type("Note", "Runs winter tyres")
         compose.onNode(isSelectable() and hasText("GTI")).performClick()
         save()
         assertEquals(listOf(null to "Drives the highway to work", gti to "Runs winter tyres"), kept().memories.map { (it as? Remembered.AboutCar)?.car to it.text })
         assertRow("Drives the highway to work", "Drives the highway to work")
-        compose.onNodeWithText("Nothing yet.").assertDoesNotExist()
+        compose.onNodeWithText("No notes yet.").assertDoesNotExist()
     }
 
     @Test
     fun aRefusedMemorySaysWhyAndEditingItClearsTheReason() {
         show()
-        open("Add something to remember")
+        open("Add note")
         val refusals = mapOf(
-            "x ".repeat(80) to "Keep it to 140 characters.",
+            "x ".repeat(80) to "140 characters max.",
             "Call me on 555 123 4567 8901" to "Leave out phone and card numbers.",
             "The VIN is 2T1BURHE0JC000001" to "Leave out the VIN. It has its own place on the Car page.",
             "The adapter is 00:11:22:33:44:55" to "Leave out device addresses.",
         )
         refusals.forEach { (text, why) ->
-            type("What should Otto remember?", text)
+            type("Note", text)
             save()
             compose.onNodeWithText(why).assertExists()
         }
-        type("What should Otto remember?", "Runs winter tyres")
+        type("Note", "Runs winter tyres")
         compose.onNodeWithText("Leave out device addresses.").assertDoesNotExist()
         compose.onNodeWithText("Save").assertIsEnabled()
         assertEquals(emptyList(), kept().memories)
@@ -233,11 +233,11 @@ class MemoryByHandTest {
     fun aMemoryOttoAlreadyHasIsNotAddedTwice() {
         show()
         repeat(2) {
-            open("Add something to remember")
-            type("What should Otto remember?", "Runs winter tyres")
+            open("Add note")
+            type("Note", "Runs winter tyres")
             save()
         }
-        compose.onNodeWithText("Otto already remembers this.").assertExists()
+        compose.onNodeWithText("Already saved.").assertExists()
         assertEquals(1, kept().memories.size)
     }
 
@@ -248,7 +248,7 @@ class MemoryByHandTest {
         open("Tools")
         compose.onNodeWithText("Has basic hand tools").performClick()
         save()
-        compose.onNodeWithText("Couldn't save that. Try again.").assertExists()
+        compose.onNodeWithText("Couldn't save. Try again.").assertExists()
         assertNull(kept().profile[ProfileSlot.Tools])
     }
 }

@@ -48,14 +48,14 @@ class AdapterScreenTest {
     @Test
     fun aCarWithACheckedPortSaysWhereItIs() {
         show(car = truck)
-        compose.onNodeWithText("Where to plug it in").assertExists()
+        compose.onNodeWithText("OBD port").assertExists()
         assertPort("On the 2017 Ford F-150, the port is ")
     }
 
     @Test
     fun aCarOttoHasNotCheckedGetsTheUsualSpot() {
         show(car = car("Odd").copy(told = CarDetails("Zastava", "Koral", 2001, null, null)))
-        assertPort("Otto hasn't checked this car. It's usually under the dashboard on the driver's side")
+        assertPort("Not checked for this car. Usually under the dashboard on the driver's side")
     }
 
     @Test
@@ -67,7 +67,7 @@ class AdapterScreenTest {
     @Test
     fun withoutTheCarsDetailsOrACarItSaysTheUsualSpot() {
         show(car = car("GTI"))
-        assertPort("It's usually under the dashboard on the driver's side")
+        assertPort("Usually under the dashboard on the driver's side")
     }
 
     @Test
@@ -88,7 +88,7 @@ class AdapterScreenTest {
     @Test
     fun withNoAdapterItSaysHowToFindOne() {
         show()
-        compose.onNodeWithText("No adapter yet. Plug one into the port under the dash, then find it.").assertExists()
+        compose.onNodeWithText("No adapter yet. Plug one into the port under the dash.").assertExists()
         compose.onNodeWithText("Find adapters").performClick()
         assertEquals(listOf("start"), calls)
     }
@@ -130,7 +130,7 @@ class AdapterScreenTest {
     @Test
     fun aReconnectingLinkSaysItWaitsForTheAdapterAndCanBeForgotten() {
         show(LinkState.Reconnecting(obdLink, attempt = 3))
-        compose.onNodeWithText("Waiting for OBDLink CX. Otto connects when it is in range.").assertExists()
+        compose.onNodeWithText("Waiting for OBDLink CX. Connects when in range.").assertExists()
         compose.onNodeWithText("Connected", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Forget").performClick()
         assertEquals(listOf("forget"), calls)
@@ -139,7 +139,7 @@ class AdapterScreenTest {
     @Test
     fun anAsleepLinkSaysOttoStoppedLookingAndNeedsNoNotificationNotice() {
         show(LinkState.Asleep(obdLink), notificationsOff = true)
-        compose.onNodeWithText("Otto stopped looking for OBDLink CX to save battery. It looks again when you open the app, call, or scan.").assertExists()
+        compose.onNodeWithText("Search for OBDLink CX paused to save battery. Open the app, call, or scan to restart it.").assertExists()
         compose.onNodeWithText("Notifications are off", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Forget").assertExists()
     }
@@ -148,7 +148,7 @@ class AdapterScreenTest {
     fun aLostLinkSaysWhyAndHasNothingToForgetOrToNotify() {
         show(LinkState.Lost(NearbyAdapter("00:22", null), ScanProblem.NotAnAdapter), held = null, notificationsOff = true)
         compose.onNodeWithText("Not connected to 00:22").assertExists()
-        compose.onNodeWithText("That device is not an OBD adapter.").assertExists()
+        compose.onNodeWithText("Not an OBD adapter.").assertExists()
         compose.onNodeWithText("Forget").assertDoesNotExist()
         compose.onNodeWithText("Notifications are off", substring = true).assertDoesNotExist()
     }

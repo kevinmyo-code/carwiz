@@ -27,7 +27,7 @@ class DemoLanguageModelTest {
     @Test
     fun withNoCarTheDemoInvitesTheUserToSetUpTheFirstCar() = runTest {
         assertEquals(
-            "Let's set up your first car. The demo voice cannot save what you tell it, so tap Add the car yourself on the home screen, then call me about it.",
+            "Let's set up your first car. The demo voice cannot save what you tell it, so tap Add manually on the home screen, then call me about it.",
             answer(CarSnapshot.NoCar),
         )
     }

@@ -65,7 +65,7 @@ class ShareHistoryScreenTest {
     @Test
     fun theNewOwnerCanGetTheCarInTheirOwnOtto() {
         show(gti)
-        compose.onNodeWithText("Give to the new owner").performScrollTo().performClick()
+        compose.onNodeWithText("Transfer car").performScrollTo().performClick()
         assertEquals(1, gave)
     }
 
@@ -74,7 +74,7 @@ class ShareHistoryScreenTest {
         show(gti)
         compose.onNodeWithText("Share car history").assertExists()
         compose.onAllNodesWithText("GTI").onFirst().assertExists()
-        compose.onNodeWithText("A report for a buyer. You choose what it shows.").assertExists()
+        compose.onNodeWithText("Choose what the buyer sees.").assertExists()
         seen("Car history report")
     }
 

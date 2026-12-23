@@ -2,26 +2,26 @@
 // and repo_check fails when they differ. Change a word in strings_car_checks.xml, then rerun the script.
 
 extension Words {
-    static let checkCar = "Check this car"
+    static let checkCar = "Checks"
     static let recalls = "Recalls and complaints"
-    static let recallsAbout = "What the US safety agency has on this model"
-    static let ownTests = "The car's own tests"
-    static let ownTestsAbout = "Misfire counts and system checks"
-    static let leakCheck = "Find a fluid leak"
-    static let leakCheckAbout = "Match the drip, then see where to look"
-    static let editDetails = "Edit details"
-    static let recallsLoading = "Checking the safety agency's records."
+    static let recallsAbout = "US safety records for this model"
+    static let ownTests = "Car tests"
+    static let ownTestsAbout = "Misfires and system tests"
+    static let leakCheck = "Fluid leaks"
+    static let leakCheckAbout = "Drip types and likely spots"
+    static let editDetails = "Edit"
+    static let recallsLoading = "Loading recalls."
     static func recallsCount(_ count: some BinaryInteger) -> String { count == 1 ? "\(count) recall for this model" : "\(count) recalls for this model" }
     static let recallsNone = "None listed for this model"
     static let recallsNoneLine = "That doesn't mean your car has none. A dealer can check your VIN to be sure."
     static let recallsNotEveryCar = "Not every car of this model is included. Check your VIN to see if yours is. A dealer does the repair for free."
-    static let recallsCheckVin = "Check your VIN at NHTSA"
+    static let recallsCheckVin = "Check VIN at NHTSA"
     static func recallsStale(_ a1: some CustomStringConvertible) -> String { "The agency didn't answer just now, so this is from \(a1). A newer recall may be missing." }
     static let recallParkIt = "Don't drive it until it's fixed."
     static let recallParkOutside = "Park it outside, away from buildings, until it's fixed."
-    static let recallWrong = "What's wrong"
-    static let recallRisk = "The risk"
-    static let recallFix = "The fix"
+    static let recallWrong = "Problem"
+    static let recallRisk = "Risk"
+    static let recallFix = "Fix"
     static let recallOverTheAir = "Fixed by a software update over the air."
     static func recallReported(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Reported \(a1) · Campaign \(a2)" }
     static func recallFiledUnder(_ a1: some CustomStringConvertible) -> String { "Filed under \(a1)" }
@@ -38,14 +38,14 @@ extension Words {
     static func recallsNotMatched(_ a1: some CustomStringConvertible) -> String { "The agency lists no \(a1). It may use another name, or the car isn't sold in the US. This doesn't mean there are no recalls." }
     static let recallsUnavailable = "Couldn't get the records just now. This doesn't mean there are no recalls."
     static func recallsSource(_ a1: some CustomStringConvertible) -> String { "From NHTSA, the US safety agency. Read \(a1)." }
-    static let ownTestsLine = "Checks the car runs on itself as you drive."
-    static let ownTestsReading = "Reading the car's tests."
+    static let ownTestsLine = "Tests the car runs while you drive."
+    static let ownTestsReading = "Reading the tests."
     static let ownTestsReadAgain = "Read again"
     static let ownTestsMisfires = "Misfires"
     static func ownTestsCylinder(_ a1: some BinaryInteger) -> String { "Cylinder \(a1)" }
     static let ownTestsAllCylinders = "All cylinders"
     static func ownTestsThisDrive(_ a1: some BinaryInteger) -> String { "\(a1.formatted()) this drive" }
-    static func ownTestsLastTen(_ a1: some BinaryInteger) -> String { "\(a1.formatted()) on average over the last ten" }
+    static func ownTestsLastTen(_ a1: some BinaryInteger) -> String { "\(a1.formatted()) average over the last ten" }
     static let ownTestsNotCounted = "Not counted"
     static let ownTestsSystem = "System tests"
     static func ownTestsLimits(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Limit \(a1) to \(a2)" }
@@ -56,19 +56,19 @@ extension Words {
     static let ownTestsPassed = "Passed"
     static let ownTestsNotRun = "Not run yet"
     static func ownTestsNotRead(_ a1: some CustomStringConvertible) -> String { "Couldn't read: \(a1)" }
-    static let ownTestsOlderCar = "This car is too old to share its test results."
-    static let ownTestsNone = "This car doesn't share its test results."
-    static let leakCheckQuestion = "What does the drip look like?"
-    static let leakCheckHelp = "Slide clean cardboard under the car overnight and look at the spots."
-    static let leakCheckPlaces = "Where to look on this car"
-    static let leakCheckNoPlaces = "Otto has no checked spots for this fluid on this car."
-    static let leakCheckOpenGuide = "Open the repair guide"
-    static let portHead = "Where to plug it in"
+    static let ownTestsOlderCar = "This car is too old to share test results."
+    static let ownTestsNone = "This car doesn't share test results."
+    static let leakCheckQuestion = "Drip type"
+    static let leakCheckHelp = "Leave clean cardboard under the car overnight, then check the spots."
+    static let leakCheckPlaces = "Likely spots"
+    static let leakCheckNoPlaces = "No checked spots for this fluid on this car."
+    static let leakCheckOpenGuide = "Repair guide"
+    static let portHead = "OBD port"
     static func portFound(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "On the \(a1), the port is \(a2)." }
     static func portNotStandard(_ a1: some CustomStringConvertible) -> String { "This car has no standard port. It has \(a1), so an adapter can't read it." }
-    static func portNotChecked(_ a1: some CustomStringConvertible) -> String { "Otto hasn't checked this car. It's usually \(a1)" }
-    static func portUsual(_ a1: some CustomStringConvertible) -> String { "It's usually \(a1)" }
-    static let adaptersThatWork = "Adapters that work"
+    static func portNotChecked(_ a1: some CustomStringConvertible) -> String { "Not checked for this car. Usually \(a1)" }
+    static func portUsual(_ a1: some CustomStringConvertible) -> String { "Usually \(a1)" }
+    static let adaptersThatWork = "Compatible adapters"
     static func adaptersPrice(_ a1: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { "About $\(a1). It \(a2)." }
     static func adaptersNote(_ a1: some CustomStringConvertible) -> String { "Prices from \(a1). Cheap ELM327 clones work with limits: they are slower and may miss data." }
 }

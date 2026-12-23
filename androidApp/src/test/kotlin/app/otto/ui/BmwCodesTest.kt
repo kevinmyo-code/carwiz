@@ -48,14 +48,14 @@ class BmwCodesTest {
         show(read(BmwFaultService.Kwp2000, "2A82" to 0x24))
         find("BMW engine codes")
         find("2A82")
-        find("Intake VANOS stiff or jammed. From BMW bulletin SI B12 14 12, SI B11 02 08.")
+        find("Intake VANOS stiff or jammed. Source: BMW bulletin SI B12 14 12, SI B11 02 08.")
     }
 
     @Test
     fun aCodeNotInTheListSendsTheOwnerToOtto() {
         show(read(BmwFaultService.Kwp2000, "29E0" to 0x20))
         find("29E0")
-        find("A BMW engine code that Otto's list doesn't cover. Ask Otto what it means.")
+        find("BMW engine code, not in Otto's list. Ask Otto about it.")
     }
 
     @Test
@@ -81,7 +81,7 @@ class BmwCodesTest {
     @Test
     fun aSilentEngineComputerPointsOlderCarsToABmwCable() {
         show(Reading.Read(BmwFaults.DmeSilent))
-        find("The BMW engine computer didn't answer. BMWs built before March 2007 need a BMW cable.")
+        find("No answer from the BMW engine computer. BMWs built before March 2007 need a BMW cable.")
     }
 
     @Test
@@ -93,7 +93,7 @@ class BmwCodesTest {
     @Test
     fun aGarbledReadAsksForAnotherScan() {
         show(Reading.NotRead.TimedOut)
-        find("Could not read the BMW engine codes. Scan again.")
+        find("Couldn't read the BMW engine codes. Scan again.")
     }
 
     @Test

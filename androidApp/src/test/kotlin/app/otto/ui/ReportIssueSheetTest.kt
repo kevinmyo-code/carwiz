@@ -46,22 +46,22 @@ class ReportIssueSheetTest {
     }
 
     private fun typeIt(words: String) {
-        compose.onNodeWithText("Type it").performClick()
+        compose.onNodeWithText("Write").performClick()
         compose.onNode(hasSetTextAction()).performTextInput(words)
     }
 
     @Test
     fun reportingOffersATalkWithOttoOrATypedNote() {
         show()
-        compose.onNodeWithText("Talk it through with Otto, or type it for the team.").assertExists()
-        compose.onNodeWithText("Talk to Otto").performClick()
+        compose.onNodeWithText("By voice or in writing").assertExists()
+        compose.onNodeWithText("Call Otto").performClick()
         assertEquals(1, talks)
     }
 
     @Test
     fun sendStaysOffUntilSomethingIsTyped() {
         show()
-        compose.onNodeWithText("Type it").performClick()
+        compose.onNodeWithText("Write").performClick()
         compose.onNodeWithText("Send").assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performTextInput("   ")
         compose.onNodeWithText("Send").assertIsNotEnabled()
@@ -73,7 +73,7 @@ class ReportIssueSheetTest {
     fun aTypedIdeaIsSentAsTypedAndThanked() {
         answers += FeedbackSent.Sent
         show()
-        compose.onNodeWithText("Type it").performClick()
+        compose.onNodeWithText("Write").performClick()
         compose.onNodeWithText("Idea").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Show the oil life")
         compose.onNodeWithText("Send").performClick()
@@ -99,7 +99,7 @@ class ReportIssueSheetTest {
         show()
         typeIt("It froze")
         compose.onNodeWithText("Send").performClick()
-        compose.onNodeWithText("Your report did not reach the team. Check your connection and try again.").assertExists()
+        compose.onNodeWithText("Not sent. Check your connection and try again.").assertExists()
         compose.onNodeWithText("It froze").assertExists()
         compose.onNodeWithText("Try again").performClick()
         compose.onNodeWithText("Sent. Thanks.").assertExists()

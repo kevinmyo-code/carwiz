@@ -66,8 +66,8 @@ class OttosTakeSectionTest {
             ),
         )
         compose.onNodeWithText("Otto's take").assertExists()
-        val cameBack = "P0171 came back after the vacuum leak fix. Call Otto about what's next."
-        val fixFirst = "For P0171, P0174, check the vacuum leak first, then the MAF sensor."
+        val cameBack = "P0171 came back after the vacuum leak fix."
+        val fixFirst = "P0171, P0174: check the vacuum leak, then the MAF sensor."
         val overdue = "Oil change. Overdue by about 200 mi and 48 days."
         assertTrue(top(cameBack) < top(fixFirst))
         assertTrue(top(fixFirst) < top(overdue))
@@ -84,8 +84,8 @@ class OttosTakeSectionTest {
                 ),
             ),
         )
-        compose.onNodeWithText("P0171, P0174 are on. Call Otto to find the cause.").assertExists()
-        compose.onNodeWithText("Scan in about two weeks to check the fix cleared P0171.").assertExists()
+        compose.onNodeWithText("P0171, P0174 are on. Cause unknown.").assertExists()
+        compose.onNodeWithText("Scan in about two weeks to confirm the fix cleared P0171.").assertExists()
         compose.onNodeWithText("Tire rotation. Due in about 400 mi or 13 days.").assertExists()
     }
 
@@ -101,7 +101,7 @@ class OttosTakeSectionTest {
         val oil = TakeStep.ServiceOverdue(ServiceDue.Overdue(ServiceItem.OilChange, Miles(200), daysOver = 48))
         section(OttosTake.Steps(listOf(unexplained, oil)))
         callKeys().assertCountEquals(2)
-        compose.onNodeWithText("Tap to call Otto about it").assertExists()
+        compose.onNodeWithText("Tap to call Otto").assertExists()
         callKeys()[1].performClick()
         callKeys()[0].performClick()
         assertEquals(listOf<TakeStep>(oil, unexplained), asked)
@@ -110,23 +110,23 @@ class OttosTakeSectionTest {
     @Test
     fun aCarNeverScannedIsAskedForAScan() {
         section(OttosTake.NeedsScan)
-        compose.onNodeWithText("Scan the car so Otto can weigh in.").assertExists()
+        compose.onNodeWithText("Scan the car to get advice.").assertExists()
         callKeys().assertCountEquals(0)
-        compose.onNodeWithText("Tap to call Otto about it").assertDoesNotExist()
+        compose.onNodeWithText("Tap to call Otto").assertDoesNotExist()
     }
 
     @Test
     fun aCarWithNothingToDoSaysSo() {
         section(OttosTake.AllClear)
-        compose.onNodeWithText("Nothing needs you right now.").assertExists()
+        compose.onNodeWithText("No action needed.").assertExists()
         callKeys().assertCountEquals(0)
-        compose.onNodeWithText("Tap to call Otto about it").assertDoesNotExist()
+        compose.onNodeWithText("Tap to call Otto").assertDoesNotExist()
     }
 
     @Test
     fun aCarStillCheckingItselfIsAskedForAnotherScan() {
         section(OttosTake.StillChecking)
-        compose.onNodeWithText("Nothing to fix so far. Otto can say more after your next scan.").assertExists()
+        compose.onNodeWithText("Nothing to fix so far. Scan again later.").assertExists()
         callKeys().assertCountEquals(0)
     }
 
@@ -144,9 +144,9 @@ class OttosTakeSectionTest {
     @Config(qualifiers = "w360dp-h1640dp")
     fun theCarScreenShowsTheTakeAboveTheCodesWithWhatOttoRemembers() {
         carScreen(callLive = false)
-        val cameBack = "P0171 came back after the vacuum leak fix. Call Otto about what's next."
+        val cameBack = "P0171 came back after the vacuum leak fix."
         assertTrue(top("Otto's take") < top(cameBack))
-        assertTrue(top("Still open: Shakes above 60 mph") < compose.onAllNodesWithText("P0171").onFirst().fetchSemanticsNode().positionInRoot.y)
+        assertTrue(top("Open issue: Shakes above 60 mph") < compose.onAllNodesWithText("P0171").onFirst().fetchSemanticsNode().positionInRoot.y)
     }
 
     @Test
@@ -162,8 +162,8 @@ class OttosTakeSectionTest {
     @Config(qualifiers = "w360dp-h1640dp")
     fun theCarScreenHidesTheCallKeysWhileACallIsLive() {
         carScreen(callLive = true)
-        compose.onNodeWithText("Still open: Shakes above 60 mph").assertExists()
+        compose.onNodeWithText("Open issue: Shakes above 60 mph").assertExists()
         callKeys().assertCountEquals(0)
-        compose.onNodeWithText("Tap to call Otto about it").assertDoesNotExist()
+        compose.onNodeWithText("Tap to call Otto").assertDoesNotExist()
     }
 }

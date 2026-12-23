@@ -74,7 +74,7 @@ class LogbookEntryScreenTest {
         compose.onNodeWithText("Edit entry").performClick()
         compose.onNodeWithText("Logbook").assertExists()
         compose.onNode(hasSetTextAction() and hasText("Replaced the serpentine belt")).assertExists()
-        compose.onNodeWithText("Save to logbook").assertDoesNotExist()
+        compose.onNodeWithText("Save").assertDoesNotExist()
         compose.onNode(hasSetTextAction() and hasText("Mileage")).performTextReplacement("63,000")
         compose.onNodeWithText("Save changes").performClick()
         assertEquals(listOf(byHand.copy(mileage = Miles(63_000))), edits)
@@ -112,7 +112,7 @@ class LogbookEntryScreenTest {
         show(withDetails)
         compose.onNodeWithText("Cost").assertExists()
         compose.onNodeWithText("$148.50").assertExists()
-        compose.onNodeWithText("Who did it").assertExists()
+        compose.onNodeWithText("Done by").assertExists()
         compose.onNodeWithText("Midas").assertExists()
         compose.onNodeWithText("Gates belt").assertExists()
     }
@@ -120,7 +120,7 @@ class LogbookEntryScreenTest {
     @Test
     fun anEntryWithNoDetailsShowsNone() {
         show(byHand)
-        listOf("Cost", "Who did it", "Note").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        listOf("Cost", "Done by", "Note").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 
     @Test
@@ -130,7 +130,7 @@ class LogbookEntryScreenTest {
         compose.onNode(hasSetTextAction() and hasText("Cost")).assertDoesNotExist()
         compose.onNodeWithText("More details").performScrollTo().performClick()
         compose.onNode(hasSetTextAction() and hasText("Cost")).performTextReplacement("62.50")
-        compose.onNode(hasSetTextAction() and hasText("Who did it")).performTextReplacement("Me")
+        compose.onNode(hasSetTextAction() and hasText("Done by")).performTextReplacement("Me")
         compose.onNodeWithText("Save changes").performClick()
         assertEquals(listOf(byHand.copy(details = EntryDetails(Money.ofCents(6_250), DoneBy.of("Me")))), edits)
     }
@@ -151,7 +151,7 @@ class LogbookEntryScreenTest {
         compose.onNodeWithText("Edit entry").performClick()
         compose.onNodeWithText("More details").performScrollTo().performClick()
         compose.onNode(hasSetTextAction() and hasText("Cost")).performTextReplacement("a lot")
-        compose.onNodeWithText("Type the cost as an amount, such as 62.50.").assertExists()
+        compose.onNodeWithText("Enter an amount, such as 62.50.").assertExists()
     }
 
     @Test
@@ -160,7 +160,7 @@ class LogbookEntryScreenTest {
         compose.onNodeWithText("Delete entry").performClick()
         compose.onNodeWithText("Delete this entry?").assertExists()
         compose.onNodeWithText("Otto stops counting it when it works out what is due.").assertExists()
-        compose.onNodeWithText("Keep it").performClick()
+        compose.onNodeWithText("Keep").performClick()
         compose.onNodeWithText("Delete this entry?").assertDoesNotExist()
         assertEquals(0, deletes)
         compose.onNodeWithText("Delete entry").performClick()

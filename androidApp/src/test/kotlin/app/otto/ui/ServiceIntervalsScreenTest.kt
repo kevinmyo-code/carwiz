@@ -44,7 +44,7 @@ class ServiceIntervalsScreenTest {
     fun eachItemStartsFromTheCarsIntervals() {
         show()
         compose.onNodeWithText("Service intervals").assertExists()
-        compose.onNodeWithText("An item comes due at the distance or the time, whichever comes first.", substring = true).assertExists()
+        compose.onNodeWithText("Due at the distance or the time, whichever comes first.", substring = true).assertExists()
         field("Every", 0).assert(hasText("10000"))
         field("Every", 2).assert(hasText("12000"))
         field("Or every", 2).assert(hasText("12"))
@@ -69,7 +69,7 @@ class ServiceIntervalsScreenTest {
         show()
         field("Every", 1).performTextReplacement("")
         field("Or every", 1).performTextReplacement("")
-        compose.onNodeWithText("Fill in miles, months, or both.").assertExists()
+        compose.onNodeWithText("Enter miles, months, or both.").assertExists()
         compose.onNodeWithText("Save intervals").assertIsNotEnabled()
         field("Or every", 1).performTextReplacement("3")
         compose.onNodeWithText("Save intervals").assertIsEnabled()
@@ -80,7 +80,7 @@ class ServiceIntervalsScreenTest {
         show()
         field("Every", 0).performTextReplacement("50")
         field("Or every", 0).performTextReplacement("200")
-        compose.onNodeWithText("Type a distance from 100 mi to 100,000 mi. Type 1 to 120 months.").assertExists()
+        compose.onNodeWithText("Enter 100 mi to 100,000 mi. Enter 1 to 120 months.").assertExists()
         compose.onNodeWithText("Save intervals").assertIsNotEnabled()
     }
 }
