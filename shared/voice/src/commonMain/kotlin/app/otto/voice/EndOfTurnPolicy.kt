@@ -27,11 +27,19 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
     private var extendedThisTurn = false
     private var checkId = 0
     private var inFlight: Int? = null
+    private var over: Float? = null
+    private var paused = false
 
     val inActivity: Boolean get() = phase == Phase.Speaking || phase == Phase.Silence
     val speaking: Boolean get() = phase == Phase.Speaking
 
-    fun onWindow(prob: Float): List<Action> = when (phase) {
+    fun hearsSilence(prob: Float): Boolean = when (phase) {
+        Phase.Idle, Phase.Candidate -> false
+        Phase.Speaking -> prob < END_PROB
+        Phase.Silence -> prob < START_PROB
+    }
+
+    fun onWindow(prob: Float, over: Float? = null): List<Action> = when (phase) {
         Phase.Idle -> if (prob >= START_PROB) {
             phase = Phase.Candidate
             candidateWindows = 1
@@ -47,22 +55,22 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
             candidateWindows = 0
             emptyList()
         }
-        Phase.Speaking -> if (prob < END_PROB) {
+        Phase.Speaking -> if (hearsSilence(prob)) {
             phase = Phase.Silence
             silenceMs = 0
-            advanceSilence()
+            advanceSilence(over)
         } else {
             speechMs += AudioWindow.MS
             emptyList()
         }
-        Phase.Silence -> if (prob >= START_PROB) {
-            val paused = silenceMs >= QUIET_MS
+        Phase.Silence -> if (hearsSilence(prob)) {
+            advanceSilence(over)
+        } else {
+            val hadPaused = paused
             speechMs += AudioWindow.MS
             resetSilence()
             phase = Phase.Speaking
-            if (paused) listOf(Action.KeptTalking) else emptyList()
-        } else {
-            advanceSilence()
+            if (hadPaused) listOf(Action.KeptTalking) else emptyList()
         }
     }
 
@@ -94,7 +102,7 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
         inFlight = null
         val first = !anyResult
         anyResult = true
-        val done = score >= THRESHOLD
+        val done = score >= THRESHOLD && listenerAgrees()
         val beforeBase = silenceMs < BASE_MS
         return when {
             done && beforeBase && (first || hold) -> finish(clear = first && clearlyDone(score))
@@ -134,16 +142,24 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
         extendedThisTurn = false
     }
 
-    private fun advanceSilence(): List<Action> {
+    private fun advanceSilence(over: Float?): List<Action> {
+        this.over = over
         val before = silenceMs
         silenceMs += AudioWindow.MS
         if (hold && before < BASE_MS && silenceMs >= BASE_MS) extendedThisTurn = true
         val out = mutableListOf<Action>()
         if (crossedGate(before)) out += request()
-        if (before < QUIET_MS && silenceMs >= QUIET_MS) out += Action.Paused(silenceMs)
+        if (!paused && pauseDue()) {
+            paused = true
+            out += Action.Paused(silenceMs)
+        }
         silenceEnd()?.let { out += end(it) }
         return out
     }
+
+    private fun pauseDue(): Boolean = silenceMs >= QUIET_MS || silenceMs >= EARLY_QUIET_MS && over.let { it != null && it >= FLUSH_THRESHOLD }
+
+    private fun listenerAgrees(): Boolean = over.let { it == null || it >= AGREE_THRESHOLD }
 
     private fun finish(clear: Boolean): List<Action> {
         hold = false
@@ -210,6 +226,8 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
         finishAtMs = null
         anyResult = false
         inFlight = null
+        over = null
+        paused = false
     }
 
     companion object {
@@ -224,6 +242,9 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
         const val EARLY_THRESHOLD = 0.95f
         const val EARLY_THRESHOLD_WORDS = 0.80f
         const val QUIET_MS = GATE_MS
+        const val EARLY_QUIET_MS = 64
+        const val FLUSH_THRESHOLD = 0.1f
+        const val AGREE_THRESHOLD = 0.08f
         const val EARLY_MS = 200
         const val SHORT_SPEECH_MS = 600
         const val SHORT_END_MS = 1_800

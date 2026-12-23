@@ -8,6 +8,7 @@ import app.otto.voice.WordsSoFar
 import app.otto.voice.turn.SileroVoiceActivity
 import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
+import app.otto.voice.turn.TurnOneListener
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -17,10 +18,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -38,7 +36,7 @@ import kotlinx.serialization.json.put
 class TurnEndReplay {
     private class Partial(val atMs: Int, val text: String)
 
-    private class Ended(val atMs: Long, val reason: String)
+    private class Ended(val atMs: Long, val reason: String, val pausedAtMs: List<Long>)
 
     @Test
     fun writesWhenOttosTurnDetectorEndsEachBenchClip() {
@@ -47,6 +45,7 @@ class TurnEndReplay {
         val rounds = System.getProperty(ROUNDS_PROPERTY)?.toInt() ?: 1
         val silero = TurnGolden.session(TurnModels.SILERO, TurnModels.SILERO_THREADS)
         val smartTurn = TurnGolden.session(TurnModels.SMART_TURN, TurnModels.SMART_TURN_THREADS)
+        val turnOne = TurnGolden.session(TurnModels.TURN_ONE, TurnModels.TURN_ONE_THREADS)
         val results = buildJsonObject {
             for (clip in clips) {
                 val name = clip.getValue("name").jsonPrimitive.content
@@ -60,14 +59,16 @@ class TurnEndReplay {
                             SmartTurnEnd(CompletableDeferred(OrtSmartTurnModel(smartTurn))),
                             TurnTimer(TimeSource.Monotonic) {},
                             words = words,
+                            listener = TurnOneListener(CompletableDeferred(OrtTurnOneModel(turnOne))),
                         )
-                        add(JsonArray(replay(detector, words, pcm, partials).map { JsonObject(mapOf("at_ms" to JsonPrimitive(it.atMs), "reason" to JsonPrimitive(it.reason))) }))
+                        add(JsonArray(replay(detector, words, pcm, partials).map(::json)))
                     }
                 })
             }
         }
         silero.close()
         smartTurn.close()
+        turnOne.close()
         File(folder, "ours.json").writeText(results.toString())
     }
 
@@ -79,13 +80,27 @@ class TurnEndReplay {
                 words.heard(partial.text)
             }
         }
-        val ended = detector.events(inRealTime(pcm, start), playing = { false })
-            .filterIsInstance<TurnEvent.UserFinished>()
-            .map { Ended(start.elapsedNow().inWholeMilliseconds, it.reason.wire) }
-            .toList()
+        val ended = mutableListOf<Ended>()
+        val pausedAtMs = mutableListOf<Long>()
+        detector.events(inRealTime(pcm, start), playing = { false }).collect { event ->
+            val atMs = start.elapsedNow().inWholeMilliseconds
+            if (event == TurnEvent.UserPaused) pausedAtMs += atMs
+            if (event is TurnEvent.UserFinished) {
+                ended += Ended(atMs, event.reason.wire, pausedAtMs.toList())
+                pausedAtMs.clear()
+            }
+        }
         feeding.cancel()
         ended
     }
+
+    private fun json(ended: Ended) = JsonObject(
+        mapOf(
+            "at_ms" to JsonPrimitive(ended.atMs),
+            "reason" to JsonPrimitive(ended.reason),
+            "paused_at_ms" to JsonArray(ended.pausedAtMs.map(::JsonPrimitive)),
+        ),
+    )
 
     private fun inRealTime(pcm: ShortArray, start: TimeSource.Monotonic.ValueTimeMark): Flow<AudioWindow> = flow {
         pcm.toList().chunked(AudioWindow.SAMPLES).filter { it.size == AudioWindow.SAMPLES }.forEachIndexed { i, samples ->

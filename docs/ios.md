@@ -141,7 +141,7 @@ The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifes
 - Classic Bluetooth adapters. The iPhone reaches BLE adapters only.
 - A chat-only call off screen. It has no audio running, so iOS can suspend it.
 - Proof that Bluetooth works. Nobody has connected an adapter to an iPhone yet, on screen or off.
-- Proof that the turn models run on a phone. The iPhone scores speech with Silero VAD and the end of a turn with Smart Turn, as Android does. `OrtModels.swift` runs them on ONNX Runtime from its Swift package, and the Kotlin in `app.otto.voice.turn` does the rest. Nobody has run them on an iPhone yet.
+- Proof that the turn models run on a phone. The iPhone scores speech with Silero VAD and the end of a turn with Smart Turn and turn-1-mini, as Android does. `OrtModels.swift` runs them on ONNX Runtime from its Swift package, and the Kotlin in `app.otto.voice.turn` does the rest. Nobody has run them on an iPhone yet.
 - Proof that a hold works. The hold, the resume tap, the route-change guard, and the music coming back were built in a cloud session with no iPhone, so nobody has tried them on a phone.
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.
 - Proof that [the app check](app-check.md) works. Apple certifies a key only for an app with an App ID, and a simulator has no App Attest, so the first TestFlight build is the first try.
