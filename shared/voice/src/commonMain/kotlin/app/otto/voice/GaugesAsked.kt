@@ -52,7 +52,7 @@ internal data class GaugesAsked(val readings: Set<String>, val missing: Set<Stri
                 "oil", "transmission", "trans", "tranny", "gearbox", "clutch", "differential", "diff",
                 "outside", "outdoors", "ambient", "weather", "inside", "interior", "cabin", "seats?", "floor", "vents?", "air", "a ?c", "heater",
                 "intake", "turbos?", "intercooler", "exhaust", "catalyst", "catalytic", "converter", "cats?",
-                "brakes?", "rotors?", "tires?", "wheels?", "hubs?", "bearings?", "batter(y|ies)", "alternator",
+                "brakes?", "rotors?", "t[iy]res?", "wheels?", "hubs?", "bearings?", "batter(y|ies)", "alternator",
             ).joinToString("|", prefix = "\\b(", postfix = ")\\b"),
         )
 

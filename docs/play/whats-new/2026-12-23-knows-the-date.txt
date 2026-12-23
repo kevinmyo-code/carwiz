@@ -1,0 +1,1 @@
+Otto knows today's date, so "last Tuesday" lands on the right day in your logbook.

@@ -9,6 +9,7 @@ import app.otto.garage.model3d.BuildState
 import app.otto.garage.model3d.Car3dFile
 import app.otto.garage.model3d.CarBuildFolder
 import app.otto.garage.model3d.CarBuildProgress
+import app.otto.garage.model3d.FetchAnswer
 import app.otto.garage.model3d.KeptCar
 import app.otto.garage.model3d.SavedBuild
 import app.otto.garage.walk.WalkRing
@@ -72,9 +73,10 @@ class CarBuildFolderTest {
 
     @Test
     fun aFetchedCarReplacesNothingUntilItIsWhole() = runTest {
-        assertEquals(KeptCar.Kept, folder().keep(truck) { true.also { _ -> File(it).writeBytes(carZip()) } })
-        assertEquals(KeptCar.NotSaved, folder().keep(truck) { true.also { _ -> File(it).writeText("<html>") } })
-        assertEquals(KeptCar.NotFetched, folder().keep(truck) { false })
+        assertEquals(KeptCar.Kept, folder().keep(truck) { FetchAnswer.Fetched.also { _ -> File(it).writeBytes(carZip()) } })
+        assertEquals(KeptCar.NotSaved, folder().keep(truck) { FetchAnswer.Fetched.also { _ -> File(it).writeText("<html>") } })
+        assertEquals(KeptCar.NotFetched, folder().keep(truck) { FetchAnswer.NoAnswer })
+        assertEquals(KeptCar.Gone, folder().keep(truck) { FetchAnswer.Gone })
         assertIs<Car3dFile.Kept>(models.read(truck))
         assertEquals(emptyList(), arriving())
     }

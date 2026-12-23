@@ -1,23 +1,28 @@
 package app.otto.graph
 
 import app.otto.garage.Garage
+import app.otto.garage.ScanNow
 import app.otto.garage.VinDecode
 import app.otto.garage.VinDecoder
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.voice.CallCar
+import app.otto.voice.CallCarTools
 import app.otto.voice.GuestReason
 import app.otto.voice.KnowledgeLookup
 import app.otto.voice.OttoTool
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VinCheck
 import app.otto.voice.check.CarCheck
+import app.otto.voice.check.CheckHeadline
 import app.otto.voice.check.CheckStep
+import app.otto.voice.check.SinceClear
 import app.otto.voice.check.VinTrouble
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.minutes
@@ -38,6 +43,24 @@ class CarCheckedOnScreenTest {
         phone.graph.garage.load()
         phone.graph.garage.update { it.add(gti, "GTI", ownVin).selectAnotherCar() }
         return phone
+    }
+
+    private suspend fun TestScope.phoneConnectedToTheUsersCarWithNoVin(): CallPhone {
+        val phone = phoneWithNotMyCarPicked(FakeCar(null, *hotDrive), ownVin = null)
+        phone.graph.garage.update { it.select(gti) }
+        phone.connect()
+        phone.wait(1.minutes)
+        assertEquals(1, phone.graph.garage.garage.value?.car(gti)?.scans?.size)
+        return phone
+    }
+
+    private suspend fun CallPhone.checkTheCarInTheAd() {
+        graph.garage.update { it.selectAnotherCar() }
+        graph.carChecker.type(adVin.value)
+        graph.carChecker.lookUp()
+        wait(5.seconds)
+        graph.carChecker.read()
+        wait(30.seconds)
     }
 
     private fun CallPhone.known() = assertIs<CarCheck.Known>(graph.carChecker.state.value)
@@ -142,6 +165,96 @@ class CarCheckedOnScreenTest {
         phone.call()
         phone.ask("How is my car?")
         assertEquals(checked, phone.known())
+    }
+
+    @Test
+    fun aCheckOverTheLinkOfTheUsersCarWithNoVinAsksWhichCarTheAdapterIsIn() = runTest {
+        val phone = phoneConnectedToTheUsersCarWithNoVin()
+        phone.checkTheCarInTheAd()
+        assertEquals(CheckStep.LastInOwnCar("GTI"), phone.known().step)
+        assertEquals(null, phone.known().guest.scan)
+        phone.graph.garage.update { it.select(gti) }
+        assertIs<ScanNow.Filed>(phone.graph.carWatch.scanNow(gti))
+    }
+
+    @Test
+    fun aCheckAfterAScanFromTheUsersCarPageAsksToo() = runTest {
+        val phone = phoneConnectedToTheUsersCarWithNoVin()
+        assertIs<ScanNow.Filed>(phone.graph.carWatch.scanNow(gti))
+        phone.checkTheCarInTheAd()
+        assertEquals(CheckStep.LastInOwnCar("GTI"), phone.known().step)
+    }
+
+    @Test
+    fun aYesReadsTheCarAndDoesNotAskAgain() = runTest {
+        val phone = phoneConnectedToTheUsersCarWithNoVin()
+        phone.checkTheCarInTheAd()
+        repeat(2) {
+            phone.graph.carChecker.read()
+            phone.wait(30.seconds)
+            assertEquals(CheckStep.Waiting, phone.known().step)
+            assertEquals(listOf("P0301"), phone.known().guest.scan?.codes?.map { it.code })
+        }
+    }
+
+    @Test
+    fun movingTheAdapterToTheOtherCarAnswersTheQuestion() = runTest {
+        val phone = phoneConnectedToTheUsersCarWithNoVin()
+        phone.graph.garage.update { it.selectAnotherCar() }
+        phone.moveDongleTo(FakeCar(null, "03" to "43010420"))
+        phone.checkTheCarInTheAd()
+        assertEquals(listOf("P0420"), phone.known().guest.scan?.codes?.map { it.code })
+    }
+
+    @Test
+    fun aCallAsksWhichCarTheAdapterIsInBeforeItReadsTheGuestCar() = runTest {
+        val phone = phoneConnectedToTheUsersCarWithNoVin()
+        phone.call()
+        phone.toolAnswer(OttoTool.UseAnotherCar, "vin" to adVin.value, "reason" to "buying")
+        assertContains(phone.toolAnswer(OttoTool.ConnectAdapter), "last read the user's own GTI")
+        assertEquals(null, phone.known().guest.scan)
+        assertContains(phone.toolAnswer(OttoTool.ManageCar, "action" to "not_mine"), "the adapter is in the guest car")
+        assertContains(phone.toolAnswer(OttoTool.ConnectAdapter), "P0301")
+        assertContains(phone.toolAnswer(OttoTool.ManageCar, "action" to "not_mine"), "Nothing was changed")
+    }
+
+    private suspend fun TestScope.phoneThatCheckedTheCarInTheAd(): CallPhone {
+        val phone = phoneWithNotMyCarPicked(FakeCar(adVin, *hotDrive), ownVin = null)
+        phone.connect()
+        phone.graph.carChecker.read()
+        phone.wait(30.seconds)
+        assertEquals(adVin, phone.known().guest.scan?.vin?.vin)
+        return phone
+    }
+
+    @Test
+    fun aCallAboutTheCheckedCarGivesItsLiveValuesWhileTheAdapterIsStillInIt() = runTest {
+        val phone = phoneThatCheckedTheCarInTheAd()
+        phone.call()
+        assertContains(phone.ask("How hot is it?").live.text, "116")
+    }
+
+    @Test
+    fun aCallAboutTheCheckedCarGivesNoLiveValuesOfTheUsersCarTheAdapterWentBackTo() = runTest {
+        val phone = phoneThatCheckedTheCarInTheAd()
+        phone.graph.garage.update { it.select(gti) }
+        phone.moveDongleTo(FakeCar(null, *hotDrive))
+        phone.wait(1.minutes)
+        phone.graph.garage.update { it.selectAnotherCar() }
+        phone.call()
+        val asked = phone.ask("How hot is it?")
+        assertContains(asked.facts, "2003 Honda Accord")
+        assertFalse("116" in asked.live.text, asked.live.text)
+        assertEquals(CallCarTools.NOT_READ, phone.toolAnswer(OttoTool.SummarizeLiveData, "seconds" to "60"))
+    }
+
+    @Test
+    fun aRecentClearShowsWhenAnotherComputerAnswersFirstWithItsCap() = runTest {
+        val phone = phoneWithNotMyCarPicked(FakeCar(adVin, "0120" to "412000018000", "0131" to "4131FFFF\r41310005"))
+        phone.connect()
+        phone.graph.carChecker.read()
+        phone.wait(30.seconds)
+        assertEquals(CheckHeadline.ClearedRecently(SinceClear.Driven(5.0, atLeast = false)), phone.known().headline)
     }
 
     private val Garage.untouched get() = copy(adapters = emptyMap())

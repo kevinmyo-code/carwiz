@@ -52,7 +52,7 @@ fun LogbookScreen(
     var filter by rememberSaveable { mutableStateOf(LogbookFilter.All) }
     val zone = TimeZone.currentSystemDefault()
     val today = Clock.System.todayIn(zone)
-    val rows = remember(car) { car.logbook() }
+    val rows = remember(car, zone) { car.logbook(zone) }
     val table = remember(rows, filter) { rows.table(filter, today.year, zone) }
     val onPage = Modifier.padding(horizontal = OttoSpace.section - OttoSpace.row)
     Column(modifier) {

@@ -59,6 +59,8 @@ sealed interface HealthNote {
 
     data class StillChecking(override val at: Instant, val monitors: MonitorCount) : HealthNote
 
+    data class NoMonitors(override val at: Instant) : HealthNote
+
     data class CodesFound(override val at: Instant) : HealthNote
 
     data class EngineLightNoCodes(override val at: Instant) : HealthNote

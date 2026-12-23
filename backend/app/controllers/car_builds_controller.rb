@@ -15,12 +15,19 @@ class CarBuildsController < ApplicationController
   end
 
   def show
-    build = install.car_builds.find_by(build_id: params[:build_id]) || raise(CarBuild::Missing)
+    build = asked_build
     ready = build.ready? ? { car: pass(:car, build) } : {}
     render json: { **build.shown, **ready, finished_builds: CarBuild.finished_for(install) }
   end
 
+  def destroy
+    asked_build.give_up!
+    head :no_content
+  end
+
   private
+
+  def asked_build = install.car_builds.find_by(build_id: params[:build_id]) || raise(CarBuild::Missing)
 
   def builder = Rails.configuration.x.car_builder
 

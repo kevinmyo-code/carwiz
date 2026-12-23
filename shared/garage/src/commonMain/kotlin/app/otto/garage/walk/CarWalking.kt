@@ -33,7 +33,13 @@ sealed interface WalkPhase {
     data class LapDone(val done: WalkRing, override val ring: WalkRing) : CameraOn
 }
 
-class CarWalking(private val folder: CarWalkFolder, private val scope: CoroutineScope, private val dropBuild: suspend (CarId) -> Unit, private val clock: Clock = Clock.System) {
+class CarWalking(
+    private val folder: CarWalkFolder,
+    private val scope: CoroutineScope,
+    private val dropBuild: suspend (CarId) -> Unit,
+    private val photographed: (CarId) -> Unit,
+    private val clock: Clock = Clock.System,
+) {
     private class Guided(val car: CarId, var guide: WalkGuide)
 
     private val phases = MutableStateFlow<WalkPhase>(WalkPhase.Loading)
@@ -131,6 +137,7 @@ class CarWalking(private val folder: CarWalkFolder, private val scope: Coroutine
                 val kept = folder.keep(now.car, shot, take).walk
                 now.guide = now.guide.kept(shot.ring, shot.slot)
                 if (car == now.car) walks.value = kept
+                photographed(now.car)
                 failures = 0
             } catch (_: IOException) {
                 missed()

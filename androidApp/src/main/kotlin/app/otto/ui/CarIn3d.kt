@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,8 +52,7 @@ fun rememberCarIn3d(car: SavedCar, models: Car3dShelf, onOpen: () -> Unit): CarI
 }
 
 @Composable
-fun CarTurntable(car: String, model: Car3dModel, due: Set<CarSpot>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val stage = remember(model) { Car3dStage(model) }
+fun CarTurntable(car: String, stage: Car3dStage, due: Set<CarSpot>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val ready = stage.phase == StagePhase.Ready
     LaunchedEffect(stage, ready) { if (ready) stage.rest() }
     LaunchedEffect(stage, ready, due) { if (ready) stage.markDue(due) }
@@ -60,11 +60,13 @@ fun CarTurntable(car: String, model: Car3dModel, due: Set<CarSpot>, onOpen: () -
     if (stage.phase is StagePhase.Failed) return
     Box(modifier) {
         val page = OttoColors.Light.page
-        AndroidView(
-            factory = { stage.open(it, page.toArgb()) },
-            modifier = Modifier.fillMaxSize().alpha(if (ready) 1f else 0f).background(page),
-            onRelease = stage::close,
-        )
+        key(stage) {
+            AndroidView(
+                factory = { stage.open(it, page.toArgb()) },
+                modifier = Modifier.fillMaxSize().alpha(if (ready) 1f else 0f).background(page),
+                onRelease = stage::close,
+            )
+        }
         if (ready) TurnAndTap(stringResource(R.string.car_3d_of, car), stage::turn, onOpen, Modifier.matchParentSize())
     }
 }

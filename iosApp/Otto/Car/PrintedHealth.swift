@@ -49,7 +49,7 @@ enum PrintedHealth {
             return Words.shareHealthNotRead(at)
         case let .cleared(confirmed):
             return confirmed ? Words.shareHealthCleared(at) : Words.shareHealthNotCleared(at)
-        case .allClear, .codesFound, .engineLight:
+        case .allClear, .noMonitors, .codesFound, .engineLight:
             return HealthHistoryWords.note(shown)
         }
     }

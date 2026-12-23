@@ -1,7 +1,7 @@
 package app.otto.privacy
 
 import app.otto.ble.DongleCompanion
-import app.otto.garage.model3d.Car3dFolder
+import app.otto.garage.model3d.Car3dShelf
 import app.otto.garage.model3d.CarBuilds
 import app.otto.garage.walk.CarWalkFolder
 import app.otto.graph.EraseStep
@@ -22,7 +22,7 @@ fun androidFiles(
     sharedPdfs: File,
     cameraPhoto: File,
     carPhotos: CarPhotoFolder,
-    car3d: Car3dFolder,
+    car3dShelf: Car3dShelf,
     carWalks: CarWalkFolder,
     carBuilds: CarBuilds,
     companion: DongleCompanion,
@@ -35,7 +35,7 @@ fun androidFiles(
         EraseStep("camera photo") { deleteIfThere(cameraPhoto) },
         EraseStep("car photos", carPhotos::removeAll),
         EraseStep("3D car builds", carBuilds::forgetAll),
-        EraseStep("3D cars", car3d::removeAll),
+        EraseStep("3D cars", car3dShelf::removeAll),
         EraseStep("walks around the cars", carWalks::removeAll),
         EraseStep("half-written files") { withContext(Dispatchers.IO) { filesDir.deleteNewCopies() } },
         EraseStep("companion dongle") { withContext(Dispatchers.Main.immediate) { companion.keepOnly(null) } },
@@ -47,6 +47,6 @@ private suspend fun deleteIfThere(file: File) {
     withContext(Dispatchers.IO) { Files.deleteIfExists(file.toPath()) }
 }
 
-private suspend fun deleteFolder(folder: File) {
+suspend fun deleteFolder(folder: File) {
     withContext(Dispatchers.IO) { check(folder.deleteRecursively()) { "$folder not deleted" } }
 }

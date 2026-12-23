@@ -70,6 +70,7 @@ class GaugesAskedTest {
             "Is the cat too hot?",
             "Are my brakes too hot?",
             "Is one tire hot?",
+            "Is one tyre hot?",
             "The left wheel feels hot.",
             "Is my battery hot?",
             "The clutch smells hot.",

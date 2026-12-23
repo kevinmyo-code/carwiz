@@ -16,7 +16,7 @@ struct CarActions {
     let onDelete: () -> Void
 
     static let ignored = CarActions(
-        photo: CarPhotoActions(onPick: { _ in }, onRemove: {}),
+        photo: CarPhotoActions(onPick: { _ in }, onRemove: {}, onCameraRefused: {}),
         in3d: nil,
         scan: .ignored,
         vinCheck: { _ in "Empty" },

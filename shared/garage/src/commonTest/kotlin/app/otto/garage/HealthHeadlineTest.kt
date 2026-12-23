@@ -51,6 +51,12 @@ class HealthHeadlineTest {
     }
 
     @Test
+    fun aCarThatListsNoMonitorsHasNoCodesButIsNotAllClear() {
+        val none = of(scanOn("2026-12-20", carScan(readiness = readiness())))
+        assertEquals(HealthHeadline.NoCodesSince(noon("2026-12-20")) to HealthNote.NoMonitors(noon("2026-12-20")), none)
+    }
+
+    @Test
     fun codesOnCountFromTheStartOfTheOldestSpanThatIsStillOn() {
         val on = of(
             scanOn("2026-07-14", stored),

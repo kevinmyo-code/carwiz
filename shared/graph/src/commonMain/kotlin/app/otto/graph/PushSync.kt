@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 class PushSync(
     private val server: PushRegistrations,
@@ -31,19 +32,25 @@ class PushSync(
     suspend fun run() {
         combine(token.filterNotNull(), garage.filterNotNull(), recallAlerts) { token, garage, alerts -> PushSignup(token, timeZone(), alerts, watched(garage)) }
             .distinctUntilChanged()
-            .collectLatest { send(it) }
+            .collectLatest { keepRegistered(it) }
     }
 
-    private suspend fun send(signup: PushSignup) {
+    private suspend fun keepRegistered(signup: PushSignup) {
         var wait = firstWait
         while (true) {
+            val timesForgotten = server.timesInstallForgotten.value
             when (val sent = server.register(signup)) {
-                PushSent.Stored -> return
+                PushSent.Stored -> {
+                    server.timesInstallForgotten.first { it != timesForgotten }
+                    wait = firstWait
+                }
                 is PushSent.Refused -> return log.write(LogTopic.Garage, "push registration refused: ${sent.why}")
-                is PushSent.Failed -> log.write(LogTopic.Garage, "push registration failed, retrying in $wait: ${sent.why}")
+                is PushSent.Failed -> {
+                    log.write(LogTopic.Garage, "push registration failed, retrying in $wait: ${sent.why}")
+                    delay(wait)
+                    wait = (wait * 2).coerceAtMost(longestWait)
+                }
             }
-            delay(wait)
-            wait = (wait * 2).coerceAtMost(longestWait)
         }
     }
 

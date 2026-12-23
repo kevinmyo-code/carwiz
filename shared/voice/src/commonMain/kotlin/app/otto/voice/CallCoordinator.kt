@@ -182,8 +182,7 @@ class CallCoordinator(
                     stopGuessing()
                     if (hold is LineHold.OnHold) hold = LineHold.OnHold(openingOwed = false)
                     endTurn()
-                    stops.voidQuestions(reply)
-                    reply?.cancel(CutReason.Typed)
+                    stops.typedOver(reply)
                     question.forget()
                     speechOut.stop()
                     timer.typedTurnStarted()
@@ -256,7 +255,7 @@ class CallCoordinator(
     }
 
     private suspend fun CoroutineScope.turnFinished(finalText: suspend (overOtto: Boolean, soFar: (String) -> Unit, interimSeen: () -> Boolean) -> String) {
-        val overOtto = turn.overOtto
+        val overOtto = turn.overOtto ?: OverOtto(CutReason.TurnStart, NodMeaning.of(reply)).takeIf { stops.talking(reply) }
         turn = UserTurn.Quiet
         if (overOtto != null) {
             stopGuessing()
@@ -375,7 +374,7 @@ class CallCoordinator(
     }.also { it.invokeOnCompletion { notices.quiet() } }
 
     private fun talkOn(scope: CoroutineScope) {
-        reply?.takeIf { it.paused }?.let { reply = resays.start(scope, it) }
+        if (hold == LineHold.Live) reply?.takeIf { it.paused }?.let { reply = resays.start(scope, it) }
     }
 
     private fun cutHeld(reason: CutReason) {

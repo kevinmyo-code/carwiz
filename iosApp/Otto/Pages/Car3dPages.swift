@@ -29,6 +29,7 @@ struct CarWalkPage: View {
         CarWalkScreen(
             car: car.name,
             shown: walk.shown,
+            badPhotos: badPhotos,
             place: walk.place,
             actions: CarWalkActions(
                 onStart: walk.start,
@@ -46,5 +47,10 @@ struct CarWalkPage: View {
         ) {
             WalkCameraPicture(session: walk.camera.session)
         }
+    }
+
+    private var badPhotos: Car3dShown.Build? {
+        guard let build = cars3d.car(car.id).build, case .stopped(_, triesAgain: false) = build else { return nil }
+        return build
     }
 }

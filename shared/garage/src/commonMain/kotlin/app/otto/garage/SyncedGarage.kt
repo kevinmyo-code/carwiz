@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonElement
 
 class SyncedGarage(private val saved: SavedGarage, private val log: DebugLog, private val carGone: suspend (CarId) -> Unit) : SyncedStore {
@@ -39,7 +40,7 @@ class SyncedGarage(private val saved: SavedGarage, private val log: DebugLog, pr
     override suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): KeptParts? {
         kept() ?: return null
         val after = saved.sync { before ->
-            before.changed(arriving, change)?.also { after -> untold.update { it + before.garage.carIds() - after.garage.carIds() } }
+            before.changed(arriving, saved.zone(), change)?.also { after -> untold.update { it + before.garage.carIds() - after.garage.carIds() } }
         }
         if (after != null) tellGoneCars()
         return after?.asParts()
@@ -75,11 +76,11 @@ class SyncedGarage(private val saved: SavedGarage, private val log: DebugLog, pr
     }
 }
 
-private fun KeptGarage.changed(arriving: Arriving, change: (KeptParts) -> PartsChange?): KeptGarage? {
+private fun KeptGarage.changed(arriving: Arriving, zone: TimeZone, change: (KeptParts) -> PartsChange?): KeptGarage? {
     val joined = copy(garage = garage.joining(arriving))
     val asked = change(joined.asParts()) ?: return null
     val placed = joined.garage.removing(asked.remove).placing(asked.put)
-    return KeptGarage(joined.garage.requeueing { placed.underOwnRules() }, asked.marks(placed.parts()))
+    return KeptGarage(joined.garage.requeueing { placed.underOwnRules().timingOldFixes(zone) }, asked.marks(placed.parts()))
 }
 
 private fun KeptGarage.asParts() = KeptParts(garage.parts(), marks)

@@ -29,7 +29,7 @@ class LogbookCodesView internal constructor(val atSeconds: Double, val codes: Li
 class LogbookClearView internal constructor(val atSeconds: Double, val codes: List<String>, val distance: Int?, val end: String) : LogbookLineView()
 
 internal fun logbookView(car: SavedCar, units: Units, now: Instant): LogbookView {
-    val rows = car.logbook()
+    val rows = car.logbook(TimeZone.currentSystemDefault())
     fun view(filter: LogbookFilter) = logbookTableView(rows, filter, units, now, ::StoredEntryView)
     return LogbookView(view(LogbookFilter.All), view(LogbookFilter.Service), view(LogbookFilter.Codes))
 }

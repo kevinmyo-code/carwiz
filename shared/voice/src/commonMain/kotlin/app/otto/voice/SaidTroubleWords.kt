@@ -14,9 +14,9 @@ internal object SaidTroubleWords {
     private val TROUBLES = anyPhrase(
         "(won't|doesn't|didn't|wouldn't) (start|crank|turn over)(?! $STARTS_SOMETHING_ELSE$WORD_END)", "(not|isn't) starting(?! $STARTS_SOMETHING_ELSE$WORD_END)",
         "keeps (dying|stalling)", "stalled", "died(?! (down|off))", "dead(?! $DEAD_ONLY_IN_NAME$WORD_END)", "(broke|broken) (down(?! (the|it|what|how|every|each)$WORD_END)|into)",
-        "blew (up|(out )?(a|the|my|another) ([a-z]+ )?(fuse|gasket|tire|engine|motor|transmission|turbo|hose|seal|radiator|speaker)s?)", "blown", "seized", "threw a rod",
+        "blew (up|(out )?(a|the|my|another) ([a-z]+ )?(fuse|gasket|t[iy]re|engine|motor|transmission|turbo|hose|seal|radiator|speaker)s?)", "blown", "seized", "threw a rod",
         "(engine|transmission|motor|clutch) is (shot|gone)", IS_BACK_ON, "stranded", "(i'm|we're) $STUCK", "side of the (road|highway|freeway)",
-        "(got|have) a flat(?! (rate|fee|price|bed|spot|top|screen)$WORD_END)", "flat tire", "ran over a(?! (hundred|thousand|week|month|year)$WORD_END)",
+        "(got|have) a flat(?! (rate|fee|price|bed|spot|top|screen)$WORD_END)", "flat t[iy]re", "ran over a(?! (hundred|thousand|week|month|year)$WORD_END)",
         "failed ((my|the|its) )?(inspection|emissions|smog)", "accident", "crashed", "wreck", "(i|got|is|it's|was) wrecked", "wrecked (it|my|the|our|his|her)", "totaled", "rear ended",
         "backed into(?! (the|my|a|our|your) (garage|driveway|parking|shop|spot|space|bay|carport)$WORD_END)",
         HIT_BY_SOMEONE, HIT_SOMETHING, HIT_MY_CAR, "got (hit|towed|stolen|$STUCK)", "stole", "stolen", "keyed my", "smashed my", "ripped (off|(me|us) off)", "locked my keys", "lost my (job|keys)",
@@ -32,7 +32,7 @@ internal object SaidTroubleWords {
         "none$WORDS{0,4} $TROUBLES", "no(?! $NOTHING_DENIED$WORD_END)$WORDS{0,3} $TROUBLES",
         "(don't|doesn't|didn't|can't|couldn't|won't)(?= $SAYS_WHAT_IS$WORD_END)$WORDS{0,6} $TROUBLES", "(check|look|test)(ed|ing)? for$WORDS{0,3} $TROUBLES",
         "(i|we|you) (won't|didn't) start", "(i'm|we're) not starting", "(when|whenever|time) (i|we|you) $HIT_SOMETHING", "(fixed|replaced|changed|swapped|repaired|patched)$WORDS{0,2} $TROUBLES",
-        "it was( (just|only|a|the|my)){1,3} (dead|blown|flat tire)", "old one('s)?$WORDS{0,2} $TROUBLES", "$TROUBLES$WORDS{0,4} before (i|we) (bought|got)",
+        "it was( (just|only|a|the|my)){1,3} (dead|blown|flat t[iy]re)", "old one('s)?$WORDS{0,2} $TROUBLES", "$TROUBLES$WORDS{0,4} before (i|we) (bought|got)",
         "(adapter|dongle)( [a-z]+)? $IS_BACK_ON", "by accident", "accident free",
     )
 

@@ -10,6 +10,7 @@ enum Car3dShots {
         case "walk-front": AnyView(walk(.cameraOn(.inFront(lap: .low)), photos: 0))
         case "walk-live": AnyView(walk(.cameraOn(.walking(lap: .low, hint: .keepWalking)), photos: 14))
         case "walk-report": AnyView(walk(.resting(trouble: nil), photos: 60))
+        case "walk-badphotos": AnyView(walk(.resting(trouble: nil), photos: 108, badPhotos: .stopped(reason: "TooFewPhotosPlaced", triesAgain: false)))
         case "walk-build": AnyView(walk(.resting(trouble: nil), photos: 108, asking: .build))
         default: nil
         }
@@ -19,8 +20,8 @@ enum Car3dShots {
         Car3dScreen(car: name, shown: shown, history: { _ in nil }, onPhotograph: {}, onBuild: {}, onBack: {})
     }
 
-    private static func walk(_ phase: CarWalkShown.Phase, photos: Int, asking: CarWalkAsk? = nil) -> some View {
-        CarWalkScreen(car: name, shown: shown(phase, photos: photos), place: WalkPlace(bearing: Double(photos) * slot), actions: .ignored, startsAsking: asking) {
+    private static func walk(_ phase: CarWalkShown.Phase, photos: Int, badPhotos: Car3dShown.Build? = nil, asking: CarWalkAsk? = nil) -> some View {
+        CarWalkScreen(car: name, shown: shown(phase, photos: photos), badPhotos: badPhotos, place: WalkPlace(bearing: Double(photos) * slot), actions: .ignored, startsAsking: asking) {
             Punched(icon: .car, size: OttoSize.carOutline)
                 .foregroundStyle(OttoColors.muted)
         }

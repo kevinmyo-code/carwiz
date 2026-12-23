@@ -29,10 +29,16 @@ sealed interface DoneWhen {
 }
 
 sealed interface ServiceWork {
-    data class Listed(val item: ServiceItem) : ServiceWork
+    val canCureAnEngineProblem: Boolean
+
+    data class Listed(val item: ServiceItem) : ServiceWork {
+        override val canCureAnEngineProblem: Boolean get() = item.canCureAnEngineProblem
+    }
 
     @ConsistentCopyVisibility
     data class Described private constructor(val text: String) : ServiceWork {
+        override val canCureAnEngineProblem: Boolean get() = true
+
         companion object {
             const val MOST_CHARS = 200
 

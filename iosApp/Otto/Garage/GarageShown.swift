@@ -32,6 +32,7 @@ struct GarageShown {
     enum Health {
         case notScanned
         case clear(scanned: Date)
+        case noMonitors(scanned: Date)
         case stillChecking(scanned: Date, ready: Int, supported: Int)
         case incomplete(scanned: Date)
         case trouble(scanned: Date, engineLight: Bool, codes: Int)
@@ -169,6 +170,9 @@ extension GarageShown {
     private static func health(_ health: HealthView) -> Health {
         if let clear = health as? HealthClearView {
             return .clear(scanned: Date(timeIntervalSince1970: clear.scannedSeconds))
+        }
+        if let none = health as? HealthNoMonitorsView {
+            return .noMonitors(scanned: Date(timeIntervalSince1970: none.scannedSeconds))
         }
         if let checking = health as? HealthStillCheckingView {
             return .stillChecking(scanned: Date(timeIntervalSince1970: checking.scannedSeconds), ready: Int(checking.ready), supported: Int(checking.supported))

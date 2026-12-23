@@ -32,7 +32,7 @@ fun SavedCar.sharedHistory(share: HistoryShare, now: Instant, zone: TimeZone): S
     odometer = odometers.lastRead,
     scans = scans.firstOrNull()?.let { SavedScans(scans.size, it.at) },
     health = if (share.health) healthTimeline(now, zone) else null,
-    rows = logbook().mapNotNull { it.sharedAs(share) },
+    rows = logbook(zone).mapNotNull { it.sharedAs(share) },
     leftOut = leftOut(share),
     fromEarlierOwner = receivedAt,
 )

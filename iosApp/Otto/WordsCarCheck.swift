@@ -15,6 +15,10 @@ extension Words {
     static func checkOwnCar(_ a1: some CustomStringConvertible) -> String { "That's your \(a1). It's already in your garage." }
     static func checkOwnCarRead(_ a1: some CustomStringConvertible) -> String { "That's your \(a1)" }
     static let checkOwnCarReadLine = "It's in your garage, so Otto saved the read there."
+    static func checkLastInOwnCar(_ a1: some CustomStringConvertible) -> String { "The adapter was last in your \(a1)" }
+    static let checkLastInOwnCarLine = "Is it in the car you're checking now? If not, plug it in there first."
+    static let checkInThisCar = "Yes, read it"
+    static let checkNotInThisCar = "No"
     static let checkNoneNamed = "Which one is the adapter?"
     static let checkNoneNamedLine = "Bluetooth devices are nearby, but none is named like an OBD adapter. Pick yours, then come back."
     static let checkPickAdapter = "Pick the adapter"
@@ -65,6 +69,7 @@ extension Words {
     static let checkSelfChecks = "Self-checks"
     static func checkSelfChecksLeft(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "\(a1) of \(a2) not finished" }
     static let checkSelfChecksDone = "All finished"
+    static let checkSelfChecksNone = "The car doesn't report any"
     static let checkLastCleared = "Codes cleared"
     static func checkAgo(_ a1: some CustomStringConvertible) -> String { "\(a1) ago" }
     static func checkOverAgo(_ a1: some CustomStringConvertible) -> String { "Over \(a1) ago" }

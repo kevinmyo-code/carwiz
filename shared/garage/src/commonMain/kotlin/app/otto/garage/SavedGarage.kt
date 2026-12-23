@@ -15,13 +15,18 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.TimeZone
 
 @JvmInline
 value class EraseMark internal constructor(internal val erasesAsked: Int)
 
 internal data class KeptGarage(val garage: Garage, val marks: SyncMarks?)
 
-class SavedGarage(private val store: GarageStore, private val log: DebugLog = DebugLog.Off) {
+class SavedGarage(
+    private val store: GarageStore,
+    private val log: DebugLog = DebugLog.Off,
+    internal val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+) {
     private val lock = Mutex()
     private val current = MutableStateFlow<Garage?>(null)
     private val accountNamed = MutableStateFlow<Boolean?>(null)
@@ -152,8 +157,10 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
         }
         loadProblems.value = load.problems
         marks = load.marks
-        current.value = load.garage
-        return load.garage
+        val timed = load.garage.timingOldFixes(zone())
+        unwritten = timed != load.garage
+        current.value = timed
+        return timed
     }
 
     private companion object {

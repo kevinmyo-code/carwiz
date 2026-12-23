@@ -13,7 +13,7 @@ struct VinField: View {
         VStack(alignment: .leading, spacing: OttoSpace.near) {
             Field(label: label, text: $text, capitals: .characters, keyboard: .asciiCapable, help: help, wrong: wrong, face: .code)
             CameraOnly {
-                CameraButton(text: scan == .reading ? Words.vinScanning : Words.vinScan, enabled: scan != .reading, onShot: read)
+                CameraButton(text: scan == .reading ? Words.vinScanning : Words.vinScan, enabled: scan != .reading, onShot: read, onRefused: { end(.cameraRefused) })
                 OttoText(scan.line, .small, color: OttoColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -28,13 +28,16 @@ struct VinField: View {
     private func read(_ photo: PhotoPick) {
         scan = .reading
         Task { @MainActor in
-            let ended = VinScan(await reader.read(photo))
-            scan = ended
-            if case let .found(vin) = ended {
-                text = vin
-            }
-            AccessibilityNotification.Announcement(ended.line).post()
+            end(VinScan(await reader.read(photo)))
         }
+    }
+
+    private func end(_ ended: VinScan) {
+        scan = ended
+        if case let .found(vin) = ended {
+            text = vin
+        }
+        AccessibilityNotification.Announcement(ended.line).post()
     }
 }
 
@@ -44,6 +47,7 @@ private enum VinScan: Equatable {
     case found(String)
     case notFound
     case unreadable
+    case cameraRefused
 
     init(_ photo: PhotoText) {
         switch photo {
@@ -60,6 +64,7 @@ private enum VinScan: Equatable {
         case .found: return Words.vinScanFound
         case .notFound: return Words.vinScanNotFound
         case .unreadable: return Words.callPhotoUnreadable
+        case .cameraRefused: return Words.vinScanRefused
         }
     }
 }

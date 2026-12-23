@@ -2,7 +2,7 @@ package app.otto.garage.playbook
 
 import app.otto.model.Fuel
 
-private const val LATEST = 2026
+internal const val LATEST = 2026
 private val S58_TRIMS = setOf("X3 M", "X3 M/M Competition", "X4 M", "X4 M/M Competition")
 
 internal val B46_B48_CARS = listOf(

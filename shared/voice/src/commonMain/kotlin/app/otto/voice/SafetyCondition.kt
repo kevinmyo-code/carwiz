@@ -11,8 +11,9 @@ internal enum class SafetyCondition(vararg patterns: String) {
     FlashingLight("(flash|blink)(ing|es|s)?\\b.*\\blights?|\\blights?\\b.*\\b(flash|blink)(ing|es|s)?"),
     Smoke("smok(e|es|ing)(?! tests?)"),
     Fire(
-        "fires?(?! (away|(it|her|him|right) up))", "(fuel|gas|gasoline) (leak|smell)s?", "smell(s|ed|ing)?( (of|like))? (fuel|gas|gasoline)", "(leak|drip)(s|ing|ping)? (fuel|gas|gasoline)",
-        "(fuel|gas|gasoline)( is|'s)? (leaking|dripping)", "burning smell", "smell(s|ed|ing)?( [\\w']+){0,2} burning",
+        "fires?(?! (away|(it|her|him|right) up))", "(fuel|gas|gasoline|petrol) (leak|smell)s?",
+        "(smell|reek|stink)(s|ed|ing)?( (of|like))? (fuel|gas|gasoline|petrol)", "(leak|drip)(s|ing|ping)? (fuel|gas|gasoline|petrol)",
+        "(fuel|gas|gasoline|petrol)( is|'s)? (leaking|dripping)", "burning smell", "(smell|reek|stink)(s|ed|ing)?( [\\w']+){0,2} burning",
     ),
     Burns("scald\\w*", "burn (you|yourself)"),
     BadAir("carbon monoxide", "fumes"),

@@ -44,6 +44,10 @@ class CallViewModel(
 
     val shown: StateFlow<Boolean> = onScreen.asStateFlow()
 
+    private val held = MutableStateFlow<HeldStart?>(null)
+
+    val heldStart: StateFlow<HeldStart?> = held.asStateFlow()
+
     private val chatShown = MutableStateFlow(false)
 
     val chatOpen: StateFlow<Boolean> = chatShown.asStateFlow()
@@ -76,6 +80,14 @@ class CallViewModel(
             clipsReady()
             current.start(mode, car, ask)
         }
+    }
+
+    fun hold(start: HeldStart) {
+        held.value = start
+    }
+
+    fun dropHeldStart() {
+        held.value = null
     }
 
     fun askedToCall(car: CallCar, ask: CallAsk?) {

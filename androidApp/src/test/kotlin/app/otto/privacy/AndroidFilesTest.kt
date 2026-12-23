@@ -18,6 +18,7 @@ import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.model3d.Car3dFile
 import app.otto.garage.model3d.Car3dFolder
+import app.otto.garage.model3d.Car3dShelf
 import app.otto.garage.model3d.CarBuildFolder
 import app.otto.garage.model3d.SavedBuild
 import app.otto.garage.walk.CarWalkFolder
@@ -103,7 +104,9 @@ class AndroidFilesTest {
             androidWatches = address
         }
     }
-    private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, car3d, carWalks, carBuilds(buildFiles), companion, log)
+    private val builds = carBuilds(buildFiles)
+    private val car3dShelf = Car3dShelf(car3d, builds, CoroutineScope(SupervisorJob()))
+    private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, car3dShelf, carWalks, builds, companion, log)
     private val phone = SavedPhoneData({}, {}, hold, garage, memory, history, drives, crashes, {}, own, log)
 
     @AfterTest

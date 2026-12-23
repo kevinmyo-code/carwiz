@@ -24,4 +24,6 @@ interface CarBuildServer {
     suspend fun ask(build: String, photos: Int): BuildAnswer<BuildPass>
 
     suspend fun state(build: String): BuildAnswer<BuildState>
+
+    suspend fun giveUp(build: String): Boolean
 }

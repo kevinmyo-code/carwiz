@@ -3,6 +3,7 @@ require "test_helper"
 class FeedbackTest < ActionDispatch::IntegrationTest
   include CapturedLog
   include DeletionRace
+  include Incompressible
 
   MARKS = [ [ "turn_start state=listening via=vad", "end_of_turn reason=model after_last_word_ms=420" ], [ "stt_final ms=180 chars=40" ] ].freeze
 
@@ -139,6 +140,36 @@ class FeedbackTest < ActionDispatch::IntegrationTest
       send_feedback(suggestion)
 
       assert_response :created
+    end
+  end
+
+  test "once all installs together send 200 feedbacks in a UTC day, a new one is refused until the next day" do
+    travel_to Time.utc(2026, 12, 14, 18)
+    others = Array.new(20) { Install.register.first }
+    200.times { |n| others[n % 20].feedbacks.create!(kind: "suggestion", summary: "Show fuel economy.", user_said: "Show it.", app_version: "0.4.1", platform: "android") }
+
+    send_feedback(suggestion)
+
+    assert_response :too_many_requests
+    assert_equal({ "why" => "all_installs_limit", "all_installs_daily_feedback_limit" => 200, "all_installs_daily_feedback_bytes" => 3.megabytes }, response.parsed_body)
+    assert_empty stored
+
+    travel_to Time.utc(2026, 12, 15, 0, 1)
+    send_feedback(suggestion)
+    assert_response :created
+  end
+
+  test "once all installs together fill a UTC day's bytes, as Postgres keeps them, a new feedback is refused" do
+    stub_const(Feedback, :ALL_INSTALLS_DAILY_BYTES, 60.kilobytes) do
+      send_feedback(suggestion)
+      send_feedback(problem(turn_marks: Array.new(5) { Array.new(20) { incompressible(300) } }), token: register)
+      assert_response :created
+
+      send_feedback(suggestion)
+
+      assert_response :too_many_requests
+      assert_equal "all_installs_limit", response.parsed_body["why"]
+      assert_equal 1, stored.count
     end
   end
 

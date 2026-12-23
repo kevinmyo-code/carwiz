@@ -13,6 +13,10 @@
     <string name="check_own_car">That\'s your %1$s. It\'s already in your garage.</string>
     <string name="check_own_car_read">That\'s your %1$s</string>
     <string name="check_own_car_read_line">It\'s in your garage, so Otto saved the read there.</string>
+    <string name="check_last_in_own_car">The adapter was last in your %1$s</string>
+    <string name="check_last_in_own_car_line">Is it in the car you\'re checking now? If not, plug it in there first.</string>
+    <string name="check_in_this_car">Yes, read it</string>
+    <string name="check_not_in_this_car">No</string>
     <string name="check_none_named">Which one is the adapter?</string>
     <string name="check_none_named_line">Bluetooth devices are nearby, but none is named like an OBD adapter. Pick yours, then come back.</string>
     <string name="check_pick_adapter">Pick the adapter</string>
@@ -78,6 +82,7 @@
     <string name="check_self_checks">Self-checks</string>
     <string name="check_self_checks_left">%1$d of %2$d not finished</string>
     <string name="check_self_checks_done">All finished</string>
+    <string name="check_self_checks_none">The car doesn\'t report any</string>
     <string name="check_last_cleared">Codes cleared</string>
     <string name="check_ago">%1$s ago</string>
     <string name="check_over_ago">Over %1$s ago</string>

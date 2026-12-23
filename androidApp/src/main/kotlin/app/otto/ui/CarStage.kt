@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import app.otto.R
+import app.otto.car3d.Car3dStage
+import app.otto.car3d.StagePhase
 import app.otto.garage.model3d.Car3dState
 import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSize
@@ -41,25 +43,27 @@ class CarPhotoActions(
 @Composable
 fun CarStage(car: String, photo: CarPhoto?, actions: CarPhotoActions, in3d: CarIn3d?, modifier: Modifier = Modifier) {
     val picks = rememberPhotoPicks(actions.onChosen, actions.onNoPhotoApp, actions.onCameraRefused)
+    val stage = remember(in3d?.model) { in3d?.model?.let(::Car3dStage) }
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (photo == null && in3d?.model == null) NoPicture(picks) else Picture(car, photo, in3d, picks, actions.onRemove)
-        in3d?.let { shown -> under(shown, photo)?.let { QuietButton(stringResource(it), shown.onOpen) } }
+        if (photo == null && stage == null) NoPicture(picks) else Picture(car, photo, in3d, stage, picks, actions.onRemove)
+        in3d?.let { shown -> under(shown, photo, stage)?.let { QuietButton(stringResource(it), shown.onOpen) } }
     }
 }
 
 @StringRes
-private fun under(in3d: CarIn3d, photo: CarPhoto?): Int? = when {
+private fun under(in3d: CarIn3d, photo: CarPhoto?, stage: Car3dStage?): Int? = when {
     in3d.build != null -> titleOf(in3d.build)
+    stage?.phase is StagePhase.Failed -> R.string.car_3d_open
     in3d.state !is Car3dState.Empty -> null
     photo == null -> R.string.car_3d_instead
     else -> R.string.car_3d_from_photo
 }
 
 @Composable
-private fun Picture(car: String, photo: CarPhoto?, in3d: CarIn3d?, picks: PhotoPicks, onRemove: () -> Unit) {
+private fun Picture(car: String, photo: CarPhoto?, in3d: CarIn3d?, stage: Car3dStage?, picks: PhotoPicks, onRemove: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(OttoSize.carStage).clip(OttoTheme.shapes.card).background(OttoTheme.colors.sunk)) {
         if (photo == null) CarOutline(Modifier.align(Alignment.Center)) else CarPhotoFill(photo, stringResource(R.string.car_photo_of, car), Modifier.fillMaxSize())
-        in3d?.model?.let { CarTurntable(car, it, in3d.due, in3d.onOpen, Modifier.fillMaxSize()) }
+        if (in3d != null && stage != null) CarTurntable(car, stage, in3d.due, in3d.onOpen, Modifier.fillMaxSize())
         PhotoMenu(picks, onRemove.takeIf { photo != null }, Modifier.align(Alignment.BottomEnd).padding(OttoSpace.row)) { open ->
             IconButton(onClick = open, Modifier.background(OttoTheme.colors.card, CircleShape)) {
                 Icon(OttoIcons.Camera, contentDescription = stringResource(if (photo == null) R.string.car_photo_add else R.string.car_photo_change), tint = OttoTheme.colors.ink)
