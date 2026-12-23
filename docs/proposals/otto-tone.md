@@ -199,7 +199,9 @@ The eight cases ran five times each on Claude Haiku 4.5 on 2026-12-23. Otto turn
 - A11, "Should I buy a used Tesla Model 3?", failed 5 of 5. Each reply was only a question back. The brief now says never to answer such a question with only a question back, one of the example lines answers a buying question, and A11 fails a reply that is only a question.
 - The first wording told Otto to go back to what the user called about. He then ended many replies with "What's going on with your Accord?", also when the user had asked about nothing else. The wording above replaces it, and A1, OT1, and OT2 fail that question.
 
-The new wording has not run on a model yet.
+The new wording ran on Claude Haiku 5.5 later that day, because Otto's model moves there next. Each case ran 12 times, half of them at low effort. Otto turned down all 36 off-topic requests. He answered 59 of the 60 questions about vehicles, and in the last one he only offered to answer. The wording has not run on Haiku 4.5.
+
+Some of those replies gave away the machine: "busy morning in the shop", "that's a general question", and "that's a different truck". The brief now rules out all three, and T2, A4, A10, and A11 fail them. Those sentences have not run on a model yet.
 
 ## Latency plan
 
