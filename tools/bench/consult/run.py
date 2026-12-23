@@ -5,7 +5,7 @@
 
 It sends each case of cases.json at each effort level, --runs times. The instruction comes from ConsultAsk in the
 backend, so the bench asks what the server asks. The key is the ANTHROPIC_API_KEY line of --properties, or the
-environment variable. The default 12 requests cost about $0.50. A run stops when one more request could pass --cap.
+environment variable. The default 12 requests cost $0.15 on 2026-12-23. A run stops when one more request could pass --cap.
 """
 
 from __future__ import annotations
