@@ -24,6 +24,15 @@ sealed interface RecordedDrives {
 
 data class DrivenDay(val date: LocalDate, val drives: Int, val driven: Duration, val readings: List<ReadingSpread>, val codesSet: List<CodeSetOn>)
 
-data class ReadingSpread(val name: String, val unit: String, val decimals: Int, val low: Double, val average: Double, val high: Double, val signed: Boolean = false)
+data class ReadingSpread(
+    val name: String,
+    val unit: String,
+    val decimals: Int,
+    val low: Double,
+    val average: Double,
+    val high: Double,
+    val signed: Boolean = false,
+    val averageMeans: GaugeMeaning? = null,
+)
 
 data class CodeSetOn(val code: String, val at: Instant)

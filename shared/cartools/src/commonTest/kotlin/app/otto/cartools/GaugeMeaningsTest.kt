@@ -124,9 +124,23 @@ class GaugeMeaningsTest {
     @Test
     fun everyFuelTrimSaysWhetherTheEngineRunsLeanOrRich() {
         trims.forEach { trim ->
-            assertEquals(GaugeMeaning.Normal, trim.meaning(trim to read(299 to 10.0)), "$trim")
+            assertEquals(GaugeMeaning.NormalOnTheLeanSide, trim.meaning(trim to read(299 to 10.0)), "$trim")
+            assertEquals(GaugeMeaning.NormalOnTheRichSide, trim.meaning(trim to read(299 to -10.0)), "$trim")
             assertEquals(GaugeMeaning.AddingFuel, trim.meaning(trim to read(299 to 10.2)), "$trim")
             assertEquals(GaugeMeaning.CuttingFuel, trim.meaning(trim to read(299 to -10.2)), "$trim")
+        }
+    }
+
+    @Test
+    fun aNormalTrimNamesASideOnlyWhenItIsClearlyOffZero() {
+        mapOf(
+            -5.5 to GaugeMeaning.NormalOnTheRichSide,
+            -4.7 to GaugeMeaning.Normal,
+            0.0 to GaugeMeaning.Normal,
+            4.7 to GaugeMeaning.Normal,
+            5.5 to GaugeMeaning.NormalOnTheLeanSide,
+        ).forEach { (percent, meaning) ->
+            trims.forEach { trim -> assertEquals(meaning, trim.meaning(trim to read(299 to percent)), "$trim at $percent") }
         }
     }
 
