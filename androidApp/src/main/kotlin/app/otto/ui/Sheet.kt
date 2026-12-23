@@ -75,8 +75,9 @@ fun Sheet(
                             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
                     ) {
                         CompositionLocalProvider(LocalSurface provides Surface.Block) {
+                            val scroll = rememberScrollState()
                             Column(
-                                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(OttoSpace.block),
+                                Modifier.weight(1f, fill = false).fadeMoreBelow(scroll).verticalScroll(scroll).padding(OttoSpace.block),
                                 verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter),
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
