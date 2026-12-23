@@ -9,13 +9,13 @@ final class Car3dSite: NSObject, WKURLSchemeHandler {
 
     private let pages: [String: Page]
 
-    init(files: Car3dFiles) {
+    init(file: String) {
         pages = [
             "/index.html": Page(type: "text/html", file: Car3dSite.asset("index.html")),
             "/stage.js": Page(type: "text/javascript", file: Car3dSite.asset("stage.js")),
             "/car-view.js": Page(type: "text/javascript", file: Car3dSite.asset("car-view.js")),
-            "/car.json": Page(type: "application/json", file: files.json),
-            "/car.bin": Page(type: "application/octet-stream", file: files.bin),
+            "/three.js": Page(type: "text/javascript", file: Car3dSite.asset("three.js")),
+            "/car.glb": Page(type: "model/gltf-binary", file: Car3dSite.asset(file, in: "car3d/cars")),
         ]
     }
 
@@ -41,7 +41,7 @@ final class Car3dSite: NSObject, WKURLSchemeHandler {
     static let scheme = "otto-car3d"
     static let start = URLRequest(url: URL(string: "\(scheme)://car/index.html")!)
 
-    private static func asset(_ name: String) -> URL? {
-        Bundle.main.url(forResource: name, withExtension: nil, subdirectory: "car3d")
+    private static func asset(_ name: String, in folder: String = "car3d") -> URL? {
+        Bundle.main.url(forResource: name, withExtension: nil, subdirectory: folder)
     }
 }

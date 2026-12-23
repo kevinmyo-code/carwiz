@@ -3,17 +3,19 @@ import UIKit
 
 struct CarTurntable: View {
     let car: String
+    let paint: CarPaint
     let due: [String]
-    let onOpen: () -> Void
+    let onPart: (_ spot: String, _ onClose: @escaping () -> Void) -> Void
     let onStop: () -> Void
     @StateObject private var stage: Car3dStage
 
-    init(car: String, files: Car3dFiles, due: [String], onOpen: @escaping () -> Void, onStop: @escaping () -> Void) {
+    init(car: String, file: String, paint: CarPaint, due: [String], onPart: @escaping (_ spot: String, _ onClose: @escaping () -> Void) -> Void, onStop: @escaping () -> Void) {
         self.car = car
+        self.paint = paint
         self.due = due
-        self.onOpen = onOpen
+        self.onPart = onPart
         self.onStop = onStop
-        _stage = StateObject(wrappedValue: Car3dStage(files: files))
+        _stage = StateObject(wrappedValue: Car3dStage(file: file))
     }
 
     var body: some View {
@@ -24,12 +26,22 @@ struct CarTurntable: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             if ready {
-                TurnAndTap(onTurn: stage.turn, onTap: onOpen)
+                CarHands(onTurn: stage.turn, onZoom: stage.zoom, onTap: stage.tap)
                     .accessibilityElement()
                     .accessibilityLabel(Words.car3dOf(car))
-                    .accessibilityHint(Words.car3dOpen)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction(.default, onOpen)
+                    .accessibilityAddTraits(.isImage)
+                    .accessibilityActions {
+                        ForEach(Car3dWords.spots) { spot in
+                            Button(spot.name) { stage.choose(spot.id) }
+                        }
+                    }
+            }
+        }
+        .background(OttoColors.page)
+        .environment(\.colorScheme, .light)
+        .onChange(of: stage.tapped) {
+            if let spot = stage.tapped {
+                onPart(spot, stage.leave)
             }
         }
         .onChange(of: stage.phase) {
@@ -37,61 +49,21 @@ struct CarTurntable: View {
             case .loading:
                 break
             case .ready:
-                stage.rest()
+                stage.paint(paint)
                 stage.markDue(due)
             case .failed:
                 onStop()
+            }
+        }
+        .onChange(of: paint) {
+            if stage.phase == .ready {
+                stage.paint(paint)
             }
         }
         .onChange(of: due) {
             if stage.phase == .ready {
                 stage.markDue(due)
             }
-        }
-    }
-}
-
-private struct TurnAndTap: UIViewRepresentable {
-    let onTurn: (CGFloat) -> Void
-    let onTap: () -> Void
-
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Hand.panned))
-        pan.delegate = context.coordinator
-        view.addGestureRecognizer(pan)
-        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Hand.tapped)))
-        return view
-    }
-
-    func updateUIView(_ view: UIView, context: Context) {
-        context.coordinator.turntable = self
-    }
-
-    func makeCoordinator() -> Hand {
-        Hand(turntable: self)
-    }
-
-    final class Hand: NSObject, UIGestureRecognizerDelegate {
-        var turntable: TurnAndTap
-
-        init(turntable: TurnAndTap) {
-            self.turntable = turntable
-        }
-
-        @objc func panned(_ pan: UIPanGestureRecognizer) {
-            turntable.onTurn(pan.translation(in: pan.view).x)
-            pan.setTranslation(.zero, in: pan.view)
-        }
-
-        @objc func tapped() {
-            turntable.onTap()
-        }
-
-        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
-            let speed = pan.velocity(in: pan.view)
-            return abs(speed.x) > abs(speed.y)
         }
     }
 }

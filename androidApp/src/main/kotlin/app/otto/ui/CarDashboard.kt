@@ -88,7 +88,7 @@ fun CarDashboard(
         modifier = modifier,
         contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.section),
     ) {
-        item { CarStage(car.name, photo, actions.photo, in3d) }
+        item { CarStage(car.name, photo, actions.photo, in3d, units) }
         item { CarHealth(car, units, below) }
         item { MissingDetailsMarker(gaps, onOpen = { onGo(Route.EditDetails(car.id)) }, below) }
         asks?.let { item { Box(below) { it() } } }

@@ -24,7 +24,7 @@ class RouteTest {
             Route.LeakCheck(CarId("leak-check:car")), Route.LeakPlaces(CarId("leak:car:1"), LeakingFluid.Coolant), Route.EditDetails(CarId("car:1")), Route.EditDetails(CarId("[\"car\"]"), Route.Home), Route.EditDetails(CarId("car:1"), Route.Recalls(CarId("car:1"))),
             Route.RepairGuide(CarId("car:1"), "n52-coolant", Route.LeakPlaces(CarId("car:1"), LeakingFluid.Coolant)), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
             Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), belt), Route.ServiceIntervals(CarId("car:1")), Route.DriveHistory(CarId("drive-history:car")), Route.Codes(CarId("codes:car")), Route.HealthHistory(CarId("health-history:car")),
-            Route.RepairGuides(CarId("car:1")), Route.RepairGuide(CarId("car:1"), "n52-drive-belt"), Route.Car3d(CarId("car:1")), Route.Car3d(CarId("car-3d:car")), Route.CarWalk(CarId("car:1")), Route.TakeCar(Route.Maintenance(CarId("take-car:1"))), Route.CarWalk(CarId("car-walk:car")),
+            Route.RepairGuides(CarId("car:1")), Route.RepairGuide(CarId("car:1"), "n52-drive-belt"), Route.TakeCar(Route.Maintenance(CarId("take-car:1"))),
             Route.ShareHistory(Route.Maintenance(CarId("car:1"))), Route.ShareHistory(Route.Logbook(CarId("logbook:car"))), Route.ShareHistory(Route.HealthHistory(CarId("car:1"))),
             Route.ShareScan(Route.Car(CarId("codes:car"))), Route.ShareScan(Route.Codes(CarId("car:1"))),
             Route.LiveData(CarId("from-home:car")), Route.DriveHistory(CarId("car:1")), Route.Maintenance(CarId("car:1")),

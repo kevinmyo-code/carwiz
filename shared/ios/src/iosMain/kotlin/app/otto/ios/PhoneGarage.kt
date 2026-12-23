@@ -3,6 +3,7 @@ package app.otto.ios
 import app.otto.cartools.FrameLookup
 import app.otto.cartools.frameFor
 import app.otto.garage.CarForm
+import app.otto.garage.CarLeftover
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
 import app.otto.garage.HistoryShare
@@ -27,6 +28,10 @@ import app.otto.garage.intervalDistances
 import app.otto.garage.intervals
 import app.otto.garage.lastScanGuesses
 import app.otto.garage.logService
+import app.otto.garage.model3d.CarPaint
+import app.otto.garage.model3d.CarSpot
+import app.otto.garage.model3d.paint
+import app.otto.garage.model3d.showPhotoInstead
 import app.otto.garage.newCarId
 import app.otto.garage.read
 import app.otto.garage.readOdometerForm
@@ -215,7 +220,16 @@ class PhoneGarage internal constructor(
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 
-    fun delete(car: GarageCarView, onFileLeft: (CarFileLeft) -> Unit) = actions.delete(car.id) { left -> left.mapNotNull { it.fileLeft }.forEach(onFileLeft) }
+    fun paint(car: GarageCarView, paint: CarPaintView) = edit { it.paint(car.id, CarPaint.valueOf(paint.id)) }
+
+    fun showPhotoInstead(car: GarageCarView, instead: Boolean) = edit { it.showPhotoInstead(car.id, instead) }
+
+    fun partHistory(car: GarageCarView, spot: String): PartHistoryView? {
+        val tapped = CarSpot.of(spot) ?: return null
+        return saved.garage.value?.car(car.id)?.let { partHistoryView(it, tapped, Clock.System.now(), units) }
+    }
+
+    fun delete(car: GarageCarView, onPhotoLeft: () -> Unit) = actions.delete(car.id) { left -> if (CarLeftover.Photo in left) onPhotoLeft() }
 
     fun photo(car: GarageCarView): String? = photos.existing(car.id)
 

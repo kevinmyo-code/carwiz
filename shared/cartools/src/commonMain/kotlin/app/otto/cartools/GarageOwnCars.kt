@@ -80,8 +80,6 @@ class GarageOwnCars(
         CarLeftover.Notes -> CarLeftBehind.Notes
         CarLeftover.Drives -> CarLeftBehind.Drives
         CarLeftover.Photo -> CarLeftBehind.Photo
-        CarLeftover.Model3d -> CarLeftBehind.Model3d
-        CarLeftover.Walk -> CarLeftBehind.Walk
         CarLeftover.Reports -> CarLeftBehind.Reports
     }
 }

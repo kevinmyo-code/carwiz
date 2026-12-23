@@ -20,14 +20,6 @@ enum AboutCarWords {
     static let photoNotSaved = Words.carPhotoNotSaved
     static let photoNotRemoved = Words.carPhotoNotRemoved
 
-    static func notRemoved(_ left: CarFileLeft) -> String {
-        switch left {
-        case CarFileLeft.model3d: Words.car3dNotRemoved
-        case CarFileLeft.walk: Words.walkNotRemoved
-        default: photoNotRemoved
-        }
-    }
-
     static let vinLabel = Words.detailVin
     static let typeVin = Words.vinType
     static let changeVin = Words.vinChange
