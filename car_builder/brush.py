@@ -12,7 +12,8 @@ class BrushTrainer:
     binary: Path
     steps: int = 30_000
     most_splats: int = 2_000_000
-    longest_seconds: int = 3600
+    longest_side: int = 1024
+    longest_seconds: int = 2700
 
     def train(self, dataset: Path, into: Path) -> Path:
         into.mkdir()
@@ -44,6 +45,8 @@ class BrushTrainer:
             str(self.steps),
             "--export-every",
             str(self.steps),
+            "--max-resolution",
+            str(self.longest_side),
             "--max-splats",
             str(self.most_splats),
             "--export-path",
