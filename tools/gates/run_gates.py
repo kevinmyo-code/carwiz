@@ -216,7 +216,7 @@ def passes_needed(min_passes: int | None, runs: int) -> int:
 
 
 def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | None, str, str, list[str]]:
-    """One request, refused once the ledger is at its cap: why it failed or None, the words, the tone and the tools."""
+    """One run, refused once the ledger is at its cap: why it failed or None, the words, the tone and the tools."""
     ledger.check()
     try:
         reply, calls, usage = send(gate["url"], key, gate["body"])
@@ -247,7 +247,6 @@ def new_file(out: Path | None) -> None:
 
 
 def keep(out: Path | None, case: dict, run: int, why: str | None, words: str, tone: str, calls: list[str]) -> None:
-    """Adds the run to the --out file at once, so a run that stops later keeps what was paid for."""
     if out is None:
         return
     line = {**case, "run": run, "passed": why is None, "why": why, "tone": tone, "calls": calls,
