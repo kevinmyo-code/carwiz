@@ -128,10 +128,11 @@ class UserCueTurnTest {
     }
 
     @Test
-    fun aQuestionAboutACodeAsksForTheLikeliestCauseFirstAndTheCodesNameOnlyOnce() {
+    fun aQuestionAboutACodeAsksForTheLikeliestCauseFirstAndTheCodeOnceWithNoOfficialTitle() {
         assertEquals(
             "Call code_playbook with the car's code now, before you answer, and follow its causes, fix, and guided test, the likeliest cause first. " +
-                "If you have not named the code yet in this call, say it exactly as the car facts write it, along with what it means.",
+                "If you have not named the code yet in this call, say the code itself exactly as the car facts write it, such as P0420, " +
+                "and then what it means in plain words, never its official title.",
             UserCue.CodesAsked.line,
         )
     }
