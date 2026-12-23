@@ -12,10 +12,8 @@ const outward = {
 let car, parts = [], read;
 
 function partOf(id) {
-  const box = car.boxOf(id);
-  if (!box) throw Error(`the car has no ${id}`);
-  const out = outward[id], from = box.min.toArray(), to = box.max.toArray();
-  const at = out.map((way, i) => (from[i] + to[i]) / 2 + (Math.abs(way) === 1 ? way * (to[i] - from[i]) / 2 : 0));
+  const out = outward[id], at = car.faceOf(id, out);
+  if (!at) throw Error(`the car has no ${id}`);
   return { id, at, out, dot: document.getElementById('dots').appendChild(document.createElement('i')) };
 }
 
