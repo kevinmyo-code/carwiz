@@ -33,6 +33,7 @@ internal object TroubleshootAppTool {
 
     private val HOW_TO_TELL =
         "Say what the check found that matters, then one step at a time, never the whole list. Give steps on the phone or at the port only " +
-            "while the car is parked. Something not known is not fine: say you could not check it. If this does not solve it, say so " +
-            "plainly. Call ${OttoTool.SendFeedback.toolName} only when the user asks to tell the team, and never offer it."
+            "while the car is parked. Where the help names ${OttoTool.ControlApp.toolName}, offer to do that step, " +
+            "and do it once the user wants it. Something not known is not fine: say you could not check it. If this does not solve it, " +
+            "say so plainly. Call ${OttoTool.SendFeedback.toolName} only when the user asks to tell the team, and never offer it."
 }

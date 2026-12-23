@@ -3,8 +3,10 @@ package app.otto.voice
 import app.otto.model.CarId
 import kotlin.time.Instant
 
+data class SavedDiagnosis(val car: CarId, val call: Instant, val diagnosis: CallDiagnosis, val appVersion: String?)
+
 class RecordingDiagnoses(var cases: List<RepairCase> = emptyList()) : DiagnosisBook {
-    val saved = mutableListOf<Triple<CarId, Instant, CallDiagnosis>>()
+    val saved = mutableListOf<SavedDiagnosis>()
     val asked = mutableListOf<Pair<Instant, RepairCase>>()
     val answers = mutableListOf<Pair<Instant, RepairAnswer>>()
     var saveFails = false
@@ -19,8 +21,8 @@ class RecordingDiagnoses(var cases: List<RepairCase> = emptyList()) : DiagnosisB
         answers += call to answer
     }
 
-    override suspend fun save(car: CarId, call: Instant, diagnosis: CallDiagnosis) {
+    override suspend fun save(car: CarId, call: Instant, diagnosis: CallDiagnosis, appVersion: String?) {
         check(!saveFails) { "the garage file is not writable" }
-        saved += Triple(car, call, diagnosis)
+        saved += SavedDiagnosis(car, call, diagnosis, appVersion)
     }
 }

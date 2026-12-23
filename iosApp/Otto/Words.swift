@@ -501,7 +501,7 @@ enum Words {
     static let recallChannel = "Recall alerts"
     static let recallChannelAbout = "New safety recalls for the cars in your garage."
     static let helpImprove = "Help improve Otto"
-    static let helpImproveAbout = "Otto's server gets your call transcripts and ratings, your car, what Otto thinks is wrong, the codes, freeze frame and readings before and after a repair, whether the repair worked and what it cost, and Otto's adapter and connection logs. They help test and improve Otto. Otto keeps no audio."
+    static let helpImproveAbout = "Otto's server gets your call transcripts and ratings, your car, what Otto thinks is wrong and the call it came from, the codes, freeze frame and readings before and after a repair, whether the repair worked and what it cost, and Otto's adapter and connection logs. They help test and improve Otto. Otto may tell other owners how often a repair worked, as counts, never whose car it was. Otto keeps no audio."
     static let account = "Account"
     static let accountAbout = "Sign in to keep your cars, logbook and Otto's notes the same on all your phones. Past calls stay on this phone."
     static let accountGoogle = "Continue with Google"

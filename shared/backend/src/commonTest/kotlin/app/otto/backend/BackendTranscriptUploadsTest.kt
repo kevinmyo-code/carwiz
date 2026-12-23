@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 class BackendTranscriptUploadsTest {
@@ -62,6 +63,13 @@ class BackendTranscriptUploadsTest {
         val body = checkNotNull(sent.json)
         assertEquals(expected, Json.parseToJsonElement(body))
         assertFalse("GTI" in body)
+    }
+
+    @Test
+    fun aCallIsSentWithTheVersionThatTookItAlsoAfterAnUpdate() = runTest {
+        http.answer(201)
+        uploads.upload(call.copy(appVersion = "0.4.0"))
+        assertEquals(JsonPrimitive("0.4.0"), Json.parseToJsonElement(checkNotNull(http.sent.single().json)).jsonObject["app_version"])
     }
 
     @Test

@@ -182,6 +182,18 @@ class OutcomeUploaderTest {
     }
 
     @Test
+    fun aCaseNamesItsNewestCallAndTheVersionThatTookItAndACaseFromAnOlderVersionNamesNeither() = runTest {
+        val phone = started(Garage().add(civic, "Civic").diagnosed(civic, fixedOn - 9.days, setOf(p0171), ranked))
+        change(phone) { it.diagnosed(civic, fixedOn - 5.days, setOf(p0171), ranked, appVersion = "0.9.0") }
+        change(phone) { it.diagnosed(civic, fixedOn - 3.days, setOf(p0171), ranked, appVersion = "0.9.1") }
+        change(phone) { it.logService(civic, o2Sensor, FixFor(p0171, RepairKind.FrontOxygenSensor)) }
+
+        val newest = GuessOrigin("0.9.1", fixedOn - 3.days)
+        assertEquals(listOf(null, GuessOrigin("0.9.0", fixedOn - 5.days), newest, newest), server.sent.map { it.origin })
+        assertEquals(OutcomeCopy.Sent("id-1"), phone.copy())
+    }
+
+    @Test
     fun askingAboutARepairSendsNothing() = runTest {
         val phone = started(fixed())
         change(phone) { it.repairAsked(civic, fixedOn - 3.days, fixedOn + 1.days) }
