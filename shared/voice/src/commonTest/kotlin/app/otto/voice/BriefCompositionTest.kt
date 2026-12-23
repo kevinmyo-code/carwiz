@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 class BriefCompositionTest {
     private val everyTopicInOrder = listOf(
-        "persona", "tone", "how-you-sound", "honesty", "safety", "warning-light", "unknowns", "past-calls", "detail", "photo",
+        "persona", "tone", "how-you-sound", "honesty", "off-topic", "safety", "warning-light", "unknowns", "past-calls", "detail", "photo",
         "weak-points", "modifications", "live-data", "freeze-frame", "code-playbook", "repair-guide", "leak-check", "saved-frame", "drive-history", "units",
         "no-live-data", "driving", "watch-drive", "limits", "known-issues", "save-reply", "car-setup", "maintenance", "service-intervals",
         "consult", "feedback", "app-trouble", "clear-codes", "guest-car", "manage-cars", "garage-car", "adapter-buying", "adapter-picks", "adapter-setup", "control-app", "forget",
