@@ -106,6 +106,7 @@ final class CallModel: ObservableObject {
         opensNew = !live
         appear()
         guard opensNew else { return false }
+        shown = nil
         startedAt = Date()
         photoTrouble = nil
         return true
