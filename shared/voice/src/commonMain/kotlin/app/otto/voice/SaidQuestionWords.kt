@@ -7,7 +7,11 @@ internal object SaidQuestionWords {
     )
 
     val OPENS_LIKE_A_QUESTION_BUT_ASKS_NONE = Regex(
-        "^(will do(?! (it|that|this|the|a|you)$WORD_END)|did (it|that|this)( (already|twice|before|yesterday|once|last [a-z]+|this [a-z]+))?$|what an?( [a-z]+){1,2}$)",
+        "^" + anyPhrase(
+            "what (you|he|she|they) (said|told|mentioned|described|suggested|recommended|asked)", "what an?( [a-z]+){1,2}$",
+            "did (like|as|what|exactly|everything)", "did (it|that|this)( (already|twice|before|yesterday|once|last [a-z]+|this [a-z]+))?$",
+            "which (i|we|he|she|they|was|makes|means|is (why|what|fine|good|great|nice))", "will do(?! (it|that|this|the|a|you)$WORD_END)",
+        ),
     )
 
     private const val FINE = "fine|okay|ok|alright|all right"
@@ -45,9 +49,9 @@ internal object SaidQuestionWords {
     )
 
     private const val A_WORD_BUT_NO_DENIAL = "(?!(not|never|[a-z]+n't) )[a-z0-9']+"
-    private const val PLANS_TO = "((?!(was|were|just) )[a-z0-9']+( just)? (gonna|going to)|(i|we)('ll| will)|(have|need|got|about) to)( just)?"
+    private const val PLANS_TO = "((?!(was|were|just) )[a-z0-9']+( just)? (gonna|going to)|(i|we)('ll| will)|(have|need|got|about) to)( (just|go ahead and)){0,2}"
     val DRIVING_ON = saysAnyPhrase(
-        "safe", "safely", "unsafe", "($FINE|good) to(?! (go|know|hear|see|meet|talk|have|be)$WORD_END)", "(it's|she's|he's|that's|is|are) good to go",
+        "safe", "safely", "unsafe", "($FINE|good) to(?! (go|know|hear|see|meet|talk|have|be|me|us)$WORD_END)", "(it's|she's|he's|that's|is|are) good to go",
         "(keep|still|can|could|should)( $A_WORD_BUT_NO_DENIAL)? (drive|driving)", "been driving (it|on|with|around|like)",
         "(i'm|we're|be) driving (it|to|home|all|on|around)", "$PLANS_TO (drive|keep driving|take it (on|home|out|anyway|easy))",
         "(plan to|want to|wanna|let's|scared to|afraid to|nervous to)( just)? drive", "(about|on) driving (it|to|home|there|back)", "road trip",
