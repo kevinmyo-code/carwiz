@@ -12,6 +12,7 @@ import app.otto.voice.PastCallCar
 import app.otto.voice.PastLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
+import app.otto.voicetest.FakeModelLink
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -72,7 +73,7 @@ class BedrockCallDistillerTest {
 
     @Test
     fun aRefusalFailsWithAFixedReasonThatCarriesNothingBedrockSaid() = runTest {
-        val link = answering("").apply { refusal = ModelLinkRefused(429, """{"message": "My car shakes above 60 on the highway"}""") }
+        val link = answering("").apply { failure = ModelLinkRefused(429, """{"message": "My car shakes above 60 on the highway"}""") }
         assertEquals(Distilled.Failed(BedrockCallDistiller.REFUSED), distilled(link))
     }
 

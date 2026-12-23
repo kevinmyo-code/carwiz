@@ -1,4 +1,4 @@
-package app.otto.bedrock
+package app.otto.voicetest
 
 import app.otto.model.Units
 import app.otto.voice.Brief

@@ -9,6 +9,8 @@ import app.otto.voice.ModelLinkRefused
 import app.otto.voice.ModelMessage
 import app.otto.voice.PromptStart
 import app.otto.voice.VoiceLog
+import app.otto.voicetest.FakeModelLink
+import app.otto.voicetest.asked
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -202,7 +204,7 @@ class BedrockLanguageModelTest {
 
     @Test
     fun aRefusedCallFailsWithItsStatusAndLogsIt() = runTest {
-        val link = FakeModelLink(said).apply { refusal = ModelLinkRefused(500, """{"message":"internal error"}""") }
+        val link = FakeModelLink(said).apply { failure = ModelLinkRefused(500, """{"message":"internal error"}""") }
 
         val refused = assertFailsWith<ModelLinkRefused> { model(link).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList() }
 
@@ -212,7 +214,7 @@ class BedrockLanguageModelTest {
 
     @Test
     fun aCallTheKeyMayNotMakeFailsAsAnAccountStopAndLogsItsStatus() = runTest {
-        val link = FakeModelLink(said).apply { refusal = ModelLinkRefused(403, """{"message":"not authorized"}""") }
+        val link = FakeModelLink(said).apply { failure = ModelLinkRefused(403, """{"message":"not authorized"}""") }
 
         val refused = assertFailsWith<AccountRefused> { model(link).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList() }
 

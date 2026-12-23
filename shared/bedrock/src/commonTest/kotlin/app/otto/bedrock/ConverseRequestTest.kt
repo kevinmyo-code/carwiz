@@ -10,6 +10,8 @@ import app.otto.voice.PromptStart
 import app.otto.voice.ReplyLength
 import app.otto.voice.ToolSchema
 import app.otto.voice.ToolUse
+import app.otto.voicetest.BRIEF
+import app.otto.voicetest.asked
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

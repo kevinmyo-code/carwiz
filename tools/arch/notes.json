@@ -209,8 +209,8 @@
    "talks": "Imports OttoShared only. `OrtModels` runs the two turn models with ONNX Runtime."
   },
   "voicetest": {
-   "what": "Test builders for voice types, such as `askedAbout` and `scannedWithNothingMissing`, that tests in more than one module share.",
-   "why": "A test source set cannot read another module's tests, so a shared builder needs its own module.",
+   "what": "Test builders for voice types, such as `askedAbout` and `scannedWithNothingMissing`, and fakes for its ports, such as `FakeModelLink`, that tests in more than one module share.",
+   "why": "A test source set cannot read another module's tests, so a shared builder or fake needs its own module.",
    "talks": "Imports voice and model. Only test source sets depend on it."
   },
   "ios": {
