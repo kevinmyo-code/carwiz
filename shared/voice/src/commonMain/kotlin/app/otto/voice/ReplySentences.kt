@@ -1,53 +1,37 @@
 package app.otto.voice
 
-import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ChannelResult
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.channels.produce
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.produceIn
-import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 
-sealed interface ReplySentence {
-    val tone: Tone
-    val end: Int
-
-    class Whole(val text: String, override val tone: Tone, override val end: Int) : ReplySentence
-
-    class Written(override val tone: Tone, start: Int) : ReplySentence {
-        val pieces = Channel<String>(Channel.UNLIMITED)
-
-        @Volatile
-        override var end: Int = start
-            internal set
-    }
-}
-
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class ReplySentences(private val guard: ToneGuard, private val toneGuarded: (Tone, Tone) -> Unit, private val writeFirst: Boolean) {
+internal class ReplySentences(private val guard: ToneGuard, private val toneGuarded: (Tone, Tone) -> Unit) {
     private val splitter = SentenceSplitter()
     private val text = StringBuilder()
     private val toneFrom = mutableListOf<Pair<Int, Tone>>()
     private var splitTo = 0
-    private var writtenTo = 0
-    private var writing: ReplySentence.Written? = null
-    private var wrote = false
-    private var firstPieceOut = false
+    private var opened = false
+    private var run: SpeechRun? = null
+    private var stall: Job? = null
 
-    fun of(scope: CoroutineScope, reply: Flow<ReplyText>): ReceiveChannel<ReplySentence> = scope.produce(capacity = Channel.UNLIMITED) {
+    fun of(scope: CoroutineScope, reply: Flow<ReplyText>): ReceiveChannel<SpeechRun> = scope.produce(capacity = Channel.UNLIMITED) {
         val deltas = reply.buffer(Channel.UNLIMITED).produceIn(this)
         while (true) {
-            val next = if (writing == null) deltas.receiveCatching() else receiveOrStall(deltas)
+            val next = receiveOrStall(deltas)
             if (next == null) {
-                writing?.let { write(it, text.length) }
-                stopWriting()
+                closeRun()
                 continue
             }
             if (next.isClosed) {
@@ -56,69 +40,50 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
             }
             take(next.getOrThrow())
         }
-        splitter.flush()?.let { place(it) }
-        stopWriting()
+        splitter.flush()?.let { handOver(it) }
+        closeRun()
     }
 
     private suspend fun receiveOrStall(deltas: ReceiveChannel<ReplyText>): ChannelResult<ReplyText>? = select {
         deltas.onReceiveCatching { it }
-        onTimeout(WRITING_STALL) { null }
+        stall?.let { it.onJoin { null } }
     }
 
-    private suspend fun ProducerScope<ReplySentence>.take(delta: ReplyText) {
+    private suspend fun ProducerScope<SpeechRun>.take(delta: ReplyText) {
         if (delta.words.isNotEmpty()) toneFrom += text.length to delta.tone
         text.append(delta.words)
-        startWriting()
-        splitter.feed(delta.words).forEach { place(it) }
-        writeWholeWords()
+        splitter.feed(delta.words).forEach { handOver(it) }
     }
 
-    private suspend fun ProducerScope<ReplySentence>.startWriting() {
-        if (!writeFirst || wrote || text.isBlank()) return
-        val start = text.indexOfFirst { !it.isWhitespace() }
-        val tone = toneAt(start)
-        if (tone == Tone.Relaxed) return
-        wrote = true
-        writtenTo = start
-        writing = ReplySentence.Written(tone, start).also { send(it) }
-    }
-
-    private suspend fun ProducerScope<ReplySentence>.place(sentence: String) {
+    private suspend fun ProducerScope<SpeechRun>.handOver(sentence: String) {
         val start = text.indexOf(sentence, splitTo)
-        val end = start + sentence.length
-        splitTo = end
-        val written = writing
-        if (written != null) {
-            write(written, end)
-            stopWriting()
-            return
+        splitTo = start + sentence.length
+        runIn(guarded(sentence, toneFor(start))).write(sentence, splitTo)
+        stall?.cancel()
+        stall = launch { delay(WRITING_STALL) }
+    }
+
+    private suspend fun ProducerScope<SpeechRun>.runIn(tone: Tone): SpeechRun {
+        run?.let { if (it.tone.afterOpening == tone) return it }
+        closeRun()
+        opened = true
+        return SpeechRun(tone).also {
+            run = it
+            send(it)
         }
-        val words = text.substring(maxOf(start, writtenTo).coerceAtMost(end), end).trim()
-        if (words.isNotEmpty()) send(ReplySentence.Whole(words, guarded(words, toneAt(start)), end))
     }
 
-    private fun writeWholeWords() {
-        val written = writing ?: return
-        val lastSpace = text.indexOfLast { it.isWhitespace() }
-        if (lastSpace < writtenTo) return
-        if (firstPieceOut || readsAsFirstPiece(text.substring(writtenTo, lastSpace + 1))) write(written, lastSpace + 1)
+    private fun closeRun() {
+        stall?.cancel()
+        stall = null
+        run?.close()
+        run = null
     }
 
-    private fun write(written: ReplySentence.Written, to: Int) {
-        if (to > writtenTo) {
-            written.pieces.trySend(text.substring(writtenTo, to))
-            firstPieceOut = true
-        }
-        writtenTo = maxOf(writtenTo, to)
-        written.end = writtenTo
+    private fun toneFor(sentenceStart: Int): Tone {
+        val tone = toneFrom.last { it.first <= sentenceStart }.second
+        return if (opened) tone.afterOpening else tone
     }
-
-    private fun stopWriting() {
-        writing?.pieces?.close()
-        writing = null
-    }
-
-    private fun toneAt(index: Int): Tone = toneFrom.last { it.first <= index }.second
 
     private fun guarded(sentence: String, tone: Tone): Tone {
         val droppedBefore = guard.dropped
@@ -127,14 +92,5 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
 
     companion object {
         val WRITING_STALL = 500.milliseconds
-        const val FIRST_PIECE_WORDS = 4
-        private const val PHRASE_ENDS = SentenceSplitter.SENTENCE_ENDS + SentenceSplitter.CLAUSE_MARKS
-        private val WHITESPACE = Regex("\\s+")
-
-        fun readsAsFirstPiece(words: String): Boolean {
-            val trimmed = words.trim().trimEnd { it in SentenceSplitter.CLOSERS }
-            if (trimmed.isEmpty()) return false
-            return trimmed.last() in PHRASE_ENDS || trimmed.split(WHITESPACE).size >= FIRST_PIECE_WORDS
-        }
     }
 }

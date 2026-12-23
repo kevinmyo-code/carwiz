@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.launch
 
-class Speculation private constructor(val live: LiveBlock, private val playbooks: PlaybooksAhead, private val guess: ModelMessage.UserSaid, private val timer: TurnTimer) {
+class Speculation private constructor(private val live: LiveBlock, private val playbooks: PlaybooksAhead, private val guess: ModelMessage.UserSaid, private val timer: TurnTimer) {
     private val guessed = CompletableDeferred<ModelRequest?>()
     private val events = Channel<ModelEvent>(Channel.UNLIMITED)
     private val firstEvent = CompletableDeferred<TimeMark>()
@@ -40,7 +40,11 @@ class Speculation private constructor(val live: LiveBlock, private val playbooks
 
     fun guesses(words: ModelMessage.UserSaid): Boolean = wordsOf(guess) == wordsOf(words)
 
-    fun playbooksFor(turn: ModelMessage.FromUser): PlaybooksAhead? = playbooks.takeIf { turn is ModelMessage.UserSaid && guesses(turn) }
+    fun liveFor(turn: ModelMessage.FromUser): LiveBlock? = live.takeIf { isFor(turn) }
+
+    fun playbooksFor(turn: ModelMessage.FromUser): PlaybooksAhead? = playbooks.takeIf { isFor(turn) }
+
+    private fun isFor(turn: ModelMessage.FromUser): Boolean = turn is ModelMessage.UserSaid && guesses(turn)
 
     fun discard(loss: SpeculationLoss) {
         streaming.cancel()

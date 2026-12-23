@@ -44,7 +44,7 @@ class FrameRangesTest {
         LivePid.CoolantTemperature to Reading.Read(coolant),
     )
 
-    private fun LivePid.normalFor(frame: FreezeFrame.Stored, fuel: Fuel? = Fuel.Gasoline) = frameRange(make = null).normalFor(frame, fuel)
+    private fun LivePid.normalFor(frame: FreezeFrame.Stored, fuel: Fuel? = Fuel.Gasoline) = frameRange(make = null).normalFor(frame.values, fuel)
 
     private val warmIdleInTheMakersOwnLists = mapOf(
         "2005 Corvette 6.0" to mapOf(
@@ -99,7 +99,7 @@ class FrameRangesTest {
 
     @Test
     fun aHondaMayRunCoolerAndABmwHotterThanOtherCars() {
-        fun coolant(make: String?) = LivePid.CoolantTemperature.frameRange(make).normalFor(idling(coolant = 88.0), fuel = null)
+        fun coolant(make: String?) = LivePid.CoolantTemperature.frameRange(make).normalFor(idling(coolant = 88.0).values, fuel = null)
         assertEquals(80.0..105.0, coolant(null))
         assertEquals(80.0..105.0, coolant("Jeep"))
         assertEquals(76.0..105.0, coolant("Honda"))

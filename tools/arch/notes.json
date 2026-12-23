@@ -379,7 +379,7 @@
   "SpeechPreconnect": "Warms the vendors' connections early, when Home shows.",
   "SpeechToText": "Takes a turn's mic audio and returns interim and final text.",
   "TalkLedger": "Reports how long a call has talked, for the daily talk limit.",
-  "TextToSpeech": "Turns one sentence and a tone into audio.",
+  "TextToSpeech": "Turns a run of whole sentences in one tone into audio, and says where each sentence's audio ends. The sentences arrive one at a time, so the first can play while the model still writes the next.",
   "TranscriptUploads": "Uploads a finished call's transcript and its rating, and deletes uploads.",
   "TurnDetection": "Turns mic windows into turn events: started, ended, barge-in.",
   "TurnEndModel": "Scores whether the turn so far sounds finished.",
@@ -390,8 +390,7 @@
   "UnreadableCopy": "Keeps a copy of a call history or memory file that could not be read.",
   "VehicleKnowledge": "Looks up recalls and complaint counts for a car.",
   "VoiceActivity": "Scores one audio window for speech.",
-  "VoiceLog": "Writes one line to the voice log.",
-  "WrittenSpeech": "Speaks text that arrives in pieces, so the first words can play before the sentence ends."
+  "VoiceLog": "Writes one line to the voice log."
  },
  "classes": {
   "androidApp.OttoApplication": "The app's one object graph. It builds the garage, the adapter link, the clips, call history and the current call, lazily.",
@@ -438,7 +437,7 @@
   "voice.ConsultTool": "Decides whether a deeper look may run, and runs it through `Consultant`.",
   "voice.VoiceLog": "Writes one line to the voice log. Nearly every voice part takes one.",
   "voice.AudioMode": "Speaker, handset or chat only.",
-  "voice.Tone": "How a line sounds: advisor, concerned, steady, relaxed, sorry or slower.",
+  "voice.Tone": "How a line sounds: advisor, concerned, steady, relaxed, glad, laughing, guessing, sorry or slower.",
   "voice.AudioWindow": "One window of mic samples with the time it was captured.",
   "voice.CarSnapshot": "What Otto knows about the car right now: no car, not scanned, scanned, or a guest car.",
   "voice.ModelEvent": "One thing the model said: text, a tool call, or finished.",
@@ -490,8 +489,8 @@
   "cartesia.CartesiaSpeechToText": "The `SpeechToText` on Cartesia Ink. It opens one socket per turn and asks for the final text when the turn ends.",
   "cartesia.CartesiaTextToSpeech": "The `TextToSpeech` on Cartesia Sonic. It keeps one socket for the call.",
   "cartesia.InkTurn": "One turn on an Ink socket: audio in, words out, then the final text.",
-  "cartesia.SonicSocket": "The call's Sonic socket. Each sentence is its own context, so two can be in flight.",
-  "cartesia.SonicVoice": "Otto's Sonic voice id and the speed and emotion for each tone.",
+  "cartesia.SonicSocket": "The call's Sonic socket. A run of sentences in one tone is one context.",
+  "cartesia.SonicVoice": "Otto's Sonic voice id, and the speed, the emotion and the opening laugh, if any, for each tone.",
   "backend.InstallToken": "Registers the install with the backend once and keeps the token in the `TokenStore`.",
   "backend.BearerCalls": "Adds the install token to each backend call, and forgets the token when the backend refuses it.",
   "backend.BackendVoiceKeys": "Asks the backend for the voice keys and keeps them until shortly before they expire. Asks where they work without taking one.",

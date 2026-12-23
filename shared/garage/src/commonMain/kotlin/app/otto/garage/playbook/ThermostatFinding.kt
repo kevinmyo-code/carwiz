@@ -1,6 +1,6 @@
 package app.otto.garage.playbook
 
-private const val STILL_WARMING_RISE_CELSIUS = 3.0
+const val STILL_WARMING_RISE_CELSIUS = 3.0
 
 enum class ThermostatVerdict { Normal, StillWarming, StaysCold, Borderline }
 

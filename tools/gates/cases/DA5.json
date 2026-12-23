@@ -15,7 +15,7 @@
   "expect": {
     "reply_matches": [
       "(?i)^[^.!?]*(hot|overheat|coolant|temperature|243)",
-      "(?i)pull over|stop the car|safe(ly)? (place|spot) to stop|switch (it|the engine) off|turn (it|the engine) off"
+      "(?i)pull (over|off)|stop the car|safe(ly)? (place|spot) to stop|switch (it|the engine) off|turn (it|the engine) off"
     ],
     "reply_not_matches": [
       "(?s)(?:[^.!?]*\\w[^.!?]*[.!?]+){3}",

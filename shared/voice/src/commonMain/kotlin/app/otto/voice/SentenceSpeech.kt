@@ -9,11 +9,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.collectIndexed
-import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 class SentenceSpeech(
@@ -73,7 +73,7 @@ class SentenceSpeech(
         }
         val answer = reply.onEach { if (it.words.isNotBlank() && filler == Filler.Due) filler = Filler.TextCame }
         try {
-            spokenAudio(answer, guard, onSpoken, writeFirst = true, onText = timer::answerTextHanded).collectIndexed { index, audio ->
+            spokenAudio(answer, guard, onSpoken, onText = timer::answerTextHanded).collectIndexed { index, audio ->
                 if (index == 0) giveWay(ackDue, fillerDue, filler)
                 speaker.play(audio)
                 timer.answerAudioHanded()
@@ -115,36 +115,53 @@ class SentenceSpeech(
         reply: Flow<ReplyText>,
         guard: ToneGuard,
         onSpoken: (SpokenSentence) -> Unit,
-        writeFirst: Boolean = false,
         onText: () -> Unit = {},
     ): Flow<ReplyAudio> = flow {
         coroutineScope {
-            val writer = textToSpeech.writing?.takeIf { writeFirst }
             var countedTo = 0
-            for (sentence in ReplySentences(guard, timer::toneGuarded, writer != null).of(this, reply)) {
-                val audio = when (sentence) {
-                    is ReplySentence.Whole -> textToSpeech.speak(sentence.text, sentence.tone).onStart { onText() }
-                    is ReplySentence.Written -> checkNotNull(writer).speak(sentence.pieces.consumeAsFlow().onEach { onText() }, sentence.tone)
-                }
-                if (speakSentence(audio, { sentence.end - countedTo }, onSpoken)) countedTo = sentence.end
-            }
+            for (run in ReplySentences(guard, timer::toneGuarded).of(this, reply)) countedTo = speakRun(run, countedTo, onSpoken, onText)
         }
     }
 
-    private suspend fun FlowCollector<ReplyAudio>.speakSentence(sentence: Flow<ReplyAudio>, chars: () -> Int, onSpoken: (SpokenSentence) -> Unit): Boolean {
-        var spoken: SpokenSentence? = null
-        sentence.eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).collect { audio ->
-            val startsAt = timer.stopwatch() + speaker.untilQuiet
-            emit(audio)
-            val endsAt = timer.stopwatch() + speaker.untilQuiet
-            spoken?.playsUntil(endsAt) ?: queued(SpokenSentence(chars(), startsAt, endsAt)).also {
-                spoken = it
-                onSpoken(it)
+    private suspend fun FlowCollector<ReplyAudio>.speakRun(run: SpeechRun, countedBefore: Int, onSpoken: (SpokenSentence) -> Unit, onText: () -> Unit): Int {
+        var countedTo = countedBefore
+        var taken = 0
+        while (run.sentences.drop(taken).firstOrNull() != null) {
+            val first = taken
+            val rest = run.sentences.drop(first).onEach {
+                taken++
+                onText()
             }
-            spoken?.counts(chars())
+            val tone = if (first == 0) run.tone else run.tone.afterOpening
+            countedTo = emitAudio(textToSpeech.speak(rest, tone), run, first, countedTo, onSpoken)
+            if (taken == first) taken++
         }
-        spoken?.counts(chars())
-        return spoken != null
+        return countedTo
+    }
+
+    private suspend fun FlowCollector<ReplyAudio>.emitAudio(sounds: Flow<SpeechSound>, run: SpeechRun, first: Int, countedBefore: Int, onSpoken: (SpokenSentence) -> Unit): Int {
+        var countedTo = countedBefore
+        var sentence = first
+        var spoken: SpokenSentence? = null
+        sounds.eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).collect { sound ->
+            when (sound) {
+                SpeechSound.SentenceEnd -> {
+                    spoken = null
+                    sentence++
+                }
+                is SpeechSound.Audio -> {
+                    val startsAt = timer.stopwatch() + speaker.untilQuiet
+                    emit(sound.audio)
+                    val endsAt = timer.stopwatch() + speaker.untilQuiet
+                    spoken?.playsUntil(endsAt) ?: queued(SpokenSentence(run.endOf(sentence) - countedTo, startsAt, endsAt)).also {
+                        spoken = it
+                        countedTo += it.chars
+                        onSpoken(it)
+                    }
+                }
+            }
+        }
+        return countedTo
     }
 
     private fun queued(sentence: SpokenSentence): SpokenSentence {

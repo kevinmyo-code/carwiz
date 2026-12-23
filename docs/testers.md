@@ -33,5 +33,4 @@ You are testing a faster voice. It should answer sooner than a normal phone assi
 
 ## Known rough edges
 
-- A few short lines, such as "Mm-hm" and "Still there?", are in a different voice from Otto's answers.
 - A car made before 1996 may not have the OBD2 port that Otto reads.

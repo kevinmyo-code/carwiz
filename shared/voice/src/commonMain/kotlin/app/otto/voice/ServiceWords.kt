@@ -37,9 +37,11 @@ internal object ServiceWords {
     fun logged(entry: ServiceEntry, units: Units, zone: TimeZone): String =
         words(spoken(entry.work), logged(entry.done, zone), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" }, entry.details)
 
+    fun words(work: String, done: String, mileage: String?): String =
+        "$work $done" + mileage?.let { ", at $it" }.orEmpty()
+
     private fun words(work: String, done: String, mileage: String?, details: EntryDetails): String = listOfNotNull(
-        "$work $done",
-        mileage?.let { "at $it" },
+        words(work, done, mileage),
         details.cost?.let { "cost ${amount(it)}" },
         details.doneBy?.let { "done by ${it.text}" },
         details.note?.let { "note: ${it.text}" },

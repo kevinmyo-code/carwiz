@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -21,13 +22,17 @@ class ClearCodesTest {
     private class ClearingCarTools(
         var check: ClearStart = ClearStart.Ready(listOf("P0420")),
         var outcome: ClearOutcome = ClearOutcome.Sent(ClearSent.Cleared),
+        private val takesMs: Long = 0,
     ) : CarTools by FakeCarTools(snapshot = gtiWithACatalystCode, adapter = AdapterSeen.ConnectedNow("OBDLink CX")) {
         var checks = 0
         var clears = 0
 
         override suspend fun clearCheck(): ClearStart = check.also { checks++ }
 
-        override suspend fun clearCodes(): ClearOutcome = outcome.also { clears++ }
+        override suspend fun clearCodes(): ClearOutcome = outcome.also {
+            clears++
+            delay(takesMs)
+        }
     }
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
@@ -55,15 +60,22 @@ class ClearCodesTest {
         val model = model(clearCall, okay)
         val answerer = answerer(model, ClearingCarTools(check = ClearStart.Ready(listOf("P0420", "P0171"))))
         val ask = answerer.answer(askToClear).words().single()
-        assertTrue(ask.startsWith("The car stores P0420 and P0171. Clearing erases them and the freeze frame") && ask.endsWith("Should I clear them?"), ask)
+        assertEquals(
+            "It's holding P0420 and P0171. If I clear them, the saved snapshot goes too, and it could fail an emissions test until you've driven it a while. " +
+                "If the problem's still there, the light comes back. Want me to clear them?",
+            ask,
+        )
         answerer.answer(ModelMessage.UserSaid("What do they mean?")).words()
         assertTrue(model.toolResults().none { Regex("[PCBU][0-9]{4}").containsMatchIn(it) }, "${model.toolResults()}")
     }
 
     @Test
     fun oneStoredCodeIsCalledIt() {
-        val ask = ClearWords.ask(listOf("P0420"))
-        assertTrue(ask.startsWith("The car stores P0420. Clearing erases it and") && ask.endsWith("Should I clear it?"), ask)
+        assertEquals(
+            "It's holding P0420. If I clear it, the saved snapshot goes too, and it could fail an emissions test until you've driven it a while. " +
+                "If the problem's still there, the light comes back. Want me to clear it?",
+            ClearWords.ask(listOf("P0420")),
+        )
     }
 
     @Test
@@ -81,9 +93,17 @@ class ClearCodesTest {
     }
 
     @Test
-    fun theClearedLineSaysTheEraseWorkedNotThatTheFaultIsFixed() {
+    fun theClearedLineSaysTheCodesAreGoneNotThatTheFaultIsFixed() {
         val line = ClearWords.line(cleared)
-        assertTrue("erase worked" in line && "doesn't mean the fault is fixed" in line, line)
+        assertTrue("no codes now" in line && "doesn't mean it's fixed" in line && "the light comes back" in line, line)
+    }
+
+    @Test
+    fun aClearThatTakesAWhileSaysHeIsOnIt() = runTest {
+        val tools = ClearingCarTools(takesMs = 3_000)
+        val answerer = answerer(model(clearCall), tools)
+        answerer.answer(askToClear).words()
+        assertEquals(listOf(OttoBrief.ON_IT, "\n", ClearWords.line(cleared)), answerer.answer(yes).words())
     }
 
     @Test
@@ -141,12 +161,30 @@ class ClearCodesTest {
     }
 
     @Test
+    fun aStopForNoCarOrNoSpeedSaysWhyNothingWasClearedAndWhatToDoNext() = runTest {
+        mapOf(
+            ClearStop.NoCar to "There's no car in the app yet, so I can't clear any codes. Scan your car first, then ask me again.",
+            ClearStop.SpeedUnknown to "The car didn't tell me its speed, so I can't be sure you're parked, and I didn't clear anything. Park with the ignition on and ask me again.",
+        ).forEach { (stop, line) ->
+            val answerer = answerer(model(clearCall), ClearingCarTools(outcome = ClearOutcome.Stopped(stop)))
+            answerer.answer(askToClear).words()
+            assertEquals(listOf(line), answerer.answer(yes).words())
+        }
+    }
+
+    @Test
     fun codesThatCameBackAreNamedInTheLine() = runTest {
         val outcome = ClearOutcome.Sent(ClearSent.CameBack(listOf("P0420", "P0133")))
         val answerer = answerer(model(clearCall), ClearingCarTools(outcome = outcome))
         answerer.answer(askToClear).words()
         val line = answerer.answer(yes).words().single()
-        assertTrue("P0420 and P0133" in line, line)
+        assertEquals("I tried, but P0420 and P0133 are still there. So the problem is too, and it needs fixing before a clear will stick.", line)
+    }
+
+    @Test
+    fun oneCodeThatCameBackIsStillThere() {
+        val line = ClearWords.line(ClearOutcome.Sent(ClearSent.CameBack(listOf("P0420"))))
+        assertEquals("I tried, but P0420 is still there. So the problem is too, and it needs fixing before a clear will stick.", line)
     }
 
     @Test

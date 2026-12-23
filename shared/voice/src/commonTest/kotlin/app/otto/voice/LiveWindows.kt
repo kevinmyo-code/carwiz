@@ -15,3 +15,5 @@ fun coolant(vararg celsius: Pair<Int, Double>) =
     LiveSeries("coolant temperature", "°C", 0, celsius.map { (second, value) -> LivePoint.Value(secondsIn(second), value) })
 
 val notOnThisCar = LiveState.Sampling(notSupported = listOf("fuel level", "mass air flow"))
+
+fun LiveWindow.note(said: String? = null, before: List<ModelMessage> = emptyList()): LiveBlock = LiveBlock.of(this, said, before)

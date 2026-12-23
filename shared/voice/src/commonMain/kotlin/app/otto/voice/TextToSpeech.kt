@@ -5,13 +5,13 @@ import kotlinx.coroutines.flow.Flow
 interface TextToSpeech {
     suspend fun warmUp()
 
-    fun speak(sentence: String, tone: Tone): Flow<ReplyAudio>
-
-    val writing: WrittenSpeech? get() = null
+    fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound>
 
     fun close()
 }
 
-fun interface WrittenSpeech {
-    fun speak(pieces: Flow<String>, tone: Tone): Flow<ReplyAudio>
+sealed interface SpeechSound {
+    class Audio(val audio: ReplyAudio) : SpeechSound
+
+    data object SentenceEnd : SpeechSound
 }

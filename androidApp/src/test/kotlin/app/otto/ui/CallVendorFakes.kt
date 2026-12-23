@@ -12,6 +12,7 @@ import app.otto.voice.ModelEvent
 import app.otto.voice.ModelRequest
 import app.otto.voice.Recall
 import app.otto.voice.ReplyAudio
+import app.otto.voice.SpeechSound
 import app.otto.voice.SpeechToText
 import app.otto.voice.SpeechToTextStep
 import app.otto.voice.TextToSpeech
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.transform
 
 fun fakeVendors(model: LanguageModel = ReadsTheCodes()) = VoiceVendors(
     speechToText = HeardNothing(),
@@ -69,7 +71,10 @@ class RefusedAccount(private val stop: AccountStop) : LanguageModel {
 private class SilentVoice : TextToSpeech {
     override suspend fun warmUp() = Unit
 
-    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = flowOf(ReplyAudio(ShortArray(0)))
+    override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = sentences.transform {
+        emit(SpeechSound.Audio(ReplyAudio(ShortArray(0))))
+        emit(SpeechSound.SentenceEnd)
+    }
 
     override fun close() = Unit
 }
