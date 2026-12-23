@@ -13,8 +13,11 @@ import app.otto.model.Fuel
 import app.otto.model.Units
 import app.otto.storage.forgetSharedPaths
 import app.otto.ui.GarageViewModel
+import app.otto.voice.AudioMode
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -35,6 +38,9 @@ class RotationInAppTest {
 
     @BeforeTest
     fun readTheSharedPathsOfThisTest() = forgetSharedPaths()
+
+    @AfterTest
+    fun endTheCall() = app.graph.currentCall.close()
 
     private fun launch(): ActivityController<MainActivity> =
         Robolectric.buildActivity(MainActivity::class.java).setup().also {
@@ -65,7 +71,32 @@ class RotationInAppTest {
         compose.onNodeWithText("Car added").assertExists()
     }
 
+    @Test
+    fun theConsentSheetStaysThroughARotationAndAgreeingStartsTheCallThatWaited() {
+        val activity = launch()
+        compose.onNodeWithText("Chat with Otto").performClick()
+        compose.onNodeWithText(CONSENT).assertExists()
+        activity.rotate()
+        compose.onNodeWithText(CONSENT).assertExists()
+        assertEquals(null, app.graph.currentCall.call.value)
+        compose.onNodeWithText("Agree and continue").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(CONSENT).assertDoesNotExist()
+        assertEquals(AudioMode.ChatOnly, app.graph.currentCall.call.value?.mode?.value)
+    }
+
+    @Test
+    fun notNowClosesTheConsentSheetForGood() {
+        val activity = launchWithACar()
+        compose.onNodeWithText("Call Otto").performClick()
+        compose.onNodeWithText("Not now").performClick()
+        activity.rotate()
+        compose.onNodeWithText(CONSENT).assertDoesNotExist()
+        assertEquals(null, app.graph.currentCall.call.value)
+    }
+
     private companion object {
         const val WITHIN = 10_000L
+        const val CONSENT = "Before you talk to Otto"
     }
 }

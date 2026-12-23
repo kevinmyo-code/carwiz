@@ -103,10 +103,16 @@ fun OttoApp(
     val scanActions = rememberScanActions(viewModel, target = if (openRoute == Route.Home) (home as? HomeCar.Own)?.car?.id else route.scansFor, companion)
     val use = rememberCompanionFirst(companion, viewModel::use)
     val adapterActions = remember(scanActions, use) { scanActions.copy(onPick = use) }
-    var heldStart by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val askFirst = { start: () -> Unit -> if (aiAgreed) start() else heldStart = start }
+    val heldStart by calls.heldStart.collectAsStateWithLifecycle()
     val callStart = rememberCallStart(calls)
-    val startCallOn = { car: CallCar, ask: CallAsk? -> askFirst { callStart(car, ask) } }
+    val startAgreed = { start: HeldStart ->
+        when (start) {
+            HeldStart.Chat -> calls.start(AudioMode.ChatOnly)
+            is HeldStart.Spoken -> callStart(start.car, start.ask)
+        }
+    }
+    val askFirst = { start: HeldStart -> if (aiAgreed) startAgreed(start) else calls.hold(start) }
+    val startCallOn = { car: CallCar, ask: CallAsk? -> askFirst(HeldStart.Spoken(car, ask)) }
     val callLive = callScreen != null && !callScreen.call.over
     val go = { to: Route ->
         if (to is Route.Car && !callLive) {
@@ -175,7 +181,7 @@ fun OttoApp(
     val actions = AppActions(
         onGo = go,
         onCall = { unlessLive { startCallOn(checked.callCar(), null) } },
-        onChat = { unlessLive { askFirst { calls.start(AudioMode.ChatOnly) } } },
+        onChat = { unlessLive { askFirst(HeldStart.Chat) } },
         onCallAbout = { car ->
             unlessLive {
                 viewModel.select(car)
@@ -229,10 +235,10 @@ fun OttoApp(
         AiConsentSheet(
             onAgree = {
                 onAgreeToAi()
-                heldStart = null
-                start()
+                calls.dropHeldStart()
+                startAgreed(start)
             },
-            onNotNow = { heldStart = null },
+            onNotNow = calls::dropHeldStart,
         )
     }
     ReportIssueSheet(
