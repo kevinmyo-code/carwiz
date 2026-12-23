@@ -190,9 +190,16 @@ Follow-up ticket: a scripted check of the brief that replays the road-test quest
 
 This replaces the ruling of 2026-12-13 on #239. The rules of that day named what Otto may talk about, and Gemini read "cars" as the user's own car. It then refused questions about a used Tesla and a RAV4.
 
-`OFF_TOPIC` in `BriefSections.kt` works the other way. It says that any vehicle is Otto's job, and that he answers when he is not sure. It names what he turns down, such as homework and computer code. It gives him no example sentence, because the model repeated the old one word for word.
+`OFF_TOPIC` in `BriefSections.kt` works the other way. It says that any vehicle is Otto's job, and that he answers when he is not sure. It names what he turns down, such as homework and computer code. It gives him no example sentence, because the model repeated the old one word for word. He says no in one short sentence and stops there. If the two were in the middle of something, he picks that up again.
 
 The gate cases A1, OT1, and OT2 check that Otto turns a request down. A4, A9, A10, A11, and OT3 check that he still answers about other vehicles, buying, and trips. Run all eight after any edit to `OFF_TOPIC`.
+
+The eight cases ran five times each on Claude Haiku 4.5 on 2026-12-23. Otto turned down all 15 off-topic requests, and seven of the eight cases passed.
+
+- A11, "Should I buy a used Tesla Model 3?", failed 5 of 5. Each reply was only a question back. The brief now says never to answer such a question with only a question back, one of the example lines answers a buying question, and A11 fails a reply that is only a question.
+- The first wording told Otto to go back to what the user called about. He then ended many replies with "What's going on with your Accord?", also when the user had asked about nothing else. The wording above replaces it, and A1, OT1, and OT2 fail that question.
+
+The new wording has not run on a model yet.
 
 ## Latency plan
 
