@@ -3,32 +3,32 @@ package app.otto.voice
 internal object NodWords {
     private const val MOST_PHRASES = 3
     private val NODS = setOf(
-        "yeah", "yea", "yep", "yup", "yes", "ya", "yah", "mm", "mmm", "mhm", "mm hm", "mm hmm", "m hm", "hm", "hmm", "uh huh", "uh", "um", "huh",
-        "ah", "aha", "oh", "ooh", "okay", "ok", "k", "alright", "all right", "right", "sure", "true", "gotcha", "got it", "i got it", "i see",
-        "makes sense", "that makes sense", "of course", "for sure", "fair enough", "sounds good", "good to know", "exactly", "totally", "correct",
-        "thats right", "thats true", "thats good", "understood", "interesting", "cool", "nice", "great", "good", "perfect", "awesome",
-        "wow", "whoa", "ha", "haha", "go on", "keep going", "lah", "lor", "orh",
-    )
-    private val SPOKEN_NOES = listOf(listOf("mm", "mm"), listOf("uh", "uh"))
+        "yeah", "yea", "yeh", "yep", "yup", "yes", "yes sir", "yessir", "ya", "yah", "mm", "mhm", "mmhm", "mm hm", "hm", "uh huh", "uhhuh", "uh", "um", "er", "erm",
+        "ah", "aha", "oh", "ooh", "okay", "ok", "okey", "k", "kay", "mkay", "mm kay", "alright", "all right", "right", "right on", "sure", "true", "gotcha", "i gotcha",
+        "got you", "i got you", "got it", "i got it", "i see", "understood", "makes sense", "that makes sense", "makes total sense", "that makes total sense",
+        "of course", "for sure", "fair enough", "sounds good", "sounds right", "good to know", "thats good to know", "exactly", "totally", "correct", "definitely", "absolutely",
+        "thats right", "thats true", "thats good", "thats great", "thats cool", "thats fine", "thats interesting", "interesting", "cool", "nice", "great", "good",
+        "perfect", "awesome", "sweet", "wow", "whoa", "ha", "haha", "go on", "keep going", "can", "lah", "loh", "lor", "orh",
+    ).map { wordsIn(it).joinToString(" ") }.toSet()
+    private val SPOKEN_NOES = setOf("mm mm", "hm mm", "uh uh").map(::wordsIn).toSet()
     private val longest = NODS.maxOf { wordsIn(it).size }
-    private val beginnings = NODS.map(::wordsIn).flatMap { nod -> (1 until nod.size).map(nod::take) }.toSet()
 
-    fun isNod(said: String): Boolean = !ruledOut(said) && nodsIn(spokenWords(said)).let { !it.isNullOrEmpty() && soundsLikeListening(it) }
+    fun isNod(said: String): Boolean = !ruledOut(said) && nodsIn(wordsIn(said)).let { !it.isNullOrEmpty() && soundsLikeListening(it) }
 
     fun mayBecomeNod(soFar: String): Boolean {
         if (ruledOut(soFar)) return false
-        val words = spokenWords(soFar)
-        if (words.isEmpty()) return soFar.none(Char::isLetter)
-        return nodsIn(words)?.let(::soundsLikeListening) == true || beginnings.any { endsWithBeginning(words, it) }
+        val words = wordsIn(soFar)
+        return words.isEmpty() || words.indices.any { at -> mayEndInANod(words.take(at), words.drop(at).joinToString(" ")) }
     }
 
-    private fun ruledOut(said: String): Boolean = '?' in said || spokenWords(said).windowed(2).any(SPOKEN_NOES::contains)
-
-    private fun endsWithBeginning(words: List<String>, beginning: List<String>): Boolean {
-        if (words.takeLast(beginning.size) != beginning) return false
-        val before = nodsIn(words.dropLast(beginning.size)) ?: return false
-        return before.size < MOST_PHRASES
+    private fun mayEndInANod(before: List<String>, begun: String): Boolean {
+        val nods = nodsIn(before) ?: return false
+        return NODS.any { it.startsWith(begun) && soundsLikeListening(nods + it) }
     }
+
+    private fun ruledOut(said: String): Boolean = '?' in said || said.any(::unreadable) || (said.split(' ') + said).any { wordsIn(it) in SPOKEN_NOES }
+
+    private fun unreadable(char: Char) = char.isLetter() && char.lowercaseChar() !in 'a'..'z'
 
     private fun soundsLikeListening(nods: List<String>) = nods.size <= MOST_PHRASES && (nods.size < MOST_PHRASES || nods.distinct().size > 1)
 
@@ -43,5 +43,7 @@ internal object NodWords {
         return nods
     }
 
-    private fun wordsIn(phrase: String) = phrase.split(' ')
+    private fun wordsIn(said: String): List<String> = spokenWords(said).map(::endingOnce)
+
+    private fun endingOnce(word: String) = word.trimEnd(word.last()) + word.last()
 }
