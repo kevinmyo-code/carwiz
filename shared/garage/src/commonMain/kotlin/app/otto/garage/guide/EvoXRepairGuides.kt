@@ -6,6 +6,9 @@ import app.otto.garage.playbook.ralliart
 private const val EVO_X_2008_MANUAL =
     "https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual"
 
+internal const val EVO_X_2008_PAGES =
+    "https://charm.li/Mitsubishi/2008/Lancer%20Evolution%20L4-2.0L%20Turbo%20%284B11T%2FC%29/Repair%20and%20Diagnosis"
+
 internal val EVO_X_REPAIR_GUIDES = listOf(
     RepairGuide(
         id = "evo-x-spark-plugs",
@@ -86,6 +89,8 @@ internal val EVO_X_REPAIR_GUIDES = listOf(
             "If the chain is stretched and the idle is rough, do not run the engine. A jumped chain bends valves.",
             "Never turn the crankshaft counterclockwise.",
             "Do not drop anything into the chain case.",
+            "On a 2010 car that had P0016 or P0017, Mitsubishi clears the chain's learned value after the repair and checks the chain again. " +
+                "That takes the factory scan tool.",
         ),
         source = "https://roadraceengineering.com/blog/2012/10/15/4b11-timing-chain-good-bad-and-ugly-mostly-ugly-not-so-much-good",
     ),
@@ -115,10 +120,10 @@ internal val EVO_X_REPAIR_GUIDES = listOf(
             "The transmission has no dipstick, so the car has to sit level. Most jack stands must not hold both ends of a car at once, so use a lift.",
             "Never start the engine or move the lever while the car is raised.",
             "The fluid and exhaust are hot enough to burn you.",
-            "The factory steps do not cover the filter. Have it changed too if the service is overdue.",
+            "These steps leave the old filter in. It is a cartridge in a screw-on case behind the left side cover of the engine bay. When " +
+                "the filter is changed and the cooler is drained too, the refill is about 6.2 liters, or 6.6 quarts.",
         ),
-        source = "https://charm.li/Mitsubishi/2008/Lancer%20Evolution%20L4-2.0L%20Turbo%20%284B11T%2FC%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/" +
-            "All%20Technical%20Service%20Bulletins/TC-SST%20Transmission%20-%20Corrected%20Drain%20Plug%20Locations/",
+        source = "$EVO_X_2008_PAGES/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/TC-SST%20Transmission%20-%20Corrected%20Drain%20Plug%20Locations/",
     ),
     RepairGuide(
         id = "evo-x-awc-fluid-check",

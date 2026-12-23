@@ -98,6 +98,13 @@ val checkedPorts = PortTable(
         ),
         CheckedPort(
             "Suzuki",
+            setOf("Swift Sport", "ZC31S"),
+            2005..2010,
+            PortSpot.At("on the underside of the dashboard, on the driver's side"),
+            "https://swifttribe.net/wp-content/uploads/2018/02/RS416_Swift_Manual.pdf",
+        ),
+        CheckedPort(
+            "Suzuki",
             setOf("Swift", "Swift Sport"),
             2011..2017,
             PortSpot.At("under the steering wheel, above the pedals"),

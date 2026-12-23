@@ -13,6 +13,7 @@ import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
 import app.otto.backend.AccountLink
 import app.otto.backend.GoogleIdentityTokens
+import app.otto.backend.OkHttpCalls
 import app.otto.backend.PrefsAccountStore
 import app.otto.backend.ShownActivity
 import app.otto.ble.BleRadio
@@ -54,6 +55,7 @@ import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
 import app.otto.settings.SavedTrialLock
 import app.otto.settings.unitsFor
+import app.otto.setup.AndroidPhoneSetup
 import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.CarWalkFolder
@@ -173,8 +175,17 @@ open class OttoApplication : Application(), BackgroundHost {
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
-            VpicVinDecoder(OkHttpClient()),
-            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this), vendorWiring.pushRegistrations(this)),
+            AndroidPhoneSetup(this) { appUpdates.waiting },
+            VpicVinDecoder(OkHttpCalls(OkHttpClient())),
+            BackendPorts(
+                vendorWiring.uploadsTranscripts,
+                vendorWiring.transcriptUploads(this),
+                vendorWiring.outcomeUploads(this),
+                vendorWiring.logUploads(this),
+                vendorWiring.feedback(this),
+                vendorWiring.pushRegistrations(this),
+                vendorWiring.vehicleKnowledge(this),
+            ),
             UserSwitches(savedRemembers.on, savedHelpImprove.on, savedRecallAlerts.on),
             linkGate.open,
             linkGate.appShown,

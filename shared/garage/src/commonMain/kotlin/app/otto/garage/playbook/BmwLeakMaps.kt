@@ -1,7 +1,14 @@
 package app.otto.garage.playbook
 
+import app.otto.model.EngineLayout
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
+
+private val EVAP_PURGE_VALVE_BROKEN_INSIDE = LeakSpot(
+    "EVAP purge valve that has broken inside",
+    LeakZone.EvapPurgeLine,
+    "Listen for loud clicking at the valve. With the engine warm and idling, close off its line to the engine. If the short-term fuel trim falls back toward zero, the valve leaks.",
+)
 
 internal val BMW_LEAK_MAPS = listOf(
     VacuumLeakMap(
@@ -80,17 +87,40 @@ internal val BMW_LEAK_MAPS = listOf(
                 LeakZone.ValveCoverVent,
                 "Listen for a high whistle under the engine cover at idle. Blue or white smoke after a cold start points here too.",
             ),
-            LeakSpot(
-                "EVAP purge valve that has broken inside",
-                LeakZone.EvapPurgeLine,
-                "Listen for loud clicking at the valve. With the engine warm and idling, close off its line to the engine. If the short-term fuel trim falls back toward zero, the valve leaks.",
-            ),
+            EVAP_PURGE_VALVE_BROKEN_INSIDE,
         ),
         source = OwnerReports(
             listOf(
                 "https://static.nhtsa.gov/odi/tsbs/2023/MC-10245365-0001.pdf",
                 "https://static.nhtsa.gov/odi/tsbs/2020/MC-10176363-9999.pdf",
                 "https://www.b58racing.com/guides/b58-common-problems",
+            ),
+        ),
+    ),
+    VacuumLeakMap(
+        engine = "BMW B46 or B48",
+        cars = B46_B48_CARS,
+        layout = EngineLayout.Inline4,
+        turbo = true,
+        spots = listOf(
+            LeakSpot(
+                "Charge pipe and its couplers, from the turbo to the throttle body",
+                LeakZone.ChargePipe,
+                "With the engine cold and off, look for a crack, a loose clamp, or an oily ring at each joint. A loud whoosh with a sudden loss of power points here, most of all on a tuned car.",
+            ),
+            LeakSpot(
+                "Crankcase vent valve, built into the valve cover",
+                LeakZone.ValveCoverVent,
+                "Look for oil around the oil filler cap, and a burnt oil smell after you park. Wipe the cap and its neck clean first, because spilled oil there looks the same.",
+            ),
+            EVAP_PURGE_VALVE_BROKEN_INSIDE,
+        ),
+        source = OwnerReports(
+            listOf(
+                "https://www.rpmtuning.pro/blogs/news/bmws-b48-the-common-problems",
+                "https://motronix.net/blog/bmw-charge-pipe-failure-n20-b48-n55-b58/",
+                "https://static.nhtsa.gov/odi/tsbs/2020/MC-10176363-9999.pdf",
+                "https://archive.org/download/BMWTechnicalTrainingDocuments/ST1508%20F48%20Complete%20Vehicle/02_B46%20Engine.pdf",
             ),
         ),
     ),

@@ -11,5 +11,6 @@ data class ToolPorts(
     val guides: RepairGuideBook,
     val leaks: FluidLeakBook,
     val history: DriveHistoryBook,
+    val checkup: AppCheckup,
     val car: () -> CarSnapshot,
 )

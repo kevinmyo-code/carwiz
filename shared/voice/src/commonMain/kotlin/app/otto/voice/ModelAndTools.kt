@@ -286,7 +286,7 @@ class ModelAndTools(
             return coroutineScope {
                 val switchesFirst = calls.withIndex().sortedBy { !it.value.switchesCar }.map { (at, call) ->
                     at to background.answering(this, call, userSaid, carBefore.name) { scope -> toolAnswers.start(scope, call, ottoSpokeThisTurn, userTurns, userSaid, userLines(), photoInTurn = conversation.any { it is ModelMessage.UserShowed }) }
-                        .also { if (call.switchesCar) it.outcome.await() }
+                        .also { if (call.switchesCar) awaitSwitch(it) }
                 }
                 sayOutcomes(calls, switchesFirst.sortedBy { it.first }.mapTo(answers) { it.second }, carBefore)
             }
@@ -297,8 +297,14 @@ class ModelAndTools(
         }
     }
 
+    private suspend fun FlowCollector<ReplyText>.awaitSwitch(switch: ToolAnswers.Answering) {
+        if (mayCheckIn) checkInIfSlow({ switch.outcome.await() }) { checkIn(confirmations.checkingTheCar()) }
+        switch.outcome.await()
+    }
+
+    private val mayCheckIn: Boolean get() = !spokeThisRound && !checkedInThisTurn
+
     private suspend fun FlowCollector<ReplyText>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<ToolAnswers.Answering>, carBefore: CarSnapshot): Boolean {
-        val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
             mayCheckIn -> checkInIfSlow({ answers.map { it.outcome }.awaitAll() }) { checkIn(confirmations.checkingTheCar()) }

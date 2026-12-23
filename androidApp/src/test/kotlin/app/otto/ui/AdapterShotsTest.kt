@@ -63,6 +63,8 @@ class AdapterShotsTest {
         callLive = false,
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = lamp,
+        scan = ScanState.Idle,
+        checkActions = noCheckActions,
         rateAsk = null,
         onRate = { _, _ -> },
         onBuildOfferClosed = {},

@@ -14,13 +14,16 @@ class BusinessMetrics
       month:,
       days: daily,
       top_spenders:,
-      diagnoses: DiagnosisScoreboard.new(of_people(DiagnosisOutcome), today:).to_h,
+      diagnoses: scoreboard.to_h,
       signals:,
       caps:,
       money:,
-      app_check: AppCheckMetrics.new(people:, active: active_on((today - 6)..today)).to_h
+      app_check: AppCheckMetrics.new(people:, active: active_on((today - 6)..today)).to_h,
+      data_reads: DataRead.lately(today)
     }
   end
+
+  def scoreboard = DiagnosisScoreboard.new(of_people(DiagnosisOutcome), today:)
 
   private
 

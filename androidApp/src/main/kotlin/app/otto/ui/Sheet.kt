@@ -2,9 +2,7 @@ package app.otto.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
@@ -47,11 +45,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import app.otto.R
 import app.otto.theme.OttoSpace
+import app.otto.theme.OttoMotion
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoTheme
 
 private const val MOST_OF_THE_SCREEN = 0.94f
-private const val RISE_MS = 200
 private val rise = 24.dp
 
 @Composable
@@ -128,7 +126,7 @@ private fun Rising(content: @Composable () -> Unit) {
     val enter = if (LocalReducedMotion.current) {
         EnterTransition.None
     } else {
-        fadeIn(tween(RISE_MS, easing = EaseOut)) + slideInVertically(tween(RISE_MS, easing = EaseOut)) { risePx }
+        fadeIn(OttoMotion.sheet.spec()) + slideInVertically(OttoMotion.sheet.spec()) { risePx }
     }
     AnimatedVisibility(visibleState = shown, enter = enter) { content() }
 }

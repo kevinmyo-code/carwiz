@@ -56,7 +56,7 @@ internal object LiveReport {
         }.joinToString("\n")
     }
 
-    private fun stateLine(state: LiveState): String = when (state) {
+    fun stateLine(state: LiveState): String = when (state) {
         LiveState.Starting -> "Live data is still starting. Answer from what you already know for now. Fresh values will be ready later in the call."
         LiveState.NoAdapter -> "Live data is not available: the adapter is not connected."
         LiveState.Guest -> "Live data is not available: this call is about a guest car, and the adapter has not read it in this call."

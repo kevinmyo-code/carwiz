@@ -259,6 +259,7 @@ internal object BriefSections {
         BriefSection("fix-links", { MaintenanceFacts.fixLinkable(it.car) }) { MaintenanceFacts.FIX_LINKS },
         BriefSection.always("consult", CONSULT),
         BriefSection.always("feedback", FEEDBACK),
+        BriefSection("app-trouble", { true }, AppTroubleGuide::text),
         BriefSection.always("clear-codes", CLEAR_CODES),
         BriefSection.always("guest-car", GUEST_CAR),
         BriefSection("garage-car", { it.car is CarSnapshot.Guest }) { GARAGE_CAR },

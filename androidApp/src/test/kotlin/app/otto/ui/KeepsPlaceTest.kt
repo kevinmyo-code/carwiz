@@ -36,10 +36,10 @@ class KeepsPlaceTest {
     private fun show(start: Route) = restoration.setContent {
         var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf(start) }
         go = { route = it }
-        KeepsPlace(route) {
+        KeepsPlace(route) { shown, _ ->
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("top of ${Route.saved(route)}", Modifier.height(3_000.dp))
-                Text("foot of ${Route.saved(route)}")
+                Text("top of ${Route.saved(shown)}", Modifier.height(3_000.dp))
+                Text("foot of ${Route.saved(shown)}")
             }
         }
     }

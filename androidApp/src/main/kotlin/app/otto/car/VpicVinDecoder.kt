@@ -1,5 +1,8 @@
 package app.otto.car
 
+import app.otto.backend.Http
+import app.otto.backend.HttpMethod
+import app.otto.backend.HttpRequest
 import app.otto.garage.LookupProblem
 import app.otto.garage.VPIC_DECODE_URL
 import app.otto.garage.VinDecode
@@ -8,18 +11,14 @@ import app.otto.garage.vpicAnswer
 import app.otto.garage.vpicDecodeUrl
 import app.otto.model.Vin
 import java.io.IOException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 
-class VpicVinDecoder(private val client: OkHttpClient, private val decodeUrl: String = VPIC_DECODE_URL) : VinDecoder {
-    override suspend fun decode(vin: Vin): VinDecode = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(vpicDecodeUrl(vin, decodeUrl)).build()
-        try {
-            client.newCall(request).execute().use { response -> vpicAnswer(response.code, response.body?.string().orEmpty()) }
+class VpicVinDecoder(private val http: Http, private val decodeUrl: String = VPIC_DECODE_URL) : VinDecoder {
+    override suspend fun decode(vin: Vin): VinDecode {
+        val answer = try {
+            http.send(HttpRequest(HttpMethod.Get, vpicDecodeUrl(vin, decodeUrl)))
         } catch (_: IOException) {
-            VinDecode.Failed(LookupProblem.Unreachable)
+            return VinDecode.Failed(LookupProblem.Unreachable)
         }
+        return vpicAnswer(answer.status, answer.body)
     }
 }

@@ -8,6 +8,7 @@ import app.otto.garage.GattLink
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.RadioAnswer
 import app.otto.garage.RadioPermission
+import app.otto.garage.RadioPower
 import app.otto.garage.RadioReadiness
 import app.otto.garage.RadioSignals
 import app.otto.garage.ScanProblem
@@ -40,6 +41,8 @@ internal class CoreBluetoothRadio(private val log: DebugLog) : AdapterRadio, Sta
     val arrivals: Flow<String> = events.arrivals
 
     val linkChanges: Flow<Unit> = events.linkChanges
+
+    val power: RadioPower get() = signals.powerNow
 
     override fun readiness(): RadioReadiness = signals.readiness()
 

@@ -1,13 +1,5 @@
 import OttoShared
 
-enum MeterMotion {
-    case ringing
-    case talking
-    case listening
-    case thinking
-    case still
-}
-
 struct CallShown {
     struct Line: Identifiable {
         let id: Int

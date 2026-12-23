@@ -68,7 +68,7 @@ Change a row of this table in the pull request that rebuilds the screen.
 
 Each screen has one element that is larger than everything else. The rest of the screen stays quiet.
 
-- On Home the loud element is the call block. On the call screen it is the state word in `hero`.
+- On Home the loud element is the call block, or the headline of [the car check](#the-car-check) once it has a result. On the call screen it is the state word in `hero`.
 - On a screen about one car it is the health word or the summary, set in `state` inside the status block.
 - A list screen has no `state` line. Its screen title in `title` is the loudest type.
 - Never put two `state` lines or two `hero` lines on one screen.
@@ -151,11 +151,25 @@ The Cluster rules "No pills" and "Only call keys are round" are gone. The compar
 
 ### Motion on a call
 
-- Only opacity changes on a call. Nothing scales, blurs, glows, or changes colour.
+- On a call only opacity changes, except for Otto's dial, which turns while he thinks. Kevin picked the turning dial on 2026-12-22, and it replaces the rule that nothing but opacity may change. Nothing else on the call page scales, blurs, glows, or changes colour.
+- The call page itself grows out of the control that opened it. See Motion between screens.
 - Section 2 lists each call state, its timing, and its reduced-motion static.
 - With the system setting "remove animations" on, draw the static column and run no animation.
 - A filler is audio only, so nothing is drawn for it. A filler is the spoken phrase Otto says while the model thinks.
 - The sheet rises 200 ms and the caret breathes. Both stop under reduced motion.
+
+### Motion everywhere
+
+Kevin asked on 2026-12-22 for motion that is "seamless and never jarring", and picked these animations from a moving preview that day.
+
+- Motion never holds back a tap or a result. A tap acts at once, a result shows when it is ready, and a new state takes over from wherever the running animation is.
+- Nothing bounces and nothing overshoots.
+- A loop runs only while something is happening, and only while its screen is on show. It costs no battery in the background or with the screen off.
+- The rotary dial means Otto. No other wait uses it.
+- The first frame of a screen does not animate its values. Only a change does.
+- Under reduced motion every change is instant, and a loop draws its still state.
+- Scrolling, typing, Hang up, and the alerts while driving never animate.
+- A screen or a line that is on its way out takes no taps, and a screen reader does not see it.
 
 ### Text and numerals
 
@@ -399,7 +413,57 @@ The state word changes. A 24-segment meter under it moves. Only the opacity of a
 | Listening | Listening | The 6 centre segments, number 10 to 15, breathe. The rest stay dim. | 1.6 s, 30% to 100%, ease in and out, repeats | The 6 centre segments lit |
 | Thinking | Thinking | A lit group of about 3 segments sweeps from left to right. | 1.8 s a pass, linear, repeats | 3 segments lit, spread out. Segments 5, 13, and 21 |
 
-The table below lists the other motion.
+Otto's dial, 64 dp, in `onCall`, sits at the right of the state word on the call screen, centred on the word. Large text shrinks nothing: when the word and the dial do not fit side by side, the dial goes.
+
+| Call state | Dial | Reduced motion |
+| --- | --- | --- |
+| Thinking | Winds 170 degrees clockwise in 0.8 s, runs back in 1.0 s, rests 0.2 s, and repeats. Ease in and out both ways. | At rest |
+| Any other state | At rest. When Thinking ends partway, the dial eases back to rest from where it is, the way it came, in 350 ms. | At rest |
+
+The state word cross-fades: the old word leaves in 120 ms, and the new word arrives in 180 ms, 80 ms later. A screen reader hears the new word at once. A meter segment eases to its new level over about 200 ms when the state changes, so the meter never jumps.
+
+### Motion tokens
+
+`OttoMotion` in the theme folder of each app holds these values, and no other file holds a duration or an easing for them.
+
+| Name | Value | Used for |
+| --- | --- | --- |
+| `arrive` | 250 ms, ease out | A page, a chat line, a toast, a found detail, loaded content |
+| `leave` | 150 ms, ease out | A toast or a placeholder on its way out |
+| `pageLeave` | 90 ms, linear | The page that a new page replaces |
+| `callOpen`, `callClose` | 380 ms and 320 ms, ease in and out | The call page growing and folding |
+| `clear` | 600 ms, ease in and out | A status block changing its fill |
+| `loop` | 1,800 ms a pass | Every loop except the call states above |
+| `placeholderAfter` | 300 ms | How long a load runs before a placeholder shows |
+| `stagger` | 70 ms | Between one found detail and the next |
+
+### Motion between screens
+
+| Change | Motion |
+| --- | --- |
+| Opening a page | The old page fades out over `pageLeave`. The new page fades in and slides 32 dp from the right over `arrive`, starting 50 ms later. |
+| Going back | The same, from the left. A page is a step back when it is on the way back from the page before it. |
+| A call opens | The jade page grows out of the control that was tapped, the call block, the call pill, or the call bar, from its bounds and its corners to the full screen, over `callOpen`. The control's dial glides to the dial's place beside the state word. The rest of the call page fades in from 160 ms. A call that opens with no such control on screen fades in over `arrive`. |
+| A call page closes | It folds back into the call block on Home over `callClose`, and the dial glides back. With no call block in view it fades out over `leave`. |
+
+The call itself starts on the tap. The page grows while the call is already ringing.
+
+### Motion in a screen
+
+| Part | Motion | Reduced motion |
+| --- | --- | --- |
+| A list that loads: Past calls, Drive history, and What Otto remembers | Blank for `placeholderAfter`. Then a block with the shape of the rows fades in, in `segmentOff`, and breathes between 45% and 100% over `loop`. The content cross-fades in over `arrive`. A load shorter than `placeholderAfter` shows no placeholder, and its content fades in. | The placeholder holds still, and the content replaces it |
+| About this car, while the VIN lookup runs | "Looking up this VIN." breathes between 50% and 100% over `loop`. The details then fade in and rise 8 dp, top to bottom, `stagger` apart. Details already known when the screen opens do not move. | Still |
+| The adapter key on Home, while the adapter connects | The inner signal arc lights, then the outer one, then both rest, from 20% to 100%, over `loop`. The lamp is off. When the adapter connects both arcs stay lit, the key goes to `ink`, and the lamp fades in over `arrive`. | The key as it was drawn before, in `muted` with its lamp |
+| A chat line on a call | It rises 16 dp and fades in over `arrive`, and the older lines slide up with it. A line that grows while it is spoken does not animate. | Appears |
+| Toast | Rises 24 dp and fades in over `arrive`. Fades out and sinks 8 dp over `leave`. Its time on screen does not count either. | Appears and goes |
+| Status block, when the health changes on screen | The fill changes over `clear`. The old words leave over `leave`, and the new words arrive over `arrive`. When the new state is clear, the check draws itself from left to right over 380 ms. | Changes at once |
+| Live trace | The newest point glides to its place over the time between the last two readings, at most 1 s, and the line slides along with it. A gap stays a gap. The number changes at once. | The line steps |
+| Live gauge bar on a call | A segment fades to its new state over `leave` | Changes at once |
+
+### Other motion
+
+The table below lists the motion that came before 2026-12-22.
 
 | Part | Motion | Reduced motion |
 | --- | --- | --- |
@@ -544,8 +608,8 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | Built | The car picker, the status block, the four car tiles, the call rating after a call or the build offer, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Another car, and its Add a car row goes to Add car. Adapter key to OBD adapter. Garage key to Garage. Settings gear to Settings. Codes tile to Car. Maintenance tile to Maintenance. Live data tile to Live data. Drive history tile to Drive history. Marker to Car details form. The status block opens nothing. |
-| Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. Change adapter row to OBD adapter. |
+| Home | Built | The car picker, the status block, the four car tiles or, with Not my car picked, the car check, the call rating after a call or the build offer, and the call block, or the call pill at the foot once the car check has a result. See the Home list below. | The call block, or the headline of a car check with a result | Call block to Call. The car picker picks a car or Not my car, and its Add a car row goes to Add car. Adapter key to OBD adapter. Garage key to Garage. Settings gear to Settings. Codes tile to Car. Maintenance tile to Maintenance. Live data tile to Live data. Drive history tile to Drive history. Marker to Car details form. The status block opens nothing. |
+| Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Not my car block selects a car that is not in the garage and goes to Home. Add car to Add car, found by scan. Marker to Car details form. Change adapter row to OBD adapter. |
 | OBD adapter | Built | Title "OBD adapter". The adapter this phone uses, then a block that finds adapters. See the OBD adapter list below. | The title | Back to Home. |
 | Car | Built | The car's status block, its codes, maintenance, how it was built, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. Live data row to Live data. Health history block to Health history. Scan codes and Clear codes to Codes. |
 | Live data | Built | The car's live readings, read once a second while the screen is open. See [Live data](#live-data). | The focus value's figure | Back to Car. |
@@ -562,7 +626,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Otto as the star. On 2026-12-21 he asked for Home to be the picked car's own one-page overview, with no scrolling, because the way into the car's pages was hidden behind a tap on the status block that he found by chance. Every way deeper is now a labeled tile with a chevron, and the status block opens nothing. He signed off the mockups on 2026-12-21. The link line stays in Garage, and Past calls opens from Settings.
 
-- A top bar. The car picker is at the left. It names the selected car and opens a menu of the garage's cars, then Another car, then a rule, then an "Add a car" row with the plus mark that opens Add car. The picked car carries a check. During a call, the cars, Another car, and Add a car are disabled, as in Garage. With no car the picker says "Add a car". At the right, the adapter key, then the Garage key, labelled "My garage", then the Settings gear. The adapter key is the link icon with the lamp at its top left corner. See the OBD adapter list below. The light and dark choice lives in Settings only.
+- A top bar. The car picker is at the left. It names the selected car and opens a menu of the garage's cars, then Not my car, then a rule, then an "Add a car" row with the plus mark that opens Add car. The picked car carries a check. During a call, the cars, Not my car, and Add a car are disabled, as in Garage. With no car the picker says "Add a car". At the right, the adapter key, then the Garage key, labelled "My garage", then the Settings gear. The adapter key is the link icon with the lamp at its top left corner. See the OBD adapter list below. The light and dark choice lives in Settings only.
 - The status block of the selected car. The health icon sits beside the health word in `state`, and a `body` line under them gives the last scan and the odometer, such as "Scanned yesterday. 148,210 mi" (`home_scanned_odometer`). A car in trouble takes the engine icon and the `alert` fill. A clear car takes the check and the `card` fill. A car that is [still checking itself](#a-car-that-is-still-checking-itself) takes the `card` fill and no icon, and its line gives the monitors instead of the odometer. It has no stats row; the stats stay on Car. It is not a button.
 - The Missing details marker, 10 dp under the status block, when a detail is missing. Until the Car details form is built, the marker opens Car.
 - Four car tiles, two in a row, 10 dp apart. Each is one button, `card` fill, `tile` shape, with its name in `heading`, a chevron at its top right, and a line in `small` and `muted` at its foot.
@@ -575,7 +639,7 @@ Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Ot
 | Drive history | "Your recorded drives" (`home_drive_history_line`) | Drive history |
 
 - Back from a page that a tile opened returns to Home. Back from Maintenance's own pages returns to Maintenance, and from there to Home. Back from Add car returns to the screen that opened it.
-- When Another car is picked in the garage, the block says "Another car" in `subtitle`, with the line "Not in your garage. Otto saves nothing about it." in `body` and `muted`. It is `card`, with no icon, no tiles, and no tap. The car picker says "Another car". The call block then starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. Kevin moved Another car from a Home button into the car picker on 2026-12-14, in #210. Kevin signed off "Another car" and "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312.
+- When Not my car is picked, [the car check](#the-car-check) takes the place of the status block and the tiles. Kevin moved this choice from a Home button into the car picker on 2026-12-14, in #210. He signed off "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312. It was named Another car until 2026-12-22, when Kevin ruled "not my car is ok. that replaces 'another car'". It is the one way in, for a friend's car and for a seller's car.
 - With no car selected, the block says "No car yet" in `subtitle`, with the line "Pick Add a car at the top, or plug in an adapter and scan." in `body` and `muted`. It has no tap.
 - The call rating, one block between the car's blocks and the call block, which gives up the height. Kevin approved the rating on 2026-12-21. Its copy is a proposal. The answer is kept in the call's record in the call history. When Help improve Otto is on, a thumbs up or a thumbs down also goes to Otto's server with the call's transcript.
   - It asks "How did Otto do?" (`rate_call`) in `heading`, with a thumbs up key and a thumbs down key on `sunk` circles, then a close key. The keys are 48 dp and are labelled "Thumbs up" (`rate_call_good`), "Thumbs down" (`rate_call_bad`), and "Close". Thumbs up and Close end the ask.
@@ -585,20 +649,45 @@ Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Ot
 - The build offer, one block in the place of the call rating. Kevin picked it on 2026-12-22, and its copy is a proposal. It says "Otto looked up your F-150" (`build_offer`) in `heading`, then "Built in Dearborn, Michigan. Call him to hear the rest." (`build_offer_plant`) in `body` and `muted`, with a 48 dp close key. With no known plant the line is "365 hp when new. Call him to hear the rest." (`build_offer_power`). It has no call button, because the call block is right below.
   - It shows once for each car, when the car has a scan and its VIN gives the plant or the power with no warning. Close ends it. So does a call, once the user has heard Otto tell the facts.
   - It never shows during a call or beside the call rating, which comes first. `buildFactsToTell` in `shared/garage` holds the rest of these rules for both apps.
-- The call block. It fills the height that is left, and it is 168 dp high at least. When the content is taller than the screen, Home scrolls and the call block keeps its 168 dp. The dial mark, 248 dp, sits at the top right in `onCall`, and the block cuts it off 44 dp past its right edge and 52 dp past its top edge. On a short block the dial slides up, so that it always ends 8 dp above the words. In large text the block grows to fit its words. At the bottom left, "Call Otto" or "Return to call" in `hero`, and under it "About" and the car's name in `body`. Another car says "About another car". With no car, the second line is left out. The words are `home_call_about` and `home_call_about_another`. The whole block is one button.
+- The call block. It fills the height that is left, and it is 168 dp high at least. When the content is taller than the screen, Home scrolls and the call block keeps its 168 dp. The dial mark, 248 dp, sits at the top right in `onCall`, and the block cuts it off 44 dp past its right edge and 52 dp past its top edge. On a short block the dial slides up, so that it always ends 8 dp above the words. In large text the block grows to fit its words. At the bottom left, "Call Otto" or "Return to call" in `hero`, and under it "About" and the car's name in `body`. Not my car says "About a car that's not yours", or the car's name once the check knows it. With no car, the second line is left out. The words are `home_call_about` and `home_call_about_another`. The whole block is one button. When the car check has a result, [the call pill](#the-car-check) takes the place of the call block.
 - The blocks sit 12 dp from each side of the screen and 10 dp apart. The call block sits 12 dp above the bottom of the screen.
 
 The tile lines other than Codes' are proposals that Kevin has not signed off. The mockups showed "Oil due in 400 mi" and "Last drive 2 days ago"; the built tiles use the words the app already has, because those two need new reads.
+
+#### The car check
+
+Kevin picked "Screen plus call" from four mockups on 2026-12-22. The user types the VIN of a car they may buy, or plugs in the adapter, and Home shows what is known about it. The words are proposals that Kevin has not signed off, except where the Home list says so. Both apps have the check, with the same blocks and the same words. The iPhone's was built with no Mac at hand, so nobody has looked at its screenshots yet.
+
+The start is one `card` block.
+
+- "Which car is it?" (`check_title`) in `state`, then where to find the VIN in `body`.
+- A segmented control with "I might buy it", picked at first, and "Just helping".
+- The VIN field with a help or error line, "Look it up", and the tonal "Read it with the adapter".
+- "Not in your garage. Otto saves nothing about it."
+- The VIN of a garage car turns "Look it up" into "Open" and that car's name.
+
+The result has these blocks. The picker shows the year and the model, and the call pill shows the whole name.
+
+- One headline in a status block, with its word in `state`. `CheckHeadline` in `shared/voice` picks it for both apps, the worst first: the VINs differ, a permanent code is left after a clear, the codes were cleared a short time ago, codes are active, the stored codes were not read, the VIN is unknown or its lookup failed, the model has recalls, the recall lookup is still going, or nothing is found so far.
+- Only a VIN mismatch and faults that the car reports take the `alert` fill. Pending codes alone do not, and they never hide that the stored codes were not read. "Nothing found so far" always says what is missing or that a fault can still hide.
+- On a mismatch, a block with both VINs whole in `code`, what to compare them with, and "Fix what I typed". It does not accuse the seller.
+- "What the VIN says" and "From the car", as rows with the name in `muted` and the value in `heading`. Only known VIN rows show. "From the car" comes first once the car is read. It also holds the read button, the search and read progress, and the reason a read stopped, in the words of the Scan block. A row whose read failed says "Not read". The mileage says "The car doesn't share it" only when the car reports that it has no odometer. When other codes read but the stored codes did not, a "Stored codes" row says so.
+- "Reports on 2018 Accords", with the recall count and the two parts that owners complain about most. The recalls "cover some" of these cars. The app never says that one is open on this car.
+- "Before you pay", for a car the user might buy: three rows that open NHTSA, NICB, and VinAudit in the browser. They say free or paid and give no price. The address never holds the VIN.
+- "Check a different car", a quiet button that clears the check.
+- The call pill at the foot, as on Car, in place of the call block. A result is longer than the screen, so the pill stays in reach while the blocks scroll above it. It says "Call Otto" over "About" and the car's name, or "About a car that's not yours" while the check has no name. During a call it says "Return to call". The start keeps the call block.
+
+During a call the check only shows. It has no field and no buttons that change it, and a line tells the user to give Otto the VIN or ask him to read the car.
 
 **Garage** shows these, top to bottom.
 
 - A top bar with the back arrow and a solid Add car button at the right.
 - The title "My garage" in `title`.
 - The line "Pick the car you are working on. Otto talks about the selected car." in `body` and `muted`.
-- During a live call, the line "You can change the selected car after the call." in `muted` under it. Add car and the Another car block are off, and a car block opens its car without selecting it, so the call and the selection never part. Kevin signed off the line on 2026-12-14, in #312.
+- During a live call, the line "You can change the selected car after the call." in `muted` under it. Add car and the Not my car block are off, and a car block opens its car without selecting it, so the call and the selection never part. Kevin signed off the line on 2026-12-14, in #312.
 - A block for each car. A car with a photo shows it as a thumbnail, 12 dp radius, at the start of the block, 12 dp from the text. The thumbnail is decorative. It has the name in `subtitle`, a Selected chip on the selected car, the VIN in `small` and `muted`, and the health word in `label` with an 18 dp icon. A car in trouble takes the engine icon and `fault`. A clear car takes the check and `ink`. A car with no scan has no icon. The delete icon button sits at the right of the health word. The selected car's block carries a 2.5 dp `ink` ring.
 - The Missing details marker under a car that needs it.
-- An "Another car" block after the cars, with the name in `subtitle`, the line "Not in your garage. Otto saves nothing about it." in `small` and `muted`, and the Selected chip and the ring while it is picked. It has no VIN, no health word, and no delete button. Picking it selects a car that is not in the garage, the same way a car block selects a garage car, and goes to Home. Picking a car block switches back. While Another car is picked, a background read files nothing on a garage car unless its VIN matches that car. After the app restarts, the garage car that was selected before is selected again; Kevin kept this fallback on 2026-12-14, in #312. "Not mine, just check it" on the new car sheet also picks Another car, and `use_another_car` and `use_garage_car` in a call change the selection the same way. While Another car is picked, a scan that files on a garage car, or a car added from the new car sheet, keeps Another car and makes that car the one `use_garage_car` returns to.
+- A "Not my car" block after the cars, with the name in `subtitle`, the line "Not in your garage. Otto saves nothing about it." in `small` and `muted`, and the Selected chip and the ring while it is picked. It has no VIN, no health word, and no delete button. Picking it selects a car that is not in the garage, the same way a car block selects a garage car, and goes to Home. Picking a car block switches back. While Not my car is picked, a background read files nothing on a garage car unless its VIN matches that car. After the app restarts, the garage car that was selected before is selected again; Kevin kept this fallback on 2026-12-14, in #312. "Not mine, just check it" on the new car sheet also picks Not my car, and `use_another_car` and `use_garage_car` in a call change the selection the same way. While Not my car is picked, a scan that files on a garage car, or a car added from the new car sheet, keeps Not my car and makes that car the one `use_garage_car` returns to.
 - An Adapter block with the link line and a Disconnect tonal button at the right, then a ruled "Change adapter" list row with a chevron that opens OBD adapter.
 
 The iPhone builds Home and Garage with these words (#335). Its Garage also holds the Scan block, with the same words for searching, reading, and each scan problem. It reaches BLE adapters only, and lists each by its name and the identifier iOS gives it, because iOS hides the Bluetooth address. Two lines are new on the iPhone. Kevin signed off both on 2026-12-15, on #335. The iPhone's Car screen (#336) has the title, VIN, Switch, the health word and its figures, the Codes, Health history, and Maintenance blocks, Last scan readings, About this car with the Rename sheet, the Scan block, and the call pill. Kevin chose on 2026-12-16 that About this car waits for this screen rather than sit in Garage. The rest of the Car list below is not on the iPhone yet.

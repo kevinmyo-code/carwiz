@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,7 +34,7 @@ private val sparkAbove = 8.dp
 fun FocusBlock(value: LiveValue, modifier: Modifier = Modifier) {
     Block(modifier, head = value.name, spacing = 0.dp) {
         NewestReading(value, OttoTheme.type.figure, OttoTheme.type.subtitle)
-        LiveTrace(value.trace, OttoSize.liveChart, OttoStroke.trace, Modifier.padding(top = chartAbove, bottom = chartBelow), grid = true)
+        key(value.pid) { LiveTrace(value.trace, OttoSize.liveChart, OttoStroke.trace, Modifier.padding(top = chartAbove, bottom = chartBelow), grid = true) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Muted(stringResource(R.string.live_window_start, LiveRecorder.KEEP_FOR.inWholeMinutes.toInt()))
             Muted(stringResource(R.string.live_window_end))
@@ -55,7 +56,7 @@ fun FocusBlock(value: LiveValue, modifier: Modifier = Modifier) {
 @Composable
 fun TileRow(values: List<LiveValue>, onFocus: (LivePid) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
-        values.forEach { value -> ValueTile(value, onClick = { onFocus(value.pid) }, Modifier.weight(1f)) }
+        values.forEach { value -> key(value.pid) { ValueTile(value, onClick = { onFocus(value.pid) }, Modifier.weight(1f)) } }
     }
 }
 

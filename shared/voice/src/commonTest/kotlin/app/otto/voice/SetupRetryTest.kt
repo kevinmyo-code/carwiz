@@ -10,7 +10,7 @@ import kotlinx.coroutines.test.runTest
 
 class SetupRetryTest {
     private val missing = SetupResult.Stopped(SetupStop.PermissionMissing)
-    private val inSettings = SetupResult.Stopped(SetupStop.PermissionInSettings)
+    private val inSettings = SetupResult.Stopped(SetupStop.PermissionInAndroidSettings)
     private val connected = SetupResult.Connected("OBDLink CX", emptyList())
 
     @Test

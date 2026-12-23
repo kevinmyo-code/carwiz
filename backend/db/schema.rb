@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000090) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -94,6 +94,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000090) do
     t.index ["install_id", "day"], name: "index_consults_on_install_id_and_day"
     t.index ["install_id", "findings_hmac"], name: "index_consults_on_install_id_and_findings_hmac"
     t.check_constraint "findings_hmac::text ~ '^[0-9a-f]{64}$'::text", name: "findings_hmac_is_a_digest"
+  end
+
+  create_table "data_reads", force: :cascade do |t|
+    t.string "dataset", limit: 40, null: false
+    t.datetime "hour", null: false
+    t.integer "reads", null: false
+    t.bigint "rows", null: false
+    t.datetime "last_at", null: false
+    t.index ["dataset", "hour"], name: "index_data_reads_on_dataset_and_hour", unique: true
+    t.check_constraint "reads > 0", name: "reads_are_positive"
+    t.check_constraint "rows >= 0", name: "rows_are_not_negative"
   end
 
   create_table "diagnosis_outcomes", force: :cascade do |t|

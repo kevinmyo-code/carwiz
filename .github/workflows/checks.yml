@@ -55,6 +55,8 @@ jobs:
         run: python tools/checks/guard_selftest.py
       - name: CI paths self-test
         run: python tools/checks/ci_paths_selftest.py
+      - name: Mac finder self-test
+        run: python tools/checks/get_mac_selftest.py
       - name: Workflow self-test
         run: python tools/checks/workflow_selftest.py
       - name: Server alarm self-test

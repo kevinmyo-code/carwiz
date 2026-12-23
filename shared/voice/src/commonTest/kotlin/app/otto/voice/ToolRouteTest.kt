@@ -29,6 +29,7 @@ class ToolRouteTest {
         "repair_guide" to ToolRoute.Task(CarTask.RepairGuide),
         "read_drive_history" to ToolRoute.Task(CarTask.ReadDriveHistory),
         "check_fluid_leak" to ToolRoute.Task(CarTask.CheckFluidLeak),
+        "troubleshoot_app" to ToolRoute.Task(CarTask.TroubleshootApp),
     )
 
     private fun call(name: String) = ModelEvent.ToolCall(name, emptyMap())

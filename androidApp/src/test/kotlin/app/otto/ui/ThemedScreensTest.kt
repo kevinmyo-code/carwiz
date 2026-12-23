@@ -36,6 +36,7 @@ import app.otto.voice.RateQuestion
 import app.otto.voice.Remembered
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
+import app.otto.voice.check.CarCheck
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -70,6 +71,8 @@ class ThemedScreensTest {
         callLive = callLive,
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.Connected,
+        scan = ScanState.Idle,
+        checkActions = noCheckActions,
         rateAsk = asked?.let { RateAsk(callAt, it) },
         onRate = { _, _ -> },
         onBuildOfferClosed = {},
@@ -234,7 +237,7 @@ class ThemedScreensTest {
         assertShows(palette(dark).call)
     }
 
-    private fun homeAnotherCar(dark: Boolean) = shot("home-another-car-${look(dark)}", dark) { Home(dark, HomeCar.Another) }.apply {
+    private fun homeAnotherCar(dark: Boolean) = shot("home-another-car-${look(dark)}", dark) { Home(dark, HomeCar.Another(CarCheck.Asking())) }.apply {
         assertShowsNot(palette(dark).alert)
         assertShows(palette(dark).call)
     }

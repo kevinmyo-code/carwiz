@@ -10,6 +10,7 @@ struct OttoApp: App {
     @StateObject private var call: CallModel
     @StateObject private var memory: MemoryModel
     @StateObject private var garage: GarageModel
+    @StateObject private var carCheck: CarCheckModel
     @StateObject private var live: LiveModel
     @StateObject private var codes: CodesModel
     @StateObject private var pastCalls: PastCallsModel
@@ -47,6 +48,7 @@ struct OttoApp: App {
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
+        _carCheck = StateObject(wrappedValue: CarCheckModel(phone: phone))
         _live = StateObject(wrappedValue: LiveModel(phone: phone))
         _codes = StateObject(wrappedValue: CodesModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
@@ -68,6 +70,7 @@ struct OttoApp: App {
                 .environmentObject(call)
                 .environmentObject(memory)
                 .environmentObject(garage)
+                .environmentObject(carCheck)
                 .environmentObject(live)
                 .environmentObject(codes)
                 .environmentObject(pastCalls)
@@ -103,28 +106,4 @@ struct OttoApp: App {
     private static var backendUrl: String {
         Bundle.main.object(forInfoDictionaryKey: "OttoBackendURL") as? String ?? ""
     }
-}
-
-enum AppScreen {
-    case home
-    case garage
-    case car(String)
-    indirect case maintenance(String, MaintenancePage, back: AppScreen)
-    indirect case liveData(back: AppScreen)
-    case codes(String)
-    indirect case shareScan(String, back: AppScreen)
-    indirect case shareHistory(String, back: AppScreen)
-    indirect case giveCar(String, back: AppScreen)
-    indirect case driveHistory(String, back: AppScreen)
-    case healthHistory(String)
-    case repairGuides(String)
-    case repairGuide(car: String, guide: String)
-    case freezeFrame(car: String, code: String)
-    indirect case addCar(back: AppScreen)
-    case adapter
-    case settings
-    case memory
-    case notices
-    case pastCalls
-    case transcript(String)
 }

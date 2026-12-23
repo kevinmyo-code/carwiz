@@ -18,11 +18,14 @@ import app.otto.model.ServiceWork
 import app.otto.obd.DebugLog
 import app.otto.voice.CallDistiller
 import app.otto.voice.Distilled
+import app.otto.voice.GuestReason
+import app.otto.voice.KnowledgeLookup
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
 import app.otto.voice.PastLine
 import app.otto.voice.TrainingCopy
 import app.otto.voice.TranscriptLine.Who
+import app.otto.voice.check.CarCheck
 import app.otto.voice.demo.NoFeedbackBox
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,18 +69,19 @@ class SavedPhoneDataTest {
 
     private fun TestScope.graph(): OttoGraph = phoneGraph(
         PhoneFiles(garageFile, {}, holdFile, drives, callsFile, callsCopy, MemoryFiles(memoryFile, memoryCopy, CallDistiller { _, _, _, _ -> Distilled.Retry("test") }), crashFile),
-        BackendPorts(reachable = false, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
+        BackendPorts(reachable = false, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, { KnowledgeLookup.NotMatched }),
         DebugLog { _, message -> logged += message },
     )
 
     private fun phoneOf(graph: OttoGraph) =
-        SavedPhoneData({ letGo() }, graph.heldAdapter, graph.garage, graph.callMemory, graph.callHistory, graph.drives, CrashKeeper(PendingLog(), crashFile), { order += "account" }, own) { _, message -> logged += message }
+        SavedPhoneData({ letGo() }, graph.carChecker::startOver, graph.heldAdapter, graph.garage, graph.callMemory, graph.callHistory, graph.drives, CrashKeeper(PendingLog(), crashFile), { order += "account" }, own) { _, message -> logged += message }
 
     private suspend fun OttoGraph.filled() = apply {
         garage.update { it.add(CIVIC, "Dad's Civic") }
         heldAdapter.write(NearbyAdapter("00:11", "OBDLink CX"))
         callHistory.keep(dueCall())
         crashFile.text = "a saved crash"
+        carChecker.pick(GuestReason.Friend)
     }
 
     @Test
@@ -90,6 +94,7 @@ class SavedPhoneDataTest {
         assertEquals(listOf(null, null, null), listOf(callsCopy.text, memoryFile.text, memoryCopy.text))
         assertEquals(emptyMap(), drives.texts)
         assertEquals("", crashFile.text)
+        assertEquals(CarCheck.Asking(turn = 1), graph.carChecker.state.value)
         assertEquals(listOf("link", "account", "own", "debug log"), order)
     }
 

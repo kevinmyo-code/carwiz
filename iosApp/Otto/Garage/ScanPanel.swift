@@ -38,7 +38,7 @@ struct ScanSearching: View {
 
     var body: some View {
         OttoText(Words.scanSearching, .small, color: OttoColors.muted)
-        CallMeter(motion: .thinking)
+        CallMeter(motion: .thinking, lit: OttoColors.ink, dim: MeterLevels.dimOnPage)
         AdapterRows(adapters: adapters, actions: actions, pickWord: pickWord, inUse: inUse)
         TextButton(text: Words.close, action: actions.onDismiss)
             .padding(.leading, -OttoSpace.row)

@@ -1,6 +1,7 @@
 package app.otto.garage.leak
 
 import app.otto.garage.guide.CVT_8
+import app.otto.garage.guide.EVO_X_2008_PAGES
 import app.otto.garage.playbook.evoX
 import app.otto.garage.playbook.lancer
 import app.otto.garage.playbook.lancerAndSportback
@@ -33,6 +34,30 @@ internal val MITSUBISHI_FLUID_LEAKS = listOf(
         look = "Look low at the drive belt end of the engine, around and behind the crankshaft pulley, which is the lowest belt pulley.",
         guide = null,
         source = "https://static.nhtsa.gov/odi/tsbs/2016/SB-10091466-0335.pdf",
+    ),
+    FluidLeak(
+        part = "Timing chain case joint",
+        fluid = LeakingFluid.EngineOil,
+        cars = listOf(evoX(2008..2008), lancer(2008..2009)),
+        look = "Look at the drive belt end of the engine, behind the water pump, where the chain case, the engine block, and the cylinder head meet.",
+        guide = null,
+        source = "$EVO_X_2008_PAGES/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20-%20Oil%20Leak%20From%20Timing%20Chain%20Cover/",
+    ),
+    FluidLeak(
+        part = "Fuel return pipe",
+        fluid = LeakingFluid.Fuel,
+        cars = listOf(evoX(2008..2009)) + ralliart(2009..2009),
+        look = "With the engine off and cold, look at the metal fuel return pipe where it is fixed to the engine, for a crack or a wet spot.",
+        guide = "evo-x-fuel-smell-check",
+        source = "https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=09V349000",
+    ),
+    FluidLeak(
+        part = "Fuel tank, at the right parking brake cable",
+        fluid = LeakingFluid.Fuel,
+        cars = listOf(evoX(2014..2015)) + ralliart(2014..2015),
+        look = "Look under the back of the car where the right parking brake cable passes the fuel tank, for rubbed paint, rust, or a wet spot.",
+        guide = "evo-x-fuel-smell-check",
+        source = "https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=15V546000",
     ),
     FluidLeak(
         part = "Transmission water hose",

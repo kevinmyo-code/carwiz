@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.DpRect
 import app.otto.garage.AdapterLamp
+import app.otto.garage.ScanState
 import app.otto.model.Units
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
@@ -56,6 +57,8 @@ class LargeTextTest {
             callLive = false,
             picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
             adapter = AdapterLamp.Connected,
+            scan = ScanState.Idle,
+            checkActions = noCheckActions,
             rateAsk = null,
             onRate = { _, _ -> },
             onBuildOfferClosed = {},

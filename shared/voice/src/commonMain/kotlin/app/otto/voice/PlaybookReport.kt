@@ -13,8 +13,8 @@ internal object PlaybookReport {
             "driving; while driving, they only hold a steady speed. Use only the thresholds here and never invent others."
 
     private const val BULLETINS_INTRO =
-        "The maker's own bulletins for this car and code, filed with NHTSA. Give these first, name the maker as the source, and " +
-            "say a dealer can check from the VIN whether this car is covered:"
+        "The maker's own bulletins and service manual for this car and code. Give these first, name the maker as the source, and " +
+            "for a bulletin say a dealer can check from the VIN whether this car is covered:"
 
     private const val OWNER_REPORTS_INTRO =
         "What owners and mechanics commonly report for this car and code, on forums and repair sites, not from the maker. Say " +

@@ -6,14 +6,14 @@ import app.otto.garage.playbook.civicCar
 import app.otto.garage.playbook.civicTypeR
 import app.otto.garage.playbook.delSol
 
-private val K20_CIVICS = listOf(
+internal val K20_CIVICS = listOf(
     civicCar(2006..2011, 2.0),
     civicTypeR(2006..2011),
 )
 
 internal val EK9_TYPE_R = civicTypeR(1997..2000)
 
-private const val K20_SOURCE_LIMIT =
+internal const val K20_SOURCE_LIMIT =
     "These steps come from Honda's manual for the American 2010 Civic Si. The Japanese Type R sedan uses the same K20 engine family, so " +
         "compare each part with your car as you go."
 
@@ -21,7 +21,7 @@ private const val IGNITION_SWITCH_RECALL =
     "On a 1998 to 2000 Civic or a 1998 or 1999 Accord, first ask a Honda dealer about recall 02V-120. A worn ignition switch can cut the " +
         "engine with no warning, and Honda replaces it for free."
 
-private const val OIL_ON_HOT_PARTS = "Work on a cold engine, and wipe up spilled oil before you start it. Oil on a hot exhaust can catch fire."
+internal const val OIL_ON_HOT_PARTS = "Work on a cold engine, and wipe up spilled oil before you start it. Oil on a hot exhaust can catch fire."
 
 internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
     RepairGuide(
@@ -89,7 +89,7 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             "Bolt the assembly back on, tighten the bolts evenly, and plug in both connectors.",
             "If oil was near the distributor, plan to change its O-ring too. First paint a line across its base and the engine, because its position sets the ignition timing.",
             "Unplug the distributor, take out its bolts, and slide it out. Oil the new O-ring, fit it, and slide the distributor back in. Its lugs fit only one way.",
-            "Line up your paint marks and tighten the distributor bolts to 24 newton meters.",
+            "Line up your paint marks and tighten the distributor bolts to 24 newton meters. Use 18 on a 1996 or newer single cam Civic or del Sol, and 22 on a 1992 or 1993 Integra.",
             "Start the engine, look for leaks, and check the oil level again. If the distributor came out, check the ignition timing with a timing light, or have a shop do it.",
         ),
         cautions = listOf(
@@ -204,10 +204,10 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
         cars = listOf(
             civicCar(1992..2000, 1.6),
             delSol(1994..1997, 1.6),
-            CarMatch("Acura", setOf("Integra"), 1996..2001, liters = 1.8),
+            integraFour(1994..2001),
         ),
         signs = "The top of the engine ticks, or the engine misfires with P1399 and good spark plugs. This guide is only for the twin cam VTEC " +
-            "engines, the B16 and the B18C. A single cam Civic or an Integra LS uses different gaps.",
+            "engines, the B16 and the B18C. A single cam Civic and an Integra LS use other gaps and have their own guides.",
         difficulty = Difficulty.Hard,
         time = "2 to 3 hours",
         tools = listOf("Feeler gauges from 0.15 to 0.21 millimeters", "Wrench and screwdriver for the locknuts", "Socket set", "Torque wrench that reads to 177 newton meters", "Floor jack and jack stands"),

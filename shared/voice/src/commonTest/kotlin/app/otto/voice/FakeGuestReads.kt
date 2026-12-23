@@ -1,15 +1,27 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
+import app.otto.model.DecodeWarning
+import app.otto.model.Vin
+
 class FakeGuestReads(var next: GuestRead) : GuestReads {
+    var answers: suspend (Vin) -> GuestVin = { error("this test looks up no VIN") }
+    var onRead: suspend () -> GuestRead = { next }
+    val lookedUp = mutableListOf<Vin>()
     var reads = 0
         private set
     val checklists = mutableListOf<GuestChecklist>()
     val moves = mutableListOf<String>()
 
+    override suspend fun lookUp(vin: Vin): GuestVin {
+        lookedUp += vin
+        return answers(vin)
+    }
+
     override suspend fun read(checklist: GuestChecklist): GuestRead {
         reads++
         checklists += checklist
-        return next
+        return onRead()
     }
 
     override suspend fun movedToGuest() {
@@ -21,7 +33,14 @@ class FakeGuestReads(var next: GuestRead) : GuestReads {
     }
 }
 
+fun lookedUp(details: CarDetails, warnings: Set<DecodeWarning> = emptySet(), vin: Vin = carsOwnVin) =
+    GuestVin.LookedUp(vin, VinLookup.Decoded(details, warnings))
+
+val carsOwnVin = Vin.parse("4T1BF1FK0HU000001")!!
+
 val noGuestReads = object : GuestReads {
+    override suspend fun lookUp(vin: Vin): GuestVin = error("this test looks up no VIN")
+
     override suspend fun read(checklist: GuestChecklist): GuestRead = error("this test reads no guest car")
 
     override suspend fun movedToGuest() = Unit
