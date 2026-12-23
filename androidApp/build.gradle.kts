@@ -16,10 +16,8 @@ val localProperties = Properties().apply {
 }
 fun setting(name: String): String = localProperties.getProperty(name) ?: providers.environmentVariable(name).orNull.orEmpty()
 
-val bedrockApiKey: String = setting("AWS_BEARER_TOKEN_BEDROCK")
-check(bedrockApiKey.matches(Regex("[A-Za-z0-9+/=._-]*"))) { "AWS_BEARER_TOKEN_BEDROCK holds characters a Bedrock API key never has" }
-val bedrockRegion: String = setting("BEDROCK_REGION").ifEmpty { "us-east-2" }
-check(bedrockRegion.matches(Regex("[a-z]{2}(-[a-z]+)+-[0-9]+"))) { "BEDROCK_REGION must be an AWS region such as us-east-2, got $bedrockRegion" }
+val anthropicApiKey: String = setting("ANTHROPIC_API_KEY")
+check(anthropicApiKey.matches(Regex("[A-Za-z0-9_-]*"))) { "ANTHROPIC_API_KEY holds characters an Anthropic API key never has" }
 val backendUrl: String = setting("OTTO_BACKEND_URL")
 check(backendUrl.isEmpty() || backendUrl.matches(Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?/?"))) { "OTTO_BACKEND_URL must be an https:// origin, got $backendUrl" }
 val googleWebClientId: String = setting("OTTO_GOOGLE_WEB_CLIENT_ID")
@@ -238,7 +236,7 @@ val turnModelTest = tasks.register<Test>(turnModelTestTask) {
 tasks.named("check") { dependsOn(turnModelTest) }
 
 tasks.register<Test>(dumpGatesTask) {
-    description = "Writes the Bedrock Converse request body of every case in tools/gates/cases to build/gates, for tools/gates/run_gates.py."
+    description = "Writes the request bodies of every case in tools/gates/cases, one for Claude Haiku 5.5 on Anthropic's API and one for its stand-in, Claude Haiku 4.5 on Amazon Bedrock, to build/gates, for tools/gates/run_gates.py."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
@@ -282,7 +280,7 @@ tasks.register<JavaExec>("serveSimCar") {
 }
 
 tasks.register<Test>(simulateCallsTask) {
-    description = "Runs every journey in tools/sims/journeys, or every case in the folder that -Potto.sims.dir names, as a typed call against Claude Haiku 4.5 on Amazon Bedrock, over a simulated car and the app's own garage. See tools/sims/README.md."
+    description = "Runs every journey in tools/sims/journeys, or every case in the folder that -Potto.sims.dir names, as a typed call against Claude Haiku 5.5 on Anthropic's API, over a simulated car and the app's own garage. See tools/sims/README.md."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
@@ -290,16 +288,15 @@ tasks.register<Test>(simulateCallsTask) {
     val spendConfirmed = providers.gradleProperty("otto.confirmSpend").isPresent
     doFirst {
         if (!spendConfirmed) {
-            throw GradleException("simulateCalls bills the owner's Amazon Bedrock key. Ask him first, with the estimated cost, then pass -Potto.confirmSpend. See docs/cloud-agents.md#ask-before-any-paid-run")
+            throw GradleException("simulateCalls bills the owner's Anthropic API key. Ask him first, with the estimated cost, then pass -Potto.confirmSpend. See docs/cloud-agents.md#ask-before-any-paid-run")
         }
     }
-    environment("AWS_BEARER_TOKEN_BEDROCK", bedrockApiKey)
-    environment("BEDROCK_REGION", bedrockRegion)
+    environment("ANTHROPIC_API_KEY", anthropicApiKey)
     listOf("otto.sims.runs", "otto.sims.only", "otto.sims.parallel").forEach { name ->
         providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
     }
     systemProperty("otto.sims.out", rootProject.layout.buildDirectory.dir("sims").get().asFile.absolutePath)
     testLogging { showStandardStreams = true }
     outputs.upToDateWhen { false }
-    outputs.doNotCacheIf("it calls Amazon Bedrock and writes outside its own outputs") { true }
+    outputs.doNotCacheIf("it calls Anthropic's API and writes outside its own outputs") { true }
 }
