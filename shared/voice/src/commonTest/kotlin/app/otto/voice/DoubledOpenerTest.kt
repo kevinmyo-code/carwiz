@@ -13,7 +13,6 @@ class DoubledOpenerTest {
     fun anOpenerWithItsPunctuationGoes() = after(
         "Mm-hm.",
         "Okay, the big thing is P0420." to "the big thing is P0420.",
-        "Oh, that one is serious." to "that one is serious.",
         "Alright! Clear it first." to "Clear it first.",
         "All right, clear it first." to "clear it first.",
         "Hmm... it could be the coil." to "it could be the coil.",
@@ -33,7 +32,7 @@ class DoubledOpenerTest {
         "Okay, so the big thing is P0420." to "the big thing is P0420.",
         "Okay so that\u2019s the catalyst." to "that\u2019s the catalyst.",
         "Okay, so far it holds." to "so far it holds.",
-        "Right, so much for that coil." to "so much for that coil.",
+        "Alright, so much for that coil." to "so much for that coil.",
     )
 
     @Test
@@ -54,6 +53,24 @@ class DoubledOpenerTest {
     )
 
     @Test
+    fun anAgreementAfterAThinkingSoundStaysBecauseItCanBeTheAnswer() = listOf("Hmm.", "So,", "Um,").forEach { sound ->
+        after(
+            sound,
+            "Okay, but don't take it far." to "Okay, but don't take it far.",
+            "All right, so the light can wait." to "All right, so the light can wait.",
+            "Hmm, okay, it can wait." to "okay, it can wait.",
+            kind = ClipKind.QuestionAck,
+        )
+    }
+
+    @Test
+    fun aRightStaysBecauseItCanBeTheSideOfTheCar() {
+        after("Okay.", "Right. That's bank one." to "Right. That's bank one.")
+        after("Hmm.", "Right. That's bank one." to "Right. That's bank one.", kind = ClipKind.QuestionAck)
+        after("Right.", "Right, it can wait." to "it can wait.")
+    }
+
+    @Test
     fun theSoundsOwnWordsGoEvenWhenTheyAreAYes() {
         after("Yeah.", "Yeah, it can wait." to "it can wait.", "Yes, it can wait." to "Yes, it can wait.")
         after("Mm-hm.", "Mm-hm, it can wait." to "it can wait.")
@@ -62,9 +79,9 @@ class DoubledOpenerTest {
 
     @Test
     fun aReactionStaysAfterASoundThatCarriedNoFeeling() {
-        val kept = listOf("Oh no, that's the worst.", "Oh, no, that's the worst.", "Oh man, right before the trip.", "Ugh, that rattle again.", "Oh no.")
+        val kept = listOf("Oh, come on. Does it squeak?", "Oh, that's just the fan.", "Oh no, that's the worst.", "Oh, no, that's the worst.", "Oh man, right before the trip.", "Ugh, that rattle again.", "Oh no.")
         listOf("Mm-hm.", "Okay.", "Hmm.").forEach { sound -> after(sound, *kept.map { it to it }.toTypedArray()) }
-        after("Okay.", "Okay, oh no, that's the worst." to "oh no, that's the worst.", "Oh, not good." to "not good.")
+        after("Okay.", "Okay, oh no, that's the worst." to "oh no, that's the worst.", "Okay, oh, not good." to "oh, not good.")
     }
 
     @Test
@@ -91,8 +108,8 @@ class DoubledOpenerTest {
     @Test
     fun aFirstPieceMayBeAllOpenerUntilAWordFollowsThatIsNone() {
         val opener = DoubledOpener(QuickSound(ClipKind.Ack, Clip("sound", "Mm-hm.")))
-        val pieces = listOf("", "Got", "Got it", "Got it.", "Okay, w", "Oh", "Mm-", "All right! So").associateWith { true } +
-            listOf("Got the", "Right now", "Okay, what", "Oh no", "Yes", "So the").associateWith { false }
+        val pieces = listOf("", "Got", "Got it", "Got it.", "Okay, w", "Oh", "Oh, okay", "Mm-", "All right! So").associateWith { true } +
+            listOf("Got the", "Right now", "Okay, what", "Oh no", "Oh, come", "Yes", "So the").associateWith { false }
         assertEquals(pieces, pieces.mapValues { (soFar, _) -> opener.mayBeAllOf(soFar) })
     }
 
