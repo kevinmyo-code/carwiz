@@ -1,6 +1,6 @@
 # Model gates
 
-A model gate checks how the text model answers a question under the current brief. Each case is the request that the app would send, run several times against Claude Haiku 4.5 on Amazon Bedrock, the model that Otto's calls use. Bedrock bills every run, so the gates never run on each pull request, and every run waits for the owner's approval, as the [cost rule](#cost) says.
+A model gate checks how the text model answers a question under the current brief. Each case is the request that the app would send, run several times against Claude Haiku 5.5 on Anthropic's own API, the model that Otto's calls use. With `--stand-in` it goes to Claude Haiku 4.5 on Amazon Bedrock, which answers a call when Anthropic is away. Both services bill every run, so the gates never run on each pull request, and every run waits for the owner's approval, as the [cost rule](#cost) says.
 
 ## Run the gates
 
@@ -10,24 +10,25 @@ A model gate checks how the text model answers a question under the current brie
    ./gradlew :androidApp:dumpGates
    ```
 
-   This writes `build/gates/<case>.json` for every case. Each file holds the case name, the app's Bedrock model ID, the topics of the brief sections that the request carries, and the request body. The topics come from `OttoBrief.compose`, which picks each section by the state of the call, so an edit to one section changes only the dumps whose topics name it. `ModelAndTools` builds the body over `BedrockLanguageModel` with a scripted `ModelLink`, which replays each scripted round as AWS event-stream frames. So the body is the `ConverseRequest` body that a call streams, and the brief, the car facts, the live block and the tools are the app's own. The dump is not part of `./gradlew build`.
+   This writes `build/gates/<case>.json` for every case. Each file holds the case name, the topics of the brief sections that the request carries, and the app's model ID with its request body. Its `stand_in` holds the Bedrock model ID with the request body for Bedrock. The topics come from `OttoBrief.compose`, which picks each section by the state of the call, so an edit to one section changes only the dumps whose topics name it. `ModelAndTools` builds each body over the app's own adapter for that service with a scripted `ModelLink`. So `body` is the Messages body that a call streams from Anthropic, and the body in `stand_in` is the Converse body that a call streams from Bedrock. The brief, the car facts, the live block and the tools are the app's own. The dump is not part of `./gradlew build`.
 
 2. Once the owner has approved the run and its estimated cost, run them on a laptop with a key.
 
    ```
    python tools/gates/run_gates.py --confirm-spend                         # every case, 3 runs each
    python tools/gates/run_gates.py --confirm-spend --case A9 --runs 10
+   python tools/gates/run_gates.py --confirm-spend --stand-in              # Haiku 4.5 on Bedrock
    ```
 
-   The key is a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, and the region is `BEDROCK_REGION`, `us-east-2` by default. The runner reads each from its line of `local.properties`, or else from the environment variable of the same name, as the Gradle build does. Set `OTTO_LOCAL_PROPERTIES` or pass `--properties` to read another file. [Get a Bedrock key](#get-a-bedrock-key) says how to make one. The runner sends each body to Bedrock's non-streaming Converse API, `https://bedrock-runtime.<region>.amazonaws.com/model/<model ID>/converse`, which takes the same body as the app's stream. It never prints the key. It sends the key only to https, or to http on this machine through `--endpoint-url`, and it follows no redirect.
+   The key is an Anthropic API key in `ANTHROPIC_API_KEY`. With `--stand-in` the key is a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, and the region is `BEDROCK_REGION`, `us-east-2` by default. The runner reads each from its line of `local.properties`, or else from the environment variable of the same name, as the Gradle build does. Set `OTTO_LOCAL_PROPERTIES` or pass `--properties` to read another file. [Get a Bedrock key](#get-a-bedrock-key) says how to make one. The runner sends each `body` to `https://api.anthropic.com/v1/messages` with `"stream": false`, so that one whole answer comes back, and changes nothing else in it. With `--stand-in` it sends the body in `stand_in` to Bedrock's non-streaming Converse API, `https://bedrock-runtime.<region>.amazonaws.com/model/<model ID>/converse`, which takes the same body as the app's stream. It never prints the key. It sends the key only to https, or to http on this machine through `--endpoint-url`, and it follows no redirect.
 
    To read every reply in full, add `--out build/gates-replies/<name>.jsonl`, which must name a new file. The runner writes one JSON line to it as each run ends, with the case, the run, the result, the tone, the tool calls, the word count, the reply without its tone tag, and in an A/B the side, `old` or `new`.
 
-The runner prints one line for each run: the case, the run, PASS or FAIL with the reason, the word count, the stock closers ("anything else", "let me know"), the tone tag, any tool calls, and the first 80 characters of the reply. After each case it prints how many runs passed, the closers, the mean and longest reply in words, and the tones. It exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run, such as with no key or no dump.
+The runner prints one line for each run: the case, the run, PASS or FAIL with the reason, the word count, the stock closers ("anything else", "let me know"), the tone tag, any tool calls, and the first 80 characters of the reply. A run in which Haiku 5.5 refused and said no words fails with the reason `refused`, because on a call the stand-in would answer. After each case it prints how many runs passed, the closers, the mean and longest reply in words, and the tones. It exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run, such as with no key or no dump.
 
 ## Get a Bedrock key
 
-A Bedrock API key carries the permissions of the AWS identity that made it. Use a short-term key when you can, because it expires on its own.
+Only `--stand-in` and the distil cases need this key. A Bedrock API key carries the permissions of the AWS identity that made it. Use a short-term key when you can, because it expires on its own.
 
 - A short-term key lasts up to 12 hours, or until the credentials that signed it expire. Sign the AWS CLI in with the `carwiz` profile, as step 6 of [the AWS setup](../../docs/aws-setup.md) says, then make the key with Amazon's `aws-bedrock-token-generator` package. Keep it in the environment, not in `local.properties`, because a line in `local.properties` wins over the environment and would hold the key after it expires.
 
@@ -44,9 +45,10 @@ The owner ruled on 2026-12-17 that testing spend stays low and need not be thoro
 
 - Do not run the gates or the simulations for each pull request. Ask before a batch over `dev`, and fix what it finds in one pull request.
 - The runner stops before it reads the key unless you pass `--confirm-spend`.
-- Measured on 2026-12-23: 235 requests over all 73 cases cost $0.52 on Haiku 4.5, about $0.0022 a request. The eight car question cases ran 5 times each, and the other 65 ran 3 times. A dumped request holds about 35,000 characters. The body marks the brief and the tools for Bedrock's prompt cache, and most requests read them from the cache. A request that writes the cache instead costs about $0.011 at the Haiku 4.5 prices in `prices.py`, so a run in which no request reads the cache could cost about $2.60. That is over the default `--cap`. The 13 cases `H1` to `H14`, which check how Otto talks, cost about $0.09 at 3 runs. There is no `H9`, because the dumper cannot build a save that the app itself said out loud.
+- Measured on 2026-12-23: the three paid checks sent 438 requests over the 73 cases and cost $0.24 on Haiku 5.5, about $0.0005 a request. So all 73 cases at 3 runs cost about $0.12.
+- Measured with Haiku 4.5, the `--stand-in` model, on 2026-12-23: 235 requests over all 73 cases cost $0.52, about $0.0022 a request. The eight car question cases ran 5 times each, and the other 65 ran 3 times. A dumped request holds about 35,000 characters. The body marks the brief and the tools for Bedrock's prompt cache, and most requests read them from the cache. A request that writes the cache instead costs about $0.011 at the Haiku 4.5 prices in `prices.py`, so a run in which no request reads the cache could cost about $2.60. That is over the default `--cap`. The 13 cases `H1` to `H14`, which check how Otto talks, cost about $0.09 at 3 runs. There is no `H9`, because the dumper cannot build a save that the app itself said out loud.
 - The runner stops when its spend reaches `--cap`, $2.00 by default. It counts each reply's `usage`, with its cache reads and writes, at the prices in `tools/gates/prices.py`.
-- When Bedrock is busy or fails, with one of the statuses in `RETRIED_STATUS` in `tools/gates/busy_retry.py`, the runner asks again after 2, 4, 8, and 16 seconds. Such an answer reports no usage, so the spend does not count it.
+- When the service is busy or fails, with one of the statuses in `RETRIED_STATUS` in `tools/gates/busy_retry.py`, the runner asks again after 2, 4, 8, and 16 seconds. Such an answer reports no usage, so the spend does not count it.
 - `--ab` skips a case whose two requests are the same, because both sides would be the same request.
 - Raise `--runs` only for a case that looks worse at 3 runs.
 
@@ -126,7 +128,7 @@ K1 copies the `look_up_known_issues` answer for records that are still loading, 
 
 ## Distil cases
 
-A distil case checks what the after-call distil keeps from one written call: the user profile, the memory rules, and the diagnosis. The distil runs on Claude Haiku 4.5 on Bedrock, as the gates do, so its cases take the same `AWS_BEARER_TOKEN_BEDROCK` and `BEDROCK_REGION` settings. Each case in `tools/gates/distil_cases` holds the car's name, or `null` for no car in the garage, the `known_profile`, the `diagnoses` that are not settled, if any, and the call's `lines`, each a `user` or an `otto` line. `DistilDump` builds each body with the app's own `DistilRequest.body`, with no known memories.
+A distil case checks what the after-call distil keeps from one written call: the user profile, the memory rules, and the diagnosis. The distil runs on Claude Haiku 4.5 on Bedrock, so its cases take the same `AWS_BEARER_TOKEN_BEDROCK` and `BEDROCK_REGION` settings as the gates with `--stand-in`. Each case in `tools/gates/distil_cases` holds the car's name, or `null` for no car in the garage, the `known_profile`, the `diagnoses` that are not settled, if any, and the call's `lines`, each a `user` or an `otto` line. `DistilDump` builds each body with the app's own `DistilRequest.body`, with no known memories.
 
 ```
 ./gradlew :androidApp:dumpDistils
@@ -154,4 +156,4 @@ Cost, estimated on 2026-12-19: a body is about 3,500 characters, so about 900 in
 
 ## Test
 
-`GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against a fake Bedrock Converse API on localhost, and `python tools/gates/code_spellings_selftest.py` runs the spelling counter against the same fake. `python tools/gates/run_distils_selftest.py` tests the distil runner against a fake Bedrock Converse API on localhost. CI runs all three.
+`GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against fakes of Anthropic's Messages API and Bedrock's Converse API on localhost, which `fake_services.py` holds, and `python tools/gates/code_spellings_selftest.py` runs the spelling counter against the same fakes. `python tools/gates/run_distils_selftest.py` tests the distil runner against a fake Bedrock Converse API on localhost. CI runs all three.

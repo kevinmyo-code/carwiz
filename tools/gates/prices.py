@@ -4,8 +4,9 @@ The Haiku price is Claude Haiku 4.5 on Amazon Bedrock through the `us.` cross-re
 2026-12-19: Anthropic's base price of $1 input and $5 output, plus the 10% premium on regional endpoints, with a
 cache write at 1.25 times the input price and a cache read at 0.1 times.
 
-The other models are the ones that tools/bench/model_speed times, at the prices of 2026-12-23: Claude on Anthropic's own
-API, and PhoneLLM Mini on Cloudflare. Cloudflare lists no price for cached input, so a cached token counts in full.
+The other models are at the prices of 2026-12-23: Claude on Anthropic's own API, where Haiku 5.5 answers Otto's calls,
+and PhoneLLM Mini on Cloudflare, which tools/bench/model_speed times. Cloudflare lists no price for cached input, so a
+cached token counts in full.
 """
 
 from __future__ import annotations
@@ -30,6 +31,13 @@ def converse_usage(usage: dict) -> dict:
     """Token counts from a Bedrock Converse usage, whose inputTokens leave out the cached tokens."""
     return {"input": usage.get("inputTokens", 0), "output": usage.get("outputTokens", 0),
             "cache_write": usage.get("cacheWriteInputTokens", 0), "cache_read": usage.get("cacheReadInputTokens", 0)}
+
+
+def anthropic_usage(usage: dict) -> dict:
+    """An Anthropic Messages usage, written as a Converse usage. Its input_tokens leave out the cached tokens too."""
+    return {"inputTokens": usage["input_tokens"], "outputTokens": usage["output_tokens"],
+            "cacheWriteInputTokens": usage.get("cache_creation_input_tokens") or 0,
+            "cacheReadInputTokens": usage.get("cache_read_input_tokens") or 0}
 
 
 def cost_of(model: str, usage: dict) -> float:

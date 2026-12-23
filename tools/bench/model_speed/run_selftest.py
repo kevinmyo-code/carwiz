@@ -174,11 +174,16 @@ def main() -> int:
     server = ThreadingHTTPServer(("127.0.0.1", 0), Service)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     here = {name: dataclasses.replace(model, endpoint=f"http://127.0.0.1:{server.server_port}") for name, model in models.MODELS.items()}
-    gate = {"name": run.CALL, "body": CONVERSE, "expect": {"reply_matches": ["5,000"]}}
+    dump = {"case": run.CALL, "topics": [], "model": "claude-haiku-5-5", "body": {}, "stand_in": {"model": run.prices.HAIKU_MODEL, "body": CONVERSE}}
+    case = {"name": run.CALL, "expect": {"reply_matches": ["5,000"]}}
 
     def ran(*argv: str) -> tuple[str, list[dict]]:
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(run.aws_login, "credentials", return_value=LOGIN), \
-                mock.patch.object(run.run_gates, "load", return_value=[gate]), contextlib.redirect_stdout(io.StringIO()) as out:
+                mock.patch.object(run.run_gates, "BODIES", Path(folder, "gates")), mock.patch.object(run.run_gates, "CASES", Path(folder, "cases")), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            for kept, content in ((run.run_gates.BODIES, dump), (run.run_gates.CASES, case)):
+                kept.mkdir()
+                (kept / f"{run.CALL}.json").write_text(json.dumps(content), encoding="utf-8")
             keys = Path(folder, "keys.txt")
             keys.write_text(KEYS, encoding="utf-8-sig")
             run.main(["--confirm-spend", "--properties", str(keys), "--out", folder, *argv], here)

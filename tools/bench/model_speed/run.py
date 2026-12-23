@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time language models on Otto's own request, against the model that the app uses today.
+"""Time language models on Otto's own request, against Claude Haiku 4.5 on Amazon Bedrock, today's model here.
 
     ./gradlew :androidApp:dumpGates
     python tools/bench/model_speed/run.py --confirm-spend
@@ -13,10 +13,11 @@ starts on a whole sentence, so the first sentence is the time to compare. The se
 checks each answer with the gate's own expectations. With --models, only today's model and the ones named take part. The
 third run tries a wording: it leaves today's model out, and adds the lines of a file to the end of the brief.
 
-Today's model signs in with the AWS CLI's login. The other services need the settings that models.py names, each a line
-of --properties or an environment variable. A model with no settings is left out. The questions cost about $0.12 for the
-five models. The gates cost about $0.21 on today's model when the prompt cache holds, and up to $0.71 when it does not.
-On Haiku 5.5 they cost about $0.02.
+Today's model is Otto's stand-in since the calls moved to Claude Haiku 5.5. It stays the one to compare with, so that a
+new run compares with the past ones, and every model gets the stand-in's request from the dump. It signs in with the AWS
+CLI's login. The other services need the settings that models.py names, each a line of --properties or an environment
+variable. A model with no settings is left out. The questions cost about $0.12 for the six models. The gates cost about
+$0.21 on today's model when the prompt cache holds, and up to $0.71 when it does not. On Haiku 5.5 they cost about $0.02.
 A run stops when its spend reaches --cap, and prints what it has.
 """
 
@@ -37,6 +38,7 @@ sys.path[:0] = [str(REPO / "tools"), str(REPO / "tools" / "gates")]
 import aws_login
 import prices
 import run_gates
+import services
 import spend_approval
 from line import Line, Refused, Timed
 from models import MODELS, TODAY, Model
@@ -225,7 +227,7 @@ def main(argv: list[str], models: dict[str, Model] = MODELS) -> int:
     spend_approval.require(parser, args)
 
     kind = ANSWERS if args.answers else SPEED
-    gates = run_gates.load(run_gates.BODIES, run_gates.CASES, args.case if args.answers else [CALL], "")
+    gates = run_gates.load(run_gates.BODIES, run_gates.CASES, args.case if args.answers else [CALL], services.BEDROCK, "")
     if args.brief:
         lines = args.brief.read_text(encoding="utf-8-sig").strip()
         gates = [{**gate, "body": with_brief(gate["body"], lines)} for gate in gates]

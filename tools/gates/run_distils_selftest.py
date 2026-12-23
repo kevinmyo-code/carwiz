@@ -65,7 +65,7 @@ def workspace(cases: dict, model: str = MODEL) -> tuple[Path, Path, Path]:
         (bodies / f"{name}.json").write_text(json.dumps({"case": name, "model": model, "body": body}))
         (specs / f"{name}.json").write_text(json.dumps({"name": name, "expect": expect}))
     props = root / "local.properties"
-    props.write_text(f"{run_distils.run_gates.KEY_NAME}={KEY}\n", encoding="utf-8")
+    props.write_text(f"{run_distils.BEDROCK.key_name}={KEY}\n", encoding="utf-8")
     return bodies, specs, props
 
 
