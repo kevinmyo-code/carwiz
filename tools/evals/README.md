@@ -146,7 +146,7 @@ python tools/evals/reply_latency.py ../otto-evals-uploads --since 2026-12-21T00:
 python tools/evals/reply_latency.py ../otto-evals-uploads/124.json --timeline
 ```
 
-- The five stages add up to `audio`, the time to the first audio of the answer. The script's help says what each stage covers.
+- The five stages add up to `audio`, the time until the user hears the first audio of the answer. When the answer waits for a quick sound to end, `voice` includes that wait. The script's help says what each stage covers.
 - `ack` is the time to the short clip that plays while the answer is on its way. The summary counts the turns whose first sound came in under 800 ms, and separately the turns whose answer did.
 - `cached` shows the prompt tokens that the model read from its cache, and the whole prompt. `cached=0` means that the turn found no cached prompt, which costs more and takes about 0.05 s longer.
 - `connection` is the part of the model request that Bedrock did not count as its own, so the phone's connection took it. It shows `-` for a call whose app did not log `server_ms` yet.
