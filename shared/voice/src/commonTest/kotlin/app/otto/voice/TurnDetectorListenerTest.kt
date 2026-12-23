@@ -37,7 +37,7 @@ class TurnDetectorListenerTest {
 
     @Test
     fun aListenerThatHearsMoreComingHoldsATurnThatSmartTurnCallsFinished() = runTest {
-        val events = heard(ScriptedVoice(speech(640), quiet(3_000)), FakeTurnListener(score = 0.01f))
+        val events = heard(ScriptedVoice(speech(1_600), quiet(3_000)), FakeTurnListener(score = 0.01f))
         assertEquals(TurnEvent.UserFinished(TurnEndReason.Cap), events.last())
         assertEquals(192.milliseconds, marks.all<TurnMark.TurnOver>().single().silence)
     }

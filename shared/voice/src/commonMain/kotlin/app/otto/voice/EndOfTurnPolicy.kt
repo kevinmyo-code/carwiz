@@ -159,7 +159,7 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
 
     private fun pauseDue(): Boolean = silenceMs >= QUIET_MS || silenceMs >= EARLY_QUIET_MS && over.let { it != null && it >= FLUSH_THRESHOLD }
 
-    private fun listenerAgrees(): Boolean = over.let { it == null || it >= AGREE_THRESHOLD }
+    private fun listenerAgrees(): Boolean = speechMs < AGREE_SPEECH_MS || over.let { it == null || it >= AGREE_THRESHOLD }
 
     private fun finish(clear: Boolean): List<Action> {
         hold = false
@@ -245,6 +245,7 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
         const val EARLY_QUIET_MS = 64
         const val FLUSH_THRESHOLD = 0.1f
         const val AGREE_THRESHOLD = 0.08f
+        const val AGREE_SPEECH_MS = 1_500
         const val EARLY_MS = 200
         const val SHORT_SPEECH_MS = 600
         const val SHORT_END_MS = 1_800

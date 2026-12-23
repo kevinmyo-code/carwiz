@@ -374,7 +374,7 @@ class EndOfTurnPolicyTest {
 
     @Test
     fun aFinishedVerdictThatTheListenerDisagreesWithHoldsAndRechecks() {
-        val policy = said()
+        val policy = said(windows = 47)
         val next = assertIs<Action.RequestCheck>(firstVerdict(policy, 256, 0.99f, over = 0.07f).single())
         assertTrue(silence(policy, 640, over = 0.07f).none { it is Action.EndActivity })
         assertIs<Action.RequestCheck>(policy.onCheckResult(next.checkId, 0.99f).single())
@@ -382,8 +382,14 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
+    fun aShortAnswerEndsOnSmartTurnAloneWhateverTheListenerScores() {
+        val end = assertIs<Action.EndActivity>(firstVerdict(said(windows = 46), 256, 0.99f, over = 0.01f).single())
+        assertEquals(Action.EndActivity(TurnEndReason.Early, 256), end)
+    }
+
+    @Test
     fun aRecheckEndsTheTurnOnceTheListenerAgrees() {
-        val policy = said()
+        val policy = said(windows = 47)
         val next = assertIs<Action.RequestCheck>(firstVerdict(policy, 256, 0.99f, over = 0.01f).single())
         policy.onWindow(quiet, 0.08f)
         assertTrue(policy.onCheckResult(next.checkId, 0.99f).isEmpty())
@@ -406,7 +412,7 @@ class EndOfTurnPolicyTest {
 
     @Test
     fun theFirstSilenceOfTheNextTurnForgetsTheListenersLastScore() {
-        val policy = said()
+        val policy = said(windows = 47)
         firstVerdict(policy, 256, 0.99f, over = 0.01f)
         policy.onWindow(speech)
         assertEquals(TurnEndReason.Early, assertIs<Action.EndActivity>(firstVerdict(policy, 256, 0.97f).single()).reason)
