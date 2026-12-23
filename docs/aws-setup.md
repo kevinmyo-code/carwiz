@@ -21,7 +21,7 @@ This is the state on 2026-12-12. The Lightsail, VPC, and RDS resources are in `u
 | 6 | Lightsail VPC peering | On. The Lightsail CIDR is `172.26.0.0/16`, and the default VPC is `172.31.0.0/16`. |
 | 6 | Security group `carwiz-db` | Allows port 5432 from `172.26.0.0/16` only. |
 | 6 | RDS instance `carwiz-db` | PostgreSQL 18.3, `db.t4g.micro`, gp3 20 GiB with autoscaling to 40 GiB, Single-AZ, not public, encrypted, deletion protection on, 1-day backups and [a nightly copy](server-down.md#how-far-back-the-backups-go), database `carwiz_production`. |
-| 7 | IAM OIDC provider for GitHub, and role `carwiz-github-deploy` | The inline policy from step 7, scoped to the `us-east-2` container service. |
+| 7 | IAM OIDC provider for GitHub, and role `carwiz-github-deploy` | The inline policy from step 7, scoped to the `us-east-2` container service. Since 2026-12-23, also the policy from the stack `otto-key-vault`, which lets the role save [the copies of the keys](#every-key-has-a-copy-in-aws). |
 | 8 | S3 bucket | Not created. It waits for Checkpoint 3. |
 
 [The private path test](#test-the-private-path) passed on 2026-12-12, so the database stays private. The `DATABASE_URL` secret is set, with `?sslmode=require`. Every value that the deploy workflow reads is set.
@@ -39,7 +39,7 @@ Prices are for US East (Ohio), in USD, for a 730-hour month. The rates come from
 | Public IPv4 address on RDS, only if step 6 fails | Only if needed. The test passed on 2026-12-12. | $3.65 |
 | S3 bucket at 10 users | Checkpoint 3 | $0.03 |
 | The deploy role, Budgets, Cost Anomaly Detection, and Free Tier alerts | Now | $0.00 |
-| [The copies of the keys](#every-key-has-a-copy-in-aws) in Parameter Store | Once they are on | $0.00 |
+| [The copies of the keys](#every-key-has-a-copy-in-aws) in Parameter Store | Now | $0.00 |
 | IAM Identity Center, Single-Region instance | At the upgrade to the Paid plan | $0.00 |
 
 The total is $23.98 a month, or $27.63 if the database must be public. The private path test passed on 2026-12-12, so carwiz pays $23.98. Credits pay the bill until they run out or expire. On 2026-12-12 the account showed $140 of credits remaining, which expire on 2027-06-12. Credits change, so read the balance again in step 1. At $23.98 a month, $140 lasts about 5.8 months. On the Free plan, the account closes when the credits run out, so upgrade to the Paid plan before then. See step 1.
@@ -483,14 +483,14 @@ GitHub never shows a secret again after you set it, and it keeps no older value.
 
 #### Turn the copies on
 
-Kevin runs this once, in PowerShell on the laptop. It lets the deploy role from step 7 write the copies.
+Kevin did this on 2026-12-23, and release `v0.1.215` saved the first copies. A new AWS account needs it again. Run it in PowerShell on the laptop. It lets the deploy role from step 7 write the copies.
 
 ```
 irm https://raw.githubusercontent.com/kevinmyo-code/carwiz/dev/infra/key-vault.yaml -OutFile $env:TEMP\key-vault.yaml
 aws cloudformation deploy --profile carwiz --region us-east-2 --stack-name otto-key-vault --template-file $env:TEMP\key-vault.yaml --capabilities CAPABILITY_NAMED_IAM
 ```
 
-The last line that it prints is `Successfully created/updated stack - otto-key-vault`. The next release then saves the first copies. To save them again between two releases, run `gh workflow run save-keys.yml --repo kevinmyo-code/carwiz --ref master`. AWS accepts only a run on `master`.
+The last line that it prints is `Successfully created/updated stack - otto-key-vault`. The next release then saves the copies. To save them between two releases, run `gh workflow run save-keys.yml --repo kevinmyo-code/carwiz --ref master`. AWS accepts only a run on `master`.
 
 Without this step, `save-keys` fails on each release and names every key with `AccessDeniedException`. The release goes on, because `save-keys` is a workflow of its own.
 
