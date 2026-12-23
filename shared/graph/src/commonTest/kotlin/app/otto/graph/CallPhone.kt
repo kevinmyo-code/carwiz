@@ -1,13 +1,16 @@
 package app.otto.graph
 
 import app.otto.backend.NoPushServer
+import app.otto.garage.CarLeftover
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.OutcomeUploads
 import app.otto.garage.PendingLog
 import app.otto.garage.VinDecode
+import app.otto.model.CarId
 import app.otto.garage.VinDecoder
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.voice.AppSwitch
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioRouting
 import app.otto.voice.CallAudio
@@ -22,6 +25,7 @@ import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoTool
 import app.otto.voice.ReplyAudio
+import app.otto.voice.SettingChange
 import app.otto.voice.Speaker
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
@@ -49,6 +53,9 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecod
     private val adapter = NearbyAdapter("00:11", "OBDLink CX")
     private val dongle = OneDongle(plugged)
     private val model = AskedModel()
+    val photosRemoved = mutableListOf<CarId>()
+    val remembers = MutableStateFlow(true)
+    val changes = mutableListOf<SettingChange>()
 
     val graph = OttoGraph(
         GraphScopes(screen = test.backgroundScope, calls = test.backgroundScope, work = test.backgroundScope),
@@ -57,7 +64,10 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecod
         FakePhoneSetup(),
         vinDecoder,
         BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, knowledge),
-        UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
+        UserSwitches(remembers, MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)) { change ->
+            changes += change
+            if (change is SettingChange.Switched && change.switch == AppSwitch.Remembers) remembers.value = change.on
+        },
         MutableStateFlow(true),
         MutableStateFlow(true),
         { Units.Metric },
@@ -66,6 +76,7 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecod
             parts.call(mode, CallAudio(Microphone { emptyFlow() }, QuietSpeaker, AnyRoute), vendors, ClipPicker(PlaceholderClips, Random(1)), knowledge, CallLog(VoiceLog {}), car)
         },
         forgetLeftoverShot = {},
+        carFiles = mapOf(CarLeftover.Photo to { car -> photosRemoved += car }),
         DebugLog.Off,
         PendingLog(),
         VoiceLog {},
@@ -92,9 +103,9 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecod
         return model.asked.last()
     }
 
-    fun toolAnswer(tool: OttoTool, vararg arguments: Pair<String, String>): String {
+    fun toolAnswer(tool: OttoTool, vararg arguments: Pair<String, String>, saying: String = "Check the car."): String {
         model.nextTool = ModelEvent.ToolCall(tool.toolName, arguments.toMap())
-        return ask("Check the car.").conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result
+        return ask(saying).conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result
     }
 
     fun wait(time: Duration) {

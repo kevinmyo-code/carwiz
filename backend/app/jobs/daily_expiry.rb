@@ -12,7 +12,8 @@ module DailyExpiry
     "consult_day_expiry" => -> { ConsultDay.expired },
     "consult_expiry" => -> { Consult.expired },
     "tester_request_expiry" => -> { TesterRequest.expired },
-    "car_transfer_expiry" => -> { CarTransfer.expired }
+    "car_transfer_expiry" => -> { CarTransfer.expired },
+    "data_read_expiry" => -> { DataRead.expired }
   }.freeze
 
   module_function

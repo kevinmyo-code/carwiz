@@ -23,6 +23,7 @@ data class MemoryStore(
         val state = when {
             call.garageCar == PastCallCar.Guest -> DistillState.Skipped(GUEST_CAR)
             call.garageCar == PastCallCar.Changed -> DistillState.Skipped(CAR_CHANGED)
+            OttoTool.Forget.toolName in call.tools -> DistillState.Skipped(FORGOT_IN_CALL)
             !saidASentence(call) -> DistillState.Skipped(NO_SENTENCE)
             else -> DistillState.Pending(attempts = 0)
         }
@@ -128,6 +129,7 @@ data class MemoryStore(
         const val CALL_DELETED = "the call was deleted"
         const val CAR_DELETED = "the car was deleted"
         const val SWITCHED_OFF = "remembering between calls was turned off"
+        const val FORGOT_IN_CALL = "the user asked to forget something in the call"
         const val FORGOTTEN = "the user chose to forget everything"
 
         val Empty = MemoryStore(emptyList(), emptyList(), emptyMap())

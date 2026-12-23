@@ -352,6 +352,13 @@
   "MemoryFile": "Reads, writes and deletes the file that holds Otto's memory.",
   "Microphone": "A flow of mic audio windows.",
   "BuildFactsBook": "Marks that Otto told the owner how a car was built, so he tells it once.",
+  "OwnCars": "Lists, adds, renames and deletes the user's cars, and saves a VIN, when the user asks in a call.",
+  "AppControl": "Opens screens, changes settings and works the adapter when the user asks in a call.",
+  "ScreenHand": "The app's visible screen, which opens the page that the user asked Otto for.",
+  "LineControl": "Mutes the call's microphone and turns the speaker on or off.",
+  "ForgetDesk": "Lists and removes Otto's notes and past calls when the user asks in a call.",
+  "PhoneScreens": "The iPhone's side of `ScreenHand`: one method for each page that Otto can open.",
+  "PhoneSettings": "The iPhone settings that only Swift can change, such as the theme and recall alerts.",
   "NameBook": "Reads and saves the name the user asked Otto to use.",
   "AlertLedger": "Counts one spoken driving alert against the daily alert cap.",
   "PastCallsFile": "Reads and writes the saved call history.",
@@ -587,7 +594,8 @@
   "FeedbackReadsController": "Lets the team read feedback with a read key.",
   "CallTranscriptsController": "Stores and deletes uploaded call transcripts.",
   "CallTranscriptReadsController": "Lets the team read uploaded transcripts with a read key.",
-  "AdminRead": "The read-key check for the team's read routes.",
+  "AdminOnly": "The admin key check for the team's routes.",
+  "AdminRead": "Pages the team's read routes and records each read of people's data.",
   "TurnId": "Checks that a turn id has the right shape.",
   "VinHash": "Finds VINs in text and turns a VIN into a keyed hash."
  },
@@ -605,7 +613,8 @@
   "vehicle_knowledge_packs": "The NHTSA cache, one row per make, year and model.",
   "pack_recalls": "The recalls in a pack.",
   "pack_complaint_counts": "Complaint counts per component in a pack.",
-  "nhtsa_model_lists": "NHTSA's model names per make and year, for matching."
+  "nhtsa_model_lists": "NHTSA's model names per make and year, for matching.",
+  "data_reads": "How often each table was opened with the admin key in each hour, and how many rows that showed."
  },
  "glossary": [
   {"term": "Port", "plain": "An interface that shared code owns for something outside it, such as the mic or a vendor. Example: `ByteLink`."},

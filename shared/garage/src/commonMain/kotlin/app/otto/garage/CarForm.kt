@@ -37,7 +37,7 @@ fun Garage.hasVinOf(form: CarForm): Boolean = form.readVin()?.let(::carWith) != 
 fun Garage.addByHand(id: CarId, form: CarForm, units: Units, at: Instant): Garage {
     require(form.wrong().isEmpty()) { "the form has fields that do not parse: ${form.wrong()}" }
     val details = CarDetails(form.make.orNull(), form.model.orNull(), form.readYear(), form.readEngine(), form.fuel)
-    val told = add(id, form.name.orNull() ?: UNNAMED_CAR, form.readVin()).tell(id, details)
+    val told = add(id, givenNameOrUnnamed(form.name), form.readVin()).tell(id, details)
     val read = form.readOdometer()?.let { told.readOdometer(id, OdometerReading(units.distance.toMiles(it), at, OdometerSource.Told)) } ?: told
     return read.namedAfter(id, CarDetails.None)
 }

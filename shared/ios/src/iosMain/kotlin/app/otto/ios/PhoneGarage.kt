@@ -48,15 +48,12 @@ import app.otto.model.OdometerSource
 import app.otto.model.RepairWorked
 import app.otto.model.Units
 import app.otto.model.UserName
-import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
 import app.otto.obd.LogTopic
 import app.otto.voice.TOAST_SHOWN_FOR
 import kotlin.time.Clock
 import kotlin.time.DurationUnit
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -65,7 +62,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -79,12 +75,11 @@ class PhoneGarage internal constructor(
     private val shown: MutableStateFlow<Boolean>,
     private val photos: CarPhotos,
     private val openIssues: Flow<Map<CarId, List<String>>>,
-    private val log: DebugLog,
 ) {
     private val saved = graph.garage
     private val watch = graph.carWatch
     private val drives = graph.drives
-    private val actions = GarageActions(scope, saved, watch, drives, graph.callMemory::forgetCar, log)
+    private val actions = GarageActions(scope, saved, watch, graph.carDeletion)
     private val unitsNow = graph.units
     private val units: Units get() = unitsNow()
     private val callUp = graph.currentCall.calling
@@ -219,7 +214,7 @@ class PhoneGarage internal constructor(
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 
-    fun delete(car: GarageCarView) = actions.delete(car.id) { withContext(Dispatchers.IO) { removePhotoOfDeleted(car.id) } }
+    fun delete(car: GarageCarView) = actions.delete(car.id)
 
     fun photo(car: GarageCarView): String? = photos.existing(car.id)
 
@@ -272,14 +267,6 @@ class PhoneGarage internal constructor(
         OpenCodes(watch.codesPage(car.id, scope), saved.garage.value?.car(car.id)?.details?.make, scope, onChange)
 
     internal fun notMine(start: (ReadEnd.Looked) -> Unit) = actions.notMine(start)
-
-    private fun removePhotoOfDeleted(car: CarId) {
-        try {
-            photos.remove(car)
-        } catch (e: IllegalStateException) {
-            log.write(LogTopic.Garage, "photo of deleted car not removed: ${e.message}")
-        }
-    }
 
     private fun edit(change: (Garage) -> Garage) = actions.change(change)
 

@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.CriticalDetail
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
 import app.otto.model.ServiceWork
 import kotlin.random.Random
 
@@ -52,7 +53,16 @@ class SaveConfirmations(private val random: Random) {
     }
 
     private fun serviceWords(save: CleanSave.ServiceLogged): String =
-        "${ServiceWords.spoken(save.work)}, ${spokenWhen(save.done)}" + save.mileage?.let { ", at ${it.spoken}" }.orEmpty()
+        "${ServiceWords.spoken(save.work)}, ${spokenWhen(save.done)}" + save.mileage?.let { ", at ${it.spoken}" }.orEmpty() + detailsSaved(save.details)
+
+    private fun detailsSaved(details: EntryDetails): String {
+        val saved = listOfNotNull(details.cost?.let { "the cost" }, details.doneBy?.let { "who did it" }, details.note?.let { "the note" })
+        return when (saved.size) {
+            0 -> ""
+            1, 2 -> saved.joinToString(" and ", ", with ")
+            else -> ", with ${saved.dropLast(1).joinToString(", ")}, and ${saved.last()}"
+        }
+    }
 
     private fun spokenWhen(done: DoneWhen): String = when (done) {
         is DoneWhen.On -> "on ${SpokenDay.of(done.day)}"

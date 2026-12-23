@@ -17,7 +17,7 @@ class ConnectAdapterToolTest {
     fun aFirstReadNamesTheAdapterAndEachCodeItFound() = runTest {
         val codes = listOf(CarCode("P0133", "O2 sensor circuit slow response, bank 1 sensor 1"))
         assertEquals(
-            "Connected to OBDLink CX, and the first read worked. Tell the user it is connected. Trouble codes: P0133 (O2 sensor circuit slow response, bank 1 sensor 1).",
+            "Connected to OBDLink CX, and the first read worked. Tell the user it is connected, unless it already was. Trouble codes: P0133 (O2 sensor circuit slow response, bank 1 sensor 1).",
             answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", codes))),
         )
     }
@@ -25,7 +25,7 @@ class ConnectAdapterToolTest {
     @Test
     fun aFirstReadThatMovedTheCallToAnotherCarNamesThatCarFirst() = runTest {
         assertEquals(
-            "Connected to OBDLink CX, and the first read worked. Tell the user it is connected. " +
+            "Connected to OBDLink CX, and the first read worked. Tell the user it is connected, unless it already was. " +
                 "It is plugged into the Accord, so this call is now about the Accord. Say so first. No trouble codes are stored.",
             answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", emptyList(), switchedTo = "Accord"))),
         )
@@ -39,16 +39,16 @@ class ConnectAdapterToolTest {
     @Test
     fun aCleanFirstReadSaysNoCodesAreStored() = runTest {
         assertEquals(
-            "Connected to OBDLink CX, and the first read worked. Tell the user it is connected. No trouble codes are stored.",
+            "Connected to OBDLink CX, and the first read worked. Tell the user it is connected, unless it already was. No trouble codes are stored.",
             answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", emptyList()))),
         )
     }
 
     @Test
-    fun aReadFromACarTheGarageDoesNotKnowAsksTheUserToAddItOnceParked() = runTest {
+    fun aReadFromACarTheGarageDoesNotKnowAsksWhoseCarItIs() = runTest {
         assertEquals(
             "The first read worked, through OBDLink CX. No trouble codes are stored. " +
-                "The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked.",
+                "The read is not saved on a car yet. Ask the user whose car this is, then call manage_car with name_found if it is theirs or not_mine if it is not.",
             answer(FakeAdapterSetup(SetupResult.NeedsName("OBDLink CX", emptyList()))),
         )
     }
@@ -58,7 +58,7 @@ class ConnectAdapterToolTest {
         val said = answer(FakeAdapterSetup(SetupResult.NeedsName(null, codes = null)))
         assertEquals(
             "The adapter read the car, but its trouble codes could not be read in this scan. " +
-                "The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked, " +
+                "The read is not saved on a car yet. Ask the user whose car this is, then call manage_car with name_found if it is theirs or not_mine if it is not, " +
                 "then call connect_adapter again to read the codes.",
             said,
         )

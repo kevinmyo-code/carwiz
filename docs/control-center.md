@@ -6,12 +6,14 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 
 | Section | Source | Fresh |
 | --- | --- | --- |
-| How often Otto is right: his first guess and his top three, by car and by problem, how many results are left out by grade, and the open cases with their grade | `GET /admin/metrics`, from the diagnosis cases that phones send under **Help improve Otto** | Every minute |
-| Tester requests: who asked on the website to join the test, with a button that deletes one and a button that copies the Android emails for Play Console | `GET /admin/tester_requests` | Every minute |
+| How often Otto is right: his first guess and his top three, by car and by problem, how many results are left out by grade, and how many cases wait | `GET /admin/metrics`, from the diagnosis cases that phones send under **Help improve Otto** | Every minute |
+| Open cases: each case that waits for a repair or its proof, with its grade | `GET /admin/open_cases`, from the same cases | Once, when the page opens |
+| Tester requests: who asked on the website to join the test, with a button that deletes one and a button that copies the Android emails for Play Console | `GET /admin/tester_requests` | Once, when the page opens |
 | Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
 | Gemini | A link to the AI Studio spend page. Google has no spend API for AI Studio. | Not read |
 | Users, calls, talk minutes, consults, estimated cost per day and per user, caps hit, feedback, diagnostic log batches today | `GET /admin/metrics`, from the backend's own tables | Every minute |
 | [App check](app-check.md): which platforms are set up, the switch, how many active phones passed, and the commonest reasons why the others did not | `GET /admin/metrics` | Every minute |
+| Who opened the data: how often each kind of data was opened with the admin key in the last 30 days, how many rows that showed, and when it was last opened | `GET /admin/metrics` | Every minute |
 | Revenue, estimated cost, and estimated profit this month. Revenue reads "not charging yet" until Otto charges. | `GET /admin/metrics` | Every minute |
 
 "7 of 9" means that 9 repairs settled whether Otto's first guess was right, and that it was right 7 times. Only gold and silver results count. [The grades](../backend/README.md#the-grades) say how well a result is proven. The page says "Too few to quote yet" until 30 are settled. [The scoring rule](../backend/README.md#the-scoring-rule) says which cases count.
@@ -25,6 +27,10 @@ An open case waits for something. Its state says what.
 | Driver says fixed, waiting for a scan | The driver says that it worked, and no scan has proved it yet. |
 
 A case leaves the list 90 days after the phone last sent it. The page shows the car's year, make, and model, and never whose car it is.
+
+Open cases and Tester requests hold people's data, and the server records each time that somebody opens them. So they load once, when the page opens or after a sign-in, and not every minute. Reload the page to see new ones.
+
+Who opened the data counts the openings. It cannot say who it was, because everybody uses the same key, and it does not see somebody who connects to the database itself. See [who opened the data](../backend/README.md#who-opened-the-data).
 
 Google Play's test devices are left out of the diagnoses, the user counts, and the charts and shown as one Test devices count. See [test devices](../backend/README.md#test-devices). A vendor without its key shows as not set up. A vendor that refuses or does not answer shows as unavailable with the reason, never as $0. The backend tables and the endpoints are described in [the backend readme](../backend/README.md#the-business-dashboard).
 
