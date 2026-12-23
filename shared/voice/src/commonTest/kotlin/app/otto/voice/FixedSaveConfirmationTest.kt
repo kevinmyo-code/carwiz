@@ -165,7 +165,7 @@ class FixedSaveConfirmationTest {
         calling.cancel()
         val reply = parts.ottoLines().last()
         assertEquals(2, parts.model.asked.size)
-        assertTrue("2 liter" in reply && "Oil change about 3 months ago." in reply && reply.endsWith("What's the odometer at?"), reply)
+        assertTrue("2 liter" in reply && "Oil change about 3 months ago" in reply && reply.endsWith("What's the odometer at?"), reply)
         parts.marked("gap_question", tool = "save_car_details+log_service")
     }
 

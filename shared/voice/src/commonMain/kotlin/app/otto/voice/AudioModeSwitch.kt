@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.takeWhile
 
 class AudioModeSwitch(
     first: AudioMode,
@@ -50,7 +49,7 @@ class AudioModeSwitch(
         override suspend fun warmUp() = voice.warmUp()
 
         override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> =
-            if (spoken) voice.speak(sentences, tone).takeWhile { spoken || it != SpeechSound.SentenceEnd } else emptyFlow()
+            if (spoken) voice.speak(sentences, tone).wholeSentencesWhile { spoken } else emptyFlow()
 
         override fun close() = voice.close()
     }

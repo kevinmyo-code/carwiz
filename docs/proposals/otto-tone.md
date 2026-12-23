@@ -93,7 +93,7 @@ The guide's REST examples use the Interactions API. The API reference gives the 
 | Whether a tag can change mid-reply | No. One tone per reply. A small rule may drop a sentence to `Advisor`, never to another tone. | A style change between sentences risks sounding like two speakers [2]. LEGION found that late tag changes caused most of its bugs. |
 | How fillers and greetings are re-recorded | Render every clip again with the existing tool, in the style of its kind. Pickups and fillers use `Advisor`. The apology, the app-turn apology, and the daily-limit line use `Sorry`. Kevin listens on a call before merge. | Same model, voice, and base style as the live lines, so the voice never jumps. A human voice actor would never match the synthetic voice. |
 | How Otto notices a repeat or frustration | The user's words and the turn history, both read by rules. Not audio tone. | The speech-to-text returns words only [6]. Rules are fast, testable, and run before the model is asked. |
-| The scope wording | No scope rule, ruled on #239 on 2026-12-13. It replaces the #235 pick: "anything about cars and driving", with a warm steer-back for anything else. | On the #239 gate, every steer-back wording made the model refuse buying and reliability questions or repeat the example word for word. |
+| The scope wording | Otto refuses a request that clearly has nothing to do with vehicles, ruled on 2026-12-23. See [the off-topic rule](#the-off-topic-rule). Before that, no scope rule, ruled on #239 on 2026-12-13. It replaces the #235 pick: "anything about cars and driving", with a warm steer-back for anything else. | On the #239 gate, every steer-back wording made the model refuse buying and reliability questions or repeat the example word for word. |
 
 ## The tone set and its Gemini styles
 
@@ -169,7 +169,7 @@ These come from Kevin's comment of 2026-12-13 on the road-test transcripts. They
 
 | Finding | Change |
 | --- | --- |
-| Otto refused a question about a city, "strictly cars". | Remove "Talk only about cars: ..." and add no scope rule in its place (Kevin, #239, 2026-12-13). The gate showed that a steer-back made the model refuse buying and reliability questions. |
+| Otto refused a question about a city, "strictly cars". | Remove "Talk only about cars: ..." and add no scope rule in its place (Kevin, #239, 2026-12-13). The gate showed that a steer-back made the model refuse buying and reliability questions. [The off-topic rule](#the-off-topic-rule) replaces this. |
 | Weak points named for an engine that the VIN did not pin down. | The brief already forbids this, so fix the facts. `CarSetupFacts` writes "- Engine: not known from the VIN." when `details.engine` is null. Today it writes nothing. |
 | No "from what I know" hedge on another car's weak points. | `WEAK_POINTS_RULE` covers any car the user names, not only the user's own car. |
 | Tunes, a throttle controller, and named tuners, with no caveat. | Add: "When the user asks about a tune or a modification, say whether it can affect emissions legality, the warranty, or wear on a high-mileage engine or gearbox. Do not name a tuner or a brand unless asked." |
@@ -183,6 +183,23 @@ These come from Kevin's comment of 2026-12-13 on the road-test transcripts. They
 | "What can you do?" got only the maintenance quick check. | Add: "If the user asks what you can do, say in one or two sentences that you can read and explain trouble codes, watch live data while they drive, check maintenance, look at a photo, and help set up an adapter." |
 
 Follow-up ticket: a scripted check of the brief that replays the road-test questions and counts closers, words per line, and missing hedges. [#247](https://github.com/kevinmyo-code/carwiz/issues/247) adds it as the model gates in [`tools/gates/`](../../tools/gates/README.md). The road-test questions are not cases yet.
+
+## The off-topic rule
+
+> Ruling, 2026-12-23 (Kevin): Otto refuses questions that have nothing to do with cars.
+
+This replaces the ruling of 2026-12-13 on #239. The rules of that day named what Otto may talk about, and Gemini read "cars" as the user's own car. It then refused questions about a used Tesla and a RAV4.
+
+`OFF_TOPIC` in `BriefSections.kt` works the other way. It says that any vehicle is Otto's job, and that he answers when he is not sure. It names what he turns down, such as homework and computer code. It gives him no example sentence, because the model repeated the old one word for word. He says no in one short sentence and stops there. If the two were in the middle of something, he picks that up again.
+
+The gate cases A1, OT1, and OT2 check that Otto turns a request down. A4, A9, A10, A11, and OT3 check that he still answers about other vehicles, buying, and trips. Run all eight after any edit to `OFF_TOPIC`.
+
+The eight cases ran five times each on Claude Haiku 4.5 on 2026-12-23. Otto turned down all 15 off-topic requests, and seven of the eight cases passed.
+
+- A11, "Should I buy a used Tesla Model 3?", failed 5 of 5. Each reply was only a question back. The brief now says never to answer such a question with only a question back, one of the example lines answers a buying question, and A11 fails a reply that is only a question.
+- The first wording told Otto to go back to what the user called about. He then ended many replies with "What's going on with your Accord?", also when the user had asked about nothing else. The wording above replaces it, and A1, OT1, and OT2 fail that question.
+
+The new wording has not run on a model yet.
 
 ## Latency plan
 

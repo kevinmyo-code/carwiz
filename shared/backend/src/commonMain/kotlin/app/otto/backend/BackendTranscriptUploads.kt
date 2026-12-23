@@ -77,7 +77,7 @@ class BackendTranscriptUploads(
         put("call_id", callId(call.started))
         put("started_at", call.started.toString())
         put("length_ms", call.length.inWholeMilliseconds)
-        put("app_version", appVersion)
+        put("app_version", call.appVersion ?: appVersion)
         put("platform", platform.wire)
         put("tools", buildJsonArray { call.tools.forEach { add(it) } })
         put("turns", buildJsonArray { call.lines.forEach { add(turn(it)) } })
@@ -121,8 +121,6 @@ class BackendTranscriptUploads(
         put("photo", line is PastLine.PhotoSent)
     }
 
-    private fun callId(started: Instant): String = started.toEpochMilliseconds().toString()
-
     private companion object {
         val STORED = setOf(200, 201)
         val REFUSED = setOf(400, 413)
@@ -139,3 +137,5 @@ class BackendTranscriptUploads(
         val UPLOAD_TIMEOUT = 20.seconds
     }
 }
+
+internal fun callId(started: Instant): String = started.toEpochMilliseconds().toString()

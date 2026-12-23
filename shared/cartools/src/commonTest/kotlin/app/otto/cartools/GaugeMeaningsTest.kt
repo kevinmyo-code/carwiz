@@ -3,15 +3,19 @@ package app.otto.cartools
 import app.otto.garage.CallLive
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
+import app.otto.garage.frameRange
 import app.otto.model.CarDetails
 import app.otto.model.Fuel
 import app.otto.model.Units
 import app.otto.obd.LivePid
+import app.otto.obd.LiveUnit
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import app.otto.voice.GaugeMeaning
 import app.otto.voice.JudgedReading
+import app.otto.voice.LiveBlock
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
@@ -149,6 +153,14 @@ class GaugeMeaningsTest {
     }
 
     @Test
+    fun onlyATrimsNumberIsToldAsAnAverage() {
+        val live = window(mapOf(LivePid.ShortTermFuelTrimBank1 to read(298 to 4.0, 299 to 5.6), LivePid.CoolantTemperature to read(298 to 70.0, 299 to 90.0)))
+        val told = LiveBlock.of(live, "How hot is it, and how are my fuel trims?", emptyList()).text
+        assertContains(told, "- short term fuel trim bank 1: normal, averaging +4.8 %\n")
+        assertContains(told, "- coolant temperature: normal, 194 °F\n")
+    }
+
+    @Test
     fun everyOtherJudgedGaugeCarriesItsNewestValueInTheUnitThePhoneShows() {
         assertEquals(JudgedReading(GaugeMeaning.Normal, 194.0), LivePid.CoolantTemperature.judged(LivePid.CoolantTemperature to read(290 to 70.0, 299 to 90.0)))
         assertEquals(JudgedReading(GaugeMeaning.EngineRunning, 2100.0), LivePid.EngineSpeed.judged(LivePid.EngineSpeed to read(290 to 700.0, 299 to 2100.0)))
@@ -163,10 +175,11 @@ class GaugeMeaningsTest {
     )
 
     @Test
-    fun aWarmGasolineIdleIsNormalOrSlowAndAParkedRevIsNoFault() {
+    fun aWarmGasolineIdleIsNormalOrSlowAndAHighIdleOrAParkedRevIsFasterThanOne() {
         assertEquals(GaugeMeaning.IdlesNormally, engineSpeed(700.0))
         assertEquals(GaugeMeaning.IdlesSlowly, engineSpeed(350.0))
-        assertEquals(GaugeMeaning.EngineRunning, engineSpeed(3000.0))
+        assertEquals(GaugeMeaning.FasterThanAnIdle, engineSpeed(1400.0))
+        assertEquals(GaugeMeaning.FasterThanAnIdle, engineSpeed(3000.0))
         assertEquals(GaugeMeaning.EngineOff, engineSpeed(0.0))
     }
 
@@ -177,6 +190,58 @@ class GaugeMeaningsTest {
         assertEquals(GaugeMeaning.EngineRunning, engineSpeed(350.0, car = jeep.copy(fuel = Fuel.Diesel)))
     }
 
+    private fun LivePid.atAWarmIdle(value: Double) =
+        meaning(this to read(299 to value), LivePid.EngineSpeed to read(299 to 750.0), LivePid.CoolantTemperature to read(299 to 90.0), LivePid.VehicleSpeed to read(299 to 0.0))?.words
+
+    @Test
+    fun loadAirFlowAndTimingAreJudgedAtAWarmIdle() {
+        mapOf(
+            LivePid.EngineLoad to listOf(0.4, 25.0, 60.0),
+            LivePid.MassAirFlow to listOf(0.5, 4.0, 15.0),
+            LivePid.TimingAdvance to listOf(-6.0, 12.0, 35.0),
+        ).forEach { (gauge, readings) ->
+            assertEquals(listOf("lower than normal for a warm idle", "normal", "higher than normal for a warm idle"), readings.map { gauge.atAWarmIdle(it) }, "$gauge")
+        }
+    }
+
+    @Test
+    fun aWidebandSensorReadsRichOrLeanAtAWarmIdle() {
+        LivePid.entries.filter { it.unit == LiveUnit.Lambda }.forEach { sensor ->
+            assertEquals(listOf("reads rich for a warm idle", "normal", "reads lean for a warm idle"), listOf(0.7, 1.0, 1.3).map { sensor.atAWarmIdle(it) }, "$sensor")
+        }
+    }
+
+    private val narrowbandSensors = LivePid.entries.filter { it.unit == LiveUnit.Volts } - LivePid.ControlModuleVoltage
+
+    @Test
+    fun aNarrowbandSensorIsNeverJudgedBecauseItSwingsOverItsWholeRange() {
+        narrowbandSensors.forEach { sensor -> assertEquals(listOf(null, null), listOf(0.1, 0.9).map { sensor.atAWarmIdle(it) }, "$sensor") }
+    }
+
+    private class Moment(val name: String, val rpm: Double, val coolant: Double = 90.0, val speed: Double = 0.0, val fuel: Fuel = Fuel.Gasoline, val status: LiveStatus? = null)
+
+    @Test
+    fun onlyReadingsWithNoNormalRangeRightNowAreListedAsHavingNone() {
+        listOf(
+            Moment("a warm idle", rpm = 750.0),
+            Moment("a warm idle, then no adapter", rpm = 750.0, status = LiveStatus.NoAdapter),
+            Moment("a warm idle, then a silent car", rpm = 750.0, status = LiveStatus.CarSilent(Reading.NotRead.NoData)),
+            Moment("a warm diesel idle", rpm = 750.0, fuel = Fuel.Diesel),
+            Moment("a parked rev", rpm = 3000.0),
+            Moment("a cold idle", rpm = 1300.0, coolant = 20.0),
+            Moment("a drive", rpm = 2200.0, speed = 80.0),
+            Moment("the engine off", rpm = 0.0),
+        ).forEach { moment ->
+            val known = mapOf(LivePid.EngineSpeed to moment.rpm, LivePid.CoolantTemperature to moment.coolant, LivePid.VehicleSpeed to moment.speed)
+            val values = LivePid.entries.associateWith { Reading.Read(known[it] ?: 0.9) }
+            val live = window(values.mapValues { (_, value) -> read(299 to value.value) }, jeep.copy(fuel = moment.fuel), moment.status ?: LiveStatus.Sampling(values.keys))
+            val told = LiveBlock.of(live, null, emptyList()).text.lines()
+            val listed = told.single { it.startsWith("Also read, with no normal range") }.substringAfter(": ").removeSuffix(".").split(", ")
+            val withARange = LivePid.entries.filter { it.frameRange(jeep.make).normalFor(values, moment.fuel) != null } - narrowbandSensors
+            assertEquals(emptyList(), withARange.filter { it.labelIn(OxygenSensorLayout.Unknown) in listed }, moment.name)
+        }
+    }
+
     @Test
     fun vehicleSpeedSaysWhetherTheCarMoves() {
         assertEquals(GaugeMeaning.Standing, LivePid.VehicleSpeed.meaning(LivePid.VehicleSpeed to read(299 to 0.0)))
@@ -184,7 +249,7 @@ class GaugeMeaningsTest {
     }
 
     @Test
-    fun aGaugeWithNoRuleHasNoMeaning() {
+    fun aGaugeThatCannotBeJudgedHasNoMeaning() {
         listOf(LivePid.EngineLoad, LivePid.MassAirFlow, LivePid.ControlModuleVoltage, LivePid.OxygenSensor1, LivePid.WidebandSensor1, LivePid.FuelLevel).forEach {
             assertNull(it.meaning(it to read(299 to 0.9)), "$it")
         }

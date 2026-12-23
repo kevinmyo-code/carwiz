@@ -48,7 +48,7 @@ def desk():
     return Desk(Signer.of(os.environ["CAR_BUILDER_SECRET"]), Shelf(BUILDS), build_car.spawn, builds.commit, builds.reload)
 
 
-@app.function(image=small, volumes={str(BUILDS): builds}, schedule=modal.Cron("0 9 * * *"))
+@app.function(image=small, volumes={str(BUILDS): builds}, schedule=modal.Cron("0 * * * *"))
 def sweep() -> None:
     from car_builder.shelf import Shelf
 

@@ -1,6 +1,6 @@
 # Where a reply's delay goes
 
-Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
+Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, shows the first call that had the fixes, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
 
 ## The measured delay
 
@@ -27,9 +27,17 @@ The medians of the stages do not add up to the median of the whole.
 
 An earlier version of this note said that the cache saves 0.2 to 1.3 s and that 1,000 uncached tokens cost 130 ms. Those figures came from 3 and 21 requests. The 190 requests replace them.
 
+### Inside the model stage
+
+- **The phone's connection takes about 190 ms of each request.** Amazon CloudWatch counts by the minute, and 57 of its minutes held 150 of the recorded requests. The phone saw Haiku's first message a median 621 ms after it sent the request, and CloudWatch counted 434 ms to the first token. One call on a fast network lost only 28 to 39 ms this way. A request is about 26 KB, and nearly all of it is the brief and the tools. By TCP's rules, a connection that was quiet sends about 14 KB and then waits for the other side, so each request makes the trip twice. Compressed, it would be 8.5 KB and make the trip once, but Bedrock does not read a compressed request.
+- **Haiku's first message holds no text.** In 97 turns it came a median 578 ms after the request. The tone tag was complete 148 ms after it, and the first text for the voice came 13 ms later. Haiku writes a token in about 9 ms, so the tag itself is about 50 ms of the 148.
+- **Every request runs in Ohio.** CloudTrail shows all 198 recorded requests in `us-east-2`, so the cross-region profile sends none of them far away. The 14 slowest of 170 took 900 ms or more to the first message, and they reached AWS a mean 0.5 s late. So most of what made them slow happened before Bedrock had the request.
+
+Each `bedrock_call` line now carries `first_text_ms` and `server_ms`, and `reply_latency.py` prints the connection's part of each turn.
+
 ## What the fixes save
 
-None of these is timed on a phone yet. The savings are estimates from the recorded turns, and the free tests prove only the order of events.
+The savings are estimates from the recorded turns, and the free tests prove only the order of events. [One call](#the-first-call-with-the-fixes) has timed them on a phone so far.
 
 | Fix | Turns it helps | Saves |
 | --- | --- | --- |
@@ -44,6 +52,8 @@ No recorded look-up was a "what causes that?" follow-up. That rule is there for 
 
 A fifth fix came out again on 2026-12-23. From 2026-12-18 the voice started on the first 4 words of an answer. A check on the real service showed that Sonic then left 440 ms of silence in the middle of the first sentence. See [how a call runs](../direct-voice.md#how-a-call-runs). The voice now waits for the whole first sentence, which starts it about 0.07 s later at the median, and 0.2 s later on one reply in ten. These numbers come from the text of 159 stand-in replies, at about 3 ms for each character that Haiku writes. Nobody has timed them on a phone.
 
+Since the same day, the words before a look-up, such as "Let me check.", go out as soon as the model starts to write the tool call. Without that, whole sentences would have held them until the call was written, 0.3 to 0.8 s later by estimate.
+
 A "done" after the misfire test also has to read the misfire counts from the car, which takes 11 requests. The app now starts that read when the turn starts, not when the model asks for it. One run on the simulated car, with a model as slow as on Kevin's calls, gave these times from the start of the turn to the answer's first word:
 
 | Adapter's time for one request | Before | After |
@@ -56,9 +66,24 @@ A "done" after the misfire test also has to read the misfire counts from the car
 
 Together the fixes that stay in bring a plain turn to about 1.4 s, by estimate. The free changes that are left cannot reach 800 ms, because Ink's last words and Haiku's first chunk alone take about 950 ms.
 
+## The first call with the fixes
+
+Kevin's first call with the fixes came on 2026-12-22, on app version 0.1.146. It had 9 turns. None of them asked about a code, so the playbook fix is still untimed.
+
+Without the first turn, the answers took a median 1,461 ms, against 1,380 ms before the fixes. The best took 1,203 ms. The median stages were 356 ms for `ask`, 638 ms for `model`, 112 ms for `words`, and 163 ms for `voice`. So this call shows no gain. One call cannot settle it, because `model` differs between calls by more than the 80 ms that the fixes should save on a plain turn.
+
+The first answer took 2,462 ms, because the phone had no network when the call started. The warm-up failed after 35 ms with `UnknownHostException`, and nothing tried it again until the user spoke 6 s later. So the voice key and the sockets came during the turn, which cost about 1 s. Otto also apologised right after the ring, and skipped his opening question. The log does not show when the network came back. It is the only start that failed in 25 recorded calls on Kevin's phone.
+
+A start that fails now tries again 0.5, 2.1, and 4.2 s after the first failure, and Otto apologises only when all four tries fail. He still asks his opening question if it can start within 2.5 s of the greeting. Android answers a failed host lookup from memory for 2 s, so the second and third retries wait that out.
+
 ## What is left, and needs a paid test first
 
-- **Try Claude Haiku 5.5.** The model's first chunk is the largest stage. Haiku 5.5 has been [on Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html) since 2026-10-07, at a tenth of Haiku 4.5's price for a token, though it counts about 30% more tokens. [One public test](https://computingforgeeks.com/claude-haiku-5-5-released-features-benchmarks/) with thinking off found about the same time to the first text, 0.59 s against 0.56 s, and twice the writing speed, 183 tokens a second against 85. In the recorded calls Haiku 4.5 wrote a median 121 tokens a second, over 132 answers, so the gain may be smaller here. So it may not shorten `model`, but it should shorten `words`, and a turn with a look-up more, because the model writes a whole tool call there first. Thinking is on by default and has to be off, because with it the first text took 2.66 s. Nobody has timed it with Otto's prompt. On 2026-12-21 Kevin's Bedrock account had a limit of 0 tokens a minute for it, and only an AWS support case can raise a limit of 0.
+- **Send most of a request before the last words.** Bedrock takes a request whose end comes late. On 2026-12-23, 16 requests that Bedrock had to refuse showed it from Kevin's laptop, and none was billed. A 26 KB request that went in one piece got its answer after 175 ms. When all but the end had gone ahead, the answer came 105 ms after the end. The phone would gain less, an estimated 0.05 s on average:
+  - About 100 ms of the phone's 190 ms is the trip there and back, which stays.
+  - In 24 of 36 recorded turns, a dropped guess had used the connection at least 120 ms before the guess that won. Those 24 turns got their first chunk a median 27 ms sooner than the other 12. The 95% interval runs from 86 ms later to 133 ms sooner.
+
+  It needs new request code in both apps. So wait for calls that log `server_ms`, which show the connection's part with and without an earlier guess. It would also save money, because 55 of the 91 guesses in those turns were dropped, and a dropped guess still bills its prompt.
+- **Switch to Claude Haiku 5.5.** Its paid test is done, and Kevin decides. The model's first chunk is the largest stage. On 2026-12-23, with Otto's own request and thinking off, Haiku 5.5 from Anthropic had its first sentence ready about 0.15 s sooner than Haiku 4.5 on Bedrock, timed from Kevin's laptop. It costs about an eighth as much. [Language models that might answer sooner](faster-models.md) holds the test, what it got wrong, and what a switch needs. On Bedrock, Haiku 5.5 is untimed, because Kevin's account had a limit of 0 tokens a minute for it on 2026-12-21, and only an AWS support case can raise a limit of 0.
 - **Drop the tone tag on plain replies.** It would save about 50 ms a turn. It changes the prompt, so it needs a paid run of the model gates. A shorter note of live values is not worth such a run, because it would save under 10 ms.
 - **Ask Haiku twice and speak the first answer.** In the 20 recorded calls with at least 4 requests, 12% of the 162 requests took over 800 ms to the first chunk. Drawing two requests from the same call and keeping the faster one brings that to 5%. The median falls by about 30 ms, and the slowest tenth starts at 695 ms instead of 830 ms. That assumes that two requests sent together differ as much as two sent at different moments, which nobody has measured. It adds about $0.002 to each turn, which nearly doubles the model's price. Sending the second request only after 500 to 800 ms would save nothing on the median or on the slowest tenth.
 
@@ -69,7 +94,10 @@ Together the fixes that stay in bring a plain turn to about 1.4 s, by estimate. 
 - **Cartesia's own turn detection.** It ends a turn about 0.7 to 0.8 s later than Otto does.
 - **Guess on the partial at the pause.** The partial there was always stale. All 10 such guesses lost. The guess that wins is the one on Ink's answer to the flush.
 - **Keep the cached prompt whole inside a call.** The first logbook entry, a switch to another car, or an adapter that connects changes the tools or the brief, so the next request finds nothing cached. That happened to 8 of 151 later requests. Each took a median 70 ms longer than the request before it, and in only 2 of the 8 was the user waiting for that answer.
-- **More connection work.** Requests already share one warm HTTP/2 connection.
+- **End a held turn on a full stop.** Since PR 539, 5 of 38 turns had their answer ready 311 to 871 ms before the turn ended. Ending a hold at about 700 ms when Ink's words end in a full stop or a question mark would have saved 3 of them about 0.5 s. But Ink may put a full stop at up to half of the pauses inside a sentence, going by the sentences of [the pause test](#a-shorter-pause-before-the-flush). So the rule would make Otto cut people off.
+- **Send fewer guesses, for speed.** A guess that was dropped does not slow the request after it. Over 134 requests, each dropped guess changed the next one by -4 ms, with a standard error of 8 ms.
+- **More warming.** Requests already share one warm HTTP/2 connection.
+- **Compress the request.** Bedrock does not read a request body in gzip. The 16 refused requests above showed it.
 
 ### A shorter pause before the flush
 

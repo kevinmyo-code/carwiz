@@ -22,7 +22,7 @@ class TalkCount(val guard: ToneGuard = ToneGuard()) {
         return pieces.mapNotNull { piece ->
             val skip = (chars - start).coerceIn(0, piece.words.length)
             start += piece.words.length
-            piece.copy(words = piece.words.drop(skip), tone = if (chars > 0) piece.tone.afterOpening else piece.tone).takeIf { it.words.isNotEmpty() }
+            piece.copy(words = piece.words.drop(skip), tone = piece.tone.afterOpening).takeIf { it.words.isNotEmpty() }
         }
     }
 

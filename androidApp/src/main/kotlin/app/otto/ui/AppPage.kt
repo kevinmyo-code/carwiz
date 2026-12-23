@@ -213,7 +213,7 @@ private fun OwnCar(car: SavedCar, view: AppView, actions: AppActions, models: Ap
         scan = view.scan,
         callLive = view.callLive,
         synced = view.synced,
-        opens3d = view.trialOpen,
+        in3d = if (view.trialOpen) rememberCarIn3d(car, models.car3d.models, onOpen = { actions.onGo(Route.Car3d(car.id)) }) else null,
         actions = CarActions(
             photo = rememberCarPhotoActions(models.garage, car.id),
             scan = actions.scan,

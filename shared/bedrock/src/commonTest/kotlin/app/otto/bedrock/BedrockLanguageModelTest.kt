@@ -11,13 +11,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TestTimeSource
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 
 class BedrockLanguageModelTest {
     private val key = BedrockKey("bedrock-api-key-abc", "us-east-2")
     private val logged = mutableListOf<String>()
+    private val clock = TestTimeSource()
     private val said = listOf(
         EventFrames.event("messageStart", """{"role":"assistant"}"""),
         EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"One code, "}}"""),
@@ -27,7 +30,7 @@ class BedrockLanguageModelTest {
         EventFrames.event("metadata", """{"usage":{"inputTokens":40,"outputTokens":9,"totalTokens":5949,"cacheReadInputTokens":5800,"cacheWriteInputTokens":100},"metrics":{"latencyMs":300}}"""),
     )
 
-    private fun model(converse: ConverseStream) = BedrockLanguageModel(converse, { key }, TestTimeSource(), VoiceLog { logged += it })
+    private fun model(converse: ConverseStream) = BedrockLanguageModel(converse, { key }, clock, VoiceLog { logged += it })
 
     private suspend fun events(vararg frames: ByteArray): List<ModelEvent> =
         model(FakeConverseStream(listOf(frames.fold(ByteArray(0)) { all, frame -> all + frame }))).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
@@ -82,17 +85,17 @@ class BedrockLanguageModelTest {
 
         assertEquals(ConverseRequest.primer(start).toString(), converse.asked.single().body)
         assertEquals(
-            "bedrock_prime model=us.anthropic.claude-haiku-4-5-20251001-v1:0 status=ok first_chunk_ms=0 total_ms=0 prompt_tokens=6877 cached_tokens=0 cache_write_tokens=6869 output_tokens=1",
+            "bedrock_prime model=us.anthropic.claude-haiku-4-5-20251001-v1:0 status=ok first_chunk_ms=0 first_text_ms=0 total_ms=0 server_ms=700 prompt_tokens=6877 cached_tokens=0 cache_write_tokens=6869 output_tokens=1",
             logged.single(),
         )
     }
 
     @Test
-    fun eachCallLogsItsStatusAndTokensWithTheCacheReadsAndWrites() = runTest {
-        model(FakeConverseStream(said)).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
+    fun eachCallLogsItsStatusItsTimesAndItsTokensWithTheCacheReadsAndWrites() = runTest {
+        model(FakeConverseStream(said) { clock += 100.milliseconds }).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
 
         assertEquals(
-            "bedrock_call model=us.anthropic.claude-haiku-4-5-20251001-v1:0 status=ok first_chunk_ms=0 total_ms=0 prompt_tokens=5940 cached_tokens=5800 cache_write_tokens=100 output_tokens=9",
+            "bedrock_call model=us.anthropic.claude-haiku-4-5-20251001-v1:0 status=ok first_chunk_ms=100 first_text_ms=200 total_ms=600 server_ms=300 prompt_tokens=5940 cached_tokens=5800 cache_write_tokens=100 output_tokens=9",
             logged.single(),
         )
     }
@@ -113,12 +116,29 @@ class BedrockLanguageModelTest {
         assertEquals(
             listOf(
                 ModelEvent.Text("Let me look."),
+                ModelEvent.ToolCallStarted,
+                ModelEvent.ToolCallStarted,
                 ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "30", "fresh" to "true")),
                 ModelEvent.ToolCall("read_freeze_frame", emptyMap()),
                 ModelEvent.Finished(ModelFinish.Stop),
             ),
             events,
         )
+    }
+
+    @Test
+    fun aToolCallIsToldAsSoonAsTheModelStartsItAndATextBlockIsNot() = runTest {
+        val callStillBeingWritten = FakeConverseStream(
+            listOf(
+                EventFrames.event("contentBlockStart", """{"contentBlockIndex":0,"start":{}}"""),
+                EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"Let me look."}}"""),
+                EventFrames.event("contentBlockStart", """{"contentBlockIndex":1,"start":{"toolUse":{"toolUseId":"tooluse_a","name":"summarize_live_data"}}}"""),
+            ),
+        )
+
+        val events = model(callStillBeingWritten).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).take(2).toList()
+
+        assertEquals(listOf(ModelEvent.Text("Let me look."), ModelEvent.ToolCallStarted), events)
     }
 
     @Test
@@ -129,7 +149,7 @@ class BedrockLanguageModelTest {
             EventFrames.event("messageStop", """{"stopReason":"tool_use"}"""),
         )
 
-        assertEquals(listOf<ModelEvent>(ModelEvent.Finished(ModelFinish.MalformedToolCall)), events)
+        assertEquals(listOf(ModelEvent.ToolCallStarted, ModelEvent.Finished(ModelFinish.MalformedToolCall)), events)
     }
 
     @Test
@@ -165,7 +185,7 @@ class BedrockLanguageModelTest {
         val refused = assertFailsWith<ConverseRefused> { model(converse).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList() }
 
         assertEquals("bedrock answered 500: {\"message\":\"internal error\"}", refused.message)
-        assertTrue(logged.single().contains("status=500 first_chunk_ms=none"))
+        assertTrue(logged.single().contains("status=500 first_chunk_ms=none first_text_ms=none total_ms=0 server_ms=none"))
     }
 
     @Test

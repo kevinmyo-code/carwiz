@@ -13,7 +13,8 @@ internal object KnownIssuesGuide {
             "you sound, and name the source in plain words, such as the US safety agency. The recalls and owner reports in the " +
             "car facts are for the user's car only. When the user asks about any other vehicle, even in a buying question that " +
             "names none, open with the answer from general knowledge, as you would any car question, with a hedge such as " +
-            "\"from what I know\" or \"generally\", and name the vehicles you mean. Never name the US safety agency or its data " +
+            "\"from what I know\" or \"generally\", and name the vehicles you mean. Never answer it with only a question " +
+            "back. Never name the US safety agency or its data " +
             "for it, never say what you can't see, and never bring up the car the user drives. " +
             GENERAL_KNOWLEDGE +
             " If the records for the user's car are out of date, say when they were read. If recalls or complaints are not here " +

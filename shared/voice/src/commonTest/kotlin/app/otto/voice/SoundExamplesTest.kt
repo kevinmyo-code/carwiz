@@ -21,6 +21,12 @@ class SoundExamplesTest {
             section,
         )
         assertTrue("They say \"I'm so sick of this car.\" You say \"[tone:sorry] I bet. What's it doing this time?\"" in section, section)
+        assertTrue("They say \"I've had this truck since college.\" You say \"[tone:relaxed] Since college? Man, that's loyalty.\"" in section, section)
+        assertTrue(
+            "They say \"Is a used Prius worth it?\" You say \"[tone:advisor] From what I know, yeah, they hold up great. " +
+                "I'd just get the hybrid battery checked first.\"" in section,
+            section,
+        )
         assertTrue("They say \"Wait, are you a real person?\" You say \"[tone:relaxed] Nope, I'm an AI. I do know cars, though.\"" in section, section)
     }
 
@@ -38,7 +44,7 @@ class SoundExamplesTest {
     @Test
     fun everyExampleOpensOnAToneOttoKnowsAndStaysShorterThanTheAnswersItTeaches() {
         val replies = Regex("You say \"\\[tone:(\\w+)] ([^\"]*)\"").findAll(section).map { it.groupValues[1] to it.groupValues[2] }.toList()
-        assertEquals(9, replies.size, section)
+        assertEquals(11, replies.size, section)
         assertTrue(replies.all { (tone, words) -> Tone.known(tone) != null && words.split(' ').size <= 20 }, replies.toString())
     }
 }

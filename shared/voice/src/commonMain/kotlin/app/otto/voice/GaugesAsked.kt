@@ -2,8 +2,8 @@ package app.otto.voice
 
 internal data class GaugesAsked(val readings: Set<String>, val missing: Set<String>) {
     private enum class Gauge(val inName: String, vararg val words: String) {
-        Coolant("coolant temperature", "coolant", "temp", "temps", "temperature", "temperatures", "hot", "overheat", "overheating", "overheated"),
-        IntakeAir("intake air temperature", "intake air", "intake temp"),
+        Coolant("coolant temperature", "coolant", "overheat", "overheats", "overheating", "overheated"),
+        IntakeAir("intake air temperature", "intake air", "intake temp", "intake temperature"),
         EngineSpeed("engine speed", "rpm", "rpms", "revs", "revving", "tach", "tachometer", "idle", "idles", "idling"),
         VehicleSpeed("vehicle speed", "mph", "kph", "how fast", "speedometer"),
         Voltage("control module voltage", "volt", "volts", "voltage", "battery", "alternator", "charging"),
@@ -31,6 +31,7 @@ internal data class GaugesAsked(val readings: Set<String>, val missing: Set<Stri
             val gauges = gaugesIn(words)
             return when {
                 gauges.isNotEmpty() -> gauges.map { it.namesIn(names) }
+                ANOTHER_WARM_THING.containsMatchIn(words) -> emptyList()
                 words.hasAny(THE_READINGS) -> listOf(names.toList())
                 words.hasAny(A_NUMBER) -> UserCues.lastExchange(before)?.let { gaugesIn(UserCues.wordsOf(it)) }.orEmpty().map { it.namesIn(names) }
                 else -> emptyList()
@@ -44,7 +45,21 @@ internal data class GaugesAsked(val readings: Set<String>, val missing: Set<Stri
             "what number", "exactly", "degrees", "percent",
         )
 
-        private fun gaugesIn(words: String): List<Gauge> = Gauge.entries.filter { words.hasAny(it.words.asList()) }
+        private val HOW_HOT = listOf("temp", "temps", "temperature", "temperatures", "hot")
+
+        private val ANOTHER_WARM_THING = Regex(
+            listOf(
+                "oil", "transmission", "trans", "tranny", "gearbox", "clutch", "differential", "diff",
+                "outside", "outdoors", "ambient", "weather", "inside", "interior", "cabin", "seats?", "floor", "vents?", "air", "a ?c", "heater",
+                "intake", "turbos?", "intercooler", "exhaust", "catalyst", "catalytic", "converter", "cats?",
+                "brakes?", "rotors?", "tires?", "wheels?", "hubs?", "bearings?", "batter(y|ies)", "alternator",
+            ).joinToString("|", prefix = "\\b(", postfix = ")\\b"),
+        )
+
+        private fun gaugesIn(words: String): List<Gauge> =
+            Gauge.entries.filter { words.hasAny(it.words.asList()) || it == Gauge.Coolant && asksHowHotTheEngineIs(words) }
+
+        private fun asksHowHotTheEngineIs(words: String): Boolean = words.hasAny(HOW_HOT) && !ANOTHER_WARM_THING.containsMatchIn(words)
 
         private fun String.hasAny(phrases: List<String>): Boolean = phrases.any { " $it " in " $this " }
     }

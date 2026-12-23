@@ -4,6 +4,7 @@ internal class ClaimHold(private val backed: (ToolClaim) -> Boolean) {
     private val clause = StringBuilder()
     private val held = StringBuilder()
     private var claim: ToolClaim? = null
+    val hasClaim: Boolean get() = claim != null
 
     class End(val words: String, val unbacked: ToolClaim?)
 
@@ -20,8 +21,10 @@ internal class ClaimHold(private val backed: (ToolClaim) -> Boolean) {
         }
     }
 
+    fun endClause(rest: String): String = feed(rest) + buildString { if (claim == null) letGo(this) }
+
     fun end(rest: String, toolsCalled: Boolean): End {
-        val words = feed(rest) + buildString { if (claim == null) letGo(this) }
+        val words = endClause(rest)
         val heldClaim = claim ?: return End(words, null)
         return when {
             toolsCalled -> End(words, null)

@@ -20,9 +20,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import app.otto.garage.model3d.FEWEST_WALK_PHOTOS
+import app.otto.garage.walk.CarWalkFolder
+import app.otto.garage.walk.CarWalking
 import app.otto.garage.walk.WalkRing
 import app.otto.model.CarId
-import app.otto.storage.CarWalkFolder
+import app.otto.storage.carWalkFolder
 import app.otto.theme.OttoTheme
 import app.otto.walk.FakeWalkCamera
 import app.otto.walk.FakeWalkMotion
@@ -36,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -57,7 +60,7 @@ class CarWalkRouteTest {
     private val app = RuntimeEnvironment.getApplication()
     private val gti = car("GTI")
     private var room = CarWalkFolder.WALK_BYTES
-    private val folder = CarWalkFolder(app.filesDir, Dispatchers.Unconfined, roomIn = { room })
+    private val folder = carWalkFolder(app.filesDir, Dispatchers.Unconfined, room = { room })
     private val camera = FakeWalkCamera()
     private var motion = FakeWalkMotion()
     private var shown by mutableStateOf(true)
@@ -66,7 +69,7 @@ class CarWalkRouteTest {
     private val dropped = mutableListOf<CarId>()
 
     private fun open() {
-        val viewModel = CarWalkViewModel(folder, { dropped += it })
+        val viewModel = CarWalking(folder, CoroutineScope(Dispatchers.Main.immediate), { dropped += it })
         compose.setContent {
             OttoTheme { if (shown) CarWalkRoute(gti, viewModel, WalkGear(camera, motion), onBuild = { builds++ }, onBack = { backs++ }, Modifier.fillMaxSize()) }
         }

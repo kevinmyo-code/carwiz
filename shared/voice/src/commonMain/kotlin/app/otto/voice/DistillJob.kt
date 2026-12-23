@@ -47,7 +47,7 @@ class DistillJob(
             is Distilled.Changes -> when (val saved = book.distilled(call, distilled, cars::has)) {
                 is DistilSave.Kept -> true.also {
                     distilled.name?.let { keepName(it) }
-                    call.carId?.let { car -> keepCases(car, started, distilled) }
+                    call.carId?.let { car -> keepCases(car, call, distilled) }
                     log.write("distil done call=${started.toEpochMilliseconds()} kept=${saved.gated.kept.size} profile=${saved.gated.profile.size} refused=${saved.gated.refused.joinToString(";").ifEmpty { "none" }}")
                 }
                 DistilSave.NoLongerPending -> true.also { log.write("distil dropped call=${started.toEpochMilliseconds()}: the call is no longer pending") }
@@ -88,17 +88,17 @@ class DistillJob(
         emptyList()
     }
 
-    private suspend fun keepCases(car: CarId, started: Instant, distilled: Distilled.Changes) {
+    private suspend fun keepCases(car: CarId, call: PastCall, distilled: Distilled.Changes) {
         distilled.repairs.forEach { answer ->
-            written("repair answer", started) {
-                diagnoses.answered(car, started, answer)
+            written("repair answer", call.started) {
+                diagnoses.answered(car, call.started, answer)
                 "repair=${answer.kind.wire} worked=${answer.worked.wire}"
             }
         }
         val worked = distilled.repairs.filter { it.worked == RepairWorked.Yes }.map { it.case.diagnosis }
         val diagnosis = distilled.diagnosis?.takeUnless { new -> worked.any(new::sameProblemAs) } ?: return
-        written("diagnosis", started) {
-            diagnoses.save(car, started, diagnosis)
+        written("diagnosis", call.started) {
+            diagnoses.save(car, call.started, diagnosis, call.appVersion)
             "${diagnosis.symptom?.let { "symptom=${it.wire}" } ?: "codes=${diagnosis.codes.joinToString(",")}"} kinds=${diagnosis.kinds.joinToString(",") { it.wire }}"
         }
     }

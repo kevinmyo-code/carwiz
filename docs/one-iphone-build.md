@@ -2,6 +2,23 @@
 
 An iPhone build takes 14 to 37 minutes once a Mac has it, as measured on 2026-12-22, and free Macs are scarce. One build is enough for a change, and also for several changes that land together.
 
+## Check what lands first
+
+You do not need a slot from another session. Look first at what is about to land, because a trial build counts only while no other merge changes the iPhone files on `dev`. `IOS_PATHS` in `tools/checks/ci_paths.py` lists those files.
+
+```
+gh api "repos/{owner}/{repo}/pulls?state=open&per_page=100" --jq '.[] | [.number, .head.ref, .title] | @tsv'
+gh api "repos/{owner}/{repo}/actions/workflows/ios.yml/runs?status=in_progress" --jq '.workflow_runs[] | [.head_branch, .head_sha] | @tsv'
+```
+
+The first command lists the open pull requests. The second lists the iPhone builds that run now.
+
+- If none of them is about to merge a change to the iPhone files, start your trial build.
+- If one is, wait until it has merged. Then merge `dev` into your branch, and start.
+- To start sooner, merge its branch into yours. Open your pull request after it has merged.
+
+Do not wait for a pull request that is held up by something else, such as a paid test.
+
 ## Start with a trial build
 
 A trial build is an iPhone build of a branch. It needs no pull request. A later push to the branch does not stop it, but a second trial build of the branch does. A pull request with the same iPhone files needs no iPhone build of its own.
@@ -11,7 +28,7 @@ A trial build is an iPhone build of a branch. It needs no pull request. A later 
 3. When a Mac has the trial build, open the pull request. Its job `trial-build` waits until the app is built, which takes about 15 minutes. The other checks run in the meantime.
 4. The trial build then takes screenshots for about 17 minutes. No check waits for them. Before you merge a change that people can see, look at them.
 
-`IOS_PATHS` in `tools/checks/ci_paths.py` lists the iPhone files. A change to any of them after the trial build needs a new build. If the pull request was open before a Mac had the trial build, stop its `checks` run and start it again. GitHub refuses the second command until the run has stopped:
+A change to an iPhone file after the trial build needs a new build. If the pull request was open before a Mac had the trial build, stop its `checks` run and start it again. GitHub refuses the second command until the run has stopped:
 
 ```
 gh api -X POST repos/{owner}/{repo}/actions/runs/<run id>/cancel

@@ -36,7 +36,8 @@ private fun OdometerReadings.placing(pieces: List<CarPiece>): OdometerReadings {
 
 private fun SavedCar.withDiagnosis(arrived: Diagnosis): SavedCar {
     val here = diagnoses.lastOrNull { it.call.savedAs(arrived.call) }
-    return copy(diagnoses = diagnoses.withNewest(arrived.copy(upload = here?.upload ?: OutcomeCopy.FromOtherPhone)) { it === here })
+    val placed = arrived.copy(upload = here?.upload ?: OutcomeCopy.FromOtherPhone, appVersion = here?.appVersion)
+    return copy(diagnoses = diagnoses.withNewest(placed) { it === here })
 }
 
 private fun <T> List<T>.withNewest(new: T, isSame: (T) -> Boolean): List<T> {

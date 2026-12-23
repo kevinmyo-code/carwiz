@@ -1,7 +1,7 @@
 package app.otto.voice
 
 object SpokenGreetings {
-    const val INTRODUCTION = "Hi, I'm Otto, your mechanic on call. Ask me about warning lights, trouble codes, odd noises, or when service is due. " +
+    const val INTRODUCTION = "Hey, I'm Otto, your mechanic on call. Got a warning light, a weird noise, or just a question? " +
         "You can talk, type, or send me a photo."
 
     val pickups: List<String> = listOf(

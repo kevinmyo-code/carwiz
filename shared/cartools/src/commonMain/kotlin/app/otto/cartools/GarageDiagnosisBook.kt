@@ -31,9 +31,9 @@ class GarageDiagnosisBook(private val garage: SavedGarage) : DiagnosisBook {
     override suspend fun answered(car: CarId, call: Instant, answer: RepairAnswer) =
         garage.update { it.repairAnswered(car, answer.case.diagnosedOn, answer.kind, DriverAnswer(answer.worked, call, AnsweredBy.Voice)) }
 
-    override suspend fun save(car: CarId, call: Instant, diagnosis: CallDiagnosis) {
+    override suspend fun save(car: CarId, call: Instant, diagnosis: CallDiagnosis, appVersion: String?) {
         val codes = diagnosis.codes.map { checkNotNull(DtcCode.parse(it)) { "$it is not a trouble code" } }.toSet()
-        garage.update { it.diagnosed(car, call, codes, diagnosis.kinds, diagnosis.symptom) }
+        garage.update { it.diagnosed(car, call, codes, diagnosis.kinds, diagnosis.symptom, appVersion) }
     }
 }
 

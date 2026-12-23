@@ -8,7 +8,8 @@ import kotlin.time.Duration.Companion.seconds
 class LiveBlockTest {
     private val heading = "Live data the app added to this turn. The user did not say it."
 
-    private val meaningOnly = "The numbers are left out on purpose: say what a reading means. When the user wants a number, call summarize_live_data."
+    private val meaningOnly = "The numbers are left out on purpose. When the user asks how the car is doing and nothing is off, say so in a few words, and do not go through the readings. " +
+        "When the user wants a number, call summarize_live_data."
     private val withNumber = "The user asked about the reading that has a number. Say what it means first, then that number, rounded."
 
     private fun block(live: LiveWindow, said: String? = null) = live.note(said).text
@@ -130,10 +131,10 @@ class LiveBlockTest {
             1,
             listOf(LivePoint.Value(secondsIn(8), 1.6), LivePoint.Value(secondsIn(9), 25.0)),
             signed = true,
-            judged = JudgedReading(GaugeMeaning.Normal, 2.8),
+            judged = JudgedReading(GaugeMeaning.Normal, 2.8, averaged = true),
         )
         val live = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(spiking))
-        assertTrue("- short term fuel trim bank 1: normal, +2.8 %\n" in block(live, "How are my fuel trims?"), block(live, "How are my fuel trims?"))
+        assertTrue("- short term fuel trim bank 1: normal, averaging +2.8 %\n" in block(live, "How are my fuel trims?"), block(live, "How are my fuel trims?"))
         assertTrue("lowest +1.6 % 2 s ago, highest +25.0 % 1 s ago, newest +25.0 % 1 s ago" in LiveReport.summary(live, 30), LiveReport.summary(live, 30))
     }
 

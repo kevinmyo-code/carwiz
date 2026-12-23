@@ -15,9 +15,9 @@ import app.otto.garage.entry
 import app.otto.garage.entryName
 import app.otto.garage.fixProblems
 import app.otto.garage.guide.checkedRepairGuides
-import app.otto.model.ServiceInterval
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 

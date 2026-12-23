@@ -3,6 +3,7 @@ package app.otto.backend
 import app.otto.garage.DiagnosisOutcome
 import app.otto.garage.FixProof
 import app.otto.garage.FixResult
+import app.otto.garage.GuessOrigin
 import app.otto.garage.OutcomeSent
 import app.otto.garage.OutcomeStage
 import app.otto.garage.OutcomeUploads
@@ -32,9 +33,17 @@ class BackendOutcomeUploads(
     private val outcomes = "${backend.trimEnd('/')}/diagnosis_outcomes"
 
     override suspend fun upload(outcome: DiagnosisOutcome): OutcomeSent {
-        val evidence = outcome.evidence?.let { caseEvidence(it, outcome.car.build.transmission) } ?: return put(outcome.id, body(outcome))
-        val full = put(outcome.id, JsonObject(body(outcome) + ("evidence" to evidence)))
-        return if (full is OutcomeSent.Refused) put(outcome.id, body(outcome)) else full
+        val bodies = fullestFirst(outcome)
+        bodies.dropLast(1).forEach { body ->
+            val sent = put(outcome.id, body)
+            if (sent !is OutcomeSent.Refused) return sent
+        }
+        return put(outcome.id, bodies.last())
+    }
+
+    private fun fullestFirst(outcome: DiagnosisOutcome): List<JsonObject> {
+        val evidence = outcome.evidence?.let { buildJsonObject { put("evidence", caseEvidence(it, outcome.car.build.transmission)) } }
+        return listOfNotNull(evidence, outcome.origin?.let(::body)).runningFold(body(outcome)) { body, added -> JsonObject(body + added) }.reversed()
     }
 
     private suspend fun put(id: String, body: JsonObject): OutcomeSent {
@@ -60,6 +69,11 @@ class BackendOutcomeUploads(
         outcome.grade?.let { put("grade", it.wire) }
         put("app_version", appVersion)
         put("platform", platform.wire)
+    }
+
+    private fun body(origin: GuessOrigin): JsonObject = buildJsonObject {
+        origin.call?.let { put("call_id", callId(it)) }
+        put("guess_version", origin.appVersion)
     }
 
     private fun JsonObjectBuilder.stage(stage: OutcomeStage) = when (stage) {

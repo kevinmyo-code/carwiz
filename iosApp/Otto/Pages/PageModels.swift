@@ -5,6 +5,8 @@ struct PageModels: ViewModifier {
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var live: LiveModel
     @EnvironmentObject private var codes: CodesModel
+    @EnvironmentObject private var cars3d: Cars3dModel
+    @EnvironmentObject private var carWalk: CarWalkModel
     @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var carChecks: OwnCarChecksModel
     @EnvironmentObject private var memory: MemoryModel
@@ -18,6 +20,9 @@ struct PageModels: ViewModifier {
             .onChange(of: onShow?.id, initial: true) { turn(to: onShow?.screen) }
             .onChange(of: scenePhase) { _, phase in
                 carChecks.inFront(phase != .background)
+                if phase == .background {
+                    carWalk.finish()
+                }
                 guard case .liveData = open else { return }
                 if phase == .background {
                     live.leave()
@@ -42,6 +47,7 @@ struct PageModels: ViewModifier {
         switch screen {
         case .liveData: live.leave()
         case .codes: codes.leave()
+        case .carWalk: carWalk.leave()
         case .driveHistory: driveHistory.leave()
         case .check:
             carChecks.leave()
@@ -57,7 +63,10 @@ struct PageModels: ViewModifier {
         case .liveData: live.show()
         case .settings: account.refresh()
         case .memory: memory.show()
+        case let .car3d(id): cars3d.show(id)
+        case let .carWalk(id): carWalk.show(id)
         case let .codes(id):
+            cars3d.show(id)
             if let car = garage.shown.car(id) {
                 codes.show(car)
             }

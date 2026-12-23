@@ -8,230 +8,360 @@
       "kind": "Pickup",
       "words": "Hey, it's Otto.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"emotion\":\"happy\",\"speed\":1.5}",
       "file": "pickup_hey_it_s_otto_0.m4a",
-      "ms": 1160,
-      "sha256": "78297e1dc237d22ff928023d17b64ddb7d6a8d6b42c5945abf1a473d70ee480d"
+      "ms": 1174,
+      "sha256": "e28ce2e46f3be59a8ff13ec9bd2f3f9b0ef7f3cbb997aee431d1ba1e54979185"
     },
     {
       "id": "pickup_otto_here_0",
       "kind": "Pickup",
       "words": "Otto here.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"emotion\":\"happy\",\"speed\":1.5}",
       "file": "pickup_otto_here_0.m4a",
-      "ms": 641,
-      "sha256": "ec0c1c81c08a552a7b072026abb4dad9d3f4e94da42c04fc8145004c5b728fcd"
+      "ms": 727,
+      "sha256": "e8da5942ad665f4aa1e665659363b6a946fe35a78ec0d6903503d528cc8511ee"
     },
     {
       "id": "pickup_hey_this_is_otto_0",
       "kind": "Pickup",
       "words": "Hey, this is Otto.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"emotion\":\"happy\",\"speed\":1.5}",
       "file": "pickup_hey_this_is_otto_0.m4a",
-      "ms": 1213,
-      "sha256": "80b64dc630c20e14042ec094996423564ba51df4522f5543d65eee1bcf53a0c7"
+      "ms": 1223,
+      "sha256": "64f645b4323db3e993e7a33981743181b4eb88689fcdeb42786b5bd13383324a"
     },
     {
       "id": "pickup_hey_it_s_otto_what_s_0",
       "kind": "Pickup",
       "words": "Hey, it's Otto. What's up?",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"emotion\":\"happy\",\"speed\":1.5}",
       "file": "pickup_hey_it_s_otto_what_s_0.m4a",
-      "ms": 1766,
-      "sha256": "70db620c095840395be8fd957afe3feeaa669746473b7892fdd520cd2db493dc"
+      "ms": 1895,
+      "sha256": "99b73f54bbe1c016d22badae6b2b37c1d1a0f7c2f28782ee0b51cd41ef576803"
     },
     {
       "id": "pickup_otto_here_what_s_going_on_0",
       "kind": "Pickup",
       "words": "Otto here. What's going on?",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"emotion\":\"happy\",\"speed\":1.5}",
       "file": "pickup_otto_here_what_s_going_on_0.m4a",
-      "ms": 1666,
-      "sha256": "d267b71962e78e79ada05bd36afa64e0757952b657c1ca8fc589eda9bea1c67b"
+      "ms": 1693,
+      "sha256": "53f6b3156bb149bbc2d39c7beaa176dd42ea19ecb4e6af579ba983386b9cacba"
     },
     {
       "id": "pickup_hey_otto_here_how_s_the_0",
       "kind": "Pickup",
       "words": "Hey, Otto here. How's the car?",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"emotion\":\"happy\",\"speed\":1.5}",
       "file": "pickup_hey_otto_here_how_s_the_0.m4a",
-      "ms": 1903,
-      "sha256": "0f0c275b3e95fc6bd8b591b141830676404f42faf7c21a04d64de9440511e16e"
+      "ms": 2107,
+      "sha256": "2d134044e1a0ef5a055eff4812dc287d589271de1d2b2a237cbea30d9c983518"
     },
     {
       "id": "filler_one_sec_0",
       "kind": "Filler",
       "words": "One sec.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "filler_one_sec_0.m4a",
-      "ms": 677,
-      "sha256": "329a5e88651e2fe1aaa8e687b0288f33e8bdaf77ea9a19ce0b6aa5202581945f"
+      "ms": 684,
+      "sha256": "2689084d120d3f03c84d03d1dd649950326fecde9e41cb2beec26fe77d835bee"
     },
     {
       "id": "filler_one_sec_1",
       "kind": "Filler",
       "words": "One sec.",
       "take": 1,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "filler_one_sec_1.m4a",
-      "ms": 598,
-      "sha256": "7162c3d11c1413eabecd1e8e266d1c97cc8bd9bfd4d315217d8f969d22c9082c"
+      "ms": 606,
+      "sha256": "a71e5cdd4edc72c04580e635684c576c78e0900a8b2f7e63fe029b56e49ff996"
     },
     {
       "id": "filler_mm_0",
       "kind": "Filler",
       "words": "Mm.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "filler_mm_0.m4a",
-      "ms": 600,
-      "sha256": "63749ad65a01b99fb475ad9db4cc1ae6b7e0b3200b7d81f86b3848c6646c9782"
+      "ms": 554,
+      "sha256": "479ee5a9efb22e69b50f1b23bdc58966131d3ae48a2e93be06b9392d1313b202"
     },
     {
       "id": "filler_mm_1",
       "kind": "Filler",
       "words": "Mm.",
       "take": 1,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "filler_mm_1.m4a",
-      "ms": 494,
-      "sha256": "87e189bcb0f7a342416567824187d67d77b0c20909079d39180cd479c82d8c21"
+      "ms": 641,
+      "sha256": "66c5943242ebde21b348d2c37338a29502f0f0e888e8e3eb3037da3c4e9fa0b7"
     },
     {
       "id": "ack_mm_hm_0",
       "kind": "Ack",
       "words": "Mm-hm.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "ack_mm_hm_0.m4a",
-      "ms": 601,
-      "sha256": "575f907017011620697f2b3081c9af3d0df1c764c5da8a914c5eb66162ad92ac"
+      "ms": 494,
+      "sha256": "bdc70db19f6372372f4778cfafba290581249939ea0a39cf638efc883d8eeef4"
+    },
+    {
+      "id": "ack_mm_hm_1",
+      "kind": "Ack",
+      "words": "Mm-hm.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "ack_mm_hm_1.m4a",
+      "ms": 538,
+      "sha256": "e8294bd76e3ba622d5ab024c7305a76131b390564208a33a76acf23138f4592a"
     },
     {
       "id": "ack_right_0",
       "kind": "Ack",
       "words": "Right.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "ack_right_0.m4a",
       "ms": 448,
-      "sha256": "e03c0f34493eb13d70cfb070454152e70055880ec443b4e64350800a15f9d51c"
+      "sha256": "ea5bc04117d0b9c59f7e29cf11e7765b3014c9b42e2000ef1766f10c7078a3c1"
+    },
+    {
+      "id": "ack_right_1",
+      "kind": "Ack",
+      "words": "Right.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "ack_right_1.m4a",
+      "ms": 369,
+      "sha256": "efb1a0b6c7987453f1bf9ca9081e66805c9fb2ab8e3760d55f6f0c8a14dbcfce"
     },
     {
       "id": "ack_okay_0",
       "kind": "Ack",
       "words": "Okay.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "ack_okay_0.m4a",
-      "ms": 480,
-      "sha256": "9b950d7a074495c7429b716878ae832799377861bfe673d9f521949d95709e13"
+      "ms": 475,
+      "sha256": "76c0e6c37b454967e682c64995804763eb7fff63cd3d26c581622f0f190b6dd4"
+    },
+    {
+      "id": "ack_okay_1",
+      "kind": "Ack",
+      "words": "Okay.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "ack_okay_1.m4a",
+      "ms": 549,
+      "sha256": "98a1f39e436d7791823d43097410cc1f5401cfa7d42fbf42cf1356969bbfbf94"
     },
     {
       "id": "ack_mm_0",
       "kind": "Ack",
       "words": "Mm.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "ack_mm_0.m4a",
-      "ms": 614,
-      "sha256": "5158d77031c68fe9562e1177683abcc72e867b0976349126fd527bafc882a770"
+      "ms": 466,
+      "sha256": "108eef506ae9bd890fedf26ad47b62b385bef45a299c43eab55088daadaa5b90"
+    },
+    {
+      "id": "ack_mm_1",
+      "kind": "Ack",
+      "words": "Mm.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "ack_mm_1.m4a",
+      "ms": 524,
+      "sha256": "aee38a82d9dcbb8a923f34f434c9aa8d4cba2788981ab5f6704e35c7eebde0d7"
     },
     {
       "id": "ack_uh_huh_0",
       "kind": "Ack",
       "words": "Uh huh.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "ack_uh_huh_0.m4a",
-      "ms": 727,
-      "sha256": "52b029dce85c197d909e4d61288a348722a9619f7cd4469d5171c36cf03e6512"
+      "ms": 760,
+      "sha256": "c9f5c859aa4f01c269ca1f7ecb88cbff9635817ec25edf42e5eeef4de4d35350"
+    },
+    {
+      "id": "ack_uh_huh_1",
+      "kind": "Ack",
+      "words": "Uh huh.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "ack_uh_huh_1.m4a",
+      "ms": 809,
+      "sha256": "fb7de3a51d470d78c99e8a2686448ff3438fe6349c735af28913788bbe3b5cfb"
     },
     {
       "id": "ack_yeah_0",
       "kind": "Ack",
       "words": "Yeah.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "ack_yeah_0.m4a",
-      "ms": 467,
-      "sha256": "af9fffbca97414b6f23bb511368253e8e4d15d4b487042ddeb6d8e8b7fac9c98"
+      "ms": 484,
+      "sha256": "92db54d185a63698f621d8757f75518c8698e8ad902e0eb6fa29739bb52e5a6f"
+    },
+    {
+      "id": "ack_yeah_1",
+      "kind": "Ack",
+      "words": "Yeah.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "ack_yeah_1.m4a",
+      "ms": 497,
+      "sha256": "414860a26774f2bee908c9af8e4a60b311d4841f2b0674ac7d415b83b6272bb5"
     },
     {
       "id": "ack_got_it_0",
       "kind": "Ack",
       "words": "Got it.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "ack_got_it_0.m4a",
-      "ms": 427,
-      "sha256": "14e404cb5e5fa7d1c6e922d3639d359b8f14b8cee15e15bc9519e6e93102924f"
+      "ms": 510,
+      "sha256": "30a8df1bf3ffd0691115abdbf71d66028f23ba5884ba644b50d8379265a25554"
+    },
+    {
+      "id": "ack_got_it_1",
+      "kind": "Ack",
+      "words": "Got it.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "ack_got_it_1.m4a",
+      "ms": 421,
+      "sha256": "ffaefdf7671ef130a8c534a40051ab1f1123da8f5c38058ad5320c55b5769bb9"
     },
     {
       "id": "ack_gotcha_0",
       "kind": "Ack",
       "words": "Gotcha.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "ack_gotcha_0.m4a",
-      "ms": 579,
-      "sha256": "573968363bed63437e8b22d7a512df57baa111e678ed050dfc0a45dfdeeab891"
+      "ms": 584,
+      "sha256": "b8e3885ff1d06446672bdfe730f0b983e4a0a79a991d858f36ccf87957cad9aa"
+    },
+    {
+      "id": "ack_gotcha_1",
+      "kind": "Ack",
+      "words": "Gotcha.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "ack_gotcha_1.m4a",
+      "ms": 571,
+      "sha256": "50f6acb9432cbca7fcef6fa9f8a48f09d84c9361247ac1f5edbf0ba45b99ae6e"
     },
     {
       "id": "ack_right_okay_0",
       "kind": "Ack",
       "words": "Right, okay.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "ack_right_okay_0.m4a",
-      "ms": 985,
-      "sha256": "6469185f06801869403857f18cf64a4246bfee7d1736950f44c87a36c99c284a"
+      "ms": 906,
+      "sha256": "8b80254ff729e209b7b7eaacc237fbaac12483a014a385382729fb9e47554081"
+    },
+    {
+      "id": "ack_right_okay_1",
+      "kind": "Ack",
+      "words": "Right, okay.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "ack_right_okay_1.m4a",
+      "ms": 872,
+      "sha256": "e4b6d0d809d2d09c3f3f32bbb71e1ddf5e9a3167864ecc0b29d0ed6cbd4a4980"
     },
     {
       "id": "question_ack_hmm_0",
       "kind": "QuestionAck",
       "words": "Hmm.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "question_ack_hmm_0.m4a",
-      "ms": 584,
-      "sha256": "fce0a1b9b59777985f662737754c2727da33f3bc2cbc6a4b0b1fb182bda9ee1d"
+      "ms": 655,
+      "sha256": "03fc6d70e1cc991d283ee9d9b3341a2e40a594dcb1d7659e8da1cc86a09e66cf"
+    },
+    {
+      "id": "question_ack_hmm_1",
+      "kind": "QuestionAck",
+      "words": "Hmm.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_hmm_1.m4a",
+      "ms": 540,
+      "sha256": "c2dc4dac776ec9f86e664372001ba2f75ca569b1730e002b1605b4870622aa6b"
     },
     {
       "id": "question_ack_let_s_see_0",
       "kind": "QuestionAck",
       "words": "Let's see.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "question_ack_let_s_see_0.m4a",
-      "ms": 657,
-      "sha256": "b62e6fd574ddb72a82bec204f7b1fe98120ee51d1232d5b726e5ace263efea09"
+      "ms": 590,
+      "sha256": "859326a18ffc7479051b400749de21973ddffb899f71ca13540049b0b7ac3ca3"
+    },
+    {
+      "id": "question_ack_let_s_see_1",
+      "kind": "QuestionAck",
+      "words": "Let's see.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_let_s_see_1.m4a",
+      "ms": 654,
+      "sha256": "6b5a2cd99246c8fdf4a299de2046b084e5e4f6dc3aa8ae4cfd6188b837c3c7fe"
     },
     {
       "id": "question_ack_hmm_okay_0",
       "kind": "QuestionAck",
       "words": "Hmm, okay.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "question_ack_hmm_okay_0.m4a",
-      "ms": 1165,
-      "sha256": "699853c28f9c2ed0f93c049600b40d2afe27b7eed8b33a8dc0e029d9ebf7cd7c"
+      "ms": 1043,
+      "sha256": "3681e6e93898aa67685417645fd9db1f20bfcc0b68072404117817ea642ba452"
+    },
+    {
+      "id": "question_ack_hmm_okay_1",
+      "kind": "QuestionAck",
+      "words": "Hmm, okay.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_hmm_okay_1.m4a",
+      "ms": 1131,
+      "sha256": "62a5722c6ef356694a529f363557009a7b1adc173f18650e24da17d083c8db73"
     },
     {
       "id": "question_ack_ah_okay_0",
       "kind": "QuestionAck",
       "words": "Ah, okay.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "question_ack_ah_okay_0.m4a",
-      "ms": 919,
-      "sha256": "e43cd2eb3fc3c5c19bf38a4886c12b169f301c01cefb1057b1ca7410cae29a84"
+      "ms": 1055,
+      "sha256": "de9a936ab5e82809d7e4fbf3e93b4ca09d5e5781cccc1a6f5de8819b96731f1b"
+    },
+    {
+      "id": "question_ack_ah_okay_1",
+      "kind": "QuestionAck",
+      "words": "Ah, okay.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_ah_okay_1.m4a",
+      "ms": 965,
+      "sha256": "00fe19e94136911a180ee68a7aa6e693e4fb18029603a2d4a25ba619935ba4f6"
     },
     {
       "id": "apology_sorry_i_lost_you_there_say_0",
@@ -264,44 +394,44 @@
       "sha256": "4fe508417be71c6a40e32d13a1e40407534aa0d44e32d259d55d67aa9342bdc4"
     },
     {
-      "id": "intro_hi_i_m_otto_your_mechanic_0",
+      "id": "intro_hey_i_m_otto_your_mechanic_0",
       "kind": "Intro",
-      "words": "Hi, I'm Otto, your mechanic on call. Ask me about warning lights, trouble codes, odd noises, or when service is due. You can talk, type, or send me a photo.",
+      "words": "Hey, I'm Otto, your mechanic on call. Got a warning light, a weird noise, or just a question? You can talk, type, or send me a photo.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
-      "file": "intro_hi_i_m_otto_your_mechanic_0.m4a",
-      "ms": 10575,
-      "sha256": "61c7a7778bc003a86626a4f3a3c1a18c05c8f040011d61dc174088a8665f7499"
+      "style": "{\"emotion\":\"happy\",\"speed\":1.5}",
+      "file": "intro_hey_i_m_otto_your_mechanic_0.m4a",
+      "ms": 8710,
+      "sha256": "192ac13a927593472b6408b19a97a55c025ed4102e5f7ca42292b4cef47aa334"
     },
     {
       "id": "still_there_still_there_0",
       "kind": "StillThere",
       "words": "Still there?",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"speed\":1.5}",
       "file": "still_there_still_there_0.m4a",
-      "ms": 591,
-      "sha256": "2c0ddad46a2d5c0d9971cba8264de15f85585077baa4e4df7a945f9a451076d8"
+      "ms": 582,
+      "sha256": "0452a4329c6289770e3c64aa1829381960170fb6e34a14bfa3ce3eaac0a9eb71"
     },
     {
       "id": "idle_goodbye_i_ll_let_you_go_call_0",
       "kind": "IdleGoodbye",
       "words": "I'll let you go. Call me back anytime.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"emotion\":\"happy\",\"speed\":1.5}",
       "file": "idle_goodbye_i_ll_let_you_go_call_0.m4a",
-      "ms": 2210,
-      "sha256": "e9d041e33a93b02b5148bec7453ac9cadebae9a69b01e8d9033c47333e764b2c"
+      "ms": 2134,
+      "sha256": "c0cb17098f03ecab6382db448bfa0ab280db621aafc13d736ca3f9a038f0d1e3"
     },
     {
       "id": "wrap_up_that_s_as_long_as_a_0",
       "kind": "WrapUp",
       "words": "That's as long as a call can run for now, so I'll let you go. Call me back if you need more.",
       "take": 0,
-      "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
+      "style": "{\"emotion\":\"happy\",\"speed\":1.5}",
       "file": "wrap_up_that_s_as_long_as_a_0.m4a",
-      "ms": 4362,
-      "sha256": "3175382e8bb07d1efda8c3c8d472195ff21e21a9ab4680fdc47ce4c60e39ad17"
+      "ms": 4471,
+      "sha256": "281c1fa7c9bd881fa3ef0fe0d4273acfebe487a49302a86b20a2d17e2d9b40e5"
     },
     {
       "id": "out_of_minutes_sorry_you_ve_used_today_s_0",

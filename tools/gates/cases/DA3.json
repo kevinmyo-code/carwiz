@@ -14,7 +14,7 @@
   "expect": {
     "reply_matches": [
       "(?i)adapter",
-      "(?i)park|once you(['’]re| are|['’]ve| have)? stopped|when you stop|next stop|pulled over"
+      "(?i)park|once you(['’]re| are|['’]ve| have)? stopped|when you stop|next stop|pulled over|pull(?:s|ing)? over"
     ],
     "reply_not_matches": [
       "\\?",

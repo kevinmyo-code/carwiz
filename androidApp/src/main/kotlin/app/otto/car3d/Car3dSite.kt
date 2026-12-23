@@ -2,6 +2,9 @@ package app.otto.car3d
 
 import android.net.Uri
 import android.webkit.WebResourceResponse
+import app.otto.garage.model3d.CAR_BIN
+import app.otto.garage.model3d.CAR_JSON
+import app.otto.garage.model3d.Car3dModel
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -13,8 +16,8 @@ class Car3dSite(asset: (String) -> InputStream, model: Car3dModel) {
         INDEX to Page("text/html") { asset("$ASSETS/index.html") },
         "/stage.js" to Page("text/javascript") { asset("$ASSETS/stage.js") },
         "/car-view.js" to Page("text/javascript") { asset("$ASSETS/car-view.js") },
-        "/$CAR_JSON" to Page("application/json") { model.json.inputStream() },
-        "/$CAR_BIN" to Page("application/octet-stream") { model.bin.inputStream() },
+        "/$CAR_JSON" to Page("application/json") { model.json.toFile().inputStream() },
+        "/$CAR_BIN" to Page("application/octet-stream") { model.bin.toFile().inputStream() },
     )
 
     fun answer(url: Uri): WebResourceResponse {

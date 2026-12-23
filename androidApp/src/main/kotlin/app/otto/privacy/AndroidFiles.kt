@@ -1,13 +1,13 @@
 package app.otto.privacy
 
 import app.otto.ble.DongleCompanion
+import app.otto.garage.model3d.Car3dFolder
 import app.otto.garage.model3d.CarBuilds
+import app.otto.garage.walk.CarWalkFolder
 import app.otto.graph.EraseStep
 import app.otto.graph.OwnFiles
 import app.otto.log.AndroidDebugLog
-import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
-import app.otto.storage.CarWalkFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.storage.deleteNewCopies
 import java.io.File

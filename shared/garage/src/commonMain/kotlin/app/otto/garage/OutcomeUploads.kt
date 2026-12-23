@@ -6,6 +6,7 @@ import app.otto.model.Money
 import app.otto.model.RepairKind
 import app.otto.model.Symptom
 import app.otto.obd.DtcCode
+import kotlin.time.Instant
 
 enum class FixResult { Confirmed, Failed }
 
@@ -26,7 +27,10 @@ data class DiagnosisOutcome(
     val stage: OutcomeStage,
     val grade: FixGrade?,
     val evidence: OutcomeEvidence? = null,
+    val origin: GuessOrigin? = null,
 )
+
+data class GuessOrigin(val appVersion: String, val call: Instant?)
 
 data class OutcomeEvidence(
     val miles: Miles?,

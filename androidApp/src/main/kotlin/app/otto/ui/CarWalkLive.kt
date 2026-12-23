@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import app.otto.R
 import app.otto.garage.walk.CarWalk
 import app.otto.garage.walk.SLOTS
+import app.otto.garage.walk.WalkPhase
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme

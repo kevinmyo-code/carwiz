@@ -21,3 +21,10 @@ sealed interface BuildStop {
 
     data object NotSaved : BuildStop
 }
+
+val BuildStop.triesAgain: Boolean
+    get() = when (this) {
+        BuildStop.PhotosNotRead -> false
+        BuildStop.NotSaved, is BuildStop.Refused -> true
+        is BuildStop.Failed -> why == BuildFailure.BuilderBroke
+    }

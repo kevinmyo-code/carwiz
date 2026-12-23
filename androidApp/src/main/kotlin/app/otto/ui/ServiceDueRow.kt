@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.otto.R
+import app.otto.garage.needsWork
 import app.otto.model.Miles
 import app.otto.model.RoughSpan
 import app.otto.model.ServiceDue
@@ -23,7 +24,7 @@ fun ServiceDueRow(due: ServiceDue, units: Units, lead: @Composable () -> Unit = 
         lead()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             Text(stringResource(dueName(due.item)), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-            Text(dueLine(due, units), style = OttoTheme.type.small, color = if (due.needsWork()) OttoTheme.colors.fault else OttoTheme.colors.muted)
+            Text(dueLine(due, units), style = OttoTheme.type.small, color = if (due.needsWork) OttoTheme.colors.fault else OttoTheme.colors.muted)
         }
         when (due) {
             is ServiceDue.Overdue -> Chip(stringResource(R.string.service_chip_overdue), ChipTone.Overdue)
@@ -32,8 +33,6 @@ fun ServiceDueRow(due: ServiceDue, units: Units, lead: @Composable () -> Unit = 
         }
     }
 }
-
-internal fun ServiceDue.needsWork(): Boolean = this is ServiceDue.Overdue || this is ServiceDue.DueSoon
 
 @Composable
 internal fun dueLine(due: ServiceDue, units: Units): String = when (due) {

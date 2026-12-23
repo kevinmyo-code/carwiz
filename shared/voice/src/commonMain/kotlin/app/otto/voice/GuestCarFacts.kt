@@ -5,7 +5,8 @@ import app.otto.model.Units
 import kotlinx.datetime.TimeZone
 
 internal object GuestCarFacts {
-    const val INSPECTION = "- Suggest a pre-purchase inspection by a mechanic before they buy."
+    const val INSPECTION = "- Whenever the user asks about buying it, say in that same answer to get a pre-purchase inspection from a mechanic " +
+        "before they pay."
 
     const val NO_VERDICT =
         "- The user may buy this car. Never say whether to buy it. Give what you found, worst first, and say what an OBD read " +

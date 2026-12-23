@@ -17,7 +17,7 @@ class DistillJobTest {
     private val memoryFile = FakeMemoryFile()
     private val pastCalls = FakePastCallsFile()
     private val book = MemoryBook(memoryFile, FakeUnreadableCopy(), { today }, VoiceLog { log += it })
-    private val shake = talk(today - 2.hours, "My car shakes above 60 on the highway")
+    private val shake = talk(today - 2.hours, "My car shakes above 60 on the highway").copy(appVersion = "0.8.0")
     private val brakes = talk(today - 1.hours, "My brakes squeal in the morning")
     private var onACall = false
     private var carsInGarage = setOf(gtiId)
@@ -66,9 +66,9 @@ class DistillJobTest {
     private suspend fun ledger() = book.kept()!!.ledger
 
     @Test
-    fun aDiagnosisTheDistilHeardIsSavedOnceOnTheCallsCar() = runTest {
+    fun aDiagnosisTheDistilHeardIsSavedOnceOnTheCallsCarWithTheVersionThatTookTheCall() = runTest {
         job(FakeCallDistiller(Distilled.Changes("Asked about P0171", emptyList(), diagnosis = lean), Distilled.Changes("Asked about brakes", emptyList()))).run()
-        assertEquals(listOf(Triple(gtiId, shake.started, lean)), diagnoses.saved)
+        assertEquals(listOf(SavedDiagnosis(gtiId, shake.started, lean, "0.8.0")), diagnoses.saved)
     }
 
     @Test
@@ -116,7 +116,7 @@ class DistillJobTest {
         fun coilWorked(diagnosis: CallDiagnosis) =
             Distilled.Changes("Coil", emptyList(), diagnosis = diagnosis, repairs = listOf(RepairAnswer(coilReplaced, RepairKind.IgnitionCoil, RepairWorked.Yes)))
         job(FakeCallDistiller(coilWorked(sameCode), coilWorked(lean))).run()
-        assertEquals(listOf(lean), diagnoses.saved.map { it.third })
+        assertEquals(listOf(lean), diagnoses.saved.map { it.diagnosis })
     }
 
     @Test
@@ -125,7 +125,7 @@ class DistillJobTest {
         val next = CallDiagnosis(listOf("P0302"), listOf(RepairKind.FuelInjector))
         val answer = RepairAnswer(coilReplaced, RepairKind.IgnitionCoil, RepairWorked.No)
         job(FakeCallDistiller(Distilled.Changes("Coil", emptyList(), diagnosis = next, repairs = listOf(answer)), brakesOnly)).run()
-        assertEquals(listOf(next), diagnoses.saved.map { it.third })
+        assertEquals(listOf(next), diagnoses.saved.map { it.diagnosis })
     }
 
     @Test

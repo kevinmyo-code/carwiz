@@ -31,6 +31,7 @@ internal data class DiagnosisRecord(
     val monitorsFinished: Boolean = false,
     val scansStayClean: Boolean = false,
     val evidence: CaseEvidenceRecord? = null,
+    val appVersion: String? = null,
 ) {
     fun diagnosis(): Diagnosis? {
         val codes = codes.map { DtcCode.parse(it) ?: return null }.toSet()
@@ -38,7 +39,7 @@ internal data class DiagnosisRecord(
         val kinds = kinds.map { RepairKind.ofWire(it) ?: return null }
         if (codes.isEmpty() == (symptom == null) || kinds.isEmpty()) return null
         val upload = upload() ?: return null
-        return Diagnosis(Instant.fromEpochMilliseconds(call), miles?.let(::Miles), codes, kinds, state() ?: return null, symptom, upload, evidence?.evidence())
+        return Diagnosis(Instant.fromEpochMilliseconds(call), miles?.let(::Miles), codes, kinds, state() ?: return null, symptom, upload, evidence?.evidence(), appVersion)
     }
 
     private fun state(): DiagnosisState? {
@@ -98,6 +99,7 @@ internal data class DiagnosisRecord(
             miles = diagnosis.miles?.value,
             symptom = diagnosis.symptom?.wire,
             evidence = diagnosis.evidence?.let(CaseEvidenceRecord::of),
+            appVersion = diagnosis.appVersion,
         ).withState(diagnosis.state).withUpload(diagnosis.upload)
 
         private fun DiagnosisRecord.withState(state: DiagnosisState): DiagnosisRecord = when (state) {

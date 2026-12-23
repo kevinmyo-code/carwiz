@@ -96,7 +96,7 @@ class SaveConfirmationsTest {
 
     @Test
     fun anyWordsFromTheModelBeforeTheSaveDropTheOpener() {
-        assertEquals("48,200 miles.", said(details(odometer = miles), before = TurnWords.Said))
+        assertEquals("48,200 miles, all saved.", said(details(odometer = miles), before = TurnWords.Said))
         assertEquals("Your 2019 Honda Civic is in the garage.", said(details(civic, newCar = true), before = TurnWords.Said))
         assertEquals("We'll skip the engine.", said(details(skipped = setOf(CriticalDetail.Engine)), before = TurnWords.Said))
         assertEquals(TurnWords.Said, TurnWords.of(modelSpoke = true))

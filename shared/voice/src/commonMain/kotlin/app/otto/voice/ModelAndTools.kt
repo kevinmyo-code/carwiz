@@ -173,10 +173,11 @@ class ModelAndTools(
         var refused: String? = null
         val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue)()
         val tag = ToneTag()
-        val stop = LengthStop(ReplyLength.of(request.conversation))
+        val plain = PlainWords()
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
         var modelSpoke = false
+        var brokeLine = false
         try {
             (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolUse != ToolUse.Undeclared).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
                 if (firstToken && event !is ModelEvent.Finished) {
@@ -186,19 +187,23 @@ class ModelAndTools(
                 when (event) {
                     is ModelEvent.Text -> {
                         modelSpoke = true
-                        sayModelWords(hold.feed(stop.feed(tag.feed(event.delta))), tag, said)
+                        sayModelWords(hold.feed(plain.feed(tag.feed(event.delta))), tag, said)
+                    }
+                    ModelEvent.ToolCallStarted -> if (toolUse == ToolUse.Allowed && modelSpoke && !brokeLine) {
+                        sayModelWords(hold.endClause(plain.feed(tag.end()) + plain.end()), tag, said)
+                        brokeLine = said.isNotEmpty() && !hold.hasClaim
+                        if (brokeLine) say(LINE_BREAK, Tone.Advisor)
                     }
                     is ModelEvent.ToolCall -> if (toolUse == ToolUse.Allowed) calls += event else refused = event.name
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
-            if (modelSpoke) hold.end(stop.feed(tag.end()) + stop.end(), toolsCalled = calls.isNotEmpty()).let { end ->
+            if (modelSpoke) hold.end(plain.feed(tag.end()) + plain.end(), toolsCalled = calls.isNotEmpty()).let { end ->
                 sayModelWords(end.words, tag, said)
                 unbacked = end.unbacked
             }
             if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
-            if (stop.droppedWords > 0) timer.replyStopped(round, stop.droppedWords)
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
             if (said.isNotEmpty()) cards.ottoSaid(said.toString(), saidFrom, tools.onCall())
         }
@@ -211,7 +216,7 @@ class ModelAndTools(
         if (said.isNotBlank()) quickCheck.spoke(tools, timer)
         if (said.isNotBlank()) confirming?.modelAdded = true
         spokeThisRound = said.isNotEmpty()
-        if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK, Tone.Advisor)
+        if (said.isNotEmpty() && calls.isNotEmpty() && !brokeLine) say(LINE_BREAK, Tone.Advisor)
         return RoundEnd(calls, unbacked)
     }
 
@@ -222,7 +227,7 @@ class ModelAndTools(
         if (words.isEmpty()) return
         val tone = replyTone ?: (cue?.cue?.tone?.let { ToneRead(it, ToneSource.Rule) } ?: wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
             timer.toneSet(read)
-            laughs.toneOf(read.tone, userTurns, opensAnswer = emitted == 0).also {
+            laughs.toneOf(read.tone, userTurns, opensAnswer = emitted == 0, userSaid).also {
                 if (it != read.tone) timer.toneGuarded(read.tone, it)
                 replyTone = it
             }

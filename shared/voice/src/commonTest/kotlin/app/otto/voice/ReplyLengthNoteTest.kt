@@ -38,6 +38,25 @@ class ReplyLengthNoteTest {
     }
 
     @Test
+    fun anAskForMoreEndsOnTheFullNoteWhichSaysHowLongTheAnswerMayBe() = runTest {
+        val model = model(listOf(oneCode))
+        answerer(model).answer(ModelMessage.UserSaid("Tell me more.")).words()
+        val note = "The user wants more this time. Give up to five short sentences, about 70 words in all, one step or one point in each, in the order they need them."
+        assertEquals(PromptTurn.Note(note), model.prompts().single().last())
+    }
+
+    @Test
+    fun aYesToOttosOwnOfferToTellMoreEndsOnTheFullNote() = runTest {
+        val model = model(listOf(ModelEvent.Text("It's the thermostat. Want me to walk you through it?")), listOf(oneCode))
+        val otto = answerer(model)
+        otto.answer(ModelMessage.UserSaid("Why does it run cold?")).words()
+        otto.answer(ModelMessage.UserSaid("Yeah.")).words()
+        val (question, yes) = model.prompts()
+        assertEndsOnItsOnlyLengthNote(ReplyLength.Short, question)
+        assertEndsOnItsOnlyLengthNote(ReplyLength.Full, yes)
+    }
+
+    @Test
     fun theNoteComesAfterTheToolAnswersAndAfterTheNoteThatWithholdsTools() = runTest {
         val model = model(listOf(readCodes), listOf(readCodes), listOf(oneCode))
         answerer(model).answer(ModelMessage.UserSaid("Any codes?")).words()

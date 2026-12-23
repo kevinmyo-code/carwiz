@@ -112,6 +112,13 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun wordsBeforeTwoToolCallsGetOneLineBreak() = runTest {
+        val model = model(listOf(ModelEvent.Text("Let me look."), readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "reset_light" to "cleared"))
+        assertEquals(listOf("Let me look.", "\n", "Cleared P0420."), answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words())
+    }
+
+    @Test
     fun aRoundWithTwoToolCallsSendsBothCallsAndThenBothAnswers() = runTest {
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
         val tools = FakeCarTools(mapOf("read_codes" to "P0420", "reset_light" to "cleared"))
@@ -364,10 +371,10 @@ class ModelAndToolsTest {
         val model = model(listOf(clearCodes))
         val tools = FakeCarTools(mapOf("reset_light" to "cleared"))
         val failure = assertFailsWith<VendorFailure> { answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words() }
-        assertEquals(VendorWait.ModelFirstToken, failure.wait)
+        assertEquals(VendorWait.ModelNextToken, failure.wait)
         assertEquals(ModelAndTools.MAX_ROUNDS - 1, tools.ran.size)
         assertEquals(listOf(ToolUse.Allowed, ToolUse.Allowed, ToolUse.Withheld, ToolUse.Undeclared), model.asked.map { it.toolUse })
-        assertEquals(VendorWait.ModelFirstToken, marks.all<TurnMark.VendorFailed>().single().wait)
+        assertEquals(VendorWait.ModelNextToken, marks.all<TurnMark.VendorFailed>().single().wait)
     }
 
     @Test

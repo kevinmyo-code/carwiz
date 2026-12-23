@@ -23,7 +23,6 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.ModelFirstToken -> "model_first_token round=${mark.round} ms=${mark.afterRequest.inWholeMilliseconds}"
             is TurnMark.ModelRoundEmpty -> "model_round_empty finish_reason=${mark.finish.wire} round=${mark.round}"
             is TurnMark.ToolRefused -> "model_tool_refused tool=${mark.tool} round=${mark.round}"
-            is TurnMark.ReplyStopped -> "reply_stopped round=${mark.round} dropped_words=${mark.droppedWords}"
             is TurnMark.ToolTime -> "tool name=${mark.tool} ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.ToolArgs -> "tool_args name=${mark.tool} args=${args.shown(mark.tool, mark.arguments)}"
             is TurnMark.ToolAnswered -> "tool_answer name=${mark.tool} chars=${mark.answer.length}"
