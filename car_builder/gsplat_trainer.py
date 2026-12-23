@@ -12,10 +12,10 @@ TRAINING = Path(__file__).with_name("gsplat_training.py")
 @dataclass(frozen=True)
 class GsplatTrainer:
     python: Path
-    steps: int = 30_000
+    steps: int = 15_000
     most_splats: int = 2_000_000
     longest_side: int = 1024
-    longest_seconds: int = 2700
+    longest_seconds: int = 1500
 
     def train(self, dataset: Path, into: Path) -> Path:
         into.mkdir()

@@ -2,7 +2,7 @@
 
 `car_builder` turns the photos from a walk around a car into the 3D car that the app shows. A folder of photos goes in, and one zip comes out. `machine.py`, `on_modal.py`, and `service.py` are the only files that know the cloud provider.
 
-It has not built a car on a graphics card yet. See [what is not proven](#what-is-not-proven).
+It builds the practice truck on Modal in 6 minutes for $0.13. It has not seen a walk from the app yet. See [what is not proven](#what-is-not-proven).
 
 ## Run it
 
@@ -24,7 +24,7 @@ The first run downloads the model weights. `CAR_BUILDER_WEIGHTS` names the folde
 
 Kevin picked [Modal](https://modal.com) on 2026-12-23 to run the builder. Modal rents graphics cards by the second, and nothing runs between two cars. `machine.py` holds the machine image with the weights in it, the card, and the limits of one build.
 
-The `car-builder-practice` workflow builds one car from public photos of a truck, so it needs no user's photos. It gives up when Modal has no graphics card free for 10 minutes. It checks that the trainer draws on the graphics card, builds the truck, prints the seconds of each stage and the estimated cost, and keeps the zip for 7 days. It costs up to $2.31 of Kevin's Modal credit, so it stops unless `confirm_spend` is on. See [ask before any paid run](../docs/cloud-agents.md#ask-before-any-paid-run).
+The `car-builder-practice` workflow builds one car from public photos of a truck, so it needs no user's photos. It gives up when Modal has no graphics card free for 10 minutes. It checks that the trainer draws on the graphics card, builds the truck, prints the seconds of each stage and the estimated cost, and keeps the zip for 7 days. It costs up to $1.54 of Kevin's Modal credit, so it stops unless `confirm_spend` is on. See [ask before any paid run](../docs/cloud-agents.md#ask-before-any-paid-run).
 
 ```
 gh api -X POST repos/kevinmyo-code/carwiz/actions/workflows/car-builder-practice.yml/dispatches -f ref=dev -f "inputs[confirm_spend]=true"
@@ -70,7 +70,7 @@ After a change to this package, run `deploy-car-builder` again. Nothing deploys 
 | `cameras` | Turns the photos upright, matches the ones of the same side, and works out where each was taken. | `cameras.py` |
 | `masks` | Cuts out the car that the walk circles. | `masks.py` |
 | `train` | Trains the splats on the placed photos, in the trainer's own Python. | `gsplat_trainer.py`, `gsplat_training.py` |
-| `crop` | Keeps the splats inside the masks, above the ground, without loose specks. A piece that hangs loose stays when it holds 1% of the car, such as a wheel in a dark arch. | `crop.py` |
+| `crop` | Keeps the splats inside the masks, above the ground, without loose specks and without splats that reach far into the ground. A piece that hangs loose stays when it holds 1% of the car, such as a wheel in a dark arch. | `crop.py` |
 | `frame` | Finds up, the front, and the scale. | `frame.py` |
 | `parts` | Finds the tires, lights, windshield, and hood. | `parts.py` |
 | `pack` | Writes the zip. | `pack.py` |
@@ -129,9 +129,21 @@ python -m unittest discover --start-directory car_builder --top-level-directory 
 
 The tests build a made-up car from made-up photos. They need only numpy, so they do not run COLMAP, the training, or the vision models.
 
+## Practice runs
+
+All ran on 2026-12-23 on an A10, with the same 84 photos of the truck. The score compares every eighth training photo with what the app draws, in decibels, and higher is better. The cost is an estimate from the seconds and Modal's prices.
+
+| Steps | Colours | Seconds | Cost | Splats of the truck | Score |
+| --- | --- | --- | --- | --- | --- |
+| 7,000 | With shine | 227 | $0.08 | 68,601 | 23.45 |
+| 30,000 | With shine | 1,484 | $0.54 | 267,497 | 24.18 |
+| 7,000 | Plain | 181 | $0.07 | 68,239 | 24.41 |
+| 15,000 | Plain | 362 | $0.13 | 151,988 | 26.67 |
+
+Otto uses the last row. The app draws no shine, so colours that change with the angle are lost on it. Of the 362 seconds, the cameras took 64, the masks 13, and the training 276.
+
 ## What is not proven
 
 - Nobody has compared photos larger than 1,024 pixels, the size that the training shrinks them to.
-- No stage has run on a graphics card. The first practice run, on 2026-12-23, waited two hours for an L4 that Modal did not have, and built nothing. `machine.py` now takes the first card free of `GRAPHICS_CARDS`.
 - No walk from the app has gone through. The practice photos came from another camera, at one height, of one truck.
 - The limits in `crop.py` and `spots.py` were tried on that truck only.

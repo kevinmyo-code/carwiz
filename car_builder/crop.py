@@ -17,6 +17,8 @@ CELL_IN_WALK_RADII = 0.022
 FEWEST_IN_CELL = 4
 LEAST_SHARE_OF_CAR_IN_PIECE = 0.01
 GROUND_THICKNESS_IN_WALK_RADII = 0.005
+DEEPEST_IN_WALK_RADII = 0.02
+VISIBLE_SPREADS = 2
 GROUND_TRIES = 600
 GROUND_SAMPLE = 20_000
 LEAST_GROUND_SPLATS = 200
@@ -34,7 +36,9 @@ def cut_out_car(splats: Splats, looks: list[Look], views: tuple[View, ...]) -> t
     often = seen >= max(LEAST_MASKS_SEEING, LEAST_SHARE_OF_MASKS_SEEING * sum(look.mask is not None for look in looks))
     around = often & (share < MOST_SHARE_IN_MASKS_FOR_GROUND) & (splats.opacity > SOLID_OPACITY)
     ground = find_ground(splats.at[around], views, GROUND_THICKNESS_IN_WALK_RADII * radius)
-    above = ground.height_of(splats.at) > GROUND_THICKNESS_IN_WALK_RADII * radius
+    height = ground.height_of(splats.at)
+    lowest = height - VISIBLE_SPREADS * splats.spread_along(ground.up)
+    above = (height > GROUND_THICKNESS_IN_WALK_RADII * radius) & (lowest > -DEEPEST_IN_WALK_RADII * radius)
     small = splats.size.max(axis=1) < BIGGEST_SPLAT_IN_WALK_RADII * radius
     car = splats.only(often & (share > LEAST_SHARE_IN_MASKS) & above & small)
     if len(car) >= LEAST_CAR_SPLATS:

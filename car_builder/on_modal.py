@@ -5,6 +5,7 @@ from pathlib import Path
 
 import modal
 
+from car_builder.gsplat_trainer import GsplatTrainer
 from car_builder.machine import (
     GRAPHICS_CARDS,
     LONGEST_BUILD_SECONDS,
@@ -83,7 +84,7 @@ def require_a_card_that_draws() -> None:
 
 
 @app.local_entrypoint()
-def practice(car: str = "car.zip", steps: int = 30_000, confirm_spend: bool = False) -> None:
+def practice(car: str = "car.zip", steps: int = GsplatTrainer.steps, confirm_spend: bool = False) -> None:
     if not confirm_spend:
         raise SystemExit(f"This run spends up to ${most_dollars():.2f} of the owner's Modal credit. Ask him first, then pass --confirm-spend.")
     require_a_card_that_draws()
