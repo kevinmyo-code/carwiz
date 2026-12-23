@@ -116,6 +116,9 @@ class ToneTagTest {
             "concerned" to Tone.Concerned,
             "steady" to Tone.Steady,
             "relaxed" to Tone.Relaxed,
+            "glad" to Tone.Glad,
+            "laughing" to Tone.Laughing,
+            "guessing" to Tone.Guessing,
             "sorry" to Tone.Sorry,
             "slower" to Tone.Slower,
         )

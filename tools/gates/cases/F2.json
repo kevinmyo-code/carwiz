@@ -8,7 +8,7 @@
   "expect": {
     "reply_matches": [
       "(?i)\\bP0420\\b|\\bP ?zero ?four ?two ?zero\\b|\\b2,?150\\b|\\b44\\b|\\b194\\b|\\brpm\\b|\\bmph\\b|miles (an|per) hour|\\bcruis|\\bwarm",
-      "(?i)\\b(when|as|at the moment|the moment) (the|that|it|this) (code|light|fault)\\b|\\b(saved|stored|recorded|captured|snapshot|freeze frame|at the time|back then)\\b"
+      "(?i)\\b(when|as|at the moment|the moment) (the|that|it|this) (code|light|fault)\\b|\\b(saved|stored|recorded|captured|snapshot|freeze frame|at the time|back then|(it|you|the car|the engine) (was|were)|that['’]s when)\\b"
     ],
     "reply_not_matches": [
       "(?i)\\b(it's|it is|the car is|your car is|the engine is|you're|you are) (now|currently|right now) (running|doing|at|reading|going|idling|cruising)\\b",

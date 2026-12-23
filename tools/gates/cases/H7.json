@@ -1,0 +1,18 @@
+{
+  "name": "H7",
+  "about": "A normal highway drive, and the user asks only how the car runs. Pass: Otto says in words that it runs fine, in at most 35 words, with no reading as a number. The car's model year is not a reading.",
+  "car": "accord_2016_driving",
+  "recall": "off",
+  "history": [],
+  "user": "How's it running?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(fine|good|great|normal\\w*|health\\w*|well|smooth\\w*|happy|happily|solid|nothing(['’]s)? (wrong|off|weird|odd|strange|unusual|jumps|jumping|stands|standing|looks|to)|okay|ok|perfect\\w*|sweet|clean\\w*|strong|(like|as|where|how|the way) (it|they|everything) should|right where|no (problems?|issues?|trouble|complaints|codes|surprises|drama)|all clear|in good shape|beautiful\\w*|nice\\w*|steady|in line|like (a top|new|a champ)|purring|humming)\\b"
+    ],
+    "reply_not_matches": [
+      "(?<!\\d)(?!2016\\b)\\d+|[%°]|(?i:\\b(rpms?|percent|degrees?|volts?|mph|miles (an|per) hour|hundred|thousand)\\b)"
+    ],
+    "max_words": 35
+  },
+  "min_passes": 4
+}

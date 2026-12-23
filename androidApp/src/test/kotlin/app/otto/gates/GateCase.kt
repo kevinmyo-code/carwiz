@@ -15,6 +15,7 @@ data class GateCase(
     val history: List<GateTurn>,
     val ask: GateAsk,
     val turn: List<GateRound.Called>,
+    val lookedUp: List<GateCall>,
     val carryOn: GateCarryOn?,
     val recall: Recall,
     val guestRead: GateGuestRead? = null,

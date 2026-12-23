@@ -94,8 +94,8 @@ class ServiceDetailsTest {
     fun theSpokenConfirmationSaysWhichDetailsWereSavedToo() = runTest {
         fun spoken(answer: ToolAnswer) = SaveConfirmations(Random(1)).line(listOf((answer as ToolAnswer.Saved).save), TurnWords.Said)
         val oil = arrayOf("item" to "oil_change", "done_on" to "2026-12-01")
-        assertContains(spoken(answer(OttoTool.LogService, *oil, "cost" to "40", "done_by" to "Midas", "note" to "Used 0W-20")), "with the cost, who did it, and the note.")
-        assertContains(spoken(answer(OttoTool.LogService, *oil, "cost" to "40", "note" to "Used 0W-20")), "with the cost and the note.")
-        assertContains(spoken(answer(OttoTool.LogService, *oil, "done_by" to "Midas")), "with who did it.")
+        assertContains(spoken(answer(OttoTool.LogService, *oil, "cost" to "40", "done_by" to "Midas", "note" to "Used 0W-20")), "with the cost, who did it, and the note, all logged.")
+        assertContains(spoken(answer(OttoTool.LogService, *oil, "cost" to "40", "note" to "Used 0W-20")), "with the cost and the note, all logged.")
+        assertContains(spoken(answer(OttoTool.LogService, *oil, "done_by" to "Midas")), "with who did it, all logged.")
     }
 }

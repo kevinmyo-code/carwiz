@@ -78,9 +78,9 @@ class CallCarTools(
 
     val onGarageCar: Boolean get() = chosen == CallCar.Garage
 
-    override fun live(): LiveWindow = garage.live().let { live ->
-        val guest = (chosen as? CallCar.Guest)?.car
-        if (guest != null && !readsNow(guest)) LiveWindow(live.at, LiveState.Guest, emptyList()) else live
+    override fun live(): LiveWindow = when (val car = chosen) {
+        CallCar.Garage -> garage.live()
+        is CallCar.Guest -> garage.guestLive(car.car.details).let { if (readsNow(car.car)) it else LiveWindow(it.at, LiveState.Guest, emptyList()) }
     }
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {

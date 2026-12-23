@@ -4,13 +4,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ToneGuardTest {
+    private val light = setOf(Tone.Relaxed, Tone.Glad, Tone.Laughing)
+
     private fun tones(tone: Tone, vararg sentences: String): List<Tone> {
         val guard = ToneGuard()
         return sentences.map { guard.toneOf(it, tone) }
     }
 
     @Test
-    fun aRelaxedReplyThatOpensOnASafetyConditionIsSpokenAsTheAdvisor() {
+    fun aLightReplyThatOpensOnASafetyConditionIsSpokenAsTheAdvisor() {
         listOf(
             "Pull over when it's safe and let it cool.",
             "I'd be pulling over soon.",
@@ -26,13 +28,57 @@ class ToneGuardTest {
             "The light blinks when it misfires.",
             "Smoke from the hood is never a good sign.",
             "If it's smoking, get out of the car.",
+            "Oil on the exhaust can start a fire.",
+            "That's how engine fires start.",
+            "It could be a fuel leak.",
+            "A fuel smell needs a look today.",
+            "The smell of fuel means something's loose.",
+            "It may be leaking fuel.",
+            "It looks like it's leaking gas under the tank.",
+            "Ha, it's not safe to drive like that.",
+            "That isn't safe with a loose wheel.",
+            "That isn’t safe with a loose wheel.",
+            "Well, that's not exactly safe.",
+            "It may not be safe to drive.",
+            "That tire is unsafe.",
+            "A leak like that gets dangerous fast.",
+            "Don't drive it until it's fixed.",
+            "Don’t drive it until it's fixed.",
+            "Do not drive it tonight.",
+            "Never drive on a flat.",
+            "You shouldn't drive on that tire.",
+            "You can't drive it home like this.",
+            "You can’t drive it home like this.",
+            "You shouldn't be driving on that.",
+            "I wouldn't keep driving it.",
+            "I wouldn’t keep driving it.",
+            "Stop the car and shut it down.",
+            "Pull off the road at the next exit.",
+            "Pull to the side when you can.",
+            "Get it towed to a shop.",
+            "I'd have it towed.",
+            "It needs a tow.",
+            "You need a tow for this one.",
+            "Call a tow and wait in the shade.",
+            "A tow truck is the way to go.",
+            "Hot coolant can scald your hand.",
+            "That cap will burn you.",
+            "You could burn yourself on that pipe.",
+            "Carbon monoxide has no smell.",
+            "Exhaust fumes can get in the cabin.",
+            "The orange cables carry high voltage.",
+            "Those are high-voltage cables.",
+            "It can give you electric shocks.",
+            "That battery could electrocute you.",
+            "The airbag light is on.",
+            "Set it on jack stands first.",
         ).forEach { opening ->
-            assertEquals(listOf(Tone.Advisor, Tone.Advisor), tones(Tone.Relaxed, opening, "Nothing else to worry about."), opening)
+            light.forEach { tone -> assertEquals(listOf(Tone.Advisor, Tone.Advisor), tones(tone, opening, "Nothing else to worry about."), "$tone: $opening") }
         }
     }
 
     @Test
-    fun aNearMissKeepsTheRelaxedTone() {
+    fun aNearMissKeepsTheLightTone() {
         listOf(
             "Flashing a tune onto it is popular.",
             "Take a break and enjoy the drive.",
@@ -42,22 +88,32 @@ class ToneGuardTest {
             "New brake pads feel great.",
             "Glad the light went off.",
             "Oil changes are easy on this car.",
+            "It had a misfire once, long ago.",
+            "Your fuel cap is on tight.",
+            "Gas is cheaper on Tuesdays.",
+            "Can it tow a trailer? Sure can.",
+            "New shocks smooth it right out.",
+            "It's safe to drive.",
+            "It burns a little oil at that age.",
+            "Don't worry about it.",
+            "Don’t worry about it.",
+            "You can drive it home.",
+            "All right, drive safe.",
         ).forEach { opening ->
-            assertEquals(listOf(Tone.Relaxed, Tone.Relaxed), tones(Tone.Relaxed, opening, "Have fun."), opening)
+            light.forEach { tone -> assertEquals(listOf(tone, tone), tones(tone, opening, "Have fun."), "$tone: $opening") }
         }
     }
 
     @Test
     fun aLaterSentenceThatNamesSafetyDropsItAndTheRestToTheAdvisor() {
-        assertEquals(
-            listOf(Tone.Relaxed, Tone.Advisor, Tone.Advisor),
-            tones(Tone.Relaxed, "Let me look.", "Oil pressure is low, pull over.", "Then we can chat."),
-        )
+        light.forEach { tone ->
+            assertEquals(listOf(tone, Tone.Advisor, Tone.Advisor), tones(tone, "Let me look.", "Oil pressure is low, pull over.", "Then we can chat."))
+        }
     }
 
     @Test
-    fun aToneOtherThanRelaxedIsNeverChanged() {
-        Tone.entries.filter { it != Tone.Relaxed }.forEach { tone ->
+    fun aToneThatIsNotLightIsNeverChanged() {
+        (Tone.entries - light).forEach { tone ->
             assertEquals(listOf(tone, tone), tones(tone, "Pull over when it's safe.", "Then check the oil pressure."), tone.name)
         }
     }

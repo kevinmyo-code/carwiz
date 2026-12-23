@@ -17,8 +17,8 @@ class FrameRange internal constructor(
     private val normal: ClosedFloatingPointRange<Double>?,
     private val onlyAtWarmGasolineIdle: Boolean,
 ) {
-    fun normalFor(frame: FreezeFrame.Stored, fuel: Fuel?): ClosedFloatingPointRange<Double>? =
-        normal.takeIf { !onlyAtWarmGasolineIdle || (frame.isWarmIdle && fuel !in IDLES_ANOTHER_WAY) }
+    fun normalFor(readings: Map<LivePid, Reading<Double>>, fuel: Fuel?): ClosedFloatingPointRange<Double>? =
+        normal.takeIf { !onlyAtWarmGasolineIdle || (readings.isWarmIdle && fuel !in IDLES_ANOTHER_WAY) }
 }
 
 private val IDLES_ANOTHER_WAY = setOf(Fuel.Diesel, Fuel.Hybrid, Fuel.PlugInHybrid)
@@ -78,7 +78,9 @@ fun LivePid.frameRange(make: String?): FrameRange = when (this) {
 
 private const val IDLE_BELOW_RPM = 1100.0
 
-val FreezeFrame.Stored.condition: FrameCondition
+val FreezeFrame.Stored.condition: FrameCondition get() = values.condition
+
+private val Map<LivePid, Reading<Double>>.condition: FrameCondition
     get() {
         val vehicleSpeed = read(LivePid.VehicleSpeed)
         val engineSpeed = read(LivePid.EngineSpeed)
@@ -92,10 +94,10 @@ val FreezeFrame.Stored.condition: FrameCondition
         }
     }
 
-private val FreezeFrame.Stored.isWarmIdle: Boolean
+private val Map<LivePid, Reading<Double>>.isWarmIdle: Boolean
     get() {
         val coolant = read(LivePid.CoolantTemperature)
         return condition == FrameCondition.Idle && (coolant == null || coolant >= LiveTest.WARM_AT_LEAST_CELSIUS)
     }
 
-private fun FreezeFrame.Stored.read(pid: LivePid): Double? = (values[pid] as? Reading.Read)?.value
+private fun Map<LivePid, Reading<Double>>.read(pid: LivePid): Double? = (this[pid] as? Reading.Read)?.value

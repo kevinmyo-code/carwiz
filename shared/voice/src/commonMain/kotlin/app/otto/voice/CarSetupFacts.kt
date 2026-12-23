@@ -47,7 +47,7 @@ internal object CarSetupFacts {
         return parts.takeIf { it.isNotEmpty() }?.let { "- Details: ${it.joinToString(", ")}." }
     }
 
-    private fun name(details: CarDetails): String? =
+    fun name(details: CarDetails): String? =
         listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
 
     private fun odometerLine(odometer: OdometerFacts, units: Units, zone: TimeZone): String? = odometer.readings.current?.let {

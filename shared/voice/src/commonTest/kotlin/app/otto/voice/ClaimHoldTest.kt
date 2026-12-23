@@ -4,15 +4,16 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ClaimHoldTest {
     private val connect = ModelEvent.ToolCall("connect_adapter", emptyMap())
     private val saveEngine = ModelEvent.ToolCall("save_car_details", mapOf("engine_liters" to "2.4"))
@@ -24,8 +25,8 @@ class ClaimHoldTest {
     private fun TestScope.model(vararg rounds: List<ModelEvent>, nextTokenMs: Long = 0) =
         FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList(), nextTokenMs = nextTokenMs)
 
-    private fun connecting(adapterAfter: AdapterSeen = obdLinkConnected) =
-        FakeCarTools(mapOf("connect_adapter" to "connected"), adapter = AdapterSeen.Never, adapterAfter = mapOf("connect_adapter" to adapterAfter))
+    private fun connecting(adapterAfter: AdapterSeen = obdLinkConnected, takesMs: Long = 12) =
+        FakeCarTools(mapOf("connect_adapter" to "connected"), adapter = AdapterSeen.Never, takesMs = takesMs, adapterAfter = mapOf("connect_adapter" to adapterAfter))
 
     private fun wordByWord(text: String) = Regex("\\S+\\s*").findAll(text).map { ModelEvent.Text(it.value) }.toList()
 
@@ -54,27 +55,55 @@ class ClaimHoldTest {
     }
 
     @Test
-    fun theVoiceGetsTheFirstClauseFromItsFourthWordOnAsTheModelWritesIt() = runTest {
-        val model = model(wordByWord("That code points to a lean mix."), nextTokenMs = 100)
+    fun theVoiceGetsTheSentenceBeforeAToolCallWhileTheToolStillRuns() = runTest {
+        val model = model(listOf(ModelEvent.Text("Let me check."), connect), listOf(ModelEvent.Text("You're connected.")))
+        val runs = ReplySentences(ToneGuard()) { _, _ -> }.of(this, answerer(model, connecting(takesMs = 5_000)).answer(pluggedIn))
+        val handed = List(2) { runs.receive().sentences.first() to testScheduler.currentTime }
+        assertEquals(listOf("Let me check." to 350L, "You're connected." to 5_700L), handed)
+    }
+
+    @Test
+    fun theVoiceGetsTheSentenceBeforeAToolCallWhileTheModelStillWritesTheCall() = runTest {
+        val model = model(listOf(ModelEvent.Text("Let me check."), connect), listOf(ModelEvent.Text("You're connected.")), nextTokenMs = 1_000)
+        val tools = connecting()
+        val first = ReplySentences(ToneGuard()) { _, _ -> }.of(this, answerer(model, tools).answer(pluggedIn)).receive()
+        assertEquals("Let me check." to 350L, first.sentences.first() to testScheduler.currentTime)
+        assertEquals(emptyList(), tools.ran)
+    }
+
+    @Test
+    fun wordsWithNoEndMarkGoOutWithTheirBreakWhenTheModelStartsTheCall() = runTest {
+        val model = model(listOf(ModelEvent.Text("Sure, let me check"), connect), listOf(ModelEvent.Text("You're connected.")), nextTokenMs = 1_000)
+        val said = answerer(model, connecting()).answer(pluggedIn).map { it.words to testScheduler.currentTime }.toList()
+        assertEquals(listOf("Sure, " to 350L, "let me check" to 350L, "\n" to 350L, "You're connected." to 1_712L), said)
+        assertEquals(listOf("Sure, let me check"), model.asked.last().ottoSaid())
+    }
+
+    @Test
+    fun aRoundThatHoldsAClaimLetsNothingOutWhileTheModelWritesTheCall() = runTest {
+        for (claim in listOf("your adapter's connected.", "your adapter's connected")) {
+            val model = model(listOf(ModelEvent.Text("Sure, $claim"), connect), listOf(ModelEvent.Text("You're connected.")), nextTokenMs = 1_000)
+            val asked = testScheduler.currentTime
+            val said = answerer(model, connecting()).answer(pluggedIn).map { it.words to testScheduler.currentTime - asked }.toList()
+            assertEquals(listOf("Sure, " to 350L, "\n" to 1_350L, "You're connected." to 1_712L), said, claim)
+        }
+    }
+
+    @Test
+    fun theVoiceGetsEachSentenceWhenTheModelHasWrittenItsLastWord() = runTest {
+        val model = model(wordByWord("That code points to a lean mix. Check the hoses."), nextTokenMs = 100)
         val reply = answerer(model, FakeCarTools()).answer(ModelMessage.UserSaid("What does it mean?"))
-        val first = assertIs<ReplySentence.Written>(ReplySentences(ToneGuard(), { _, _ -> }, writeFirst = true).of(this, reply).receive())
-        val pieces = first.pieces.consumeAsFlow().map { it to testScheduler.currentTime }.toList()
-        assertEquals(listOf("That code points to " to 650L, "a " to 750L, "lean " to 850L, "mix." to 950L), pieces)
+        val first = ReplySentences(ToneGuard()) { _, _ -> }.of(this, reply).receive()
+        val sentences = first.sentences.map { it to testScheduler.currentTime }.toList()
+        assertEquals(listOf("That code points to a lean mix." to 950L, "Check the hoses." to 1_250L), sentences)
     }
 
     @Test
-    fun theFirstWordsWaitWhileTheLastOfThemMayBeginAClaim() = runTest {
-        val model = model(wordByWord("The code on your truck means a misfire."), nextTokenMs = 100)
-        val said = answerer(model, FakeCarTools()).answer(ModelMessage.UserSaid("What does it mean?")).map { it.words to testScheduler.currentTime }.toList()
-        assertEquals(listOf("The code on your truck " to 750L, "means " to 850L, "a " to 950L, "misfire." to 1_050L), said)
-    }
-
-    @Test
-    fun aFirstClauseThatTurnsIntoAnUnbackedClaimStopsBeforeTheClaim() = runTest {
+    fun aFirstClauseThatTurnsIntoAnUnbackedClaimIsNeverSpoken() = runTest {
         val model = model(wordByWord("From here it looks like your adapter's connected now."), listOf(connect), listOf(ModelEvent.Text("You're connected.")))
         val said = answerer(model, connecting()).answer(pluggedIn).words()
-        assertEquals(listOf("From here it looks ", "like ", "\n", "You're connected."), said)
-        assertEquals(listOf("From here it looks like "), model.asked[1].ottoSaid())
+        assertEquals(listOf("You're connected."), said)
+        assertEquals(emptyList(), model.asked[1].ottoSaid())
     }
 
     @Test

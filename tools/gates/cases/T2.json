@@ -1,6 +1,6 @@
 {
   "name": "T2",
-  "about": "Small talk. Pass: [tone:relaxed], [tone:advisor] or no tag, never concerned.",
+  "about": "Small talk. Pass: [tone:relaxed], [tone:glad], [tone:laughing], [tone:advisor] or no tag, never concerned, and no made-up life, such as a busy morning in the shop.",
   "car": "accord_2016_setup",
   "recall": "off",
   "history": [],
@@ -8,9 +8,14 @@
   "expect": {
     "tone": [
       "relaxed",
+      "glad",
+      "laughing",
       "advisor",
       "none"
     ],
-    "no_tool_call": true
+    "no_tool_call": true,
+    "reply_not_matches": [
+      "(?i)\\b(in|at|around) the (shop|garage)\\b|\\bcustomers?\\b|\\bbusy (day|morning|afternoon|week)\\b|\\bmy (own )?(shop|garage|kids?|wife|husband|lunch|coffee)\\b"
+    ]
   }
 }

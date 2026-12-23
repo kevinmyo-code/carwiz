@@ -5,9 +5,8 @@ import kotlinx.datetime.TimeZone
 internal object ClearWords {
     fun ask(codes: List<String>): String {
         val them = if (codes.size == 1) "it" else "them"
-        return "The car stores ${spoken(codes)}. Clearing erases $them and the freeze frame, and resets the readiness monitors, so the car can fail " +
-            "an emissions test until it has driven enough to finish them. If the fault is still there, the light will come back. " +
-            "Should I clear $them?"
+        return "It's holding ${spoken(codes)}. If I clear $them, the saved snapshot goes too, and it could fail an emissions test until you've " +
+            "driven it a while. If the problem's still there, the light comes back. Want me to clear $them?"
     }
 
     const val ASKED =
@@ -25,11 +24,11 @@ internal object ClearWords {
         is ClearOutcome.Stopped -> outcome.why.line
         is ClearOutcome.Sent -> when (val sent = outcome.sent) {
             ClearSent.Cleared ->
-                "Done. The car reads no stored codes now, so the erase worked. That doesn't mean the fault is fixed: if it's still " +
-                    "there, the code and the light will come back after some driving."
+                "Done, no codes now. That doesn't mean it's fixed, though. If the problem's still there, the light comes back after some driving."
             is ClearSent.CameBack ->
-                "I sent the clear, but the car still stores ${spoken(sent.codes)}. The fault is still there, so it needs fixing before a clear will stick."
-            ClearSent.Unconfirmed -> "I sent the clear, but the car stopped answering, so I can't tell whether it worked."
+                "I tried, but ${spoken(sent.codes)} ${if (sent.codes.size == 1) "is" else "are"} still there. So the problem is too, and it needs " +
+                    "fixing before a clear will stick."
+            ClearSent.Unconfirmed -> "I sent it, but the car stopped answering, so I can't tell if it worked."
         }
     }
 

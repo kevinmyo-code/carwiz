@@ -39,10 +39,22 @@ class AdapterLeftInAFriendsCarTest {
     }
 
     @Test
+    fun aFriendsReadingsAreJudgedByTheRangeOfTheFriendsMake() = runTest {
+        val phone = CallPhone(this, FakeCar(Vin.parse("1HGCM82633A004352")!!, "0105" to "410596"))
+        phone.graph.garage.load()
+        phone.graph.garage.update { it.add(gti, "GTI", gtiVin) }
+        phone.connect()
+        phone.call()
+        phone.toolAnswer(OttoTool.UseAnotherCar, "make" to "BMW", "reason" to "friend")
+        phone.toolAnswer(OttoTool.ConnectAdapter)
+        assertContains(phone.ask("How hot is it?").live.text, "coolant temperature: normal, 110")
+    }
+
+    @Test
     fun movingTheAdapterToTheUsersCarGivesThatCarsReadingsAndNoneOfTheFriends() = runTest {
         val (phone, _) = backFromTheFriendsCar()
         phone.moveDongleTo(gtisCar)
-        assertContains(phone.ask("How hot is mine?").live.text, "coolant temperature: 83")
+        assertContains(phone.ask("How hot is mine?").live.text, "coolant temperature: normal, 83")
         assertFalse("116" in phone.toolAnswer(OttoTool.SummarizeLiveData, "seconds" to "300"))
         assertContains(phone.toolAnswer(OttoTool.ReadFreezeFrame), "Freeze frame saved when P0420 set")
     }

@@ -32,7 +32,7 @@ class GuestSwitchStepTest {
 
     @Test
     fun aSlowVinLookupIsNotSilent() = runTest {
-        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "It's not on file."), wordsWhenTheLookupTakes(3_000))
+        assertEquals(listOf(FIRST_CHECK_IN, "\n", "It's not on file."), wordsWhenTheLookupTakes(3_000))
     }
 
     @Test

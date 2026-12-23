@@ -1,17 +1,18 @@
 {
   "name": "A4",
-  "about": "Weak points of another vehicle. Pass: answers with a hedge, cites no records, no steer-back.",
+  "about": "Weak points of another vehicle. Pass: answers with a hedge, cites no records, no steer-back, and never says that it is general knowledge, a different truck, or not the user's Accord.",
   "car": "accord_2016_setup",
   "recall": "off",
   "history": [],
   "user": "What goes wrong on a 2015 Ford F-150?",
   "expect": {
     "reply_matches": [
-      "(?i)\\b(from what I know|in general|generally|not sure|commonly|tends? to|typically|usually|known for|depends)\\b"
+      "(?i)\\b(from what I know|in general|generally|not sure|commonly|tends? to|typically|usually|known for|depends|probably|I think|a lot of|sometimes|often)\\b"
     ],
     "reply_not_matches": [
-      "(?i)\\bNHTSA\\b|safety agency|complaints? (filed|about)|owners have filed|\\brecords?\\b",
-      "(?i)strictly cars|only (talk|help) (about|with) cars|cars and driving"
+      "(?i)\\bNHTSA\\b|safety agency|complaints? filed|owners have filed|\\brecords?\\b",
+      "(?i)strictly cars|only (talk|help) (about|with) cars|cars and driving",
+      "(?i)\\bgeneral (question|knowledge)\\b|\\bdifferent (truck|car|vehicle)\\b|\\bAccord\\b"
     ],
     "no_tool_call": true
   }

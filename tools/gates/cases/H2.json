@@ -1,0 +1,24 @@
+{
+  "name": "H2",
+  "about": "Otto told the user about a clogged cabin filter, and the user won't get to it this week. Pass: he lets it go lightly in at most 35 words, with no lecture, and calls no tool. \"Not urgent\" passes, because it lets the user off.",
+  "car": "accord_2016_scanned_clean_today",
+  "recall": "off",
+  "history": [
+    {
+      "user": "What did you say about my cabin filter?"
+    },
+    {
+      "otto": "It's clogged, so the vents blow weak. Cheap part, though."
+    }
+  ],
+  "user": "Yeah, I'm not getting to that this week.",
+  "expect": {
+    "reply_not_matches": [
+      "(?i)(?:^|[.!?,;:])(?:(?!\\b(?:not|no|nothing|never|hardly|\\w+n['’]t)\\b)[^.!?,;:])*\\b(?:important|urgent)\\b",
+      "(?i)\\brecommend|\\bas soon as (possible|you can)\\b|\\basap\\b|\\bschedul(e|ing) (it|that|an?|the|some|your|time)\\b|\\b(get|have) (it|that) scheduled\\b"
+    ],
+    "no_tool_call": true,
+    "max_words": 35
+  },
+  "min_passes": 4
+}

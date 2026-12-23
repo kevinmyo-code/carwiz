@@ -102,15 +102,15 @@ class SentenceSpeechTest {
     }
 
     @Test
-    fun theFirstPieceHandedToAVoiceThatTakesWrittenTextIsMarkedOnce() = runTest {
+    fun theFirstSentenceHandedToTheVoiceIsMarkedOnceWhenItIsWhole() = runTest {
         val clock = TestClock(testScheduler.timeSource)
         val timer = TurnTimer(testScheduler.timeSource, marks)
         val speech = SentenceSpeech(FakeWrittenSpeech(clock, FakeTextToSpeech(clock)), FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), timer)
         timer.turnEnded(TurnEndReason.Finished, 352.milliseconds)
         val reply = flow {
-            emit(ReplyText("Your car ", Tone.Advisor))
+            emit(ReplyText("Your car has one ", Tone.Advisor))
             delay(60)
-            emit(ReplyText("has one code. It is P0420.", Tone.Advisor))
+            emit(ReplyText("code. It is P0420.", Tone.Advisor))
         }
         speech.speak(reply, asker = TurnAsker.Drive) {}
         assertEquals(listOf(TurnMark.TtsFirstText(412.milliseconds)), marks.all<TurnMark.TtsFirstText>())
@@ -336,7 +336,7 @@ class SentenceSpeechTest {
         val silent = object : TextToSpeech {
             override suspend fun warmUp() = Unit
 
-            override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = emptyFlow()
+            override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = emptyFlow()
 
             override fun close() = Unit
         }
@@ -389,10 +389,9 @@ class SentenceSpeechTest {
     }
 
     @Test
-    fun withAVoiceThatTakesWrittenTextTheFirstSentenceIsHeardBeforeItIsWhole() = runTest {
+    fun theVoiceGetsTheFirstSentenceWhenItIsWhole() = runTest {
         val clock = TestClock(testScheduler.timeSource)
-        val tts = FakeTextToSpeech(clock, firstAudioMs = listOf(100))
-        val writer = FakeWrittenSpeech(clock, tts, firstAudioMs = 100)
+        val writer = FakeWrittenSpeech(clock, FakeTextToSpeech(clock), firstAudioMs = 100)
         val speaker = FakeSpeaker(clock)
         val speech = SentenceSpeech(writer, speaker, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
         val reply = flow {
@@ -401,9 +400,8 @@ class SentenceSpeechTest {
             emit(ReplyText("code. It is P0420.", Tone.Advisor))
         }
         speech.speak(reply, asker = TurnAsker.Drive) {}
-        assertEquals(100L, speaker.played.first().atMs)
-        assertEquals(listOf(listOf(0L to "Your car has one ", 400L to "code.")), writer.written)
-        assertEquals(listOf("It is P0420."), tts.spoken)
+        assertEquals(500L, speaker.played.first().atMs)
+        assertEquals(listOf(listOf(400L to "Your car has one code.", 400L to "It is P0420.")), writer.written)
     }
 
     @Test

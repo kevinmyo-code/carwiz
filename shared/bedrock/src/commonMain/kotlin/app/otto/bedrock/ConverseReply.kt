@@ -44,7 +44,7 @@ class ConverseReply {
     private fun started(event: JsonObject): List<ModelEvent> {
         val toolUse = (event["start"] as? JsonObject)?.get("toolUse") as? JsonObject ?: return emptyList()
         calls[event.index()] = PartialCall(toolUse.text("name") ?: throw BedrockFailed("the model started a tool call with no name"))
-        return emptyList()
+        return listOf(ModelEvent.ToolCallStarted)
     }
 
     private fun delta(event: JsonObject): List<ModelEvent> {

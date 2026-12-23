@@ -99,7 +99,7 @@ internal object CheckupReport {
 
     private fun carData(live: LiveWindow): String {
         val answering = live.state is LiveState.Sampling && live.series.any { series -> series.points.any { it is LivePoint.Value } }
-        return if (answering) "The car is answering: live values are coming in." else LiveReport.stateLine(live.state, hasValues = false)
+        return if (answering) "The car is answering: live values are coming in." else LiveReport.stateLine(live.state)
     }
 
     private fun Duration.spoken(): String = when {

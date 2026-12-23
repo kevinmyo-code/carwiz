@@ -75,7 +75,7 @@ object UserCues {
         return asksToRepeat(wordsOf(asked.text)) && before.drop(at + 1).any { ottoWords(it) != null }
     }
 
-    private fun lastExchange(before: List<ModelMessage>): String? {
+    internal fun lastExchange(before: List<ModelMessage>): String? {
         val asked = before.indexOfLast { it is ModelMessage.UserSaid }
         val ottoLast = before.drop(asked + 1).mapNotNull(::ottoWords).lastOrNull() ?: return null
         return listOfNotNull((before.getOrNull(asked) as? ModelMessage.UserSaid)?.text, ottoLast).joinToString(" ")

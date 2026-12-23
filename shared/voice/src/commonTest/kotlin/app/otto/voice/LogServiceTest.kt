@@ -38,7 +38,7 @@ class LogServiceTest {
     fun aCleanEntryOrSkipComesBackAsWhatWasSavedInThePhonesUnit() = runTest {
         val logged = answer("item" to "brake_pads", "months_ago" to "2", "mileage_kilometres" to "90000", units = Units.Metric)
         val skipped = answer("item" to "tire_rotation", "not_known" to "true")
-        assertEquals(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.BrakePads), DoneWhen.About(2, now), SaidDistance(90_000, DistanceUnit.Kilometres)), (logged as ToolAnswer.Saved).save)
+        assertEquals(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.BrakePads), DoneWhen.About(2, now), SaidDistance(90_000, DistanceUnit.Kilometres), LocalDate.parse("2026-12-13")), (logged as ToolAnswer.Saved).save)
         assertEquals(CleanSave.ServiceSkipped(ServiceItem.TireRotation), (skipped as ToolAnswer.Saved).save)
     }
 
@@ -69,7 +69,7 @@ class LogServiceTest {
         val belt = checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt"))
         assertEquals(listOf(ServiceEntry(belt, DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(63_000), EntrySource.Call)), book.entries)
         assertEquals("Saved to the maintenance log: Replaced the serpentine belt on 2026-11-02, at 63000 miles.", result.told)
-        assertEquals(CleanSave.ServiceLogged(belt, DoneWhen.On(LocalDate.parse("2026-11-02")), SaidDistance(63_000, DistanceUnit.Miles)), (result as ToolAnswer.Saved).save)
+        assertEquals(CleanSave.ServiceLogged(belt, DoneWhen.On(LocalDate.parse("2026-11-02")), SaidDistance(63_000, DistanceUnit.Miles), LocalDate.parse("2026-12-13")), (result as ToolAnswer.Saved).save)
     }
 
     @Test

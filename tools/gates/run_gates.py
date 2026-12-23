@@ -25,6 +25,7 @@ import math
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -32,6 +33,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import busy_retry
 import prices
 import spend_approval
 
@@ -55,7 +57,7 @@ SPEND_BUCKET = "gates"
 
 TONE = re.compile(r"^\s*\[tone:\s*([A-Za-z _-]+?)\s*\]\s*")
 CLOSERS = re.compile(r"(?i)\banything else\b|\blet me know\b")
-EXPECTS = {"reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count", "tone"}
+EXPECTS = {"reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count", "tone", "max_words"}
 
 
 class GateError(Exception):
@@ -92,6 +94,9 @@ def checked_expect(name: str, case: dict) -> dict:
     if counts is not None and (not isinstance(counts, dict) or not counts
                                or not all(type(n) is int and n >= 0 for n in counts.values())):
         raise GateError(f"case {name}: tool_call_count maps each tool name to a whole number from 0")
+    max_words = expect.get("max_words")
+    if max_words is not None and (type(max_words) is not int or max_words < 1):
+        raise GateError(f"case {name}: max_words must be a whole number from 1")
     min_passes = case.get("min_passes")
     if min_passes is not None and (not isinstance(min_passes, int) or min_passes < 1):
         raise GateError(f"case {name}: min_passes must be a whole number from 1")
@@ -176,6 +181,10 @@ def tone_of(reply: str) -> tuple[str, str]:
     return (found.group(1).strip().lower(), reply[found.end():]) if found else ("none", reply.strip())
 
 
+def word_count(words: str) -> int:
+    return len(words.split())
+
+
 def failed(expect: dict, words: str, tone: str, calls: list[str]) -> str | None:
     """Why a run failed its expectations, or None when it passed."""
     for pattern in expect.get("reply_matches", []):
@@ -194,6 +203,8 @@ def failed(expect: dict, words: str, tone: str, calls: list[str]) -> str | None:
             return f"called {tool} {calls.count(tool)} times, wanted {wanted}"
     if "tone" in expect and tone not in expect["tone"]:
         return f"tone {tone}, wanted {' or '.join(expect['tone'])}"
+    if "max_words" in expect and word_count(words) > expect["max_words"]:
+        return f"said {word_count(words)} words, wanted at most {expect['max_words']}"
     return None
 
 
@@ -205,7 +216,7 @@ def passes_needed(min_passes: int | None, runs: int) -> int:
 
 
 def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | None, str, str, list[str]]:
-    """One request, refused once the ledger is at its cap: why it failed or None, the words, the tone and the tools."""
+    """One run, refused once the ledger is at its cap: why it failed or None, the words, the tone and the tools."""
     ledger.check()
     try:
         reply, calls, usage = send(gate["url"], key, gate["body"])
@@ -225,17 +236,33 @@ def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
 
 def run_line(label: str, run: int, runs: int, why: str | None, words: str, tone: str, calls: list[str]) -> str:
     called = f" calls={','.join(calls)}" if calls else ""
-    return (f"{label} run {run}/{runs} {'PASS' if why is None else 'FAIL'} {why or 'ok'} | words={len(words.split())} "
+    return (f"{label} run {run}/{runs} {'PASS' if why is None else 'FAIL'} {why or 'ok'} | words={word_count(words)} "
             f"closers={len(CLOSERS.findall(words))} tone={tone}{called} | {words[:SHOWN_CHARS]!r}")
 
 
-def run_case(gate: dict, runs: int, key: str, send, ledger: prices.Ledger) -> bool:
+def new_file(out: Path | None) -> None:
+    if out:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.open("x").close()
+
+
+def keep(out: Path | None, case: dict, run: int, why: str | None, words: str, tone: str, calls: list[str]) -> None:
+    if out is None:
+        return
+    line = {**case, "run": run, "passed": why is None, "why": why, "tone": tone, "calls": calls,
+            "words": word_count(words), "reply": words}
+    with out.open("a", encoding="utf-8") as kept:
+        kept.write(json.dumps(line, ensure_ascii=False) + "\n")
+
+
+def run_case(gate: dict, runs: int, key: str, send, ledger: prices.Ledger, out: Path | None) -> bool:
     passes, closers, lengths, tones = 0, 0, [], Counter()
     for run in range(1, runs + 1):
         why, words, tone, calls = one_run(gate, key, send, ledger)
+        keep(out, {"case": gate["name"]}, run, why, words, tone, calls)
         passes += why is None
         closers += len(CLOSERS.findall(words))
-        lengths.append(len(words.split()))
+        lengths.append(word_count(words))
         tones[tone] += 1
         print(run_line(gate["name"], run, runs, why, words, tone, calls))
     needed = passes_needed(gate["min_passes"], runs)
@@ -256,13 +283,14 @@ def verdict(z: float) -> str:
     return "new worse" if z <= -Z_CLEAR else "new better" if z >= Z_CLEAR else "no clear difference"
 
 
-def ab_case(old: dict, new: dict, runs: int, key: str, send, ledger: prices.Ledger) -> float:
+def ab_case(old: dict, new: dict, runs: int, key: str, send, ledger: prices.Ledger, out: Path | None) -> float:
     """Runs old and new in turn, swapping which goes first each run, and prints both pass rates and their z."""
     passed = {"old": 0, "new": 0}
     for run in range(1, runs + 1):
         order = (("old", old), ("new", new)) if run % 2 else (("new", new), ("old", old))
         for label, gate in order:
             why, words, tone, calls = one_run(gate, key, send, ledger)
+            keep(out, {"case": gate["name"], "side": label}, run, why, words, tone, calls)
             passed[label] += why is None
             print(run_line(f"{gate['name']} {label}", run, runs, why, words, tone, calls))
     z = two_proportion_z(passed["old"], passed["new"], runs)
@@ -301,6 +329,8 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get(PROPERTIES_ENV, REPO / "local.properties")),
                     help=f"the local.properties that holds {KEY_NAME} and {REGION_NAME} (default ${PROPERTIES_ENV} or the repository's)")
     ap.add_argument("--endpoint-url", help="send to this endpoint instead of Bedrock's in BEDROCK_REGION; https, or http on this machine")
+    ap.add_argument("--out", type=Path, metavar="FILE",
+                    help="keep each run in this new file, one JSON object a line, with the whole reply")
     spend_approval.add_flag(ap)
     args = ap.parse_args(argv)
     spend_approval.require(ap, args)
@@ -308,22 +338,26 @@ def arguments(argv: list[str]) -> argparse.Namespace:
         ap.error("--runs must be at least 1")
     if args.cap <= 0:
         ap.error("--cap must be above 0")
+    if args.out and args.out.exists():
+        ap.error(f"--out {args.out} exists; name a new file")
     return args
 
 
 def main_ab(args: argparse.Namespace, cases: Path, send, ledger: prices.Ledger) -> int:
     pairs = load_pair(args.ab[0], args.ab[1], cases, args.case, endpoint(args.properties, args.endpoint_url))
     key = read_key(args.properties)
+    new_file(args.out)
     print(f"{len(pairs)} cases, {args.runs} runs each of old {args.ab[0]} and new {args.ab[1]}; "
           f"key read from {args.properties}")
-    worse = [old["name"] for old, new in pairs if ab_case(old, new, args.runs, key, send, ledger) <= -Z_CLEAR]
+    worse = [old["name"] for old, new in pairs if ab_case(old, new, args.runs, key, send, ledger, args.out) <= -Z_CLEAR]
     print(f"ab: {len(pairs)} cases compared" + (f"; new clearly worse on: {', '.join(worse)}" if worse else
                                                 "; new is clearly worse on none"))
     return 1 if worse else 0
 
 
-def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask) -> int:
+def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask, sleep=time.sleep) -> int:
     args = arguments(argv)
+    send = busy_retry.asking_again(send, sleep)
     ledger = prices.Ledger(cap_usd=args.cap)
     try:
         if args.ab:
@@ -332,8 +366,9 @@ def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask) 
             return code
         gates = load(bodies, cases, args.case, endpoint(args.properties, args.endpoint_url))
         key = read_key(args.properties)
+        new_file(args.out)
         print(f"{len(gates)} cases, {args.runs} runs each; key read from {args.properties}")
-        below = [gate["name"] for gate in gates if not run_case(gate, args.runs, key, send, ledger)]
+        below = [gate["name"] for gate in gates if not run_case(gate, args.runs, key, send, ledger, args.out)]
     except prices.OverBudget as e:
         print(f"stopped: {e}")
         return 2

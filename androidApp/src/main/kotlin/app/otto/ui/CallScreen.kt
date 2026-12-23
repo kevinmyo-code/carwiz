@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.theme.OttoSize
@@ -49,9 +50,15 @@ fun CallScreen(
     val onCall = OttoTheme.colors.onCall
     Column(modifier.background(OttoTheme.colors.callPage)) {
         TopBar(onLeave, tint = onCall) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(end = OttoSpace.near)) {
                 Text(stringResource(R.string.call_title), style = OttoTheme.type.subtitle, color = onCall)
-                carName?.let { Text(it, style = OttoTheme.type.small, color = onCall) }
+                Text(
+                    listOfNotNull(stringResource(R.string.call_role), carName).joinToString(PARTS_APART),
+                    style = OttoTheme.type.small,
+                    color = onCall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             callTime()?.let { Text(it, style = OttoTheme.type.subtitle, color = onCall) }
         }

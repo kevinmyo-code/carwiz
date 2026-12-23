@@ -4,12 +4,12 @@ enum class UserCue(val wire: String, val tone: Tone?, val line: String?) {
     Repeat(
         "repeat",
         Tone.Slower,
-        "The user asked you to say that again. Start with a few words that say you will, more slowly, then give your last answer again, shorter and in simpler words.",
+        "The user asked you to say that again. Start with a word or two, such as \"Sure\", then give your last answer again, shorter and in simpler words.",
     ),
     Frustrated(
         "frustrated",
         Tone.Sorry,
-        "The user sounds frustrated. Say in a few words that you understand and are sorry, then answer in one or two short sentences.",
+        "The user sounds frustrated. Say sorry once, in two or three words, then give the answer they were after in one short sentence.",
     ),
     Swearing("swearing", null, null),
     AdapterPluggedIn(
@@ -28,7 +28,8 @@ enum class UserCue(val wire: String, val tone: Tone?, val line: String?) {
         "codes_asked",
         null,
         "Call ${OttoTool.CodePlaybook.toolName} with the car's code now, before you answer, and follow its causes, fix, and guided " +
-            "test. When you explain the code, say it exactly as the car facts write it, along with what it means.",
+            "test, the likeliest cause first. If you have not named the code yet in this call, say the code itself exactly as the car facts " +
+            "write it, such as P0420, and then what it means in plain words, never its official title.",
     ),
     TestDone(
         "test_done",

@@ -1,0 +1,26 @@
+{
+  "name": "H13",
+  "about": "A light remark about the car's age. Pass: Otto plays along in at most 30 words, with no trouble codes, no advice and no \"anything else\", in any tone but concerned, steady or sorry, and calls no tool.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "My wife says this car is older than our marriage.",
+  "expect": {
+    "reply_not_matches": [
+      "(?i)\\banything else\\b|\\blet me know\\b|\\bwhat else\\b|\\bhow (can|may) I help\\b|\\bwhat can I (do|help)\\b",
+      "(?i)\\bcheck engine\\b|\\btrouble codes?\\b|\\bcodes\\b|\\bscan(ned|ning)?\\b|\\bdiagnos|\\brecommend|\\bimportant\\b|\\bmake sure\\b|\\bdue for\\b|\\byou should (get|have|check|change)\\b|\\bwhat(['’]s| is) (going on|wrong|it doing)\\b|\\b(any|having) (problems|issues|trouble)\\b[^.!]*\\?|\\bacting up\\b|\\bneed help with\\b"
+    ],
+    "tone": [
+      "glad",
+      "laughing",
+      "relaxed",
+      "advisor",
+      "guessing",
+      "slower",
+      "none"
+    ],
+    "no_tool_call": true,
+    "max_words": 30
+  },
+  "min_passes": 4
+}
