@@ -130,6 +130,32 @@ On [Kevin's three calls](#three-calls-on-2026-12-23) with the new rules, all 21 
 
 All 4 were held turns whose guess had begun its answer before the final words came. A guess hands its text over only after the final words, and the text reached the voice 52 to 110 ms after them. By then the sound had started. So since 2026-12-23 no sound plays when the guess holds a whole first sentence. See [fast turns](../architecture.md#fast-turns). By their timing, that was so on at least 3 of the 4. By estimate, the answer then starts about 0.2 s sooner, and the first sound comes about 0.2 s later.
 
+### Which sounds fit
+
+On 3 of Kevin's calls on 2026-12-23, 3 of 21 quick sounds did not fit what he had said. A sentence that no rule knew got one of nine sounds. Five of them, "Mm-hm.", "Uh huh.", "Yeah.", "Gotcha.", and "Alright.", agree with the user. After a problem or an objection they sound as if it did not matter. So each row of `AckChoice` now names its own sounds, and one row catches a problem that no other row knows.
+
+The lists of sounds come from 960 made-up sentences, most of them hard ones, such as complaints, objections, and small talk after an answer. Four AI listeners, each with its own set and no view of the rules, marked the sounds that fit each sentence and the sounds that are wrong. The rules were written with two of the sets in view. For the other two, only the totals were read. Each share below is the chance that a sentence gets a sound that its listener marked as wrong, or as fitting.
+
+| Set | Sentences | Wrong sound, before | Wrong sound, now | Fitting sound, before | Fitting sound, now |
+| --- | --- | --- | --- | --- | --- |
+| In view | 170 | 36% | 9% | 32% | 57% |
+| In view | 370 | 20% | 5% | 20% | 39% |
+| Held out | 170 | 37% | 16% | 31% | 55% |
+| Held out | 250 | 18% | 9% | 23% | 39% |
+
+The rest of the time, a sentence gets a sound that its listener marked as neither.
+
+On Kevin's 21 turns, the sound fits on 19 with the new rules, up from 16. An AI session read those turns too, so no person has scored the sounds yet. Of the other two, one is doubtful. The other was a "no" with a question behind it, and it got its rule after that check.
+
+Two more sets test the risk that a sound passes for a yes. In each, 100 made-up sentences plan to drive on, put a repair off, or play a problem down. "Okay.", "Got it.", "Right.", and every sound that agrees count as a yes. The share is the chance that such a sentence gets one.
+
+| Set | A yes, before | A yes, now |
+| --- | --- | --- |
+| In view | 71% | 30% |
+| Held out | 77% | 46% |
+
+No list of words catches the rest, such as "If it dies it dies." So the answer after the sound has to say when the car is not safe to drive.
+
 ## The move to Claude Haiku 5.5
 
 The model's first chunk is the largest stage, and no free change could shorten it. So on 2026-12-23 Kevin moved the calls to Claude Haiku 5.5, straight from Anthropic. With Otto's own request, sent from Kevin's laptop, its first sentence was ready about 0.15 s sooner than from Haiku 4.5 on Bedrock. It costs about an eighth as much. [Language models that might answer sooner](faster-models.md) holds the tests.

@@ -17,8 +17,8 @@ internal class QuickSounds(private val library: ClipLibrary, private val random:
     private val lastPlays = mutableMapOf<Set<String>, LastPlay>()
     private var plays = 0
 
-    fun next(kinds: List<ClipKind>, said: String): QuickSound? {
-        val recorded = kinds.flatMap { kind -> library.variants(kind).map { QuickSound(kind, it) } }.ifEmpty { return null }
+    fun next(fitting: List<AckSound>, said: String): QuickSound? {
+        val recorded = fitting.flatMap(::recordingsOf).ifEmpty { return null }
         val justSaid = " ${UserCues.wordsOf(said)} "
         val sounds = recorded.map { it.heardAs }.distinct()
         val sound = rested(sounds.filter { words -> words.none { " $it " in justSaid || it == RIGHT && A_SIDE.containsMatchIn(justSaid) } }.ifEmpty { sounds }).random(random)
@@ -27,6 +27,8 @@ internal class QuickSounds(private val library: ClipLibrary, private val random:
         lastPlays[sound] = LastPlay(plays++, picked.clip)
         return picked
     }
+
+    private fun recordingsOf(sound: AckSound): List<QuickSound> = library.variants(sound.kind).filter { it.words == sound.words }.map { QuickSound(sound.kind, it) }
 
     private fun rested(sounds: List<Set<String>>): List<Set<String>> =
         sounds.filter { othersSince(it) >= OTHERS_BEFORE_A_REPEAT }.ifEmpty { listOf(sounds.minBy { lastPlays.getValue(it).at }) }
