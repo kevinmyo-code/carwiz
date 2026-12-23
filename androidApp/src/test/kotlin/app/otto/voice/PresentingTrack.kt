@@ -19,6 +19,7 @@ class PresentingTrack : AudioTrack(
 ) {
     var presented: Long? = null
     var head = 0
+    val volumes = mutableListOf<Float>()
     private var params = PlaybackParams()
 
     override fun write(audioData: ShortArray, offsetInShorts: Int, sizeInShorts: Int): Int = sizeInShorts
@@ -29,6 +30,11 @@ class PresentingTrack : AudioTrack(
     }
 
     override fun getPlaybackHeadPosition(): Int = head
+
+    override fun setVolume(gain: Float): Int {
+        volumes += gain
+        return SUCCESS
+    }
 
     override fun setPlaybackParams(params: PlaybackParams) {
         this.params = params

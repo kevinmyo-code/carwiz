@@ -251,6 +251,17 @@ class SentenceSpeechTest {
     }
 
     @Test
+    fun ottoIsLoweredAndComesBackUpOnceForEachChange() = runTest {
+        val parts = parts()
+        parts.speech.lower(false)
+        delay(100)
+        repeat(2) { parts.speech.lower(true) }
+        delay(100)
+        repeat(2) { parts.speech.lower(false) }
+        assertEquals(listOf(FakeSpeaker.Volume(100, 0.5f), FakeSpeaker.Volume(200, 1f)), parts.speaker.volumes)
+    }
+
+    @Test
     fun stoppingAfterABargeInSilencesTheSpeakerAndMarksTheStop() = runTest {
         val parts = parts()
         parts.speaker.play(clip("pickup_1"))
@@ -356,6 +367,8 @@ class SentenceSpeechTest {
             override fun play(clip: Clip) = Unit
 
             override fun play(audio: ReplyAudio) = Unit
+
+            override fun volume(share: Float) = Unit
 
             override fun stop() = Unit
         }

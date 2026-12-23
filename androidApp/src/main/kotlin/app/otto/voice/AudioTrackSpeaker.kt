@@ -27,6 +27,7 @@ class AudioTrackSpeaker(
     private val generation = AtomicInteger()
     private val trackLock = Any()
     private var track: OpenTrack? = null
+    private var volume = AudioTrack.getMaxVolume()
     private val firstEndLogged = AtomicBoolean()
     private val queues = AtomicLong()
     private val lateEndLoggedFor = AtomicLong(-1)
@@ -59,6 +60,13 @@ class AudioTrackSpeaker(
 
     override fun play(audio: ReplyAudio) = queue(audio.pcm)
 
+    override fun volume(share: Float) {
+        synchronized(trackLock) {
+            volume = share
+            playingTrack()?.setVolume(share)
+        }
+    }
+
     override fun stop() {
         val stoppedAt = generation.incrementAndGet()
         queuedFrames = 0
@@ -90,8 +98,10 @@ class AudioTrackSpeaker(
     }
 
     private fun presented(): PlayedFrames? = synchronized(trackLock) {
-        track?.takeIf { it.generation == generation.get() }?.track?.playedFrames()
+        playingTrack()?.playedFrames()
     }
+
+    private fun playingTrack(): AudioTrack? = track?.takeIf { it.generation == generation.get() }?.track
 
     private fun guarded(task: () -> Unit) {
         try {
@@ -122,7 +132,10 @@ class AudioTrackSpeaker(
 
     private fun open(queuedIn: Int): AudioTrack = openTrack().also {
         it.playbackParams = PlaybackParams().setSpeed(Playback.SPEED).setPitch(KEPT_PITCH)
-        synchronized(trackLock) { track = OpenTrack(it, queuedIn) }
+        synchronized(trackLock) {
+            it.setVolume(volume)
+            track = OpenTrack(it, queuedIn)
+        }
         it.play()
         log.write("speaker on rate=${ReplyAudio.SAMPLE_RATE_HZ} speed=${Playback.SPEED}")
     }

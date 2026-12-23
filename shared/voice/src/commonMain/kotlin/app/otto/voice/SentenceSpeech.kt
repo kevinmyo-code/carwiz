@@ -22,6 +22,7 @@ class SentenceSpeech(
     private val timer: TurnTimer,
 ) : SpeechOut {
     private val playingOrQueued = mutableListOf<SpokenSentence>()
+    private var lowered = false
     override val playing: Boolean get() = speaker.playing
 
     override fun ring() = when (val ring = clips.ring()) {
@@ -80,6 +81,12 @@ class SentenceSpeech(
     override fun goodbye(goodbye: Goodbye): List<OttoLine> = clips.goodbye(goodbye)
 
     override suspend fun finishPlaying() = delay(speaker.untilQuiet)
+
+    override fun lower(on: Boolean) {
+        if (on == lowered) return
+        lowered = on
+        speaker.volume(if (on) LOWERED else FULL)
+    }
 
     override fun stop() {
         speaker.stop()
@@ -157,5 +164,10 @@ class SentenceSpeech(
         playingOrQueued.removeAll { it.heard }
         playingOrQueued += sentence
         return sentence
+    }
+
+    private companion object {
+        const val FULL = 1f
+        const val LOWERED = 0.5f
     }
 }

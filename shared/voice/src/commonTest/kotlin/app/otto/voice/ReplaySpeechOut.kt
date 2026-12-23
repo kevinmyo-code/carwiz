@@ -51,6 +51,8 @@ internal class ReplaySpeechOut(private val clock: TestClock) : SpeechOut {
 
     override suspend fun finishPlaying() = delay(maxOf(0L, playsUntilMs - clock.nowMs))
 
+    override fun lower(on: Boolean) = Unit
+
     override fun stop() {
         playsUntilMs = 0L
         queued.forEach(SpokenSentence::stop)

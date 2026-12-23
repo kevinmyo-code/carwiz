@@ -28,6 +28,8 @@ class FakeSpeechOut(
     var stops = 0
         private set
     val stoppedAtMs = mutableListOf<Long>()
+    val lowers = mutableListOf<Lower>()
+    val lowered: Boolean get() = lowers.lastOrNull()?.on == true
     private var replyPlaysUntilMs = 0L
 
     private val audioEndsAtMs: Long get() = maxOf(pickedUpAtMs?.let { it + PICKUP_CLIP_MS } ?: 0L, replyPlaysUntilMs)
@@ -90,6 +92,10 @@ class FakeSpeechOut(
 
     override suspend fun finishPlaying() = delay(maxOf(0L, audioEndsAtMs - clock.nowMs))
 
+    override fun lower(on: Boolean) {
+        if (on != lowered) lowers += Lower(clock.nowMs, on)
+    }
+
     override fun stop() {
         stops++
         stoppedAtMs += clock.nowMs
@@ -100,6 +106,8 @@ class FakeSpeechOut(
     }
 
     data class Played(val words: String, val startMs: Long, val endMs: Long)
+
+    data class Lower(val atMs: Long, val on: Boolean)
 
     companion object {
         val pickup = Clip("pickup_1", "Otto here!")

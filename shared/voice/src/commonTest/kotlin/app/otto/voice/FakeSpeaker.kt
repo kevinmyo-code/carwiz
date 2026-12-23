@@ -6,7 +6,10 @@ import kotlin.time.Duration.Companion.milliseconds
 class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500) : Speaker {
     data class Played(val atMs: Long, val what: String, val heardAtMs: Long)
 
+    data class Volume(val atMs: Long, val share: Float)
+
     val played = mutableListOf<Played>()
+    val volumes = mutableListOf<Volume>()
     val stoppedAtMs = mutableListOf<Long>()
     private var busyUntil = 0L
 
@@ -17,6 +20,10 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
     override fun play(clip: Clip) = start(clip.id, CLIP_MS)
 
     override fun play(audio: ReplyAudio) = start("audio", lengthMs(audio))
+
+    override fun volume(share: Float) {
+        volumes += Volume(clock.nowMs, share)
+    }
 
     override fun stop() {
         if (playing) stoppedAtMs += clock.nowMs

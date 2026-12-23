@@ -67,6 +67,8 @@ class AudioModeSwitch(
             if (spoken) out.play(audio)
         }
 
+        override fun volume(share: Float) = out.volume(share)
+
         override fun stop() = out.stop()
     }
 

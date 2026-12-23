@@ -34,5 +34,7 @@ interface SpeechOut {
 
     suspend fun finishPlaying()
 
+    fun lower(on: Boolean)
+
     fun stop()
 }
