@@ -37,6 +37,26 @@ class SinceCodesClearedReadTest {
         assertEquals(Reading.Read(ClearedCount(255, atLeast = true)), sinceCleared(car + ("0130" to "4130FF")).first.warmUps)
     }
 
+    private suspend fun TestScope.countsFrom(vararg answers: Pair<String, String>): List<Int?> =
+        sinceCleared(car + answers).first.let { read -> listOf(read.warmUps, read.kilometres).map { (it as? Reading.Read)?.value?.value } }
+
+    @Test
+    fun aCountAtItsCapGivesWayToAnotherComputersCount() = runTest {
+        assertEquals(listOf<Int?>(3, 5), countsFrom("0130" to "4130FF\r413003", "0131" to "4131FFFF\r41310005"))
+        assertEquals(listOf<Int?>(3, 5), countsFrom("0130" to "413003\r4130FF", "0131" to "41310005\r4131FFFF"))
+        assertEquals(listOf<Int?>(255, 65_535), countsFrom("0130" to "4130FF\r4130FF", "0131" to "4131FFFF\r4131FFFF"))
+    }
+
+    @Test
+    fun aComputerThatSaysZeroBesideACountAtItsCapProvesNoClear() = runTest {
+        assertEquals(listOf<Int?>(255, 65_535), countsFrom("0130" to "4130FF\r413000", "0131" to "4131FFFF\r41310000"))
+    }
+
+    @Test
+    fun ofTwoCountsBelowTheCapTheFirstIsKept() = runTest {
+        assertEquals(listOf<Int?>(200, 30_000), countsFrom("0130" to "4130C8\r413003", "0131" to "41317530\r41310005"))
+    }
+
     @Test
     fun aCarThatDoesNotSupportThemGivesNoDataNotZeroAndIsNeverAsked() = runTest {
         val (read, sent) = sinceCleared(car + ("0120" to "412000000001"))

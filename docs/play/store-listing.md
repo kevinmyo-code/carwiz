@@ -1,6 +1,6 @@
 # Google Play store listing
 
-This page holds the text and the graphics of Otto's Google Play store listing, so that a session can fill in Play Console from the repository. Kevin approves each change before it goes into Play Console. The text and images below went to Google for review on 2026-12-21. Testers in a closed test see the listing, and the public sees it only after production access.
+This page holds the text and the graphics of Otto's Google Play store listing, so that a session can fill in Play Console from the repository. Kevin approves each change before it goes into Play Console. The listing first went to Google for review on 2026-12-21. Kevin approved the Anthropic line and new images from the redesigned app on 2026-12-23, and both go live after the next release. Testers in a closed test see the listing, and the public sees it only after production access.
 
 ## App details
 
@@ -57,7 +57,7 @@ At most 4,000 characters. Remove the last line when Otto leaves testing.
 > GOOD TO KNOW
 > • Otto can be wrong. Ask a mechanic before any repair that affects safety, such as brakes or steering.
 > • Keep your eyes on the road. Park before you look at the screen or run a test.
-> • During a call, your voice goes to Cartesia to become text, and the words go to Anthropic's Claude on Amazon Bedrock for an answer. Otto asks for your permission first and keeps no recordings.
+> • During a call, your voice goes to Cartesia to become text, and the words go to Anthropic's Claude for an answer, or to Claude on Amazon Bedrock when Anthropic is down. Otto asks for your permission first and keeps no recordings.
 > • While Help improve Otto is on, a copy of each call's text also goes to Otto's server. You can turn that off in Settings.
 >
 > Otto is in testing. Tell him what he got wrong, and it helps us fix it.
@@ -70,11 +70,11 @@ The images are in `docs/play/graphics/`. The screenshots tell one story: a 1998 
 | --- | --- | --- | --- | --- |
 | App icon | `graphics/icon-512.png` | 512 x 512 | | |
 | Feature graphic | `graphics/feature-1024x500.png` | 1024 x 500 | "The mechanic you can call." | |
-| Phone screenshot 1 | `graphics/1-home-trouble.png` | 1080 x 1920 | "Engine light on? Call Otto." | Home screen with one trouble code and the Call Otto key |
+| Phone screenshot 1 | `graphics/1-home-trouble.png` | 1080 x 1920 | "Engine light on? Call Otto." | Home screen for a Cherokee: Engine light on, one active code, and the Call Otto button |
 | Phone screenshot 2 | `graphics/2-call-words.png` | 1080 x 1920 | "Ask what the light means" | Live words of a call about code P0171 |
 | Phone screenshot 3 | `graphics/3-call-verdict.png` | 1080 x 1920 | "He tests it with you" | Finished fuel trim test that points to a vacuum leak |
 | Phone screenshot 4 | `graphics/4-call-leak-map.png` | 1080 x 1920 | "Then shows you where to look" | Engine map with six numbered places to check for a leak |
-| Phone screenshot 5 | `graphics/5-freeze-frame.png` | 1080 x 1920 | "See what the car saw" | Freeze frame for code P0171 |
+| Phone screenshot 5 | `graphics/5-freeze-frame.png` | 1080 x 1920 | "See what the car saw" | Trouble code page with the readings the car saved when P0171 set |
 | Phone screenshot 6 | `graphics/6-live-data.png` | 1080 x 1920 | "Watch the engine live" | Live engine readings with graphs |
 | Phone screenshot 7 | `graphics/7-logbook.png` | 1080 x 1920 | "Every repair, written down" | Logbook with repairs, service and codes |
 | Phone screenshot 8 | `graphics/8-home-clear.png` | 1080 x 1920 | "Clear the light once it's fixed" | Home screen that says All clear |
@@ -88,4 +88,4 @@ Make the screenshots again after the app's look changes:
 
 Show only what the app shows. Kevin ruled this on 2026-12-21. Each image uses a real app screen, and each line of text names a feature that works today.
 
-The feature graphic is a 1024 x 500 browser screenshot of `tools/release/play_banner.html`. It puts the tagline beside a real call screen. It went to Google on 2026-12-21, after the first version, which had made-up chat bubbles. Play wants it with no transparency, no phone frame, and no copy of the app icon.
+The feature graphic is a 1024 x 500 browser screenshot of `tools/release/play_banner.html`. It puts the tagline beside a real call screen, `site/screens/call-verdict.webp`, so make the website's screens first. It went to Google on 2026-12-21, after the first version, which had made-up chat bubbles. Play wants it with no transparency, no phone frame, and no copy of the app icon.

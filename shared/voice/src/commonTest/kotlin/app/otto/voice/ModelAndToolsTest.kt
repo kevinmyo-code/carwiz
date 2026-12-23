@@ -305,7 +305,7 @@ class ModelAndToolsTest {
         showing.cancel()
         answerer.answer(ModelMessage.UserSaid("Is it bad?")).words()
         assertEquals(
-            listOf<ModelMessage>(ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER), ModelMessage.UserSaid("Is it bad?")),
+            listOf(ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER), ModelMessage.OttoSaid("That is coolant. "), ModelMessage.UserSaid("Is it bad?")),
             model.asked.last().conversation,
         )
     }

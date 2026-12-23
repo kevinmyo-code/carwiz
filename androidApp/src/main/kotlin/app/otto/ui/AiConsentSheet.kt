@@ -9,7 +9,7 @@ import app.otto.R
 import app.otto.model.PrivacyPolicy
 import app.otto.theme.OttoTheme
 
-private val sentTo = listOf(R.string.ai_consent_cartesia, R.string.ai_consent_claude, R.string.ai_consent_deeper_look)
+private val sentTo = listOf(R.string.ai_consent_cartesia, R.string.ai_consent_claude, R.string.ai_consent_amazon, R.string.ai_consent_deeper_look)
 
 @Composable
 fun AiConsentSheet(onAgree: () -> Unit, onNotNow: () -> Unit) {

@@ -58,14 +58,15 @@ fun SavedCar.fixProblems(): List<FixProblem> =
     openCodedDiagnoses.map { diagnosis -> FixProblem(diagnosis.codes.sortedBy { it.value }, (diagnosis.kinds + RepairKind.Other).distinct()) }
 
 fun Garage.logService(id: CarId, entry: ServiceEntry, fix: FixFor?, now: Instant, zone: TimeZone): Garage =
-    logService(id, entry, now, zone).fixedBy(id, entry, fix)
+    logService(id, entry, now, zone).run { if (fix == null) this else fixedBy(id, entry, fix, now, zone) }
 
 fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry, fix: FixFor?, now: Instant, zone: TimeZone): Garage =
-    editService(id, was, entry, now, zone).fixedBy(id, entry, fix)
+    editService(id, was, entry, now, zone).run { if (fix == null) this else fixedBy(id, entry, fix, now, zone) }
 
-private fun Garage.fixedBy(id: CarId, entry: ServiceEntry, fix: FixFor?): Garage {
-    val inTheLog = car(id)?.maintenance?.placeOf(entry) != null
-    return if (fix == null || !inTheLog) this else fixed(id, fix.code, Fix(FixSource.Logged(entry), fix.kind))
+fun Garage.fixedBy(id: CarId, entry: ServiceEntry, fix: FixFor, now: Instant, zone: TimeZone): Garage {
+    val car = car(id)?.takeIf { it.maintenance.placeOf(entry) != null } ?: return this
+    val open = car.openDiagnosisOf(fix.code) ?: return this
+    return fixed(id, fix.code, Fix(car.loggedFix(entry, open.codes, now, zone), fix.kind))
 }
 
 enum class LogbookField { Day, Work, Mileage, Cost, DoneBy, Note, Fix }

@@ -10,8 +10,8 @@ import kotlin.time.Instant
 sealed interface FixSource {
     val at: Instant
 
-    data class Logged(val entry: ServiceEntry) : FixSource {
-        override val at: Instant get() = entry.done.roughly
+    data class Logged(val entry: ServiceEntry, val countedFrom: Instant? = null) : FixSource {
+        override val at: Instant get() = countedFrom ?: entry.done.roughly
     }
 
     data class Told(override val at: Instant) : FixSource

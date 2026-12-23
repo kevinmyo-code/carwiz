@@ -29,7 +29,8 @@ class GuidedConnect(
 
     suspend fun connect(within: Duration): GuidedStep = connect(within, ScanUse.Connect(scanning.onAdapter.connectTarget(garage.load())))
 
-    suspend fun readGuest(within: Duration, sinceCleared: SinceClearedAsk): GuidedStep = connect(within, ScanUse.Guest(sinceCleared))
+    suspend fun readGuest(within: Duration, sinceCleared: SinceClearedAsk): GuidedStep =
+        scanning.onAdapter.ownCarInDoubt()?.let(GuidedStep::LastInOwnCar) ?: connect(within, ScanUse.Guest(sinceCleared))
 
     suspend fun forgetOwnRead() = choosing.withLock { if (attempt?.use is ScanUse.Connect) attempt = null }
 

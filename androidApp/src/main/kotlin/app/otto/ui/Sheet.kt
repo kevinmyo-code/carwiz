@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,8 +75,9 @@ fun Sheet(
                             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
                     ) {
                         CompositionLocalProvider(LocalSurface provides Surface.Block) {
+                            val scroll = rememberScrollState()
                             Column(
-                                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(OttoSpace.block),
+                                Modifier.weight(1f, fill = false).fadeMoreBelow(scroll).verticalScroll(scroll).padding(OttoSpace.block),
                                 verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter),
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
@@ -86,9 +87,11 @@ fun Sheet(
                                 content()
                             }
                             CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) {
-                                Row(
+                                FlowRow(
                                     Modifier.fillMaxWidth().padding(start = OttoSpace.block, end = OttoSpace.block, bottom = OttoSpace.block),
                                     horizontalArrangement = Arrangement.spacedBy(OttoSpace.apart),
+                                    verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
+                                    maxItemsInEachRow = if (pairsFit()) Int.MAX_VALUE else 1,
                                     content = buttons,
                                 )
                             }

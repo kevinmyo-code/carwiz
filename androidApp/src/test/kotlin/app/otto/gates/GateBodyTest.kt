@@ -1,6 +1,5 @@
 package app.otto.gates
 
-import app.otto.bedrock.ConverseRequest
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelPrompt
 import app.otto.voice.ReplyLength
@@ -9,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -452,9 +452,16 @@ class GateBodyTest {
     }
 
     @Test
-    fun theDumpNamesTheAppsModel() {
-        val file = GateFile.of(case("[]"))
-        assertEquals(ConverseRequest.MODEL, file.getValue("model").jsonPrimitive.content)
+    fun theDumpHoldsTheRequestOfTheAppsModelAndTheOneOfItsStandIn() {
+        val case = case("[]")
+        val file = GateFile.of(case)
+        val standIn = file.getValue("stand_in").jsonObject
+        assertEquals(setOf("case", "topics", "model", "body", "stand_in"), file.keys)
         assertEquals("X1", file.getValue("case").jsonPrimitive.content)
+        assertEquals("claude-haiku-5-5", file.getValue("model").jsonPrimitive.content)
+        assertEquals(file["model"], file.getValue("body").jsonObject["model"])
+        assertEquals(setOf("model", "body"), standIn.keys)
+        assertEquals("us.anthropic.claude-haiku-4-5-20251001-v1:0", standIn.getValue("model").jsonPrimitive.content)
+        assertEquals<JsonElement?>(GateBody.of(case), standIn["body"])
     }
 }

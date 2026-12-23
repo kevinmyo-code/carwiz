@@ -5,7 +5,7 @@ Otto sends recall alerts as push notifications on both apps. Kevin approved the 
 ## How it works
 
 1. Each app gets an FCM token from Firebase. The iPhone app first hands Firebase its APNs token.
-2. `PushSync`, in `shared/graph`, sends the token, the phone's time zone, the **Recall alerts** switch, and the year, make, and model of each garage car to `PUT /push_registration`. It sends again when any of them changes.
+2. `PushSync`, in `shared/graph`, sends the token, the phone's time zone, the **Recall alerts** switch, and the year, make, and model of each garage car to `PUT /push_registration`. It sends again when any of them changes, and when the phone gets a new install, such as after **Delete my account**.
 3. `RecallWatch`, in the backend, checks each watched car's NHTSA recalls every hour and pushes once when a recall is new for that car. The backend readme's [push notifications](../backend/README.md#push-notifications) section gives the limits: 8 AM to 9 PM local time, one push a day, three a week.
 4. A tapped recall opens that car's screen. `RecallTap`, in `shared/graph`, finds the car on both apps.
 

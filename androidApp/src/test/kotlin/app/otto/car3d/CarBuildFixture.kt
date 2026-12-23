@@ -8,6 +8,7 @@ import app.otto.garage.model3d.CarBuildDesk
 import app.otto.garage.model3d.CarBuildFiles
 import app.otto.garage.model3d.CarBuildServer
 import app.otto.garage.model3d.CarBuilds
+import app.otto.garage.model3d.FetchAnswer
 import app.otto.garage.model3d.SendAnswer
 import app.otto.garage.model3d.StartAnswer
 import java.io.File
@@ -22,6 +23,8 @@ class FakeCarBuilder(private val car: ByteArray = carZip()) : CarBuildServer, Ca
 
     override suspend fun state(build: String) = BuildAnswer.Done(state)
 
+    override suspend fun giveUp(build: String) = true
+
     override suspend fun send(to: BuildPass, file: BuildFile): SendAnswer {
         check(File(file.path).exists()) { "${file.name} is not on the phone" }
         arrived += file.name
@@ -30,9 +33,9 @@ class FakeCarBuilder(private val car: ByteArray = carZip()) : CarBuildServer, Ca
 
     override suspend fun start(build: BuildPass) = StartAnswer.Started
 
-    override suspend fun fetch(from: BuildPass, into: String): Boolean {
+    override suspend fun fetch(from: BuildPass, into: String): FetchAnswer {
         File(into).writeBytes(car)
-        return true
+        return FetchAnswer.Fetched
     }
 
     override suspend fun delete(car: BuildPass) = Unit

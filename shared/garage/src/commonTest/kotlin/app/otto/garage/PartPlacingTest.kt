@@ -240,7 +240,7 @@ class PartPlacingTest {
 
     @Test
     fun aScanThatArrivesJudgesNoFixAndReadsNoOdometer() = runTest {
-        val fixed = openDiagnosis.copy(codes = setOf(dtc("P0171")), state = DiagnosisState.Fixed(Fix(FixSource.Logged(oilOnADay), RepairKind.VacuumLeak)))
+        val fixed = openDiagnosis.copy(codes = setOf(dtc("P0171")), state = DiagnosisState.Fixed(Fix(FixSource.Logged(oilOnADay, ms(1_800_000_000_000)), RepairKind.VacuumLeak)))
         val before = wholeCivic.copy(scans = emptyList(), clears = emptyList(), odometers = OdometerReadings.None, diagnoses = listOf(fixed))
         val cleanMuchLater = Scan(ms(1_900_000_000_000), carScan(civicVin, odometer = kilometres(100_000.0)))
         val phone = SyncedPhone().holds(Garage(listOf(before)))

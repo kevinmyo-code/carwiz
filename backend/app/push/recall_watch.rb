@@ -1,12 +1,14 @@
 module RecallWatch
   EVERY = 1.hour
 
+  extend SurvivingRun
+
   module_function
 
   def start(sender, every: EVERY)
     Thread.new do
       loop do
-        Rails.application.executor.wrap { run_once(sender, VehicleKnowledgeLookup.new(NhtsaApi.shared)) }
+        Rails.application.executor.wrap { run("recall_watch") { run_once(sender, VehicleKnowledgeLookup.new(NhtsaApi.shared)) } }
         sleep every
       end
     end
@@ -15,12 +17,12 @@ module RecallWatch
   def run_once(sender, lookup, now: Time.current)
     WatchedCar.joins(:push_registration).where(push_registrations: { recall_alerts: true }).includes(:push_registration)
       .group_by { [ it.make, it.model, it.model_year ] }
-      .each { |(make, model, model_year), cars| watch(sender, lookup.call(make:, model:, model_year:), cars, now) }
+      .each { |(make, model, model_year), cars| run("recall_watch") { watch(sender, lookup.call(make:, model:, model_year:), cars, now) } }
   end
 
   def watch(sender, answer, cars, now)
     case answer
-    in VehicleKnowledgeLookup::Found(pack:) then cars.each { check(sender, it, pack.recalls.to_a, now) }
+    in VehicleKnowledgeLookup::Found(pack:) then cars.each { |car| run("recall_watch") { check(sender, car, pack.recalls.to_a, now) } }
     else Rails.logger.info("recall_watch skipped answer=#{answer.class.name.demodulize}")
     end
   end

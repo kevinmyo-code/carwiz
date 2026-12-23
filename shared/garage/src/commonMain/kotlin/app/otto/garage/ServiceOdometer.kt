@@ -37,7 +37,7 @@ private fun SavedCar.isTheEstimate(miles: Miles): Boolean =
 private fun OdometerReading.movesOn(last: OdometerReading?): Boolean =
     checkOdometer(miles, last, at) == OdometerCheck.Plausible && (last == null || (at > last.at && miles.value > last.miles.value))
 
-private fun DoneWhen.span(zone: TimeZone): ClosedRange<Instant> = when (this) {
+internal fun DoneWhen.span(zone: TimeZone): ClosedRange<Instant> = when (this) {
     is DoneWhen.On -> day.atStartOfDayIn(zone)..day.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone)
     is DoneWhen.About -> roughly..roughly
 }

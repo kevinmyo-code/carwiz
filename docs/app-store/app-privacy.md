@@ -5,7 +5,7 @@ This page holds the answers for the App Privacy section of App Store Connect, th
 Apple's definitions decide each answer:
 
 - Data is **collected** when it leaves the phone and Otto or a partner can keep it longer than the request needs. Cartesia may keep what it receives, and it does not say for how long, so audio and replies count as collected. Otto's Cartesia account has model training turned off since 2026-12-22.
-- Data is **linked to the user** when it is tied to an identity, an account, or a device id. Otto's server ties call text and logs to the install id, so those are linked. Cartesia and Amazon Bedrock get no install id.
+- Data is **linked to the user** when it is tied to an identity, an account, or a device id. Otto's server ties call text and logs to the install id, so those are linked. Cartesia, Anthropic, and Amazon Bedrock get no install id.
 - **Tracking** means joining Otto's data with other companies' data for ads, or sharing it with a data broker. Otto does neither.
 
 The answers cover the Android superset where the iPhone app is about to catch up, so the label does not need a change with each iPhone feature.
@@ -23,7 +23,7 @@ The answers cover the Android superset where the iPhone app is about to catch up
 
 | Apple data type | Linked to the user | Purposes | What it is in Otto |
 | --- | --- | --- | --- |
-| Contact Info: Name | Yes | App Functionality | The name the user asks Otto to use. It goes to the language model on Amazon Bedrock during a call. If the user signs in, Otto's server keeps it with the account. |
+| Contact Info: Name | Yes | App Functionality | The name the user asks Otto to use. It goes to the language model during a call. If the user signs in, Otto's server keeps it with the account. |
 | User Content: Audio Data | No | App Functionality | The microphone during a call, sent to Cartesia for speech-to-text. Otto keeps no recording. |
 | User Content: Photos or Videos | Yes | App Functionality | A photo the user sends in a call, sent to the language model. The photos of the user's car that Modal turns into [a 3D car](../privacy-policy.md#when-you-make-a-3d-car-from-your-phone-to-modal), deleted when the build ends. Otto's server keeps the build's id with the install id, so the answer is linked. |
 | User Content: Customer Support | Yes | App Functionality | An issue report the user sends, in a call or typed, kept on Otto's server for 180 days. A copy goes to a private GitHub issue tracker. |
@@ -43,7 +43,6 @@ Otto collects no location, contacts, health, financial, browsing, search, purcha
 ## Open questions for Kevin
 
 - Does the user's email address count as collected? The sign-in answer from Google, and sometimes from Apple, carries it to the server, which reads and keeps none of it. Apple counts data as collected only when it is kept longer than the request needs, so this page does not list **Contact Info: Email Address**. Kevin decides.
-- Apple's guideline 5.1.2(i) asks an app to get the user's permission before it sends personal data to a third-party AI service. Otto sends the user's voice to Cartesia and the call's words to Claude on Amazon Bedrock. Otto asks no such permission today. See [the review notes](review-notes.md#likely-review-issues).
 - [The privacy policy's iPhone section](../privacy-policy.md#the-iphone-app) says that the iPhone app sends no photos and no transcripts. The iPhone app now has the Photo key and **Help improve Otto**, so that section must be updated before submission.
 - The diagnostic log names the user's adapter and the identifier iOS gives it. That identifier belongs to the adapter, not to the iPhone, so this page does not count it as a device id. Kevin decides.
 - A repair case holds what a repair cost, if the user logged it. Does Apple count that as **Purchases** or **Financial Info**? This page counts it with the logbook, under **Other User Content**. Kevin decides.

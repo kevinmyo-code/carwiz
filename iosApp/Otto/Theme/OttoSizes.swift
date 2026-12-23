@@ -51,6 +51,7 @@ enum OttoSize {
     static let marker: CGFloat = 56
     static let foundRow: CGFloat = 56
     static let lamp: CGFloat = 10
+    static let fadeBelow: CGFloat = 48
     static let liveChart: CGFloat = 150
     static let sparkline: CGFloat = 34
     static let statusIcon: CGFloat = 30

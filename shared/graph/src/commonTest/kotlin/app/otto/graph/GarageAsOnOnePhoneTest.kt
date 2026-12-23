@@ -3,15 +3,14 @@ package app.otto.graph
 import app.otto.garage.ClearEnd
 import app.otto.garage.CodeClear
 import app.otto.garage.Diagnosis
-import app.otto.garage.Fix
-import app.otto.garage.FixSource
+import app.otto.garage.FixFor
 import app.otto.garage.Garage
 import app.otto.garage.SavedCar
 import app.otto.garage.cleared
 import app.otto.garage.deleteService
 import app.otto.garage.diagnosed
 import app.otto.garage.editService
-import app.otto.garage.fixed
+import app.otto.garage.fixedBy
 import app.otto.garage.logService
 import app.otto.garage.ottosTake
 import app.otto.garage.repairAnswered
@@ -50,6 +49,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GarageAsOnOnePhoneTest {
@@ -117,7 +117,7 @@ class GarageAsOnOnePhoneTest {
         return { garage ->
             repaired.foldIndexed(garage.add(gti, "GTI")) { index, held, code ->
                 val repair = oilChange.copy(done = DoneWhen.On(LocalDate(2026, 10, 1 + index)), mileage = Miles(59_000 + index))
-                held.diagnosed(gti, now - (100 - index).days, setOf(code), listOf(RepairKind.VacuumLeak)).logService(gti, repair).fixed(gti, code, Fix(FixSource.Logged(repair), RepairKind.VacuumLeak))
+                held.diagnosed(gti, now - (100 - index).days, setOf(code), listOf(RepairKind.VacuumLeak)).logService(gti, repair).fixedBy(gti, repair, FixFor(code, RepairKind.VacuumLeak), now, TimeZone.UTC)
             }.let { if (cleared) it.cleared(gti, CodeClear(now - 25.days, codes, ClearEnd.Cleared, null)) else it }
         }
     }
@@ -132,7 +132,7 @@ class GarageAsOnOnePhoneTest {
             2 -> entry?.let { corrects(it, if (nextBoolean()) it.copy(details = EntryDetails(cost = Money.ofCents(100L * (number + 1)))) else it.copy(mileage = Miles(65_000 + number))) }
             3 -> entry?.let { was -> Step("deletes $was", setOf("not known ${was.listedItem}", ENTRIES), clashesWith = setOf("not known ${was.listedItem}", ENTRIES, SCANS)) { it.deleteService(gti, was) } }
             4 -> Step("hears a diagnosis of $code", setOf("diagnosis $code")) { it.diagnosed(gti, at, setOf(code), listOf(RepairKind.VacuumLeak)) }
-            5 -> entry?.let { by -> Step("fixes $code by $by", setOf("diagnosis $code", ENTRIES), clashesWith = setOf("diagnosis $code", ENTRIES, SCANS)) { it.fixed(gti, code, Fix(FixSource.Logged(by), RepairKind.VacuumLeak)) } }
+            5 -> entry?.let { by -> Step("fixes $code by $by", setOf("diagnosis $code", ENTRIES), clashesWith = setOf("diagnosis $code", ENTRIES, SCANS)) { it.fixedBy(gti, by, FixFor(code, RepairKind.VacuumLeak), now, TimeZone.UTC) } }
             6, 7 -> scans(at, listOf(emptyList(), listOf(code)).random(this), finished = nextBoolean())
             8 -> Step("clears $code at $at", setOf(CLEARS), clashesWith = setOf(SCANS)) { it.cleared(gti, CodeClear(at, listOf(code), ClearEnd.Cleared, null)) }
             9 -> sets(item, if (nextBoolean()) ServiceIntervals.of(item) else checkNotNull(ServiceInterval.of(Miles(7_000 + 100 * number), 11)))

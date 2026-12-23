@@ -22,7 +22,7 @@ struct LiveCallScreen: View {
             onChat: { call.chatOpen = $0 },
             onMute: call.mute,
             onType: call.type,
-            onPhoto: { call.photoAsked = $0 },
+            onPhoto: call.ask(for:),
             photoTrouble: photoTrouble,
             mic: mic,
             onOpenSettings: call.openSettings

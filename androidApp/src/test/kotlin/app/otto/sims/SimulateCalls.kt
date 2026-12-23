@@ -1,10 +1,8 @@
 package app.otto.sims
 
-import app.otto.bedrock.BedrockKey
-import app.otto.bedrock.BedrockKeys
-import app.otto.bedrock.BedrockLanguageModel
-import app.otto.bedrock.ConverseRequest
-import app.otto.bedrock.OkHttpConverseStream
+import app.otto.anthropic.AnthropicLanguageModel
+import app.otto.anthropic.MessagesRequest
+import app.otto.voice.OkHttpModelLink
 import app.otto.voice.VoiceLog
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -21,10 +19,8 @@ import okhttp3.OkHttpClient
 
 class SimulateCalls {
     @Test
-    fun runsEveryScenarioAgainstHaikuOnBedrock() = runBlocking {
+    fun runsEveryScenarioAgainstHaikuAtAnthropic() = runBlocking {
         val key = requireNotNull(System.getenv(KEY_VARIABLE)?.takeIf(String::isNotBlank)) { "set $KEY_VARIABLE in local.properties or the environment, then run ./gradlew :androidApp:simulateCalls" }
-        val region = requireNotNull(System.getenv(REGION_VARIABLE)?.takeIf(String::isNotBlank)) { "run it with ./gradlew :androidApp:simulateCalls" }
-        val bedrock = BedrockKeys { BedrockKey(key, region) }
         val runs = System.getProperty(RUNS_PROPERTY)?.toInt() ?: DEFAULT_RUNS
         val wanted = System.getProperty(SCENARIOS_PROPERTY).orEmpty().split(',').filter(String::isNotBlank)
         val out = File(requireNotNull(System.getProperty(OUT_PROPERTY)) { "run it with ./gradlew :androidApp:simulateCalls" })
@@ -38,7 +34,7 @@ class SimulateCalls {
             async {
                 parallel.withPermit {
                     val record = try {
-                        SimWorld(scenario).call(BedrockLanguageModel(OkHttpConverseStream(http), bedrock, TimeSource.Monotonic, VoiceLog {}))
+                        SimWorld(scenario).call(AnthropicLanguageModel(ApiKeyModelLink(OkHttpModelLink(http)), { key }, TimeSource.Monotonic, VoiceLog {}))
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (trouble: Exception) {
@@ -50,7 +46,7 @@ class SimulateCalls {
                 }
             }
         }.awaitAll()
-        val report = SimReport(ConverseRequest.MODEL, runs, records.groupBy({ it.first }, { it.third }))
+        val report = SimReport(MessagesRequest.MODEL, runs, records.groupBy({ it.first }, { it.third }))
         File(out, "report.md").writeText(report.markdown())
         println(report.markdown())
         assertTrue(report.short().isEmpty(), "below their pass threshold: ${report.short().joinToString()}")
@@ -63,8 +59,7 @@ class SimulateCalls {
     }
 
     companion object {
-        const val KEY_VARIABLE = "AWS_BEARER_TOKEN_BEDROCK"
-        const val REGION_VARIABLE = "BEDROCK_REGION"
+        const val KEY_VARIABLE = "ANTHROPIC_API_KEY"
         const val RUNS_PROPERTY = "otto.sims.runs"
         const val SCENARIOS_PROPERTY = "otto.sims.only"
         const val PARALLEL_PROPERTY = "otto.sims.parallel"

@@ -62,7 +62,7 @@ class GarageFixLinkTest {
     fun aLinkedFixIsSavedAndTheDiagnosisLeavesTheCall() = runTest {
         diagnosedAndLogged()
         assertEquals(FixLink.Saved, book.linkFix(NumberedEntry(0, o2Sensor), "P0174", RepairKind.FrontOxygenSensor))
-        assertEquals(DiagnosisState.Fixed(Fix(FixSource.Logged(o2Sensor), RepairKind.FrontOxygenSensor)), reloaded().diagnoses.single().state)
+        assertEquals(DiagnosisState.Fixed(Fix(FixSource.Logged(o2Sensor, now), RepairKind.FrontOxygenSensor)), reloaded().diagnoses.single().state)
         assertEquals(emptyList(), (carSnapshot(garage.load(), now, Units.UsCustomary) as CarSnapshot.NotScanned).setup.openCodedDiagnoses)
     }
 

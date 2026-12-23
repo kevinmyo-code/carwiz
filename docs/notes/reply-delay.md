@@ -1,6 +1,6 @@
 # Where a reply's delay goes
 
-Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, shows the first call that had the fixes, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
+Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, shows the first call that had the fixes, says what the move to Claude Haiku 5.5 should change, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
 
 ## The measured delay
 
@@ -9,7 +9,7 @@ The numbers come from the voice logs of Kevin's 4 newest spoken calls, all with 
 | Stage | Plain turn, median | What it covers |
 | --- | --- | --- |
 | `ask` | 364 ms | The last word to the model request that answered. The end of turn and Ink's last words are in here. |
-| `model` | 590 ms | That request to Haiku's first chunk. |
+| `model` | 590 ms | That request to the first chunk of Haiku, which was Claude Haiku 4.5 on Amazon Bedrock then. |
 | `words` | 135 ms | Haiku's first chunk to the first text handed to Sonic. About 50 ms of it is the tone tag that opens each reply. |
 | `voice` | 163 ms | That text to Sonic's first audio. |
 | The whole answer | 1,380 ms | The best turn took 1,147 ms and the worst 2,155 ms. No turn was under 800 ms. |
@@ -64,7 +64,7 @@ A "done" after the misfire test also has to read the misfire counts from the car
 | 200 ms | 6.2 s | 4.0 s |
 | 400 ms | 9.9 s | 8.2 s |
 
-Together the fixes that stay in bring a plain turn to about 1.4 s, by estimate. The free changes that are left cannot reach 800 ms, because Ink's last words and Haiku's first chunk alone take about 950 ms.
+Together the fixes that stay in bring a plain turn to about 1.4 s, by estimate. The free changes that are left cannot reach 800 ms, because Ink's last words and Haiku 4.5's first chunk alone take about 950 ms.
 
 ## The first call with the fixes
 
@@ -76,16 +76,46 @@ The first answer took 2,462 ms, because the phone had no network when the call s
 
 A start that fails now tries again 0.5, 2.1, and 4.2 s after the first failure, and Otto apologises only when all four tries fail. He still asks his opening question if it can start within 2.5 s of the greeting. Android answers a failed host lookup from memory for 2 s, so the second and third retries wait that out.
 
-## What is left, and needs a paid test first
+## A sound on nearly every turn
 
-- **Send most of a request before the last words.** Bedrock takes a request whose end comes late. On 2026-12-23, 16 requests that Bedrock had to refuse showed it from Kevin's laptop, and none was billed. A 26 KB request that went in one piece got its answer after 175 ms. When all but the end had gone ahead, the answer came 105 ms after the end. The phone would gain less, an estimated 0.05 s on average:
+A quick recorded sound, such as "Hmm." or "Okay.", covers part of the wait for the answer. It comes much sooner than the answer, so it decides on most turns when the user first hears Otto. Until 2026-12-23 it skipped answers of one or two words and half of the turns after one that had a sound. On that day Kevin asked for it on more turns, and [fast turns](../architecture.md#fast-turns) says how it is picked now.
+
+The new rules were run over 91 of Kevin's answered turns, from 22 calls between 2026-12-19 and 2026-12-22. The times are estimates. A turn that had no sound on the call gets one 15 ms after its final words, as the other turns did.
+
+| | As recorded | With the new rules |
+| --- | --- | --- |
+| Turns with a sound | 58 | 85 |
+| First sound, median | 757 ms | 553 ms |
+| Turns whose first sound comes in under 800 ms | 46 | 69 |
+
+Five of the 6 turns without a sound are a thank you or a goodbye, and one is a hello.
+
+- The sound brings the answer no sooner. On 6 turns the answer would have to wait until the sound ends, for a median 257 ms and at most 394 ms.
+- When no answer text has come 1 s after the sound, Otto says something like "One sec." That would happen on 8 turns, and it would hold back 6 of the answers by a median 230 ms.
+
+Nobody has timed this on a phone yet. The `first_audio` line now logs `behind_sound_ms`, the time that an answer waits for a sound to end.
+
+## The move to Claude Haiku 5.5
+
+The model's first chunk is the largest stage, and no free change could shorten it. So on 2026-12-23 Kevin moved the calls to Claude Haiku 5.5, straight from Anthropic. With Otto's own request, sent from Kevin's laptop, its first sentence was ready about 0.15 s sooner than from Haiku 4.5 on Bedrock. It costs about an eighth as much. [Language models that might answer sooner](faster-models.md) holds the tests.
+
+- By estimate, a plain turn now takes about 1.3 s. Nobody has timed it on a phone. `reply_latency.py` reads the `anthropic_call` lines of the new model as it reads `bedrock_call` lines.
+- When Anthropic fails or stays silent, [the stand-in](../direct-voice.md#when-anthropic-is-away) answers that turn, up to 3 s later. `reply_latency.py` marks such a turn with `by=stand_in`.
+- An answer that is ready sooner has to wait more often until [the quick sound](#a-sound-on-nearly-every-turn) ends. That can use up part of the gain, and `behind_sound_ms` shows it.
+- Anthropic sends no count of its own time, so an `anthropic_call` line says `server_ms=none`. The connection's part of these requests stays unknown.
+- Haiku 5.5 on Bedrock is untimed. Kevin's account had a limit of 0 tokens a minute for it on 2026-12-21, and only an AWS support case can raise a limit of 0.
+
+## What is left, and needs a test first
+
+These ideas were measured with Haiku 4.5 on Bedrock, so the numbers in them are for that model.
+
+- **Send most of a request before the last words.** Nobody has tried this at Anthropic. Bedrock takes a request whose end comes late. On 2026-12-23, 16 requests that Bedrock had to refuse showed it from Kevin's laptop, and none was billed. A 26 KB request that went in one piece got its answer after 175 ms. When all but the end had gone ahead, the answer came 105 ms after the end. The phone would gain less, an estimated 0.05 s on average:
   - About 100 ms of the phone's 190 ms is the trip there and back, which stays.
   - In 24 of 36 recorded turns, a dropped guess had used the connection at least 120 ms before the guess that won. Those 24 turns got their first chunk a median 27 ms sooner than the other 12. The 95% interval runs from 86 ms later to 133 ms sooner.
 
-  It needs new request code in both apps. So wait for calls that log `server_ms`, which show the connection's part with and without an earlier guess. It would also save money, because 55 of the 91 guesses in those turns were dropped, and a dropped guess still bills its prompt.
-- **Switch to Claude Haiku 5.5.** Its paid test is done, and Kevin decides. The model's first chunk is the largest stage. On 2026-12-23, with Otto's own request and thinking off, Haiku 5.5 from Anthropic had its first sentence ready about 0.15 s sooner than Haiku 4.5 on Bedrock, timed from Kevin's laptop. It costs about an eighth as much. [Language models that might answer sooner](faster-models.md) holds the test, what it got wrong, and what a switch needs. On Bedrock, Haiku 5.5 is untimed, because Kevin's account had a limit of 0 tokens a minute for it on 2026-12-21, and only an AWS support case can raise a limit of 0.
-- **Drop the tone tag on plain replies.** It would save about 50 ms a turn. It changes the prompt, so it needs a paid run of the model gates. A shorter note of live values is not worth such a run, because it would save under 10 ms.
-- **Ask Haiku twice and speak the first answer.** In the 20 recorded calls with at least 4 requests, 12% of the 162 requests took over 800 ms to the first chunk. Drawing two requests from the same call and keeping the faster one brings that to 5%. The median falls by about 30 ms, and the slowest tenth starts at 695 ms instead of 830 ms. That assumes that two requests sent together differ as much as two sent at different moments, which nobody has measured. It adds about $0.002 to each turn, which nearly doubles the model's price. Sending the second request only after 500 to 800 ms would save nothing on the median or on the slowest tenth.
+  It needs new request code in both apps, and first the same free check with requests that Anthropic has to refuse. It would also save money, because 55 of the 91 guesses in those turns were dropped, and a dropped guess still bills its prompt.
+- **Drop the tone tag on plain replies.** It would save about 50 ms a turn, and less with Haiku 5.5, which writes faster. It changes the prompt, so it needs a paid run of the model gates. A shorter note of live values is not worth such a run, because it would save under 10 ms.
+- **Ask Haiku twice and speak the first answer.** In the 20 recorded calls with at least 4 requests, 12% of the 162 requests took over 800 ms to the first chunk. Drawing two requests from the same call and keeping the faster one brings that to 5%. The median falls by about 30 ms, and the slowest tenth starts at 695 ms instead of 830 ms. That assumes that two requests sent together differ as much as two sent at different moments, which nobody has measured. It adds about $0.002 to each turn, which nearly doubles the model's price. With Haiku 5.5 it would add about an eighth of that. Sending the second request only after 500 to 800 ms would save nothing on the median or on the slowest tenth.
 
 ## What was tried and dropped
 

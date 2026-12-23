@@ -1,0 +1,1 @@
+If the connection drops while your 3D car starts, Otto now picks up the finished car.

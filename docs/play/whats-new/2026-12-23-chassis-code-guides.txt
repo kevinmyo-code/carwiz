@@ -1,0 +1,1 @@
+Repair guides now show up for cars named by chassis code, such as Cherokee XJ or Civic EG6.

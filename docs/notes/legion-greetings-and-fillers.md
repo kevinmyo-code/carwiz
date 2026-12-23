@@ -141,7 +141,7 @@ The dates come from the ADRs, the code comments, and `memory/library/decisions.m
 
 ## How LEGION maps onto carwiz's voice ports
 
-The carwiz ports are in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. Today `SentenceSpeech` plays a `Pickup` clip at call start and one `Filler` clip 1,500 ms after the reply starts (`FILLER_AFTER_TURN_END_MS`). It plays an `Apology` clip when a vendor fails. The reply starts when the turn ends, so the filler plays about 1.5 s after the end of the turn.
+The carwiz ports are in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. When this note was written, `SentenceSpeech` played a `Pickup` clip at call start and one `Filler` clip 1,500 ms after the reply started. It played an `Apology` clip when a vendor failed. The reply starts when the turn ends, so the filler played about 1.5 s after the end of the turn. [Fast turns](../architecture.md#fast-turns) says how the sounds before an answer work today.
 
 | LEGION mechanism | carwiz port today | What is missing |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ The carwiz ports are in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. To
 | Acknowledgement at the end of the turn (`Backchannel`, `AckClips`) | `ClipKind.Filler` | An acknowledgement clip kind and a timer that starts at 0 ms. |
 | Chained wait lines with a cap (`WaitFillers`, `FillerTiming`) | One `Filler` at 1,500 ms | Wait and long-wait clip kinds, a cap per turn, and a rotation longer than one clip. |
 | Task line while a tool runs (`ToolFillers`) | `ModelAndTools.run` times each tool. | A signal from a tool start to `SpeechOut`, and a clip kind per tool. |
-| Dead-air rule (`DeadAir`) | `SentenceSpeech.giveWay` stops a played filler at the first answer audio. | A kept measure of text-to-speech first audio, and a length on `Clip`. Without a length, a rule cannot test whether a clip ends in time. |
+| Dead-air rule (`DeadAir`) | `SentenceSpeech` stopped a played filler at the first answer audio. | A kept measure of text-to-speech first audio, and a length on `Clip`. Without a length, a rule cannot test whether a clip ends in time. |
 | Filters on the model's text (`LeadingFiller`, `FillerTurn`) | `SentenceSplitter` | Both filters. |
 | Timing lines (`TurnGap`, `TtsFirstAudio`, `greeting_pack`) | `TurnMark` has 10 marks, among them `Pickup`, `EndOfTurn`, `ModelFirstToken`, `ToolTime`, and `FirstAudio`. | Marks for a filler played, the first sound of any kind, the longest silence before the answer, text-to-speech first audio, and where the greeting's context came from. |
 

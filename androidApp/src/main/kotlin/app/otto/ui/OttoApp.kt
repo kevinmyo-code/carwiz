@@ -82,7 +82,7 @@ fun OttoApp(
     val link by viewModel.link.collectAsStateWithLifecycle()
     val held by viewModel.held.collectAsStateWithLifecycle()
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
-    val carAdded by viewModel.carAdded.collectAsStateWithLifecycle()
+    val carToOpen by viewModel.carToOpen.collectAsStateWithLifecycle()
     val recallTapped by viewModel.recallTapped.collectAsStateWithLifecycle()
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
@@ -103,10 +103,16 @@ fun OttoApp(
     val scanActions = rememberScanActions(viewModel, target = if (openRoute == Route.Home) (home as? HomeCar.Own)?.car?.id else route.scansFor, companion)
     val use = rememberCompanionFirst(companion, viewModel::use)
     val adapterActions = remember(scanActions, use) { scanActions.copy(onPick = use) }
-    var heldStart by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val askFirst = { start: () -> Unit -> if (aiAgreed) start() else heldStart = start }
+    val heldStart by calls.heldStart.collectAsStateWithLifecycle()
     val callStart = rememberCallStart(calls)
-    val startCallOn = { car: CallCar, ask: CallAsk? -> askFirst { callStart(car, ask) } }
+    val startAgreed = { start: HeldStart ->
+        when (start) {
+            HeldStart.Chat -> calls.start(AudioMode.ChatOnly)
+            is HeldStart.Spoken -> callStart(start.car, start.ask)
+        }
+    }
+    val askFirst = { start: HeldStart -> if (aiAgreed) startAgreed(start) else calls.hold(start) }
+    val startCallOn = { car: CallCar, ask: CallAsk? -> askFirst(HeldStart.Spoken(car, ask)) }
     val callLive = callScreen != null && !callScreen.call.over
     val go = { to: Route ->
         if (to is Route.Car && !callLive) {
@@ -120,11 +126,13 @@ fun OttoApp(
 
     LaunchedEffect(scan) {
         val found = scan as? ScanState.Found ?: return@LaunchedEffect
-        go(Route.Car(found.car))
+        if (route.showsScan) go(Route.Car(found.car))
         viewModel.dismissScan()
     }
-    LaunchedEffect(carAdded) {
-        carAdded?.let { go(Route.Car(it)) }
+    LaunchedEffect(carToOpen) {
+        val added = carToOpen ?: return@LaunchedEffect
+        go(Route.Car(added))
+        viewModel.carOpened(added)
     }
     LaunchedEffect(taking) {
         val added = taking as? Taking.Added ?: return@LaunchedEffect
@@ -173,7 +181,7 @@ fun OttoApp(
     val actions = AppActions(
         onGo = go,
         onCall = { unlessLive { startCallOn(checked.callCar(), null) } },
-        onChat = { unlessLive { askFirst { calls.start(AudioMode.ChatOnly) } } },
+        onChat = { unlessLive { askFirst(HeldStart.Chat) } },
         onCallAbout = { car ->
             unlessLive {
                 viewModel.select(car)
@@ -227,10 +235,10 @@ fun OttoApp(
         AiConsentSheet(
             onAgree = {
                 onAgreeToAi()
-                heldStart = null
-                start()
+                calls.dropHeldStart()
+                startAgreed(start)
             },
-            onNotNow = { heldStart = null },
+            onNotNow = calls::dropHeldStart,
         )
     }
     ReportIssueSheet(

@@ -65,13 +65,13 @@ final class VoiceScreens: NSObject, PhoneScreens {
     func takePhoto() -> Bool {
         guard hasCamera else { return false }
         returnToCall()
-        call.photoAsked = .camera
+        call.ask(for: .camera)
         return true
     }
 
     func choosePhoto() {
         returnToCall()
-        call.photoAsked = .library
+        call.ask(for: .library)
     }
 
     func showChat() {

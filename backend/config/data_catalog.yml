@@ -40,6 +40,11 @@ tables:
       car: [year, make, model, engine_liters, fuel, codes]
       tools: plain
 
+  car_build_days:
+    gone: { step: car_build_day_expiry, days: 365 }
+    fields:
+      usage: [day, started]
+
   car_builds:
     gone: { with: installs }
     fields:

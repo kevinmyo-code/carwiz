@@ -45,6 +45,12 @@ class HealthTest {
     }
 
     @Test
+    fun aCarThatListsNoMonitorsIsNotCalledClear() {
+        assertEquals(Health.NoMonitors(at(20)), car(scan(20, carScan(readiness = monitorsReady(0, of = 0)))).health())
+        assertEquals(Health.Trouble(at(20), engineLightOn = false, activeCodes = 1), car(scan(20, carScan(stored = codes("P0420"), readiness = monitorsReady(0, of = 0)))).health())
+    }
+
+    @Test
     fun codesOrTheEngineLightAreTrouble() {
         val reads = carScan(stored = codes("P0420"), pending = codes("P0171", "P0420"), readiness = readiness(engineLight = true))
         assertEquals(Health.Trouble(at(10), engineLightOn = true, activeCodes = 2), car(scan(10, reads)).health())

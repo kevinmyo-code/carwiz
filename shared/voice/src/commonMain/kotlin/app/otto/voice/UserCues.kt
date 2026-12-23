@@ -28,7 +28,7 @@ object UserCues {
 
     private val ONLY_WORDS = setOf("what", "sorry", "pardon", "huh")
 
-    private enum class FrustratedWords(val pattern: String) {
+    internal enum class FrustratedWords(val pattern: String) {
         NotListening("\\byou('re not|re not| are not| aren't| arent| don't| dont| do not| never)( even)? listen(ing)?\\b"),
         AlreadyToldYou("\\balready told you\\b|\\btold you already\\b"),
         NotWhatIAsked("\\b(that's|that is|thats) not what i (asked|said|meant)\\b"),
@@ -50,7 +50,7 @@ object UserCues {
     private const val FEWEST_WORDS_ASKED_AGAIN = 4
     private const val ASKED_AGAIN_WITHIN_TURNS = 2
 
-    private fun asksToRepeat(words: String): Boolean {
+    internal fun asksToRepeat(words: String): Boolean {
         if (words.isEmpty()) return false
         return words.split(' ').all { it in ONLY_WORDS } || RepeatWords.entries.any { it.regex.containsMatchIn(words) }
     }

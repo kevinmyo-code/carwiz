@@ -56,6 +56,13 @@ extension AppScreen {
         }
     }
 
+    var showsScan: Bool {
+        switch self {
+        case .home, .car, .addCar, .adapter: true
+        default: false
+        }
+    }
+
     var key: [String] {
         switch self {
         case .home, .car: ["home"]

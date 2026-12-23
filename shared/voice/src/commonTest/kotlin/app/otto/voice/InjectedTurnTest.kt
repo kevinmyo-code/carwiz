@@ -66,7 +66,7 @@ internal class InjectedTurnTest : CoordinatedCallTest() {
                 TurnMark.TurnStart(CallState.Listening, TurnStartVia.Injected),
                 TurnMark.EndOfTurn(TurnEndReason.Injected, Duration.ZERO),
                 TurnMark.ModelRequest(Duration.ZERO),
-                TurnMark.FirstAudio(850.milliseconds),
+                TurnMark.FirstAudio(850.milliseconds, behindSound = Duration.ZERO),
             ),
             injected.timingMarks(),
         )

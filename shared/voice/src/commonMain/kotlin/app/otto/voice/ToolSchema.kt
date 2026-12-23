@@ -10,9 +10,8 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 object ToolSchema {
-    fun parameters(tool: OttoTool, units: Units): JsonObject? {
+    fun parameters(tool: OttoTool, units: Units): JsonObject {
         val parameters = tool.parameters(units)
-        if (parameters.isEmpty()) return null
         return buildJsonObject {
             put("type", "object")
             putJsonObject("properties") {

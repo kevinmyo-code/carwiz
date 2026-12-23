@@ -9,7 +9,7 @@ Each claim about LEGION cites a path in the public LEGION repository at commit `
 ## Summary
 
 - Slice 0 shipped. Otto reads the scan history that the garage already keeps: when a code first appeared, when it stopped showing, when it came back, and how far the car went between scans.
-- After the call, not during it, the phone sends the call's transcript once more to Claude Haiku 4.5 on Amazon Bedrock, the model that answers Otto's turns. The model proposes a few memories from the user's own words, and code checks each one before it is kept. Until step E4a of [the eval set plan](eval-set.md#e4-save-a-ranked-diagnosis-on-the-car), the distil went through the backend to the Gemini text model.
+- After the call, not during it, the phone sends the call's transcript once more to Claude Haiku 4.5 on Amazon Bedrock, [the stand-in](../direct-voice.md#when-anthropic-is-away) of the model that answers Otto's turns. The model proposes a few memories from the user's own words, and code checks each one before it is kept. Until step E4a of [the eval set plan](eval-set.md#e4-save-a-ranked-diagnosis-on-the-car), the distil went through the backend to the Gemini text model.
 - A memory is a fact about the user, a fact about a car, or an open issue on a car. Each call also gets a one-line note. The user sees every memory and deletes any of them.
 - A "Remember between calls" switch, on by default, turns memory off. Off means no distil and no recall.
 - Memories live in one JSON file on the phone, owned by `shared/voice`. Drive history comes later, in a second file owned by `shared/garage`.
@@ -82,7 +82,7 @@ LEGION built memory twice. Midnight AI and early LEGION kept it on the phone. Me
 - `CallHistory` keeps each call's transcript for 1 year (`TRANSCRIPT_KEPT_FOR`). A call has no id. It is keyed by `PastCall.started`, as `CallHistory.delete(started)` shows.
 - `PastCall.car` is the car's name, a `String?` (`shared/voice/.../PastCall.kt:7`), so a call cannot be tied to a car that was renamed.
 - `CarId` is in `shared/model` (#208), but `CarSnapshot` still has no car id, only the name (`CarSnapshot.kt:16`). `Memory.recall()` takes no argument and returns `Recall(facts, openIssues)`, empty from `NothingRemembered`.
-- Each Gemini call logs its token counts (`shared/gemini/.../TokenUsage.kt`, #213). Since 2026-12-20 the apps make no Gemini call, and each `bedrock_call` line logs the counts through `ConverseUsage` in `shared/bedrock`.
+- Each Gemini call logs its token counts (`shared/gemini/.../TokenUsage.kt`, #213). Since 2026-12-20 the apps make no Gemini call, and each `bedrock_call` line logs the counts through `ModelUsage` in `shared/voice`.
 
 ## The data shape
 
