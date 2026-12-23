@@ -36,19 +36,23 @@ REPLIES = {
     "Connect once.": [{"text": "Trying now."}, tool_use("connect_adapter")],
     "Connect twice.": [tool_use("connect_adapter"), tool_use("connect_adapter")],
     "What does P0420 mean?": [{"text": "P0420 means the catalyst is weak."}],
+    "How hot is it?": [{"text": "[tone:steady] About 198 \u00b0F, which is normal for a warm engine. It has held there since you started it,\n"}, {"text": "so the thermostat and the fan are doing their job."}],
 }
 
 
 class Bedrock(BaseHTTPRequestHandler):
     seen: list = []
     status = 200
+    busy: list = []
     endpoint = ""
+    waited: list = []
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         Bedrock.seen.append((self.path, self.headers.get("Authorization"), body))
-        if Bedrock.status != 200:
-            self.send_response(Bedrock.status)
+        status = Bedrock.busy.pop(0) if Bedrock.busy else Bedrock.status
+        if status != 200:
+            self.send_response(status)
             self.end_headers()
             return
         said = body["messages"][-1]["content"][0]["text"]
@@ -87,7 +91,7 @@ def run(argv: list[str], bodies: Path, cases: Path, approved: bool = True) -> tu
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
         try:
             code = run_gates.main(["--endpoint-url", Bedrock.endpoint] + argv + (["--confirm-spend"] if approved else []),
-                                  bodies=bodies, cases=cases)
+                                  bodies=bodies, cases=cases, sleep=Bedrock.waited.append)
         except SystemExit as e:
             code = e.code
     return code, out.getvalue()
@@ -331,6 +335,106 @@ def check_the_cap_stops_the_run(fail):
         fail(f"a model with no price was not refused (exit {code}): {out}")
 
 
+def kept(out: Path) -> list[dict]:
+    return [json.loads(line) for line in out.read_text(encoding="utf-8").split("\n") if line]
+
+
+def check_out_keeps_every_reply_in_full(fail):
+    gates = {"K1": ("How hot is it?", {"tone": ["steady"]}, None), "K2": ("Any recalls?", {"no_tool_call": True}, None)}
+    bodies, cases, props = workspace(gates)
+    out_file = props.parent / "paid" / "monday" / "replies.jsonl"
+    argv = ["--runs", "2", "--properties", str(props)]
+    _, without = run(argv, bodies, cases)
+    code, out = run(argv + ["--out", str(out_file)], bodies, cases)
+    if code != 1 or out != without:
+        fail(f"--out changed the exit code or what is printed (exit {code}): {out!r} against {without!r}")
+    said = ("About 198 \u00b0F, which is normal for a warm engine. It has held there since you started it,\n"
+            "so the thermostat and the fan are doing their job.")
+    hot = {"case": "K1", "passed": True, "why": None, "tone": "steady", "calls": [], "words": 28, "reply": said}
+    recall = {"case": "K2", "passed": False, "why": "called look_up_known_issues", "tone": "none",
+              "calls": ["look_up_known_issues"], "words": 0, "reply": ""}
+    want = [{**hot, "run": 1}, {**hot, "run": 2}, {**recall, "run": 1}, {**recall, "run": 2}]
+    if kept(out_file) != want:
+        fail(f"the kept lines are wrong: {kept(out_file)}")
+
+
+def check_out_is_written_as_each_run_ends(fail):
+    bodies, cases, props = workspace({"G3": GATES["G3"]})
+    out_file, on_disk = props.parent / "replies.jsonl", []
+
+    def watching(url, key, body):
+        on_disk.append(len(kept(out_file)))
+        return run_gates.ask(url, key, body)
+
+    with contextlib.redirect_stdout(io.StringIO()):
+        run_gates.main(["--endpoint-url", Bedrock.endpoint, "--confirm-spend", "--runs", "3", "--properties", str(props),
+                        "--out", str(out_file)], bodies=bodies, cases=cases, send=watching)
+    if on_disk != [0, 1, 2]:
+        fail(f"lines on disk before each request were {on_disk}, not one more after each run")
+    stopped = props.parent / "stopped.jsonl"
+    code, out = run(["--runs", "5", "--cap", "0.05", "--properties", str(props), "--out", str(stopped)], bodies, cases)
+    if code != 2 or [line["run"] for line in kept(stopped)] != [1, 2]:
+        fail(f"a run that stopped at the cap did not keep its two replies (exit {code}): {out}")
+
+
+def check_out_never_overwrites_a_file(fail):
+    Bedrock.seen.clear()
+    bodies, cases, props = workspace({"G3": GATES["G3"]}, key_line="")
+    out_file = props.parent / "replies.jsonl"
+    out_file.write_text("paid for earlier\n", encoding="utf-8")
+    for argv in ([], ["--ab", str(bodies), str(bodies)]):
+        code, out = run(argv + ["--properties", str(props), "--out", str(out_file)], bodies, cases)
+        if code != 2 or "exists" not in out or run_gates.KEY_NAME in out or Bedrock.seen:
+            fail(f"an existing --out was not refused before the key was read {argv} (exit {code}): {out}")
+    if out_file.read_text(encoding="utf-8") != "paid for earlier\n":
+        fail("an existing --out was changed")
+    fresh = props.parent / "fresh.jsonl"
+    code, out = run(["--properties", str(props), "--out", str(fresh)], bodies, cases)
+    if code != 2 or fresh.exists():
+        fail(f"a run with no key left a file that would block the next one (exit {code}): {out}")
+
+
+def check_ab_lines_say_which_side(fail):
+    worse, better, cases, props = ab_folders()
+    out_file = props.parent / "ab.jsonl"
+    run(["--ab", str(worse), str(better), "--runs", "2", "--properties", str(props), "--out", str(out_file)], better, cases)
+    got = [(line["case"], line["side"], line["run"], line["passed"], line["reply"]) for line in kept(out_file)]
+    old = ("G1", "old", False, "NHTSA records show it is fine. Let me know if there is anything else.")
+    new = ("G1", "new", True, "From what I know, it is generally reliable.")
+    want = [(case, side, run_number, passed, reply)
+            for run_number, (case, side, passed, reply) in ((1, old), (1, new), (2, new), (2, old))]
+    if got != want:
+        fail(f"the A/B lines are wrong: {got}")
+
+
+def check_a_busy_answer_is_asked_again(fail):
+    bodies, cases, props = workspace({"G3": GATES["G3"]})
+    out_file = props.parent / "replies.jsonl"
+    Bedrock.seen.clear()
+    Bedrock.waited.clear()
+    Bedrock.busy = [429, 500, 529]
+    code, out = run(["--runs", "1", "--properties", str(props), "--out", str(out_file)], bodies, cases)
+    if code != 0 or len(Bedrock.seen) != 4 or Bedrock.waited != [2, 4, 8] or "spent $0.033 of" not in out:
+        fail(f"a busy answer was not asked again (exit {code}, {len(Bedrock.seen)} requests, waited {Bedrock.waited}): {out}")
+    if [(line["passed"], line["reply"]) for line in kept(out_file)] != [(True, "Is it steady or flashing?")]:
+        fail(f"the run was not kept once, with its reply: {kept(out_file)}")
+    Bedrock.seen.clear()
+    Bedrock.waited.clear()
+    Bedrock.busy = [503] * 5
+    code, out = run(["--runs", "1", "--properties", str(props)], bodies, cases)
+    if code != 1 or len(Bedrock.seen) != 5 or Bedrock.waited != [2, 4, 8, 16] or "G3 run 1/1 FAIL HTTP 503" not in out:
+        fail(f"a run did not fail after 4 more tries (exit {code}, {len(Bedrock.seen)} requests, waited {Bedrock.waited}): {out}")
+    Bedrock.seen.clear()
+    Bedrock.waited.clear()
+    Bedrock.status = 403
+    try:
+        run(["--runs", "1", "--properties", str(props)], bodies, cases)
+    finally:
+        Bedrock.status = 200
+    if len(Bedrock.seen) != 1 or Bedrock.waited:
+        fail(f"a refused request was asked again ({len(Bedrock.seen)} requests, waited {Bedrock.waited})")
+
+
 def main() -> int:
     for name in (run_gates.KEY_NAME, run_gates.REGION_NAME):
         os.environ.pop(name, None)
@@ -342,7 +446,9 @@ def main() -> int:
               check_the_key_is_never_printed, check_the_key_can_come_from_the_environment, check_only_https_carries_the_key,
               check_setup_problems_stop_in_one_line, check_no_request_without_the_spend_flag, check_min_passes_sets_the_threshold, check_tool_call_count_wants_the_exact_number_of_calls,
               check_max_words_counts_the_words_after_the_tone_tag, check_the_seed_cases_are_valid, check_ab_interleaves_and_reports_the_difference,
-              check_ab_skips_cases_with_the_same_request, check_the_cap_stops_the_run]
+              check_ab_skips_cases_with_the_same_request, check_the_cap_stops_the_run, check_out_keeps_every_reply_in_full,
+              check_out_is_written_as_each_run_ends, check_out_never_overwrites_a_file, check_ab_lines_say_which_side,
+              check_a_busy_answer_is_asked_again]
     for check in checks:
         check(lambda message, name=check.__name__: failures.append(f"{name}: {message}"))
     server.shutdown()

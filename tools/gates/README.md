@@ -21,6 +21,8 @@ A model gate checks how the text model answers a question under the current brie
 
    The key is a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, and the region is `BEDROCK_REGION`, `us-east-2` by default. The runner reads each from its line of `local.properties`, or else from the environment variable of the same name, as the Gradle build does. Set `OTTO_LOCAL_PROPERTIES` or pass `--properties` to read another file. [Get a Bedrock key](#get-a-bedrock-key) says how to make one. The runner sends each body to Bedrock's non-streaming Converse API, `https://bedrock-runtime.<region>.amazonaws.com/model/<model ID>/converse`, which takes the same body as the app's stream. It never prints the key. It sends the key only to https, or to http on this machine through `--endpoint-url`, and it follows no redirect.
 
+   To read every reply in full, add `--out build/gates-replies/<name>.jsonl`, which must name a new file. The runner writes one JSON line to it as each run ends, with the case, the run, the result, the tone, the tool calls, the word count, the reply without its tone tag, and in an A/B the side, `old` or `new`.
+
 The runner prints one line for each run: the case, the run, PASS or FAIL with the reason, the word count, the stock closers ("anything else", "let me know"), the tone tag, any tool calls, and the first 80 characters of the reply. After each case it prints how many runs passed, the closers, the mean and longest reply in words, and the tones. It exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run, such as with no key or no dump.
 
 ## Get a Bedrock key
