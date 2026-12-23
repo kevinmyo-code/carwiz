@@ -82,7 +82,7 @@ class GarageViewModelTest {
     private val photoFolder = CarPhotoFolder(createTempDirectory("files").toFile(), main)
     private val car3d = Car3dFolder(createTempDirectory("files").toFile(), main)
     private val walkFiles = createTempDirectory("files").toFile()
-    private val carWalks = CarWalkFolder(walkFiles, File(walkFiles, "zips"), main)
+    private val carWalks = CarWalkFolder(walkFiles, main)
     private val drives = DriveBook(DriveFolder(createTempDirectory("files").toFile(), main))
     private val photo = Photo(byteArrayOf(1, 2, 3), PhotoType.Jpeg)
 

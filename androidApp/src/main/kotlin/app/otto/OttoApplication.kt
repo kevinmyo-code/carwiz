@@ -28,6 +28,7 @@ import app.otto.garage.CarHandovers
 import app.otto.garage.CarLeftover
 import app.otto.garage.PendingLog
 import app.otto.garage.SealedReports
+import app.otto.garage.model3d.CarBuilds
 import app.otto.graph.AppUpdates
 import app.otto.graph.BackendPorts
 import app.otto.graph.DataDeletion
@@ -61,6 +62,7 @@ import app.otto.settings.VoiceSettings
 import app.otto.settings.unitsFor
 import app.otto.setup.AndroidPhoneSetup
 import app.otto.storage.Car3dFolder
+import app.otto.storage.CarBuildFolder
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.CarWalkFolder
 import app.otto.storage.DriveFolder
@@ -68,7 +70,6 @@ import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
-import app.otto.storage.sharedWalks
 import app.otto.sync.AesGcmCipher
 import app.otto.sync.SyncServer
 import app.otto.ui.OwnCarCheckPages
@@ -162,7 +163,11 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val car3d: Car3dFolder by lazy { Car3dFolder(filesDir) }
 
-    val carWalks: CarWalkFolder by lazy { CarWalkFolder(filesDir, sharedWalks(cacheDir)) }
+    val carWalks: CarWalkFolder by lazy { CarWalkFolder(filesDir) }
+
+    val carBuilds: CarBuilds by lazy {
+        CarBuilds(vendorWiring.carBuilds(this, debugLog), vendorWiring.builderDesk(debugLog), CarBuildFolder(filesDir, cacheDir, carWalks, car3d), scope)
+    }
 
     open val walkGear: WalkGear by lazy { WalkGear(CameraXWalkCamera(this), SensorWalkMotion(this)) }
 
@@ -205,7 +210,7 @@ open class OttoApplication : Application(), BackgroundHost {
             ::units,
             { mode, car, parts -> phoneCall(this, vendorWiring, parts, clips.decoded(), turnModels, debugLog, mode, car) },
             cameraShot(this)::delete,
-            mapOf(CarLeftover.Photo to { carPhotos.remove(it) }, CarLeftover.Model3d to { car3d.remove(it) }, CarLeftover.Walk to { carWalks.remove(it) }),
+            mapOf(CarLeftover.Photo to { carPhotos.remove(it) }, CarLeftover.Model3d to { car3d.remove(it) }, CarLeftover.Walk to { car -> carBuilds.forget(car).also { carWalks.remove(car) } }),
             debugLog,
             pendingLog,
             log,
@@ -258,7 +263,7 @@ open class OttoApplication : Application(), BackgroundHost {
     val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher())) }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3d, carWalks, dongleCompanion, debugLog)
+        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3d, carWalks, carBuilds, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), phoneSync, own, Dispatchers.IO)
     }
 

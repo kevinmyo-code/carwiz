@@ -3,5 +3,4 @@
     <cache-path name="logs" path="logs/" />
     <cache-path name="camera" path="camera/" />
     <cache-path name="logbooks" path="logbooks/" />
-    <cache-path name="photos" path="car-walk/" />
 </paths>

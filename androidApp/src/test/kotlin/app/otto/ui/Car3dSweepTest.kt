@@ -3,9 +3,12 @@ package app.otto.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.otto.car3d.Car3dSite
+import app.otto.car3d.carBuilds
 import app.otto.car3d.carZip
 import app.otto.garage.CodesStep
 import app.otto.storage.Car3dFolder
+import app.otto.storage.CarBuildFolder
+import app.otto.storage.CarWalkFolder
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +32,7 @@ class Car3dSweepTest {
     private val folder by lazy { Car3dFolder(files.root, Dispatchers.Unconfined) }
 
     private fun show(step: CodesStep) {
-        val models = Car3dViewModel(folder)
+        val models = Car3dViewModel(folder, carBuilds(CarBuildFolder(files.root, files.root, CarWalkFolder(files.root), folder)))
         compose.setContent {
             OttoTheme {
                 CodesScreen(gti, picked = true, step, CodesActions({}, {}, {}, {}), onOpenCode = {}, onShare = {}, onBack = {}, scanning = { CarScan(gti.id, models) })
