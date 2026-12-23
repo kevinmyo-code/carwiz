@@ -45,7 +45,7 @@ internal val OWNER_REPORTED_VARIANTS = listOf(
         OwnerReports(listOf("https://www.ford-trucks.com/forums/1290565-3-5l-ecoboost-misfires-latest-information.html")),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Mitsubishi", setOf("Lancer Evolution", "Lancer Evolution X"), 2008..2015)),
+        listOf(evoX(2008..2015)),
         codes("P0300", "P0301", "P0302", "P0303", "P0304"),
         "On the Evo X, tuners report the stock spark plugs failing, with the porcelain slipping down inside the plug, which " +
             "causes a misfire, knock, and very poor running; the plug maker blames overtightening. Test: pull the plug of the " +

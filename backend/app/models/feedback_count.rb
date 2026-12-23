@@ -1,3 +1,1 @@
-FeedbackCount = Data.define(:feedback, :used, :limit) do
-  def kept = !feedback.nil?
-end
+FeedbackCount = Data.define(:outcome, :feedback, :used, :limit)

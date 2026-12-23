@@ -67,7 +67,7 @@ class BackendCarTransfersTest {
 
     @Test
     fun aRefusalThatNamesItsReasonKeepsIt() = runTest {
-        listOf("own_transfer" to TransferRefusal.Own, "too_many_open" to TransferRefusal.TooMany, "too_many_transfers" to TransferRefusal.NoAnswer).forEach { (error, why) ->
+        listOf("own_transfer" to TransferRefusal.Own, "too_many_open" to TransferRefusal.TooMany, "too_many_transfers" to TransferRefusal.NoAnswer, "all_installs_limit" to TransferRefusal.NoAnswer).forEach { (error, why) ->
             http.answer(429, """{"error":"$error"}""")
             assertEquals(TransferAnswer.Refused(why), transfers.open("abc", "claim"), error)
         }

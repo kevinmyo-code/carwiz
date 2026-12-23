@@ -154,6 +154,20 @@ class CarBuildsTest {
     }
 
     @Test
+    fun aNewPhotoClearsOnlyABuildThatFailedBecauseOfItsPhotos() = runTest {
+        val builds = builds()
+        builds.start(truck)
+        runCurrent()
+        builds.photographed(truck)
+        assertEquals(CarBuildProgress.Building, builds.progress.value[truck])
+
+        builder.state = BuildState.Failed(BuildFailure.NoCarFound)
+        advanceTimeBy(1.hours)
+        builds.photographed(truck)
+        assertNull(builds.progress.value[truck])
+    }
+
+    @Test
     fun aBuildIdIsWhatTheBackendTakes() = assertTrue(newBuildId().matches(Regex("[A-Za-z0-9_-]{22}")))
 
     private fun TestScope.builds(): CarBuilds {
@@ -185,6 +199,8 @@ private class PretendBuilder : CarBuildServer, CarBuildDesk {
         return state?.let { BuildAnswer.Done(it) } ?: BuildAnswer.Refused(BuildRefusal.NoAnswer)
     }
 
+    override suspend fun giveUp(build: String) = true
+
     override suspend fun send(to: BuildPass, file: BuildFile): SendAnswer {
         if (unreachableAfter?.let { sent.size >= it } == true) return SendAnswer.NoAnswer
         if (expiresOnce && sent.size == 1) {
@@ -197,7 +213,7 @@ private class PretendBuilder : CarBuildServer, CarBuildDesk {
 
     override suspend fun start(build: BuildPass): StartAnswer = starts.removeFirstOrNull() ?: StartAnswer.Started
 
-    override suspend fun fetch(from: BuildPass, into: String) = true
+    override suspend fun fetch(from: BuildPass, into: String) = FetchAnswer.Fetched
 
     override suspend fun delete(car: BuildPass) {
         deleted += car.url
@@ -211,8 +227,8 @@ private class PretendFiles : CarBuildFiles {
 
     override suspend fun walk(car: CarId) = WalkFiles(record, photos)
 
-    override suspend fun keep(car: CarId, fetch: suspend (into: String) -> Boolean): KeptCar {
-        val answer = answers.removeFirstOrNull() ?: if (fetch("/t")) KeptCar.Kept else KeptCar.NotFetched
+    override suspend fun keep(car: CarId, fetch: suspend (into: String) -> FetchAnswer): KeptCar {
+        val answer = answers.removeFirstOrNull() ?: if (fetch("/t") == FetchAnswer.Fetched) KeptCar.Kept else KeptCar.NotFetched
         if (answer == KeptCar.Kept) kept += car
         return answer
     }

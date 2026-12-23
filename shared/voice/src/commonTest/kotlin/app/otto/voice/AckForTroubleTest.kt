@@ -107,6 +107,8 @@ class AckForTroubleTest {
             "Someone stole the catalytic converter",
             "They broke into it on Friday",
             "I have a flat tire",
+            "I have a flat tyre",
+            "I blew a tyre",
             "I think the engine blew up",
             "It blew a fuse again",
             "It failed inspection",
@@ -181,7 +183,7 @@ class AckForTroubleTest {
     @Test
     fun aTroubleThatHeSaysHeDoesNotSeeIsANo() = assertAllGet(
         ClipKind.NotedAck,
-        said = listOf("I don't have a flat tire", "I don't see any blown fuses", "I don't think it's dead", "No codes came back"),
+        said = listOf("I don't have a flat tire", "I don't have a flat tyre", "I don't see any blown fuses", "I don't think it's dead", "No codes came back"),
     )
 
     @Test
@@ -232,6 +234,7 @@ class AckForTroubleTest {
             "I swapped out that blown fuse",
             "I fixed it, it was a blown fuse",
             "Turns out it was just a dead battery",
+            "It was only a flat tyre",
             "I had a flat tire but I fixed it",
             "I got the flat tire fixed",
             "It wouldn't start but now it does",

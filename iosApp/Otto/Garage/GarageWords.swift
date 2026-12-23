@@ -40,7 +40,7 @@ enum GarageWords {
             return Words.healthNotScanned
         case .clear:
             return Words.healthWordClear
-        case .stillChecking:
+        case .noMonitors, .stillChecking:
             return Words.healthWordStillChecking
         case .incomplete:
             return Words.healthWordIncomplete

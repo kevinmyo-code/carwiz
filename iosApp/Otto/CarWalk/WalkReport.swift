@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WalkReport: View {
     let shown: CarWalkShown
+    let badPhotos: Car3dShown.Build?
     let trouble: String?
     let actions: CarWalkActions
     let onAsk: (CarWalkAsk) -> Void
@@ -12,6 +13,9 @@ struct WalkReport: View {
             VStack(alignment: .leading, spacing: OttoSpace.apart) {
                 if let trouble {
                     WalkTroubleBanner(trouble: trouble, onAppSettings: actions.onAppSettings)
+                }
+                if let badPhotos {
+                    StatusBlock(tone: .plain, icon: nil, word: Car3dWords.title(badPhotos), line: Car3dWords.line(badPhotos))
                 }
                 StatusBlock(tone: .plain, icon: nil, word: gaps.isEmpty ? Words.walkAllDone : Words.walkMissing, line: Words.walkPhotos(shown.photos))
                 if !gaps.isEmpty {
@@ -27,16 +31,22 @@ struct WalkReport: View {
                         }
                     }
                 }
-                TextButton(text: Words.walkStartOver) { onAsk(.startOver) }
+                if badPhotos == nil || !gaps.isEmpty {
+                    TextButton(text: Words.walkStartOver) { onAsk(.startOver) }
+                }
             }
             .padding(.horizontal, OttoSpace.edge)
         }
         Foot {
-            if gaps.isEmpty {
-                SolidButton(text: Words.walkBuild) { onAsk(.build) }
-            } else {
-                TonalButton(text: Words.walkBuild, enabled: shown.enoughPhotos) { onAsk(.build) }
+            if !gaps.isEmpty {
+                if badPhotos == nil {
+                    TonalButton(text: Words.walkBuild, enabled: shown.enoughPhotos) { onAsk(.build) }
+                }
                 SolidButton(text: Words.walkFillGaps, action: actions.onStart)
+            } else if badPhotos != nil {
+                SolidButton(text: Words.walkStartOver) { onAsk(.startOver) }
+            } else {
+                SolidButton(text: Words.walkBuild) { onAsk(.build) }
             }
         }
     }

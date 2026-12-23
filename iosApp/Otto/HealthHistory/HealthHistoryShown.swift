@@ -18,6 +18,7 @@ struct HealthHistoryShown {
         enum Finding {
             case allClear
             case stillChecking(ready: Int, supported: Int)
+            case noMonitors
             case codesFound
             case engineLight
             case notAllRead
@@ -165,6 +166,9 @@ extension HealthHistoryShown {
         }
         if let checking = note as? StillCheckingNoteView {
             return .stillChecking(ready: Int(checking.ready), supported: Int(checking.supported))
+        }
+        if note is NoMonitorsNoteView {
+            return .noMonitors
         }
         if note is CodesFoundNoteView {
             return .codesFound

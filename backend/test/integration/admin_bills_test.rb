@@ -65,6 +65,12 @@ class AdminBillsTest < ActionDispatch::IntegrationTest
     assert_empty @cartesia.requests
   end
 
+  test "anthropic reads as not set up, with a link to its bill" do
+    set_up_vendors
+
+    assert_equal({ "status" => "not_set_up", "spend_url" => "https://platform.claude.com/spending/cost" }, bills["anthropic"])
+  end
+
   test "a vendor that refuses reads as unavailable with the reason, never as zero" do
     set_up_vendors
     @cartesia.reply(401, { error: "bad key" }.to_json)

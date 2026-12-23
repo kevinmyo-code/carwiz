@@ -1,5 +1,5 @@
 class PushRegistrationsController < ApplicationController
-  rescue_from(PushRegistrationForm::Invalid, CarFields::Invalid) { |error| render json: { error: error.message }, status: :bad_request }
+  rescue_from(PushRegistrationForm::Invalid) { |error| render json: { error: error.message }, status: :bad_request }
 
   def update
     registration, cars = PushRegistrationForm.parse(request_body)

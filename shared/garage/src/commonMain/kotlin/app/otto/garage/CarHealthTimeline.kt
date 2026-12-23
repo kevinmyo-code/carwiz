@@ -64,7 +64,7 @@ internal class TimeSpan private constructor(val from: Instant, val until: Instan
 
 private fun SavedCar.headline(trails: List<CodeTrail>): HealthHeadline = when (val health = health()) {
     is Health.Trouble -> if (health.activeCodes == 0) HealthHeadline.EngineLightOnly else HealthHeadline.CodesOnSince(health.activeCodes, oldestStillOn(trails))
-    is Health.Clear, is Health.StillChecking -> noCodesSince()?.let(HealthHeadline::NoCodesSince) ?: HealthHeadline.Incomplete
+    is Health.Clear, is Health.NoMonitors, is Health.StillChecking -> noCodesSince()?.let(HealthHeadline::NoCodesSince) ?: HealthHeadline.Incomplete
     is Health.Incomplete, Health.NotScanned -> HealthHeadline.Incomplete
 }
 
@@ -89,6 +89,7 @@ private fun SavedCar.note(): HealthNote {
     lastClear?.takeIf { it.at > last.at }?.let { return HealthNote.Cleared(it.at, confirmed = it.end == ClearEnd.Cleared) }
     return when (val health = health()) {
         is Health.Clear -> HealthNote.AllClear(last.at)
+        is Health.NoMonitors -> HealthNote.NoMonitors(last.at)
         is Health.StillChecking -> HealthNote.StillChecking(last.at, health.monitors)
         is Health.Trouble -> when {
             health.activeCodes > 0 -> HealthNote.CodesFound(last.at)

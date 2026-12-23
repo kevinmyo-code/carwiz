@@ -2,9 +2,9 @@ class CarBuild < ApplicationRecord
   ID = /\A[A-Za-z0-9_-]{22}\z/
   PHOTOS = 20..108
   DAILY_LIMIT = 3
-  ALL_INSTALLS_DAILY_LIMIT = 20
   SILENT_AFTER = 4.hours
   SILENT = "builder_silent"
+  GIVEN_UP = "given_up"
 
   Invalid = Class.new(StandardError)
   Missing = Class.new(StandardError)
@@ -37,7 +37,10 @@ class CarBuild < ApplicationRecord
 
     def finish(outcome)
       build = find_by(build_id: outcome.build_id) || raise(Missing)
-      build.with_lock { build.update!(state: outcome.state, reason: outcome.reason, seconds: outcome.seconds, finished_at: Time.current) if build.waiting? }
+      build.with_lock do
+        raise Missing if build.reason == GIVEN_UP
+        build.update!(state: outcome.state, reason: outcome.reason, seconds: outcome.seconds, finished_at: Time.current) if build.waiting?
+      end
     rescue ActiveRecord::RecordNotFound
       raise Missing
     end
@@ -59,7 +62,7 @@ class CarBuild < ApplicationRecord
     def allow!(install, day)
       raise OneAtATime if install.car_builds.running.exists?
       raise TooManyToday if install.car_builds.started_on(day).count >= DAILY_LIMIT
-      raise AllInstallsLimit if started_on(day).count >= ALL_INSTALLS_DAILY_LIMIT
+      raise AllInstallsLimit unless CarBuildDay.take(day)
     end
   end
 
@@ -67,6 +70,8 @@ class CarBuild < ApplicationRecord
     raise Settled unless waiting? && !silent?
     self
   end
+
+  def give_up! = with_lock { update!(state: :failed, reason: GIVEN_UP, finished_at: Time.current) if waiting? }
 
   def shown = { build_id:, state: silent? ? :failed : state, reason: silent? ? SILENT : reason }
 

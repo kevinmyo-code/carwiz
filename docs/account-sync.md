@@ -190,6 +190,7 @@ Each phone's own rules hold for what arrives too. The phone runs them after ever
 - An answer about the model ends an earlier "I don't know" about it. A logged service ends one about that service.
 - A new diagnosis replaces an open one that an earlier call made for the same codes or the same symptom.
 - A car keeps its newest 20 diagnoses.
+- A logged repair from an app version that did not save the moment it counts from gets that moment, and a scan's verdict that it failed is judged again from it.
 - A build sheet goes when the car now has another VIN than the one that the sheet is for.
 
 ### When an edit outlives a delete
@@ -282,7 +283,7 @@ A phone in a full account sends only deletes. It sends what the account refused 
 - **Delete my account** deletes the user, the key, and every record in one transaction. The phone that asked keeps its cars, and its marks then name no account. Another phone finds out at its next sync, keeps its cars, and shows as signed out.
 - **Delete my data** erases one phone. It stops a round that is running and starts no other until the phone is erased, so that no round writes the data back. The account keeps its synced copy, and signing in again brings it back. The confirmation says so whenever the marks name an account, so a user who signed out reads it too.
 - Deleting a car, a logbook entry, or a memory deletes it on every phone of the account.
-- A phone that loses a car through sync also deletes its own drives and photo of that car, and Otto's notes about it. `CarDeletion` in `shared/garage` does that. It also runs every delete of a car on the phone itself, by hand or by voice.
+- A phone that loses a car through sync also deletes its own drives and photo of that car, Otto's notes about it, and every PDF and spreadsheet that it made to share. `CarDeletion` in `shared/garage` does that. It also runs every delete of a car on the phone itself, by hand or by voice.
 
 ## Rules for changing a part
 

@@ -36,7 +36,7 @@ internal object LinkFixTool {
             ?: return ToolAnswer.Told("Nothing was linked: ${notOpen(said, setup.openCodedDiagnoses)}")
         val kind = arguments[KIND]?.trim()?.let(RepairKind::ofWire)
             ?: return ToolAnswer.Told("Nothing was linked: $KIND must be one of the listed repair kinds. Send ${RepairKind.Other.wire} if none fits.")
-        val target = NumberedEntry.all(setup.log).lastOrNull()?.takeIf { it.entry.source == EntrySource.Call }
+        val target = NumberedEntry.all(setup.log).lastOrNull { it.entry.source == EntrySource.Call && it.entry.work.canCureAnEngineProblem }
             ?: return ToolAnswer.Told("Nothing was linked: no repair was saved on a call. Save it with ${OttoTool.LogService.toolName} first.")
         return ToolAnswer.Told(
             when (book.linkFix(target, code, kind)) {

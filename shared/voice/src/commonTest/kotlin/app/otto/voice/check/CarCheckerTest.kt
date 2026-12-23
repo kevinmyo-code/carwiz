@@ -150,6 +150,23 @@ class CarCheckerTest {
     }
 
     @Test
+    fun anAdapterLastInTheUsersCarIsReadOnlyAfterAYes() = runTest {
+        reads.next = GuestRead.Read(cleanScan)
+        reads.ownCarInDoubt = "Truck"
+        val checker = checker()
+        checker.read()
+        runCurrent()
+        assertEquals(CheckStep.LastInOwnCar("Truck"), checker.asking().step)
+        checker.closeNotice()
+        checker.read()
+        runCurrent()
+        assertEquals(CheckStep.LastInOwnCar("Truck"), checker.asking().step)
+        checker.read()
+        runCurrent()
+        assertEquals(cleanScan, checker.known().guest.scan)
+    }
+
+    @Test
     fun aReadThatStopsSaysWhyAndKeepsTheVin() = runTest {
         reads.next = GuestRead.Stopped(SetupStop.NoAdapterFound)
         val checker = checker()

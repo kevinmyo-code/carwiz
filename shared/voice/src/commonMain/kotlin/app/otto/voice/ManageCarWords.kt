@@ -82,5 +82,6 @@ internal object ManageCarWords {
         CarLeftBehind.Photo -> "photo"
         CarLeftBehind.Model3d -> "3D model"
         CarLeftBehind.Walk -> "photos taken around it"
+        CarLeftBehind.Reports -> "reports made to share"
     }
 }

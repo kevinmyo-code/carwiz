@@ -51,6 +51,8 @@ sealed interface CheckStep {
 
     data class ReadStopped(val why: SetupStop) : CheckStep
 
+    data class LastInOwnCar(val name: String) : CheckStep
+
     data class ReadOwnCar(val id: CarId, val name: String) : CheckStep
 }
 

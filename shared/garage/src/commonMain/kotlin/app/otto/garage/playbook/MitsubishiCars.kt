@@ -2,9 +2,9 @@ package app.otto.garage.playbook
 
 import app.otto.model.Induction
 
-private const val MITSUBISHI = "Mitsubishi"
+internal const val MITSUBISHI = "Mitsubishi"
 
-private val EVO_X_NAMES = setOf(
+internal val EVO_X_NAMES = setOf(
     "Lancer Evolution",
     "Lancer Evolution X",
     "Lancer Evo",
@@ -16,7 +16,7 @@ private val EVO_X_NAMES = setOf(
     "Evo 10",
 )
 
-private val EVO_8_AND_9_NAMES = setOf(
+internal val EVO_8_AND_9_NAMES = setOf(
     "Lancer Evolution",
     "Lancer Evolution VIII",
     "Lancer Evolution IX",

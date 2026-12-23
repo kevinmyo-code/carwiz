@@ -223,7 +223,7 @@ internal fun TestScope.meet(phones: List<SyncedPhone>) = repeat(3) {
     aWhilePasses()
 }
 
-private class SavedAccount : AccountStore {
+internal class SavedAccount : AccountStore {
     private var saved: String? = null
 
     override fun read(): String? = saved
@@ -237,7 +237,7 @@ private class SavedAccount : AccountStore {
     }
 }
 
-private class SavedToken : TokenStore {
+internal class SavedToken : TokenStore {
     private var saved: String? = null
 
     override fun read(): String? = saved

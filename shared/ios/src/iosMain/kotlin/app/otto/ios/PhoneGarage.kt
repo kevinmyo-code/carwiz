@@ -214,7 +214,7 @@ class PhoneGarage internal constructor(
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 
-    fun delete(car: GarageCarView) = actions.delete(car.id)
+    fun delete(car: GarageCarView, onFileLeft: (CarFileLeft) -> Unit) = actions.delete(car.id) { left -> left.mapNotNull { it.fileLeft }.forEach(onFileLeft) }
 
     fun photo(car: GarageCarView): String? = photos.existing(car.id)
 

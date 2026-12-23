@@ -23,11 +23,18 @@ struct PageModels: ViewModifier {
                 if phase == .background {
                     carWalk.finish()
                 }
-                guard case .liveData = open else { return }
-                if phase == .background {
-                    live.leave()
-                } else {
-                    live.show()
+                switch open {
+                case .home, .car:
+                    if phase == .active {
+                        homeWarmUp.homeShown()
+                    }
+                case .liveData:
+                    if phase == .background {
+                        live.leave()
+                    } else {
+                        live.show()
+                    }
+                default: break
                 }
             }
             .onDisappear { turn(to: nil) }
@@ -64,7 +71,9 @@ struct PageModels: ViewModifier {
         case .settings: account.refresh()
         case .memory: memory.show()
         case let .car3d(id): cars3d.show(id)
-        case let .carWalk(id): carWalk.show(id)
+        case let .carWalk(id):
+            cars3d.show(id)
+            carWalk.show(id)
         case let .codes(id):
             cars3d.show(id)
             if let car = garage.shown.car(id) {

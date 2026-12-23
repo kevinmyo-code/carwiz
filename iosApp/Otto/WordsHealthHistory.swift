@@ -9,6 +9,7 @@ extension Words {
     static func healthCodesSince(_ count: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { count == 1 ? "\(count) code on since \(a2)" : "\(count) codes on, the first since \(a2)" }
     static func healthNoteClear(_ a1: some CustomStringConvertible) -> String { "All clear on the last scan, \(a1)." }
     static func healthNoteStillChecking(_ a1: some CustomStringConvertible, _ a2: some BinaryInteger, _ a3: some BinaryInteger) -> String { "No codes on the last scan, \(a1), but only \(a2) of \(a3) monitors are ready. Drive for a few days, then scan again." }
+    static func healthNoteNoMonitors(_ a1: some CustomStringConvertible) -> String { "No codes on the last scan, \(a1). The car lists no readiness monitors, so a problem could still be hidden." }
     static func healthNoteCodes(_ a1: some CustomStringConvertible) -> String { "Found on the last scan, \(a1)." }
     static func healthNoteLight(_ a1: some CustomStringConvertible) -> String { "The last scan, \(a1), found the engine light on but no codes." }
     static func healthNoteNotRead(_ a1: some CustomStringConvertible) -> String { "The last scan, \(a1), could not read everything. Scan again." }

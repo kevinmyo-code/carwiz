@@ -55,7 +55,7 @@ fun SavedCar.ottosTake(now: Instant, openIssues: List<String>): OttosTake {
     if (ranked.isNotEmpty()) return OttosTake.Steps(ranked)
     return when (health()) {
         is Health.Clear -> OttosTake.AllClear
-        is Health.StillChecking -> OttosTake.StillChecking
+        is Health.NoMonitors, is Health.StillChecking -> OttosTake.StillChecking
         Health.NotScanned, is Health.Incomplete, is Health.Trouble -> OttosTake.NeedsScan
     }
 }

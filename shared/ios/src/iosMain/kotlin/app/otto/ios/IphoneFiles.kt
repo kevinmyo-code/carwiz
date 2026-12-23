@@ -14,7 +14,7 @@ internal fun iphoneFiles(garageCopy: FoundationUnreadableCopy, shared: SharedFil
         onDisk("shared PDFs", shared::erasePdfs),
         onDisk("car photos", carPhotos::removeAll),
         EraseStep("3D car builds", car3d.builds::forgetAll),
-        EraseStep("3D cars", car3d.models::removeAll),
+        EraseStep("3D cars", car3d.shelf::removeAll),
         EraseStep("walks around the cars", car3d.walks::removeAll),
         onDisk("web answers") { NSURLCache.sharedURLCache.removeAllCachedResponses() },
     ),

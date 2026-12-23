@@ -10,11 +10,14 @@ module DailyExpiry
     "talk_expiry" => -> { VoiceTalk.expired },
     "voice_key_day_expiry" => -> { VoiceKeyDay.expired },
     "consult_day_expiry" => -> { ConsultDay.expired },
+    "car_build_day_expiry" => -> { CarBuildDay.expired },
     "consult_expiry" => -> { Consult.expired },
     "tester_request_expiry" => -> { TesterRequest.expired },
     "car_transfer_expiry" => -> { CarTransfer.expired },
     "data_read_expiry" => -> { DataRead.expired }
   }.freeze
+
+  extend SurvivingRun
 
   module_function
 
@@ -34,14 +37,6 @@ module DailyExpiry
     run("feedback_issue_deletes") { FeedbackIssueRemoval.remove_queued }
     run("apple_revocations") { AppleRevoker.revoke_queued }
     run("seal_plain_rows") { PlainRowSealing.seal_all }
-  end
-
-  def run(name)
-    yield
-  rescue SignalException, SystemExit
-    raise
-  rescue Exception => error
-    Rails.logger.error("#{name} failed error=#{error.class}")
   end
 
   def delete_expired(name)

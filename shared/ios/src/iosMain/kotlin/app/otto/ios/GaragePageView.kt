@@ -70,6 +70,8 @@ object HealthNotScannedView : HealthView()
 
 class HealthClearView internal constructor(val scannedSeconds: Double) : HealthView()
 
+class HealthNoMonitorsView internal constructor(val scannedSeconds: Double) : HealthView()
+
 class HealthStillCheckingView internal constructor(val scannedSeconds: Double, val ready: Int, val supported: Int) : HealthView()
 
 class HealthIncompleteView internal constructor(val scannedSeconds: Double) : HealthView()
@@ -155,6 +157,7 @@ private fun homeCar(garage: Garage, cars: List<GarageCarView>): HomeCarView = wh
 private fun healthView(health: Health): HealthView = when (health) {
     Health.NotScanned -> HealthNotScannedView
     is Health.Clear -> HealthClearView(epochSeconds(health.at))
+    is Health.NoMonitors -> HealthNoMonitorsView(epochSeconds(health.at))
     is Health.StillChecking -> HealthStillCheckingView(epochSeconds(health.at), health.monitors.complete, health.monitors.supported)
     is Health.Incomplete -> HealthIncompleteView(epochSeconds(health.at))
     is Health.Trouble -> HealthTroubleView(epochSeconds(health.at), health.engineLightOn, health.activeCodes)

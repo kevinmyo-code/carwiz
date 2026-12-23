@@ -84,6 +84,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
         is Route.CarWalk -> CarWalkRoute(
             car,
             car3d.walk,
+            car3d.models,
             car3d.gear,
             onBuild = {
                 car3d.models.build(car.id)

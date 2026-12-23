@@ -34,6 +34,7 @@ enum CallWords {
         switch trouble {
         case .unreadable: Words.callPhotoUnreadable
         case .callOver: Words.callPhotoCallOver
+        case .cameraRefused: Words.callPhotoCameraRefused
         }
     }
 

@@ -129,24 +129,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (openCarLink(intent)) return
-        calls.showLiveCall()
-        openTappedRecall(intent)
+        if (opensAPage(intent)) calls.hide() else calls.showLiveCall()
     }
 
-    private fun openCarLink(intent: Intent?): Boolean {
-        if (intent?.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+    private fun opensAPage(intent: Intent): Boolean = openCarLink(intent) || openTappedRecall(intent)
+
+    private fun openCarLink(intent: Intent): Boolean {
+        if (intent.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
         return intent.dataString?.let(handover.desk::opened) ?: false
     }
 
-    private fun openTappedRecall(intent: Intent?) {
-        val extras = intent?.extras ?: return
-        RecallTap.of(extras.keySet().associateWith { extras.getString(it) })?.let(garage::openRecall)
+    private fun openTappedRecall(intent: Intent): Boolean {
+        val extras = intent.extras ?: return false
+        val tap = RecallTap.of(extras.keySet().associateWith { extras.getString(it) }) ?: return false
+        garage.openRecall(tap)
+        return true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null && !openCarLink(intent)) openTappedRecall(intent)
+        if (savedInstanceState == null && opensAPage(intent)) calls.hide()
         val app = application as OttoApplication
         setContent {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()

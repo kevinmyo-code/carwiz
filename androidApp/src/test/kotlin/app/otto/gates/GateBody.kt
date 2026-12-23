@@ -13,6 +13,7 @@ import app.otto.voice.FluidLeakBook
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
+import app.otto.voice.GuestScan
 import app.otto.voice.GuestVin
 import app.otto.voice.KnownIssues
 import app.otto.voice.LiveState
@@ -60,6 +61,7 @@ object GateBody {
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
             { GateCar.zone },
             names = HeldName(case.userName),
+            now = { CALL_ON },
         )
         answerer.warmUp()
         case.opening.forEach(answerer::said)
@@ -108,7 +110,7 @@ object GateBody {
             when (read) {
                 is GuestRead.Read -> guestLinked = true
                 is GuestRead.OwnCar -> connected = SetupResult.Connected(GateGuestRead.ADAPTER, read.codes.orEmpty())
-                is GuestRead.StillTrying, is GuestRead.Stopped -> Unit
+                is GuestRead.LastInOwnCar, is GuestRead.StillTrying, is GuestRead.Stopped -> Unit
             }
         }
 
@@ -125,6 +127,10 @@ object GateBody {
             check(scripted.tool == call.name) { "${call.name} ran where the case scripts ${scripted.tool}" }
             return ToolAnswer.Told(checkNotNull(scripted.response) { "the app answers ${call.name} itself" })
         }
+
+        override fun isStillIn(car: GuestScan) = false
+
+        override fun confirmInGuest() = false
 
         override suspend fun quickCheckOffered() = Unit
 

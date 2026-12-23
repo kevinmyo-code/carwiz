@@ -78,7 +78,7 @@ class Car internal constructor(
     }
 
     private suspend fun count(pid: ClearedPid, supported: Set<Int>): Reading<ClearedCount> =
-        if (pid.pid in supported) value(listOf(LIVE_SERVICE, pid.pid), pid::countIn, HiddenReply.SinceCleared) else Reading.NotRead.NoData
+        if (pid.pid in supported) askData(listOf(LIVE_SERVICE, pid.pid), HiddenReply.SinceCleared).decode { data -> data.mapNotNull(pid::countIn).oneToTrust() } else Reading.NotRead.NoData
 
     internal suspend fun outsideAir(): OutsideAir? {
         val supported = (supported(outsideRanges) { listOf(LIVE_SERVICE, it) } as? Reading.Read)?.value.orEmpty()
