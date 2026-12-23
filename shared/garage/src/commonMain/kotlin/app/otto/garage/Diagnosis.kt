@@ -58,7 +58,9 @@ internal fun List<Diagnosis>.underOwnRules(): List<Diagnosis> {
 
 private fun Diagnosis.isSameCaseAs(other: Diagnosis): Boolean = codes == other.codes && symptom == other.symptom
 
+internal fun SavedCar.openDiagnosisOf(code: DtcCode): Diagnosis? = openCodedDiagnoses.lastOrNull { code in it.codes }
+
 private fun SavedCar.fixed(code: DtcCode, fix: Fix): SavedCar {
-    val open = openCodedDiagnoses.lastOrNull { code in it.codes } ?: return this
+    val open = openDiagnosisOf(code) ?: return this
     return copy(diagnoses = diagnoses.map { if (it === open) it.linked(fix) else it })
 }

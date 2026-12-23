@@ -190,6 +190,7 @@ Each phone's own rules hold for what arrives too. The phone runs them after ever
 - An answer about the model ends an earlier "I don't know" about it. A logged service ends one about that service.
 - A new diagnosis replaces an open one that an earlier call made for the same codes or the same symptom.
 - A car keeps its newest 20 diagnoses.
+- A logged repair from an app version that did not save the moment it counts from gets that moment, and a scan's verdict that it failed is judged again from it.
 - A build sheet goes when the car now has another VIN than the one that the sheet is for.
 
 ### When an edit outlives a delete

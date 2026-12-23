@@ -19,6 +19,7 @@ internal data class DiagnosisRecord(
     val miles: Int? = null,
     val fix: ServiceEntryRecord? = null,
     val fixKind: String? = null,
+    val fixCountedFrom: Long? = null,
     val endedAt: Long? = null,
     val codesBack: List<String> = emptyList(),
     val outcome: String? = null,
@@ -43,7 +44,7 @@ internal data class DiagnosisRecord(
     }
 
     private fun state(): DiagnosisState? {
-        if (state == OPEN) return DiagnosisState.Open.takeIf { fix == null && fixToldAt == null && fixKind == null && notFixed() && notJudged() }
+        if (state == OPEN) return DiagnosisState.Open.takeIf { fix == null && fixToldAt == null && fixKind == null && fixCountedFrom == null && notFixed() && notJudged() }
         val fix = Fix(source() ?: return null, fixKind?.let(RepairKind::ofWire) ?: return null)
         val answer = answer?.let { it.answer() ?: return null }
         if (state == FIXED) return DiagnosisState.Fixed(fix, answer, asks.map(Instant::fromEpochMilliseconds)).takeIf { notJudged() }
@@ -65,8 +66,8 @@ internal data class DiagnosisRecord(
     private fun notJudged(): Boolean = endedAt == null && codesBack.isEmpty() && proof == null && !monitorsFinished && !scansStayClean
 
     private fun source(): FixSource? = when {
-        fix != null && fixToldAt == null -> fix.entry()?.let(FixSource::Logged)
-        fix == null && fixToldAt != null -> FixSource.Told(Instant.fromEpochMilliseconds(fixToldAt))
+        fix != null && fixToldAt == null -> fix.entry()?.let { FixSource.Logged(it, fixCountedFrom?.let(Instant::fromEpochMilliseconds)) }
+        fix == null && fixToldAt != null && fixCountedFrom == null -> FixSource.Told(Instant.fromEpochMilliseconds(fixToldAt))
         else -> null
     }
 
@@ -111,7 +112,7 @@ internal data class DiagnosisRecord(
         }
 
         private fun DiagnosisRecord.withFix(fix: Fix): DiagnosisRecord = when (val source = fix.source) {
-            is FixSource.Logged -> copy(fixKind = fix.kind.wire, fix = ServiceEntryRecord.of(source.entry))
+            is FixSource.Logged -> copy(fixKind = fix.kind.wire, fix = ServiceEntryRecord.of(source.entry), fixCountedFrom = source.countedFrom?.toEpochMilliseconds())
             is FixSource.Told -> copy(fixKind = fix.kind.wire, fixToldAt = source.at.toEpochMilliseconds())
         }
 

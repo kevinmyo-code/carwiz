@@ -10,6 +10,7 @@ import app.otto.model.Units
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
@@ -51,7 +52,7 @@ class FixPickerTest {
     fun aPickedProblemSavesTheLinkWithTheEntry() {
         val ready = form(FixPick(p0171, RepairKind.FrontOxygenSensor)).read(today, Units.UsCustomary) as LogbookFormRead.Ready
         val state = diagnosed().logService(civic, ready.entry, ready.fix).car(civic)!!.diagnoses.single().state
-        assertEquals(DiagnosisState.Fixed(Fix(FixSource.Logged(ready.entry), RepairKind.FrontOxygenSensor)), state)
+        assertEquals(DiagnosisState.Fixed(Fix(FixSource.Logged(ready.entry, Instant.parse("2027-01-10T00:00:00Z")), RepairKind.FrontOxygenSensor)), state)
     }
 
     @Test
@@ -75,7 +76,7 @@ class FixPickerTest {
     fun aProblemPickedInAnEditLinksTheEditedEntry() {
         val ready = edit(FixPick(p0171, RepairKind.FrontOxygenSensor)) as LogbookFormRead.Ready
         val state = diagnosed().logService(civic, sensor).edited(sensor, ready).car(civic)!!.diagnoses.single().state
-        assertEquals(DiagnosisState.Fixed(Fix(FixSource.Logged(sensor), RepairKind.FrontOxygenSensor)), state)
+        assertEquals(DiagnosisState.Fixed(Fix(FixSource.Logged(sensor, Instant.parse("2027-01-10T00:00:00Z")), RepairKind.FrontOxygenSensor)), state)
     }
 
     @Test
