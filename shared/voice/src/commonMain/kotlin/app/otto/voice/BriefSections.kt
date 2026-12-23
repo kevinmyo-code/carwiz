@@ -96,8 +96,8 @@ internal object BriefSections {
             "barely, or that the code set on a cold engine at idle."
 
     private val CODE_PLAYBOOK =
-        "When you first tell the user about a trouble code, name it by its code, such as P0128, and say in plain words what it " +
-            "means. After that, call it by what it is, such as the thermostat code. When the user asks what causes a trouble code or " +
+        "The first time you mention a trouble code in a call, say the code itself, such as P0128, and then what it means in " +
+            "plain words, never its official title. After that, call it by what it is, such as the thermostat code. When the user asks what causes a trouble code or " +
             "how to fix it, call ${OttoTool.CodePlaybook.toolName} for the app's checked causes, fix, cost, and guided test. Give the " +
             "likeliest cause first, and keep the rest until the user asks."
 
