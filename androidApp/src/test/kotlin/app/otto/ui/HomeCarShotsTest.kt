@@ -83,7 +83,7 @@ class HomeCarShotsTest {
     )
 
     @Composable
-    private fun FirstRun() = FirstRunScreen(onCall = {}, onChat = {}, onAddCar = {}, onSettings = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
+    private fun FirstRun() = FirstRunScreen(onCall = {}, onChat = {}, onAddCar = {}, onSettings = {}, onShown = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
 
     @Composable
     private fun AddCar() = AddCarScreen(Units.UsCustomary, ScanState.Idle, noScan, onAdd = {}, onNotMine = {}, onBack = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))

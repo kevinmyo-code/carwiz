@@ -4,7 +4,7 @@ The app check asks Google or Apple whether a request comes from the real Otto ap
 
 ## How it works
 
-1. The phone asks `GET /voice_tokens` when the home screen opens, and `POST /voice_tokens` for the voice keys of a call. When the install has not passed yet, either answer also holds `app_check`, a challenge with its nonce. So the check can finish before the first call.
+1. The phone asks `GET /voice_tokens` when the home screen opens, and `POST /voice_tokens` for the voice keys of a call. When the install has not passed yet, either answer also holds `app_check`, a challenge with its nonce. So the check can finish before the first call. The first screen of a phone with no car asks too, on Android since 2026-12-23.
 2. In the background, the phone gives the nonce to Play Integrity on Android or to App Attest on the iPhone. It sends the proof to `POST /app_checks`. No call waits for this.
 3. The backend asks Google to read an Android proof. It checks an iPhone's proof itself, against Apple's root certificate in `backend/config/apple_app_attestation_root_ca.crt`.
 4. The backend keeps the outcome and its reasons.
