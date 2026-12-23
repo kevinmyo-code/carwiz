@@ -75,6 +75,12 @@ class ReadyGuessTest {
     }
 
     @Test
+    fun aGuessWhoseFirstSentenceIsInBoldIsReadyWhileItsSecondIsStillWritten() = runTest {
+        val turn = HeldTurn(this, listOf(ModelEvent.Text("**Yes.** You can"), ModelEvent.Text(" drive it home."), DONE), nextTokenMs = 2_000).run()
+        assertEquals(emptyList(), turn.quickSoundsAfterLastWord)
+    }
+
+    @Test
     fun aGuessWithHalfASentenceGetsTheQuickSoundAtOnce() = runTest {
         val turn = HeldTurn(this, listOf(ModelEvent.Text("You have one"), ModelEvent.Text(" code."), DONE), nextTokenMs = 2_000).run()
         assertEquals(listOf<Duration?>(FINAL_WORDS), turn.quickSoundsAfterLastWord)
