@@ -25,6 +25,7 @@ gradlew text eol=lf
 *.otf binary
 *.pdf binary
 *.onnx binary
+*.glb binary
 *.pcm binary
 *.f32 binary
 backend/bin/* text eol=lf

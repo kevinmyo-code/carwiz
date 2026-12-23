@@ -31,11 +31,6 @@ import app.otto.garage.CarLeftover
 import app.otto.garage.PendingLog
 import app.otto.garage.SealedReports
 import app.otto.garage.VinDecoder
-import app.otto.garage.model3d.Car3dFolder
-import app.otto.garage.model3d.Car3dShelf
-import app.otto.garage.model3d.CarBuilds
-import app.otto.garage.walk.CarWalkFolder
-import app.otto.garage.walk.CarWalking
 import app.otto.graph.AppUpdates
 import app.otto.graph.BackendPorts
 import app.otto.graph.DataDeletion
@@ -55,8 +50,10 @@ import app.otto.log.writePastExits
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.photo.cameraShot
+import app.otto.obd.LogTopic
 import app.otto.privacy.androidFiles
 import app.otto.privacy.deleteFolder
+import app.otto.privacy.deleteWalkLeftovers
 import app.otto.push.fetchPushToken
 import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
@@ -76,9 +73,6 @@ import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
-import app.otto.storage.car3dFolder
-import app.otto.storage.carBuildFolder
-import app.otto.storage.carWalkFolder
 import app.otto.sync.AesGcmCipher
 import app.otto.sync.SyncServer
 import app.otto.ui.OwnCarCheckPages
@@ -96,9 +90,6 @@ import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
-import app.otto.walk.CameraXWalkCamera
-import app.otto.walk.SensorWalkMotion
-import app.otto.walk.WalkGear
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.firebase.FirebaseApp
@@ -108,6 +99,7 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.TimeSource
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -172,20 +164,6 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val carPhotos: CarPhotoFolder by lazy { CarPhotoFolder(filesDir) }
 
-    val car3d: Car3dFolder by lazy { car3dFolder(filesDir) }
-
-    val carWalks: CarWalkFolder by lazy { carWalkFolder(filesDir) }
-
-    val carBuilds: CarBuilds by lazy {
-        CarBuilds(vendorWiring.carBuilds(this, debugLog), vendorWiring.builderDesk(debugLog), carBuildFolder(filesDir, carWalks, car3d), scope)
-    }
-
-    val car3dShelf: Car3dShelf by lazy { Car3dShelf(car3d, carBuilds, scope) }
-
-    val carWalking: CarWalking by lazy { CarWalking(carWalks, scope, carBuilds::forget, carBuilds::photographed) }
-
-    open val walkGear: WalkGear by lazy { WalkGear(CameraXWalkCamera(this), SensorWalkMotion(this)) }
-
     private val linkGate = LinkGate()
 
     protected open val radio: AdapterRadio get() = BleRadio(this, debugLog)
@@ -233,8 +211,6 @@ open class OttoApplication : Application(), BackgroundHost {
             cameraShot(this)::delete,
             mapOf(
                 CarLeftover.Photo to { carPhotos.remove(it) },
-                CarLeftover.Model3d to { car3dShelf.remove(it) },
-                CarLeftover.Walk to { car -> carBuilds.forget(car).also { carWalks.remove(car) } },
                 CarLeftover.Reports to { deleteFolder(sharedPdfs(this)) },
             ),
             debugLog,
@@ -289,7 +265,7 @@ open class OttoApplication : Application(), BackgroundHost {
     val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher())) }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3dShelf, carWalks, carBuilds, dongleCompanion, debugLog)
+        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), phoneSync, own, Dispatchers.IO)
     }
 
@@ -319,10 +295,19 @@ open class OttoApplication : Application(), BackgroundHost {
         scope.launch { graph.driveAlerts { alert, make, silent -> postDriveAlert(alert, make, units, debugLog, silent) }.run() }
         scope.launch { dongleCompanion.keepOnlyTheHeldDongle(graph.carWatch.stateOnceRestored) }
         clips.decodeAhead()
+        scope.launch { deleteWalkLeftoversAtStart() }
         scope.launch { appUpdates.run() }
         scope.launch(memoryWork) { phoneSync.run() }
         scope.launch {
             keepServiceStarted(background.workOnceKnown.filterNotNull(), linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }
+    }
+
+    private suspend fun deleteWalkLeftoversAtStart() = try {
+        deleteWalkLeftovers(filesDir)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IllegalStateException) {
+        debugLog.write(LogTopic.Garage, "photos of an old walk around a car not removed: ${e.message}")
     }
 }

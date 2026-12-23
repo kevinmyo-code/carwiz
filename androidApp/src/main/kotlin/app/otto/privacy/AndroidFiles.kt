@@ -1,9 +1,6 @@
 package app.otto.privacy
 
 import app.otto.ble.DongleCompanion
-import app.otto.garage.model3d.Car3dShelf
-import app.otto.garage.model3d.CarBuilds
-import app.otto.garage.walk.CarWalkFolder
 import app.otto.graph.EraseStep
 import app.otto.graph.OwnFiles
 import app.otto.log.AndroidDebugLog
@@ -22,9 +19,6 @@ fun androidFiles(
     sharedPdfs: File,
     cameraPhoto: File,
     carPhotos: CarPhotoFolder,
-    car3dShelf: Car3dShelf,
-    carWalks: CarWalkFolder,
-    carBuilds: CarBuilds,
     companion: DongleCompanion,
     log: AndroidDebugLog,
 ) = OwnFiles(
@@ -34,14 +28,16 @@ fun androidFiles(
         EraseStep("shared PDFs") { deleteFolder(sharedPdfs) },
         EraseStep("camera photo") { deleteIfThere(cameraPhoto) },
         EraseStep("car photos", carPhotos::removeAll),
-        EraseStep("3D car builds", carBuilds::forgetAll),
-        EraseStep("3D cars", car3dShelf::removeAll),
-        EraseStep("walks around the cars", carWalks::removeAll),
+        EraseStep("walks around the cars") { deleteWalkLeftovers(filesDir) },
         EraseStep("half-written files") { withContext(Dispatchers.IO) { filesDir.deleteNewCopies() } },
         EraseStep("companion dongle") { withContext(Dispatchers.Main.immediate) { companion.keepOnly(null) } },
     ),
     clearDebugLog = log::clear,
 )
+
+internal val walkLeftovers = listOf("car-3d", "car-walk", "car-builds.json")
+
+suspend fun deleteWalkLeftovers(filesDir: File) = walkLeftovers.forEach { deleteFolder(File(filesDir, it)) }
 
 private suspend fun deleteIfThere(file: File) {
     withContext(Dispatchers.IO) { Files.deleteIfExists(file.toPath()) }

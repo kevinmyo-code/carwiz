@@ -898,53 +898,30 @@ Checks on a phone, which unit tests cannot cover:
 
 ## The 3D car
 
-A car can carry a 3D model that the user turns, zooms, and taps. A tap on a part, such as a tire, shows the services due on that part and its logbook entries. Both apps have it. The button under the car's picture on Home opens it.
+Home shows some cars as a 3D model that the user turns, zooms, and taps. A tap on a part, such as a tire, shows the services due on that part and its logbook entries. Kevin ruled two things on 2026-12-23: everything happens on Home, with no screen of its own, and Otto ships ready-made models of real cars instead of building one from the user's photos. A car with no model shows the user's photo.
 
-- `CarPart` in `shared/garage` is the table of parts. Each part lists its `ServiceItem`s and the words that place a typed logbook entry on it. The longest phrase wins, so "brake light" is a tail light and "cabin air filter" is on no part. `SavedCar.partHistory` reads one part's due services and entries.
-- `Car3dFolder` in `shared/garage` keeps one model for each car, in `car-3d` under the app's files, and `Car3dShelf` holds what the screens show of it. Both apps use them, over the file system of Okio. It checks a new model before it replaces the old one, so a failed build keeps the old one. The model goes with its car and with Delete my data. The backup rules leave out the models, because they are large and can be built again.
-- `Car3dStage` shows the model in a `WebView` with the WebGL viewer in `androidApp/src/main/assets/car3d/`. `Car3dSite` answers every request from the app's assets and the car's folder, and blocks every other address, so the page never reaches the network. On the iPhone, the Swift `Car3dStage` and `Car3dSite` do the same with a `WKWebView`, the same page, and a URL scheme of their own.
-- On Home, `CarTurntable` shows the model in the place of the car's photo. A sideways drag turns it, an up or down drag scrolls Home, and a tap opens the 3D car screen. Only the parts with a service due carry a dot. The photo shows until the viewer is ready, and stays when the viewer fails, with the button "Open the 3D car" under it. The viewer stays open while Home is scrolled, so the car does not load again.
+- `ReadyCars.kt` in `shared/garage` is the table of models. A row names one file and the make, model, and years that it fits, so a car needs its year before its model shows.
+- `CarPaint` is the list of paint colors. The car is black until the user picks one. `SavedCar` keeps the pick, and whether the user wants the photo in the place of the 3D car. Both stay on the phone and do not sync.
+- `CarPart` is the table of parts. Each part lists its `ServiceItem`s and the words that place a typed logbook entry on it. The longest phrase wins, so "brake light" is a tail light and "cabin air filter" is on no part. `SavedCar.partHistory` reads one part's due services and entries.
+- `Car3dStage` shows the model in a `WebView` with the WebGL viewer in `androidApp/src/main/assets/car3d/`. `Car3dSite` answers every request from the app's assets and blocks every other address, so the page never reaches the network. On the iPhone, the Swift `Car3dStage` and `Car3dSite` do the same with a `WKWebView`, the same page, and a URL scheme of their own.
+- The viewer draws with three.js. `tools/vendor/vendor_three.py` builds `three.js` in that folder, with only the parts that the viewer uses.
+- `CarTurntable` shows the model in the place of the car's photo. A drag on the car turns and tilts it, two fingers zoom it, and a tap on a part turns the car to it and opens `CarPartSheet`, with what is due on that part and its two newest logbook entries. A drag that starts on the car never scrolls Home. Each part carries a dot, and a part with a service due carries a bigger one in `warning`. The page has no touch handling of its own: both apps pass the drag, the zoom, and the tap to `window.turn`, `window.zoom`, and `window.tap`. A screen reader gets one action for each part.
+- The photo never shows while a model is drawn, because Home would flash it each time the user changes cars. When the viewer fails, the photo shows, with the button "Load the 3D car again" under it. The viewer stays open while Home is scrolled, so the car does not load again.
 - While the Codes screen reads the car, `CarScan` turns the model to the driver side and runs the blue sweep over it, with the pace of `ScanSweep`. The drawn car shows until the viewer is ready, and stays when the car has no model or the viewer fails. The scan never waits for it.
-- `PhoneCar3d` in `shared/ios` gives Swift the model, the build, and a part's history.
+- Releases up to the one of 2026-12-23 took photos on a walk around the car and built the model on [a server](../car_builder/README.md). Each app deletes what that walk left on the phone when it starts. The builder and its backend endpoints stay until no released app uses them.
 
-A model file is a zip that holds `car.json` and `car.bin`. Otto ignores any other file in it.
+### Add a car
 
-| File | Limit | Holds |
-| --- | --- | --- |
-| `car.json` | 256 KB | `count`, the number of splats. `min` and `max`, the corners of the car in metres. `scaleLog`, the range of the splat sizes as natural logarithms. `parts`, a list of `id`, `name`, `at`, `out`, `reach`, and `seen`. |
-| `car.bin` | 64 MB | 16 bytes for each splat: the position in three 16-bit numbers, the size in three bytes, the rotation in three bytes, and the colour and opacity in four bytes. |
+Each model is Otto's own work, made in Blender. A model from someone else needs a license that allows it, and an entry in [the notices](../THIRD_PARTY_NOTICES.md).
 
-A splat is one soft, coloured blob, and the car is drawn from many of them. In a part, `at` is its centre, `out` is the direction it faces, and `reach` is how far from the centre a tap still counts. The app takes the part's name from `CarSpot`, not from `name`. `CarSpot` lists the ids, and an unknown id makes the file damaged.
+Put the file in `androidApp/src/main/assets/car3d/cars/`, and add its row to `ReadyCars.kt`. Both apps bundle the folder. `ReadyCarFilesTest` checks each file.
 
-### The walk around the car
-
-"Photograph your car" on the 3D car screen guides a walk around the car and takes the photos that a model is built from. When the walk is done, [the photos become a model](#from-the-photos-to-the-model) on Otto's builder.
-
-The walk is three laps: low, at eye level, and high. The camera always faces the car, so the direction it looks, measured from where it looked in front of the car, tells where the user stands. It uses no ARCore, so it cannot tell a walk from a turn on the spot. Bearings run clockwise from above: 0 is the front, 90 the passenger side, 180 the back, and 270 the driver side of a left-hand-drive car. Facing the nose, the driver side is on the user's right.
-
-- `shared/garage/walk` holds the rules, with no clock or sensor of its own. `WalkRing` names the laps and the tilt that each one allows. A lap has 36 slots of 10 degrees. `walkRules` in `WalkRules.kt` is the table that turns one sensor reading into the next step: take a photo, show a hint, or end the lap. The first rule that applies wins. `WalkGuide` holds what must last between readings, such as the last photo and the hint on screen. `CarWalk` says which slots are filled. A lap is done when no gap is longer than 2 slots.
-- `walk/WalkGear.kt` in the Android app has the two ports, `WalkCamera` and `WalkMotion`. `CameraXWalkCamera` takes the photos with CameraX. It asks for 2048 x 1536. It leaves the white balance to the phone, because with a lock the second and third lap came out green on a Samsung phone on 2026-12-23. `SensorWalkMotion` reads the game rotation vector and the gyroscope, and works out where the back camera looks.
-- `CarWalkFolder` in `shared/garage` keeps each car's photos in `car-walk` under the app's files. A photo counts only once it is whole and `walk.json` lists it, so a killed app loses at most the photo it was taking. The next walk starts in front of the car again, because the sensor's zero does not last. The photos go with their car and with Delete my data, and both backup files leave them out.
-- `CarWalking` in `shared/garage` runs the walk for both apps. It stops the camera when the app leaves the screen and keeps the photos.
-
-The builder gets `walk.json` and one JPEG for each photo. A photo is named for its lap and slot, such as `low-000.jpg`, `eye-009.jpg`, or `high-035.jpg`. The JPEG's EXIF orientation says how to turn it upright, and it holds no location.
-
-| `walk.json` field | Holds |
+| Rule | Value |
 | --- | --- |
-| `version` | 1. |
-| `frame` | `width` and `height`, the pixels of the newest photo as stored, before its EXIF orientation. `focalPx`, the focal length in those pixels, or null when the phone does not say. |
-| `shots` | One entry for each photo: `file`, `ring` (`low`, `eye`, or `high`), `slot` from 0 to 35, `heading`, the bearing around the car in degrees, `pitch`, the camera's tilt in degrees with up as positive, and `at`, the time in UTC. |
-
-### From the photos to the model
-
-"Make the 3D car" asks first, because the photos can show a license plate and a home. It then sends the photos to [the builder](../car_builder/README.md#how-the-app-reaches-it), waits for the car, and saves it as the car's model. It needs 20 photos.
-
-- `shared/garage/model3d` holds the steps for both apps. `CarBuilds` runs one build for each car and shows its `CarBuildProgress`. `CarBuildRun` asks the backend for a pass, sends each photo, starts the build, and looks for the result every 15 seconds at first and every 2 minutes later.
-- `CarBuildFiles` keeps the build's id and the photos that arrived. So a closed app or a lost connection goes on where it stopped, the next time Otto opens. When the backend says that the build is over, the phone never heard that it started, so it asks for the result. `walk.json` is sent last and every time, because a gap that the user fills changes it.
-- `CarBuildServer` is the port to Otto's backend, and `CarBuildDesk` is the port to the builder. `BackendCarBuilds` and `BuilderDesk` in `shared/backend` implement them. The files go through `FileTransfers`, which each app implements. The builder never gets the install token.
-- Once the car is saved, the phone forgets the build and tells the builder to delete its copy. When the builder no longer has the car, as after 7 days, the build ends, and Try again starts a new one.
-- A build that failed because of the photos asks for a new walk. The walk page then says why, and offers Start over, or "Fill the gaps" for a walk with gaps, in the place of "Make the 3D car", until a new photo is taken. Any other stop offers to try again.
-- `CarBuildFolder` implements `CarBuildFiles` for both apps. Start over, deleting the car, and Delete my data each stop the build and forget it. A build that never started is first marked as given up, and `CarBuilds` tells the backend before the next build, or when Otto opens again, because the backend lets a phone build one car at a time. Photos that already arrived are deleted by the builder, within a day at most.
+| Format | Binary glTF with `EXT_meshopt_compression` and `KHR_mesh_quantization`, at most 1.5 MB, with no textures and no badges. |
+| Space | Metres. The nose points to +X, up is +Y, and the car's left is -Z. The ground is at Y = 0, and the front axle is at X = 0. |
+| Node names | The part's id, a vertical bar, and the material, such as `hood` and `paint`. The part is an id from `CarSpot`, or `body`. Each of the ten ids needs at least one node. |
+| Materials | The bodywork is named `paint`, and the app colors it. `glass` is see-through. |
 
 ## Screen design
 

@@ -7,8 +7,6 @@ enum AppScreen {
     indirect case shareScan(String, back: AppScreen)
     indirect case shareHistory(String, back: AppScreen)
     indirect case giveCar(String, back: AppScreen)
-    case car3d(String)
-    case carWalk(String)
     case driveHistory(String)
     case healthHistory(String)
     case repairGuides(String)
@@ -43,9 +41,7 @@ extension AppScreen {
             return page.back.map { AppScreen.maintenance(id, $0) } ?? AppScreen.car(id)
         case let .shareScan(_, back), let .shareHistory(_, back), let .giveCar(_, back), let .editDetails(_, back), let .repairGuide(_, _, back):
             return back
-        case let .carWalk(id):
-            return .car3d(id)
-        case let .liveData(id), let .codes(id), let .car3d(id), let .driveHistory(id), let .healthHistory(id), let .repairGuides(id):
+        case let .liveData(id), let .codes(id), let .driveHistory(id), let .healthHistory(id), let .repairGuides(id):
             return .car(id)
         case let .check(id, check):
             return check.back.map { AppScreen.check(id, $0) } ?? AppScreen.car(id)
@@ -72,8 +68,6 @@ extension AppScreen {
         case let .shareScan(id, _): ["share scan", id]
         case let .shareHistory(id, _): ["share history", id]
         case let .giveCar(id, _): ["give car", id]
-        case let .car3d(id): ["car model", id]
-        case let .carWalk(id): ["walk around the car", id]
         case let .driveHistory(id): ["drive history", id]
         case let .healthHistory(id): ["health history", id]
         case let .repairGuides(id): ["repair guides", id]

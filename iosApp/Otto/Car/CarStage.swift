@@ -13,15 +13,17 @@ struct CarStage: View {
     let photo: CarPhoto?
     let actions: CarPhotoActions
     let in3d: CarIn3d?
+    let onPart: (_ spot: String, _ onClose: @escaping () -> Void) -> Void
+    let onPaint: () -> Void
     @State private var shooting = false
     @State private var choosing = false
     @State private var chosen: PhotosPickerItem?
-    @State private var stopped: Car3dFiles?
+    @State private var stopped: String?
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .bottomTrailing) {
-                if photo == nil, in3d?.shown.files == nil {
+                if photo == nil, in3d == nil {
                     noPicture
                 } else {
                     picture
@@ -30,22 +32,25 @@ struct CarStage: View {
                         .padding(OttoSpace.row)
                 }
             }
-            if let in3d, let line = lineUnder(in3d.shown) {
-                TextButton(text: line, action: in3d.onOpen)
+            if let model {
+                if stopped == model.shown.file {
+                    TextButton(text: Words.car3dReload) { stopped = nil }
+                } else if !model.shown.paintPicked {
+                    TextButton(text: Words.car3dPaintPick, action: onPaint)
+                }
             }
         }
-        .onAppear { in3d?.onShow() }
         .photosPicker(isPresented: $choosing, selection: $chosen, matching: .images)
         .onChange(of: chosen) { _, item in
             guard let item else { return }
             chosen = nil
-            actions.onPick(.library(item))
+            pick(.library(item))
         }
         .fullScreenCover(isPresented: $shooting) {
             CameraPicker(
                 onShot: { image in
                     shooting = false
-                    actions.onPick(.camera(image))
+                    pick(.camera(image))
                 },
                 onCancel: { shooting = false }
             )
@@ -53,9 +58,18 @@ struct CarStage: View {
         }
     }
 
+    private var model: CarIn3d? {
+        guard let in3d, photo == nil || !in3d.shown.photoInstead else { return nil }
+        return in3d
+    }
+
     private var picture: some View {
-        ZStack {
-            if let photo {
+        Group {
+            if let shown = model?.shown, shown.file != stopped {
+                CarTurntable(car: car, file: shown.file, paint: shown.paint, due: shown.due, onPart: onPart, onStop: { stopped = shown.file })
+                    .frame(height: OttoSize.carStage)
+                    .id(shown.file)
+            } else if let photo {
                 CarPicture(car: car, photo: photo)
             } else {
                 Punched(icon: .car, size: OttoSize.carOutline)
@@ -63,24 +77,13 @@ struct CarStage: View {
                     .frame(maxWidth: .infinity, minHeight: OttoSize.carStage)
                     .background(OttoColors.sunk)
             }
-            if let in3d, let files = in3d.shown.files {
-                CarTurntable(car: car, files: files, due: in3d.shown.due, onOpen: in3d.onOpen, onStop: { stopped = files })
-                    .frame(height: OttoSize.carStage)
-                    .id(files)
-            }
         }
         .clipShape(RoundedRectangle(cornerRadius: OttoRadius.block))
     }
 
-    private func lineUnder(_ shown: Car3dShown) -> String? {
-        if let build = shown.build {
-            return Car3dWords.title(build)
-        }
-        if let files = shown.files {
-            return files == stopped ? Words.car3dOpen : nil
-        }
-        guard !shown.loading else { return nil }
-        return photo == nil ? Words.car3dInstead : Words.car3dFromPhoto
+    private func pick(_ photo: PhotoPick) {
+        in3d?.onPhotoInstead(true)
+        actions.onPick(photo)
     }
 
     private var noPicture: some View {
@@ -100,10 +103,16 @@ struct CarStage: View {
 
     private func photoMenu<Face: View>(removes: Bool, @ViewBuilder face: () -> Face) -> some View {
         Menu {
+            if let in3d, photo != nil {
+                Button(in3d.shown.photoInstead ? Words.car3dShow : Words.car3dShowPhoto) { in3d.onPhotoInstead(!in3d.shown.photoInstead) }
+            }
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button(AboutCarWords.takePhoto, action: openCamera)
             }
             Button(AboutCarWords.choosePhoto) { choosing = true }
+            if model != nil {
+                Button(Words.car3dPaintChange, action: onPaint)
+            }
             if removes {
                 Button(AboutCarWords.removePhoto, role: .destructive, action: actions.onRemove)
             }

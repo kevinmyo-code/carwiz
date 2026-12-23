@@ -6,14 +6,7 @@ final class Car3dStage: ObservableObject {
     enum Phase: Equatable {
         case loading
         case ready
-        case failed(why: String?)
-    }
-
-    enum Side: String, CaseIterable {
-        case front
-        case driver
-        case back
-        case passenger
+        case failed
     }
 
     @Published private(set) var phase = Phase.loading
@@ -21,9 +14,9 @@ final class Car3dStage: ObservableObject {
     let picture: WKWebView
     private let guardian = StageGuard()
 
-    init(files: Car3dFiles) {
+    init(file: String) {
         let setup = WKWebViewConfiguration()
-        setup.setURLSchemeHandler(Car3dSite(files: files), forURLScheme: Car3dSite.scheme)
+        setup.setURLSchemeHandler(Car3dSite(file: file), forURLScheme: Car3dSite.scheme)
         setup.websiteDataStore = .nonPersistent()
         setup.userContentController.addUserScript(WKUserScript(source: Car3dStage.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         setup.userContentController.add(guardian, name: Car3dStage.channel)
@@ -37,20 +30,33 @@ final class Car3dStage: ObservableObject {
         picture.load(Car3dSite.start)
     }
 
-    func look(_ side: Side) {
-        run("window.look('\(side.rawValue)')")
-    }
-
     func sweep() {
         run("window.sweep('\(Car3dStage.hex(Car3dStage.light(OttoColors.scan)))')")
     }
 
-    func rest() {
-        run("window.rest()")
+    func paint(_ paint: CarPaint) {
+        run("window.paint('\(paint.hex)')")
     }
 
-    func turn(_ across: CGFloat) {
-        run("window.turn(\(Double(across)))")
+    func turn(_ drag: CGPoint) {
+        run("window.turn(\(Double(drag.x)),\(Double(drag.y)))")
+    }
+
+    func zoom(_ by: CGFloat) {
+        run("window.zoom(\(Double(by)))")
+    }
+
+    func tap(_ at: CGPoint) {
+        run("window.tap(\(Double(at.x)),\(Double(at.y)))")
+    }
+
+    func choose(_ spot: String) {
+        run("window.choose('\(spot)')")
+    }
+
+    func leave() {
+        tapped = nil
+        run("window.leave()")
     }
 
     func markDue(_ spots: [String]) {
@@ -71,7 +77,8 @@ final class Car3dStage: ObservableObject {
         case let .tapped(spot):
             tapped = spot
         case let .failed(why):
-            phase = .failed(why: why)
+            NSLog("Otto/Garage 3D car not shown: %@", why)
+            phase = .failed
         }
     }
 
@@ -97,8 +104,8 @@ final class Car3dStage: ObservableObject {
 private final class StageGuard: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     enum News {
         case ready
-        case tapped(String?)
-        case failed(String?)
+        case tapped(String)
+        case failed(String)
     }
 
     var onNews: (News) -> Void = { _ in }
@@ -107,7 +114,7 @@ private final class StageGuard: NSObject, WKScriptMessageHandler, WKNavigationDe
         guard let words = message.body as? [String], words.count == 2 else { return }
         switch words[0] {
         case "ready": onNews(.ready)
-        case "tapped": onNews(.tapped(words[1].isEmpty ? nil : words[1]))
+        case "tapped": onNews(.tapped(words[1]))
         case "failed": onNews(.failed(words[1]))
         default: break
         }
@@ -122,7 +129,7 @@ private final class StageGuard: NSObject, WKScriptMessageHandler, WKNavigationDe
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        onNews(.failed(nil))
+        onNews(.failed("the page was closed by iOS"))
     }
 }
 

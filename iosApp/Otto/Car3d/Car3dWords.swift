@@ -1,74 +1,43 @@
 enum Car3dWords {
-    static func title(_ build: Car3dShown.Build) -> String {
-        switch build {
-        case .sending: Words.buildSending
-        case .building: Words.buildBuilding
-        case .fetching: Words.buildFetching
-        case .stopped: Words.buildStopped
-        }
+    struct Spot: Identifiable {
+        let id: String
+        let name: String
     }
 
-    static func line(_ build: Car3dShown.Build) -> String? {
-        switch build {
-        case let .sending(sent, of): Words.buildSendingLine(sent, of)
-        case .building: Words.buildBuildingLine
-        case .fetching: nil
-        case let .stopped(reason, _): stopped(reason)
-        }
-    }
-
-    static func side(_ side: Car3dStage.Side) -> String {
-        switch side {
-        case .front: Words.car3dViewFront
-        case .driver: Words.car3dViewDriver
-        case .back: Words.car3dViewBack
-        case .passenger: Words.car3dViewPassenger
-        }
-    }
+    static let spots = [
+        Spot(id: "front-left", name: Words.car3dFrontLeft),
+        Spot(id: "front-right", name: Words.car3dFrontRight),
+        Spot(id: "rear-left", name: Words.car3dRearLeft),
+        Spot(id: "rear-right", name: Words.car3dRearRight),
+        Spot(id: "hood", name: Words.car3dHood),
+        Spot(id: "windshield", name: Words.car3dWindshield),
+        Spot(id: "headlight-left", name: Words.car3dHeadlightLeft),
+        Spot(id: "headlight-right", name: Words.car3dHeadlightRight),
+        Spot(id: "tail-left", name: Words.car3dTailLeft),
+        Spot(id: "tail-right", name: Words.car3dTailRight),
+    ]
 
     static func spot(_ id: String) -> String {
-        guard let name = spots[id] else {
+        guard let spot = spots.first(where: { $0.id == id }) else {
             preconditionFailure("no words for the spot \(id)")
+        }
+        return spot.name
+    }
+
+    static func paint(_ paint: CarPaint) -> String {
+        guard let name = paints[paint.id] else {
+            preconditionFailure("no words for the paint \(paint.id)")
         }
         return name
     }
 
-    private static func stopped(_ reason: String) -> String {
-        guard let words = reasons[reason] else {
-            preconditionFailure("no words for a build that stopped with \(reason)")
-        }
-        return words
-    }
-
-    private static let spots = [
-        "front-left": Words.car3dFrontLeft,
-        "front-right": Words.car3dFrontRight,
-        "rear-left": Words.car3dRearLeft,
-        "rear-right": Words.car3dRearRight,
-        "hood": Words.car3dHood,
-        "windshield": Words.car3dWindshield,
-        "headlight-left": Words.car3dHeadlightLeft,
-        "headlight-right": Words.car3dHeadlightRight,
-        "tail-left": Words.car3dTailLeft,
-        "tail-right": Words.car3dTailRight,
-    ]
-
-    private static let reasons = [
-        "PhotosNotRead": Words.buildPhotosUnreadable,
-        "NotSaved": Words.buildNotSaved,
-        "AppCheck": Words.buildAppCheck,
-        "OneAtATime": Words.buildOneAtATime,
-        "DailyLimit": Words.buildDailyLimit,
-        "EveryoneLimit": Words.buildEveryoneLimit,
-        "NotSetUp": Words.buildNotSetUp,
-        "Over": Words.buildOver,
-        "Gone": Words.buildOver,
-        "NoAnswer": Words.buildNoAnswer,
-        "PhotosUnreadable": Words.buildPhotosUnreadable,
-        "TooFewPhotosPlaced": Words.buildTooFewPhotos,
-        "NoCarFound": Words.buildNoCar,
-        "CarNotSeparated": Words.buildNotSeparated,
-        "FrontNotKnown": Words.buildFront,
-        "BuilderBroke": Words.buildBroke,
+    private static let paints = [
+        "Black": Words.car3dPaintBlack,
+        "White": Words.car3dPaintWhite,
+        "Silver": Words.car3dPaintSilver,
+        "DeepRed": Words.car3dPaintDeepRed,
+        "DarkBlue": Words.car3dPaintDarkBlue,
+        "ForestGreen": Words.car3dPaintForestGreen,
+        "Orange": Words.car3dPaintOrange,
     ]
 }
