@@ -21,23 +21,22 @@ struct CarStage: View {
     @State private var stopped: String?
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: OttoSpace.near) {
             ZStack(alignment: .bottomTrailing) {
-                if photo == nil, in3d == nil {
+                if photo == nil, model == nil {
                     noPicture
                 } else {
                     picture
-                    photoMenu(removes: photo != nil) { ChangePhotoFace() }
+                    photoMenu(removes: model == nil) { ChangePhotoFace() }
                         .accessibilityLabel(photo == nil ? Words.carPhotoAdd : Words.carPhotoChange)
                         .padding(OttoSpace.row)
                 }
             }
-            if let model {
-                if stopped == model.shown.file {
-                    TextButton(text: Words.car3dReload) { stopped = nil }
-                } else if !model.shown.paintPicked {
-                    TextButton(text: Words.car3dPaintPick, action: onPaint)
-                }
+            if let in3d {
+                viewRow(in3d)
+            }
+            if let model, stopped == model.shown.file {
+                TextButton(text: Words.car3dReload) { stopped = nil }
             }
         }
         .photosPicker(isPresented: $choosing, selection: $chosen, matching: .images)
@@ -59,8 +58,38 @@ struct CarStage: View {
     }
 
     private var model: CarIn3d? {
-        guard let in3d, photo == nil || !in3d.shown.photoInstead else { return nil }
+        guard let in3d, !in3d.shown.photoInstead else { return nil }
         return in3d
+    }
+
+    private enum Showing: CaseIterable {
+        case photo
+        case model
+
+        var word: String {
+            switch self {
+            case .photo: Words.carViewPhoto
+            case .model: Words.carViewModel
+            }
+        }
+    }
+
+    private func viewRow(_ in3d: CarIn3d) -> some View {
+        HStack(spacing: OttoSpace.near) {
+            SegmentedChoice(parts: Showing.allCases, picked: in3d.shown.photoInstead ? .photo : .model, word: \.word) { picked in
+                if let picked {
+                    in3d.onPhotoInstead(picked == .photo)
+                }
+            }
+            if !in3d.shown.photoInstead {
+                PaintKey(paint: in3d.shown.paint, onOpen: onPaint)
+            }
+        }
+    }
+
+    private func remove() {
+        in3d?.onPhotoInstead(false)
+        actions.onRemove()
     }
 
     private var picture: some View {
@@ -103,18 +132,12 @@ struct CarStage: View {
 
     private func photoMenu<Face: View>(removes: Bool, @ViewBuilder face: () -> Face) -> some View {
         Menu {
-            if let in3d, photo != nil {
-                Button(in3d.shown.photoInstead ? Words.car3dShow : Words.car3dShowPhoto) { in3d.onPhotoInstead(!in3d.shown.photoInstead) }
-            }
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button(AboutCarWords.takePhoto, action: openCamera)
             }
             Button(AboutCarWords.choosePhoto) { choosing = true }
-            if model != nil {
-                Button(Words.car3dPaintChange, action: onPaint)
-            }
             if removes {
-                Button(AboutCarWords.removePhoto, role: .destructive, action: actions.onRemove)
+                Button(AboutCarWords.removePhoto, role: .destructive, action: remove)
             }
         } label: {
             face()
