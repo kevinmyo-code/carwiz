@@ -26,7 +26,7 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | `garage` | `["car", id, "name"]` | The car's name, and whether Otto made it. |
 | `garage` | `["car", id, "told", field]` | One thing that the user told Otto: the make, model, year, engine, fuel, or build. |
 | `garage` | `["car", id, "notKnown", detail]` | When the user said that they do not know this detail. |
-| `garage` | `["car", id, "odometer", "told"]` | The mileage that the user last told Otto or wrote in the logbook. |
+| `garage` | `["car", id, "odometer", "told"]` | The mileage that the user last told Otto or wrote in the logbook. When a service set it, also the reading from before, so that deleting the service on any phone brings it back. |
 | `garage` | `["car", id, "odometer", "car"]` | The mileage that Otto last read from the car, and whether the user stands by the told one where the two do not fit. |
 | `garage` | `["car", id, "interval", service]` | The interval that the user set for one service. |
 | `garage` | `["car", id, "serviceNotKnown", service]` | When the user said that they do not know when this service was last done. |

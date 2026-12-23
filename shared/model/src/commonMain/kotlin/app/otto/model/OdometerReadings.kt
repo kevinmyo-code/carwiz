@@ -8,6 +8,8 @@ enum class EstimateBasis { DistanceCount, RecordedDrives }
 
 data class OdometerEstimate(val reading: OdometerReading, val basis: EstimateBasis)
 
+data class BeforeService(val told: OdometerReading?)
+
 @ConsistentCopyVisibility
 data class OdometerReadings private constructor(
     val told: OdometerReading?,
@@ -15,6 +17,7 @@ data class OdometerReadings private constructor(
     val conflictConfirmed: Boolean,
     val counted: CountedDistance? = null,
     val driven: DrivenDistance? = null,
+    val beforeService: BeforeService? = null,
 ) {
     val newest: OdometerReading?
         get() = listOfNotNull(told, car).maxByOrNull { it.at }
@@ -59,9 +62,13 @@ data class OdometerReadings private constructor(
 
     operator fun plus(reading: OdometerReading): OdometerReadings = when (reading.source) {
         OdometerSource.Car -> copy(car = reading, conflictConfirmed = conflictConfirmed && inLineWithLastCarReading(reading), counted = null, driven = null).settled()
-        OdometerSource.Told -> copy(told = reading, conflictConfirmed = true).settled()
+        OdometerSource.Told -> copy(told = reading, conflictConfirmed = true, beforeService = null).settled()
         OdometerSource.Estimated -> error("an estimate is worked out from the told reading and never saved as one")
     }
+
+    fun movedByService(reading: OdometerReading): OdometerReadings = (this + reading).copy(beforeService = beforeService ?: BeforeService(told))
+
+    fun correctedByService(reading: OdometerReading): OdometerReadings = (this + reading).copy(beforeService = beforeService)
 
     fun counting(count: DistanceCount): OdometerReadings =
         if (car != null) this else copy(counted = counted?.plus(count, told) ?: CountedDistance.first(count, told))
@@ -69,8 +76,12 @@ data class OdometerReadings private constructor(
     fun driving(drive: DriveSince): OdometerReadings =
         if (car != null || told?.at != drive.reading) this else copy(driven = driven?.plus(drive) ?: DrivenDistance(drive))
 
-    fun replacing(told: OdometerReading? = this.told, car: OdometerReading? = this.car, conflictConfirmed: Boolean = this.conflictConfirmed): OdometerReadings =
-        saved(told, car, conflictConfirmed, counted, driven)
+    fun replacing(
+        told: OdometerReading? = this.told,
+        car: OdometerReading? = this.car,
+        conflictConfirmed: Boolean = this.conflictConfirmed,
+        beforeService: BeforeService? = this.beforeService.takeIf { told == this.told },
+    ): OdometerReadings = saved(told, car, conflictConfirmed, counted, driven, beforeService)
 
     fun withoutDistances(): OdometerReadings = copy(counted = null, driven = null)
 
@@ -98,7 +109,15 @@ data class OdometerReadings private constructor(
             conflictConfirmed: Boolean,
             counted: CountedDistance? = null,
             driven: DrivenDistance? = null,
+            beforeService: BeforeService? = null,
         ): OdometerReadings =
-            OdometerReadings(told?.takeIf { it.source == OdometerSource.Told }, car?.takeIf { it.source == OdometerSource.Car }, conflictConfirmed, counted, driven).settled()
+            OdometerReadings(
+                told?.takeIf { it.source == OdometerSource.Told },
+                car?.takeIf { it.source == OdometerSource.Car },
+                conflictConfirmed,
+                counted,
+                driven,
+                beforeService.takeIf { told != null },
+            ).settled()
     }
 }

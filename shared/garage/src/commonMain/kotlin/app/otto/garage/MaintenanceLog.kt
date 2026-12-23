@@ -57,9 +57,9 @@ fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry, now: I
     }
 }
 
-fun Garage.deleteService(id: CarId, was: ServiceEntry): Garage = changeEntry(id, was) { car, place ->
+fun Garage.deleteService(id: CarId, was: ServiceEntry, now: Instant, zone: TimeZone): Garage = changeEntry(id, was) { car, place ->
     val log = car.maintenance.removed(place)
-    car.copy(maintenance = log).run { if (log.entries.any(was::savesAs)) this else entryDeleted(was) }
+    car.copy(maintenance = log).run { if (log.entries.any(was::savesAs)) this else entryDeleted(was).odometerUndoneBy(was, now, zone) }
 }
 
 fun Garage.serviceNotKnown(id: CarId, item: ServiceItem, at: Instant): Garage = changeLog(id) { it.notKnown(item, at) }

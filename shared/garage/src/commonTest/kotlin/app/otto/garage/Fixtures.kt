@@ -61,4 +61,6 @@ fun Garage.logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null): Gara
 
 fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, whenLogged, TimeZone.UTC)
 
+fun Garage.deleteService(id: CarId, was: ServiceEntry): Garage = deleteService(id, was, whenLogged, TimeZone.UTC)
+
 fun Garage.dueAs(id: String): Garage = decideOutcomes(send = true, undecidedWindows().associateWith { null }) { id }

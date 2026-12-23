@@ -61,8 +61,9 @@ data class SavedCar(
         return carReading(read.odometer, at)?.let(::readOdometer) ?: this
     }
 
-    internal fun readOdometer(reading: OdometerReading): SavedCar =
-        copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
+    internal fun readOdometer(reading: OdometerReading): SavedCar = withOdometers(odometers + reading)
+
+    internal fun withOdometers(known: OdometerReadings): SavedCar = copy(odometers = known, notKnown = notKnown - CriticalDetail.Odometer)
 
     internal fun withVin(new: Vin?): SavedCar = if (new == vin) this else copy(
         vin = new,
