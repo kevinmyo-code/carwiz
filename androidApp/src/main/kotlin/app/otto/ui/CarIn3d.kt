@@ -24,12 +24,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
-import app.otto.car3d.Car3dModel
 import app.otto.car3d.Car3dStage
-import app.otto.car3d.CarSpot
 import app.otto.car3d.StagePhase
 import app.otto.garage.SavedCar
+import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.Car3dShelf
+import app.otto.garage.model3d.Car3dState
 import app.otto.garage.model3d.CarBuildProgress
+import app.otto.garage.model3d.CarSpot
 import app.otto.garage.partHistory
 import app.otto.theme.OttoColors
 import kotlin.time.Clock
@@ -39,7 +41,7 @@ class CarIn3d(val state: Car3dState, val build: CarBuildProgress?, val due: Set<
 }
 
 @Composable
-fun rememberCarIn3d(car: SavedCar, models: Car3dViewModel, onOpen: () -> Unit): CarIn3d {
+fun rememberCarIn3d(car: SavedCar, models: Car3dShelf, onOpen: () -> Unit): CarIn3d {
     val states by models.states.collectAsStateWithLifecycle()
     val builds by models.progress.collectAsStateWithLifecycle()
     LaunchedEffect(models, car.id) { models.load(car.id) }

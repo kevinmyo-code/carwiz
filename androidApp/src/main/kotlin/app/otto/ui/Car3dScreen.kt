@@ -21,21 +21,25 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
 import app.otto.garage.SavedCar
+import app.otto.garage.model3d.Car3dShelf
+import app.otto.garage.model3d.Car3dState
+import app.otto.garage.model3d.Car3dTrouble
 import app.otto.garage.model3d.CarBuildProgress
 import app.otto.model.CarId
 import app.otto.model.Units
+import app.otto.storage.copyOf
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 
 private val modelFileTypes = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
 
 @Composable
-fun Car3dRoute(car: SavedCar, viewModel: Car3dViewModel, units: Units, onPhotograph: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun Car3dRoute(car: SavedCar, viewModel: Car3dShelf, units: Units, onPhotograph: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val states by viewModel.states.collectAsStateWithLifecycle()
     val builds by viewModel.progress.collectAsStateWithLifecycle()
     val files = LocalContext.current.contentResolver
     val pick = rememberLauncherForActivityResult(OpenDocument()) { picked ->
-        if (picked != null) viewModel.choose(car.id) { files.openInputStream(picked) }
+        if (picked != null) viewModel.choose(car.id) { into -> copyOf(into) { files.openInputStream(picked) } }
     }
     LaunchedEffect(viewModel, car.id) { viewModel.load(car.id) }
     Car3dScreen(

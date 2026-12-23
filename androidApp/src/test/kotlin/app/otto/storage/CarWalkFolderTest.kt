@@ -26,7 +26,7 @@ class CarWalkFolderTest {
     private val gti = CarId("gti")
     private val truckFolder = File(filesDir, "car-walk/${carFileKey(truck)}")
 
-    private fun folder() = CarWalkFolder(filesDir)
+    private fun folder() = carWalkFolder(filesDir)
 
     @AfterTest
     fun cleanUp() {
@@ -55,7 +55,7 @@ class CarWalkFolderTest {
         keep(WalkRing.Low, 0)
         assertFailsWith<WalkCameraFailure> {
             folder().keep(truck, walkShot(slot = 1)) {
-                it.writeText("half")
+                it.toFile().writeText("half")
                 throw WalkCameraFailure("the app was closed")
             }
         }

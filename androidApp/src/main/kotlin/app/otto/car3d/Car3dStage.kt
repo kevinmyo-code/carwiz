@@ -17,6 +17,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.otto.garage.CarSide
+import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.CarSpot
 import java.util.Locale
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive

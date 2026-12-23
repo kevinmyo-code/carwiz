@@ -8,16 +8,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
-import app.otto.car3d.CAR_BIN
-import app.otto.car3d.CAR_JSON
-import app.otto.car3d.Car3dModel
-import app.otto.car3d.CarSpot
+import app.otto.garage.model3d.CAR_BIN
+import app.otto.garage.model3d.CAR_JSON
+import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.Car3dState
 import app.otto.garage.model3d.CarBuildProgress
+import app.otto.garage.model3d.CarSpot
 import app.otto.storage.CarPhoto
 import app.otto.theme.OttoTheme
-import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import okio.Path.Companion.toPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +32,7 @@ class CarStageTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val taps = mutableListOf<String>()
-    private val aModel = Car3dState.Shown(Car3dModel(File(CAR_JSON), File(CAR_BIN), setOf(CarSpot.FrontLeft)), trouble = null)
+    private val aModel = Car3dState.Shown(Car3dModel(CAR_JSON.toPath(), CAR_BIN.toPath(), setOf(CarSpot.FrontLeft)), trouble = null)
 
     private fun in3d(state: Car3dState, build: CarBuildProgress? = null, due: Set<CarSpot> = emptySet()) = CarIn3d(state, build, due, onOpen = { taps += "3d" })
 

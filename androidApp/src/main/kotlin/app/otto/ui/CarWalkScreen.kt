@@ -25,7 +25,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.model3d.FEWEST_WALK_PHOTOS
 import app.otto.garage.walk.CarWalk
+import app.otto.garage.walk.WalkPhase
 import app.otto.garage.walk.WalkRing
+import app.otto.garage.walk.WalkTrouble
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme

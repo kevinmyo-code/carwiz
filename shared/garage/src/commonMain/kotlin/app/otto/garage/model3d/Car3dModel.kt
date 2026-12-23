@@ -1,6 +1,5 @@
-package app.otto.car3d
+package app.otto.garage.model3d
 
-import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -9,12 +8,13 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import okio.Path
 
 const val CAR_JSON = "car.json"
 const val CAR_BIN = "car.bin"
 private const val BYTES_A_SPLAT = 16L
 
-class Car3dModel(val json: File, val bin: File, val spots: Set<CarSpot>)
+class Car3dModel(val json: Path, val bin: Path, val spots: Set<CarSpot>)
 
 fun spotsIn(carJson: String, binBytes: Long): Set<CarSpot>? = try {
     val car = Json.parseToJsonElement(carJson).jsonObject

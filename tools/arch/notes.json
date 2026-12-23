@@ -293,7 +293,7 @@
   "CarTransferServer": "Leaves an encrypted car on Otto's backend for its new owner, and opens, takes or cancels it.",
   "CarBuildServer": "Asks Otto's backend for a pass to build one 3D car, and how that build is going.",
   "CarBuildDesk": "The builder: takes a walk's photos one by one, starts the build, and hands back the finished car.",
-  "CarBuildFiles": "The phone's side of a build: the walk's photos, the finished car, and the builds still going. The app's private files on Android. The iPhone has none yet.",
+  "CarBuildFiles": "The phone's side of a build: the walk's photos, the finished car, and the builds still going. `CarBuildFolder` keeps them for both apps.",
   "FileTransfers": "Sends a file to an address, or fetches one into a file, without holding it in memory. OkHttp on Android. The iPhone has none yet.",
   "OutcomeUploads": "Sends a repair case to Otto's backend: one diagnosis, its repair, and what the car read before and after it.",
   "CaseReadings": "Summarizes the engine readings of a car's newest recorded drive in a time window, for a repair case.",

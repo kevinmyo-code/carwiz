@@ -7,6 +7,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Handler
 import android.os.HandlerThread
+import app.otto.garage.walk.PhoneAim
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.sqrt
