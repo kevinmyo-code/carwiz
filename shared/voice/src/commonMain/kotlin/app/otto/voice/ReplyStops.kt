@@ -14,15 +14,15 @@ internal class ReplyStops(
         talk?.let { it.tellHeard(it.spokenChars, it.count.heardChars) }
     }
 
-    fun stopAndCut(talk: OttoTalk?, reason: CutReason) {
+    fun talkedOver(talk: OttoTalk?, reason: CutReason) {
         if (speechOut.playing) stop(talk)
-        cut(talk, reason)
+        answerer.interrupted()
+        drop(talk, reason)
     }
 
     fun cut(talk: OttoTalk?, reason: CutReason) {
         voidQuestions(talk)
-        talk?.cancel(reason)
-        showState(CallState.Listening)
+        drop(talk, reason)
     }
 
     fun typedOver(talk: OttoTalk?) {
@@ -49,6 +49,11 @@ internal class ReplyStops(
     private fun unheard(talk: OttoTalk?): OttoTalk? = talk?.takeIf { it.resumable && heardChars(it) < it.count.text.trimEnd().length }
 
     fun talking(talk: OttoTalk?): Boolean = talk?.active == true || talk?.paused == true || speechOut.playing
+
+    private fun drop(talk: OttoTalk?, reason: CutReason) {
+        talk?.cancel(reason)
+        showState(CallState.Listening)
+    }
 
     private fun voidQuestions(talk: OttoTalk?) {
         if (talking(talk)) answerer.interrupted()

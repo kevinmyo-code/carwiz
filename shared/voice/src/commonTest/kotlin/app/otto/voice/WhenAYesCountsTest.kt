@@ -22,8 +22,9 @@ class WhenAYesCountsTest {
 
     private val askToClear = 1_000L..2_000L to "Clear the light."
     private val noiseOverTheQuestion = 5_000L..5_300L to ""
+    private val asTheQuestionBegins = QUESTION_BEGINS_MS + 400..QUESTION_BEGINS_MS + 600
 
-    private suspend fun TestScope.clearsAfter(vararg heard: Pair<LongRange, String>, alertAtMs: Long? = null): Int {
+    private suspend fun TestScope.clearsAfter(vararg heard: Pair<LongRange, String>, alertAtMs: Long? = null, yesTakesMs: Long = 200): Int {
         val clock = TestClock(testScheduler.timeSource)
         val timer = TurnTimer(testScheduler.timeSource, RecordedMarks())
         val tools = ClearingCarTools()
@@ -31,7 +32,7 @@ class WhenAYesCountsTest {
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(CALL_MS.toInt())),
             OnsetTurns(heard.map { it.first }, endsAtMs = CALL_MS),
-            FakeSpeechToText(clock, heard = heard.map { it.second }),
+            FakeSpeechToText(clock, heard = heard.map { it.second }, finalTextMs = listOf(200, yesTakesMs)),
             ModelAndTools(
                 model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer, unusedConsultant, {},
                 SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC },
@@ -88,6 +89,17 @@ class WhenAYesCountsTest {
     @Test
     fun aYesAsTheQuestionBeginsClearsNothing() = runTest {
         assertEquals(0, clearsAfter(askToClear, QUESTION_BEGINS_MS + 100..QUESTION_BEGINS_MS + 300 to "Yes."))
+    }
+
+    @Test
+    fun aYesBegunDuringTheQuestionClearsNothingWhenItsWordsComeAfterIt() = runTest {
+        assertEquals(0, clearsAfter(askToClear, asTheQuestionBegins to "Yes please.", yesTakesMs = 2_800))
+    }
+
+    @Test
+    fun aYesBegunDuringTheQuestionClearsNothingWhenANoiseFollowsTheQuestion() = runTest {
+        val rightAfterTheQuestion = QUESTION_BEGINS_MS + 3_100..QUESTION_BEGINS_MS + 3_300
+        assertEquals(0, clearsAfter(askToClear, asTheQuestionBegins to "Yes.", rightAfterTheQuestion to "", yesTakesMs = 2_800))
     }
 
     @Test

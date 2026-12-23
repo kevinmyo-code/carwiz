@@ -306,7 +306,7 @@ class CallCoordinator(
         settling?.job?.cancel()
         val overOtto = turn.overOtto?.copy(nod = over.nod) ?: when {
             answering && question.unasked -> {
-                stops.stopAndCut(reply, over.reason)
+                stops.talkedOver(reply, over.reason)
                 null
             }
             answering && !speechOut.playing -> over.also { stops.holdSilent(reply) }
@@ -378,7 +378,7 @@ class CallCoordinator(
     }
 
     private fun cutHeld(reason: CutReason) {
-        stops.stopAndCut(reply, reason)
+        stops.talkedOver(reply, reason)
         letOttoGo()
     }
 
