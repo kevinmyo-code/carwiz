@@ -17,6 +17,7 @@ class NodOverOttoTest {
         question: String = QUESTION,
         reply: List<TimedPiece> = EXPLANATION.map { TimedPiece(300, it) },
         wordsAfterEnd: List<Pair<Long, String>> = emptyList(),
+        turns: TurnDetection = OnsetTurns(listOf(1_000L..2_000L) + said.map { it.first }, endsAtMs = CALL_MS),
     ) {
         private val clock = TestClock(scope.testScheduler.timeSource)
         private val marks = RecordedMarks()
@@ -25,7 +26,7 @@ class NodOverOttoTest {
         val speechOut = FakeSpeechOut(clock, SENTENCE_MS.milliseconds, replyAudioPlays = true)
         val coordinator = CallCoordinator(
             ScriptedVoice(),
-            OnsetTurns(listOf(1_000L..2_000L) + said.map { it.first }, endsAtMs = CALL_MS),
+            turns,
             speechToText,
             answerer,
             speechOut,
@@ -34,6 +35,7 @@ class NodOverOttoTest {
         val stoppedAtMs get() = speechOut.stoppedAtMs.filter { it < CALL_MS }
         val letGo get() = marks.all<TurnMark.TurnLetGo>().map { it.why }
         val waited get() = marks.all<TurnMark.NodWaited>().map { it.took }
+        val lowers get() = speechOut.lowers.map { it.atMs to it.on }
         val userLines get() = coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User }.map { it.text }
         val ottoLines get() = coordinator.transcript.value.filter { it.who == TranscriptLine.Who.Otto }.map { it.text }
         val wholeSentences get() = speechOut.played.filter { it.endMs - it.startMs == SENTENCE_MS }.map { it.words }
@@ -193,12 +195,35 @@ class NodOverOttoTest {
     }
 
     @Test
-    fun hisVoiceIsLowFromTheUsersSoundUntilTheWordsAreKnownToBeANod() = runTest {
-        val heardSoon = Call(this, 5_000L..5_200L to "Got it.")
-        heardSoon.hears(5_060, "Got")
-        heardSoon.hears(5_120, "Got it")
-        heardSoon.coordinator.call()
-        assertEquals(listOf(FakeSpeechOut.Lower(5_000, on = true), FakeSpeechOut.Lower(5_120, on = false)), heardSoon.speechOut.lowers)
+    fun hisVoiceComesBackUpWhenTheUserGoesQuietAfterANodAndDropsAgainWhenTheyTalkOn() = runTest {
+        val call = Call(
+            this,
+            5_000L..6_200L to "Yeah. Got it.",
+            turns = ScriptedTurns(
+                1_000L to TurnEvent.UserStarted(),
+                2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+                5_000L to TurnEvent.UserStarted(via = TurnStartVia.Gate),
+                5_400L to TurnEvent.UserPaused,
+                5_600L to TurnEvent.UserKeptTalking,
+                5_900L to TurnEvent.UserPaused,
+                6_200L to TurnEvent.UserFinished(TurnEndReason.Early),
+                openUntilMs = CALL_MS,
+            ),
+        )
+        call.hears(5_200, "Yeah")
+        call.coordinator.call()
+        assertEquals(listOf(5_000L to true, 5_400L to false, 5_600L to true, 5_900L to false), call.lowers)
+        assertEquals(emptyList(), call.stoppedAtMs)
+    }
+
+    @Test
+    fun hisVoiceStaysLowThroughAYeahThatTurnsIntoAQuestion() = runTest {
+        val call = Call(this, 5_000L..5_900L to "Yeah, but why?")
+        call.hears(5_050, "Yeah")
+        call.hears(5_150, "Yeah, but")
+        call.coordinator.call()
+        assertEquals(listOf(5_150L), call.stoppedAtMs)
+        assertEquals(listOf(5_000L to true, 5_150L to false), call.lowers)
     }
 
     @Test
@@ -207,7 +232,7 @@ class NodOverOttoTest {
             runTest {
                 val call = Call(this, 5_000L..5_200L to words)
                 call.coordinator.call()
-                assertEquals(listOf(FakeSpeechOut.Lower(5_000, on = true), FakeSpeechOut.Lower(5_400, on = false)), call.speechOut.lowers, "\"$words\"")
+                assertEquals(listOf(5_000L to true, 5_400L to false), call.lowers, "\"$words\"")
             }
         }
     }
@@ -216,7 +241,7 @@ class NodOverOttoTest {
     fun aSecondSoundWhileANodWaitsLowersHimAgainUntilItsWordsAreKnown() = runTest {
         val call = Call(this, 7_200L..7_300L to "Okay.", 7_700L..7_850L to "")
         call.coordinator.call()
-        assertEquals(listOf(7_200L to true, 7_500L to false, 7_700L to true, 8_050L to false), call.speechOut.lowers.map { it.atMs to it.on })
+        assertEquals(listOf(7_200L to true, 7_500L to false, 7_700L to true, 8_050L to false), call.lowers)
     }
 
     @Test

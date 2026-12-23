@@ -339,7 +339,7 @@ class CallCoordinator(
         setVolume()
     }
 
-    private fun setVolume() = speechOut.lower(turn.overOtto != null && !question.isNod)
+    private fun setVolume() = speechOut.lower(turn.overOtto != null && !(turn.paused && question.isNod))
 
     private fun settle(scope: CoroutineScope): Job = scope.launch {
         val missing = question.missingWords()
