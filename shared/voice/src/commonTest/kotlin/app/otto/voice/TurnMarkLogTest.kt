@@ -154,6 +154,8 @@ class TurnMarkLogTest {
             TurnMark.TurnLetGo(WordsMissing.NoWords),
             TurnMark.TurnLetGo(WordsMissing.TimedOut),
             TurnMark.TurnLetGo(WordsMissing.Failed),
+            TurnMark.TurnLetGo(WhyLetGo.OnlyANod),
+            TurnMark.NodWaited(1_480.milliseconds),
             TurnMark.FinalFromInterim(chars = 9, WordsMissing.TimedOut),
         ).forEach(log::mark)
         assertEquals(
@@ -161,6 +163,8 @@ class TurnMarkLogTest {
                 "turn_let_go why=no_words",
                 "turn_let_go why=timed_out",
                 "turn_let_go why=failed",
+                "turn_let_go why=nod",
+                "nod_waited ms=1480",
                 "stt_final_from_interim chars=9 why=timed_out",
             ),
             lines,

@@ -47,6 +47,7 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.TurnStart -> "turn_start state=${mark.state.wire} via=${mark.via.wire}" + quiet(mark.quiet) + fromEchoTail(mark.fromEchoTail)
             is TurnMark.EchoTailSpeech -> "echo_tail_speech ms=${mark.spoke.inWholeMilliseconds} at_ms=${mark.at.inWholeMilliseconds} peak=${mark.peak} floor=${mark.floor}"
             is TurnMark.TurnLetGo -> "turn_let_go why=${mark.why.wire}"
+            is TurnMark.NodWaited -> "nod_waited ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.TurnDropped -> "turn_dropped why=no_words wait=${mark.wait.wire} missing=${mark.missing.wire}"
             is TurnMark.FinalFromInterim -> "stt_final_from_interim chars=${mark.chars} why=${mark.why.wire}"
             is TurnMark.ReplyCut -> "reply_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"

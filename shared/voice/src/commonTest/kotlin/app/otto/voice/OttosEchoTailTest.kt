@@ -110,7 +110,7 @@ class OttosEchoTailTest {
             EchoRoom(
                 speaker,
                 EchoRoom.Cue(afterOttoStops = 1, waitMs = 800, heard = speech(800, level = 8_000)),
-                EchoRoom.Cue(afterOttoStops = 1, waitMs = 1_600, heard = speech(320)),
+                EchoRoom.Cue(afterOttoStops = 1, waitMs = 1_600, heard = speech(576)),
                 EchoRoom.Cue(afterOttoStops = 2, waitMs = 1_600, heard = speech(1_504)),
             )
         }

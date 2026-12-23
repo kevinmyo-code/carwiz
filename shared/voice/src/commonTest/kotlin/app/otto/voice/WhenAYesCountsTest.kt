@@ -76,6 +76,21 @@ class WhenAYesCountsTest {
     }
 
     @Test
+    fun aYesOverASentenceBeforeTheQuestionGoesByAndALaterYesStillClears() = runTest {
+        assertEquals(1, clearsAfter(askToClear, 5_000L..5_200L to "Yes.", 20_000L..20_600L to "Yes."))
+    }
+
+    @Test
+    fun aYesOverTheQuestionItselfClearsNothing() = runTest {
+        assertEquals(0, clearsAfter(askToClear, QUESTION_BEGINS_MS + 1_000..QUESTION_BEGINS_MS + 1_200 to "Yes."))
+    }
+
+    @Test
+    fun aYesAsTheQuestionBeginsClearsNothing() = runTest {
+        assertEquals(0, clearsAfter(askToClear, QUESTION_BEGINS_MS + 100..QUESTION_BEGINS_MS + 300 to "Yes."))
+    }
+
+    @Test
     fun aYesRightAfterANoiseBeforeOttoTalksAgainClearsNothing() = runTest {
         assertEquals(0, clearsAfter(askToClear, noiseOverTheQuestion, 5_400L..6_000L to "Yes."))
     }
@@ -92,5 +107,6 @@ class WhenAYesCountsTest {
 
     private companion object {
         const val CALL_MS = 60_000L
+        const val QUESTION_BEGINS_MS = 12_000L
     }
 }

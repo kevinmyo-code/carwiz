@@ -11,10 +11,10 @@ internal class InterruptionMatrixTest {
     }
 
     private val rows: List<Row> =
-        ReplyStage.entries.flatMap { stage -> Interruption.entries.map { Row(ReplyPace.Standard, stage, it) } } +
+        (ReplyStage.entries.flatMap { stage -> Interruption.entries.map { Row(ReplyPace.Standard, stage, it) } } +
             listOf(ReplyPace.SlowModel, ReplyPace.LongAudio).flatMap { pace ->
-                ReplyStage.entries.flatMap { stage -> listOf(Interruption.Words, Interruption.Cough).map { Row(pace, stage, it) } }
-            }
+                ReplyStage.entries.flatMap { stage -> (listOf(Interruption.Words, Interruption.Cough) + Interruption.NODS).map { Row(pace, stage, it) } }
+            }).filterNot { it.interruption in Interruption.NODS && it.stage == ReplyStage.AfterReplyFinished }
 
     @Test
     fun eachPacePlaysItsAudioWhereItsStagesAreTimed() {
@@ -29,7 +29,7 @@ internal class InterruptionMatrixTest {
     }
 
     @Test
-    fun ottoFallsSilentForEveryInterruptionThenResumesOrAnswers() {
+    fun ottoFallsSilentForEveryInterruptionThenResumesOrAnswersAndTalksOnThroughAShortNod() {
         val failures = rows.mapNotNull { row ->
             val at = row.pace.startOf(row.stage) ?: return@mapNotNull null
             val plan = row.interruption.at(at)
@@ -38,7 +38,7 @@ internal class InterruptionMatrixTest {
                 val call = InterruptedCall(this, row.pace, plan)
                 call.run()
                 val played = call.speechOut.played
-                val found = violations(plan, row.pace, played, call.answerer.asked, call.speechOut.apologisedAtMs)
+                val found = violations(plan, row.pace, played, call.answerer.asked, call.speechOut.apologisedAtMs) + atFullVolumeOverTheUser(plan, call.speechOut)
                 val timeline = played.joinToString { "${it.words.trim()} ${it.startMs}-${it.endMs}" }
                 if (found.isNotEmpty()) failure = "${row.name}, at $at ms: ${found.joinToString("; ")}\n  played $timeline"
             }
@@ -71,6 +71,13 @@ internal class InterruptionMatrixTest {
         return overTheUser + apologised + missed(plan.expected, played, played.filter { it.endMs - it.startMs == pace.audioMs }.map { it.words }, asked)
     }
 
+    private fun atFullVolumeOverTheUser(plan: InterruptionPlan, speechOut: FakeSpeechOut): List<String> {
+        val overTheUser = plan.speech.flatMap { listOf(it.first, minOf(it.last, it.first + OnsetTurns.TALKED_OVER_MS) - 1) }
+            .filter { atMs -> speechOut.played.any { atMs in it.startMs until it.endMs } && speechOut.lowers.lastOrNull { it.atMs <= atMs }?.on != true }
+            .map { "at full volume over the user at $it" }
+        return overTheUser + listOfNotNull("still lowered at the end of the call".takeIf { speechOut.lowered })
+    }
+
     private fun missed(expected: Outcome, played: List<FakeSpeechOut.Played>, whole: List<String>, asked: List<String>): List<String> = when (expected) {
         is Outcome.AnswersNewQuestion -> {
             val answer = Interruption.FOLLOW_UP_ANSWER.map { it.words }
@@ -84,6 +91,10 @@ internal class InterruptionMatrixTest {
         }
         Outcome.ResumesRest -> listOfNotNull(
             "the reply played whole as $whole".takeIf { whole != ReplyPace.ANSWER },
+            "asked $asked".takeIf { asked != listOf(ReplyPace.QUESTION) },
+        )
+        Outcome.NeverStops -> listOfNotNull(
+            "the reply played as ${played.map { it.words }}".takeIf { whole != ReplyPace.ANSWER || played.size != whole.size },
             "asked $asked".takeIf { asked != listOf(ReplyPace.QUESTION) },
         )
     }
