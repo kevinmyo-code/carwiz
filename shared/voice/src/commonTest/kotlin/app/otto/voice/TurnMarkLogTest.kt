@@ -106,6 +106,8 @@ class TurnMarkLogTest {
             TurnMark.SaidGoodbye(Goodbye.DailyLimit),
             TurnMark.SaidGoodbye(Goodbye.OutOfMinutes(ResetHour(16))),
             TurnMark.SaidGoodbye(Goodbye.OutOfMinutes(resetsAt = null)),
+            TurnMark.SaidGoodbye(Goodbye.OutOfMonth),
+            TurnMark.SaidGoodbye(Goodbye.CannotTalk),
             TurnMark.SaidGoodbye(Goodbye.Idle),
             TurnMark.SaidGoodbye(Goodbye.LongCall),
         ).forEach(log::mark)
@@ -134,6 +136,8 @@ class TurnMarkLogTest {
                 "goodbye why=daily_limit",
                 "goodbye why=out_of_minutes reset_hour=16",
                 "goodbye why=out_of_minutes reset_hour=none",
+                "goodbye why=out_of_month",
+                "goodbye why=cannot_talk",
                 "goodbye why=idle",
                 "goodbye why=long_call",
             ),

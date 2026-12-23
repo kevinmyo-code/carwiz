@@ -165,6 +165,7 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 - The phone posts the call's running total to `POST /voice_talk` every 30 seconds of talk and when the call ends. The backend keeps the largest total that it has seen for each call, so a lost report is made up by the next one and a repeated report counts once.
 - Once the day's talk reaches the limit, `POST /voice_tokens` refuses new keys with `429`, `why: talk_limit`, and `resets_at`, the next midnight UTC. The phone uses its keys for 5 minutes before it asks again, and that request still gets the held keys. So a phone can talk for up to about 5 minutes past the limit, and the next request for a key after that ends the call.
 - A refusal ends the call with two fixed clips: "Sorry, you've used today's testing minutes." and the reset time in the phone's own zone, such as "They reset at 4 PM." Midnight UTC is 4 PM in California in winter. The reset is always midnight UTC, so the phone needs 24 clips, one for each hour, and no vendor. Where midnight UTC is not on the hour, such as in India, the phone says only the first clip.
+- An install that reaches [the monthly spend cap](../backend/README.md#the-monthly-spend-cap) gets `429` with `why: spend_limit`. The call ends with one fixed clip, "Sorry, you're out of talk time until next month. Call me back then." Otto names no hour, because the cap resets at the start of the next UTC month.
 
 ### Idle and long calls
 
@@ -177,6 +178,8 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 ### The new clips
 
 The new lines are in `lines.json`: one each for `StillThere`, `IdleGoodbye`, `WrapUp`, and `OutOfMinutes`, and 24 `ResetTime` lines, one for each hour. They were rendered on 2026-12-18 for about $0.02.
+
+Two more lines came on 2026-12-23: `OutOfMonth` for [the monthly cap](#talk-minutes), and `CannotTalk` for [an account that runs out](#when-an-account-runs-out). They are not rendered yet. Until they are, each plays as a placeholder chime from `PlaceholderClips`, its words still show in the transcript, and `FixedClipsAssetsTest` and `PrivateFilesBackupTest` fail. The second one fails because the app logs the missing clips at its start.
 
 ### Render the Sonic clips
 
@@ -195,23 +198,23 @@ The dry run lists the stale clips and their cost, and the cost if every clip nee
 
 ## When an account runs out
 
-On 2026-12-18 the Cartesia account ran out of credits mid-call. Every turn failed, and Otto apologised on each one. Now a refusal that means the account itself cannot serve calls ends the call at once. Otto says nothing more, plays no apology, and the call screen on both apps shows "Otto can't talk right now" with a line that names the service and the fix.
+On 2026-12-18 the Cartesia account ran out of credits mid-call. Every turn failed, and Otto apologised on each one. Now a refusal that means the account itself cannot serve calls ends the call at once, with no apology. Otto says one fixed clip, "Sorry, I can't talk right now. Try me again in a little while." The clip plays from the phone's own files, so it needs no vendor. The call screen on both apps shows "Otto can't talk right now" with the screen line from the table. A user cannot fix a vendor's account, so neither the clip nor the screen names a vendor or its credits. The voice log names both.
 
 Anthropic is not in the table. When its account is out of credit, or its workspace is at the monthly limit, [the stand-in](#when-anthropic-is-away) takes the call. The Bedrock rows count only while the stand-in answers.
 
 | Vendor | Refusal | Stop | Screen line |
 | --- | --- | --- | --- |
-| Cartesia | HTTP 402, `quota_exceeded`, "ran out of credits", "credits limit reached", or "credits but you have" | `CartesiaCredits` | "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai." |
-| Bedrock | HTTP 402 | `BedrockCredits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
-| Bedrock | A service quota, or a daily token limit such as "Too many tokens per day" | `BedrockQuota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
-| Bedrock | HTTP 403 or `accessDeniedException` | `BedrockAccess` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+| Cartesia | HTTP 402, `quota_exceeded`, "ran out of credits", "credits limit reached", or "credits but you have" | `CartesiaCredits` | "Try again in a little while." |
+| Bedrock | HTTP 402 | `BedrockCredits` | "Try again in a little while." |
+| Bedrock | A service quota, or a daily token limit such as "Too many tokens per day" | `BedrockQuota` | "Try again in a little while." |
+| Bedrock | HTTP 403 or `accessDeniedException` | `BedrockAccess` | "Try again in a little while." |
 | Otto's backend | HTTP 403 with `why: app_check`, again after a new proof | `AppUnconfirmed` | "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again." |
 
 `CartesiaAccount` in `shared/cartesia` and `BedrockAccount` in `shared/bedrock` read the refusal and throw `AccountRefused` with an `AccountStop` from `shared/voice`. A call part or a warm-up that fails this way ends the call, as `DailyLimitReached` does, and `OttoCall.stop` holds the reason for the screens. Any other failure, such as a timeout, a closed socket, or throttling that clears, still costs only its turn and an apology. `AppUnconfirmed` is not about a vendor's account. `BackendVoiceKeys` in `shared/backend` throws it when the backend refuses the phone's [app check](app-check.md), which it does only once Kevin turns that on. A check that a passing trouble cut short costs only its turn.
 
 A Cartesia 401 or 403 stays a passing failure. The phone's Cartesia token comes from the backend, so a 401 there means the token, not the account. When the backend's own Cartesia key is refused, `POST /voice_tokens` fails, and the call fails at its warm-up with `BackendRefused`.
 
-The voice log gets one line, such as `call_stopped account=cartesia reason=credits`. Once the account has credits or access again, the same build works with no reinstall.
+The voice log gets `call_stopped` with the account and the reason, such as `call_stopped account=cartesia reason=credits`, and then `goodbye why=cannot_talk`. Once the account has credits or access again, the same build works with no reinstall.
 
 ## Set it up
 
@@ -393,8 +396,8 @@ These lines are new on this path:
 | `still_there` | Otto asked "Still there?" after 30 seconds of quiet, or after 4 minutes when the call was muted or in chat only. |
 | `barge_in off floor=…` | Two sounds over Otto were not the user, with less than 30 seconds of his talk between them. So speech over Otto no longer lowers or stops him. `floor` is how loud the microphone hears Otto, as a 16-bit peak. |
 | `barge_in on floor=…` | Speech over Otto counts again. He talked for 30 seconds with no such sound. |
-| `call_stopped account=<cartesia\|bedrock\|otto> reason=<credits\|quota\|access\|app_check>` | A vendor's account, or Otto's own app check, refused the call, so the call ended with no apology. See [when an account runs out](#when-an-account-runs-out). |
-| `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` is the local hour that he named, or `none`. |
+| `call_stopped account=<cartesia\|bedrock\|otto> reason=<credits\|quota\|access\|app_check>` | A vendor's account, or Otto's own app check, refused the call, so the call ended with the `cannot_talk` goodbye and no apology. See [when an account runs out](#when-an-account-runs-out). |
+| `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit\|out_of_month\|cannot_talk> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` comes only with `out_of_minutes`. It is the local hour that he named, or `none`. |
 | `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |
 | `alert_turn count failed why=…`, `alert_turn_limit reached, so alerts post as notifications until midnight UTC` | An alert turn's count did not reach the backend, or the day's alert cap is reached. See [alerts in a call](architecture.md#alerts-in-a-call). |
 | `stt_warm replaced reason=closed` | The waiting speech to text socket had closed, so the turn opened a new one. |

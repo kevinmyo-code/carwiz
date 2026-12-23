@@ -24,6 +24,8 @@ object PlaceholderClips : ClipLibrary, ClipSounds {
         ClipKind.IdleGoodbye to listOf(Placeholder(Clip("placeholder_idle_goodbye_1", "I'll let you go. Call me back anytime."), listOf(550, 440, 330))),
         ClipKind.WrapUp to listOf(Placeholder(Clip("placeholder_wrap_up_1", "That's as long as a call can run for now, so I'll let you go. Call me back if you need more."), listOf(550, 440, 330))),
         ClipKind.OutOfMinutes to listOf(Placeholder(Clip("placeholder_out_of_minutes_1", "Sorry, you've used today's testing minutes."), listOf(440, 330))),
+        ClipKind.OutOfMonth to listOf(Placeholder(Clip("placeholder_out_of_month_1", "Sorry, you're out of talk time until next month. Call me back then."), listOf(440, 330))),
+        ClipKind.CannotTalk to listOf(Placeholder(Clip("placeholder_cannot_talk_1", "Sorry, I can't talk right now. Try me again in a little while."), listOf(440, 330))),
     )
     private val notesById = placeholders.values.flatten().associate { it.clip.id to it.notesHz }
 

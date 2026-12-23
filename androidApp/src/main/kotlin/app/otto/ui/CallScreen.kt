@@ -100,10 +100,11 @@ private fun Notices(mic: MicAccess, bluetoothInSettings: Boolean, notificationsO
 
 @StringRes
 private fun stopText(stop: AccountStop): Int = when (stop) {
-    AccountStop.CartesiaCredits -> R.string.call_account_cartesia_credits
-    AccountStop.BedrockCredits -> R.string.call_account_bedrock_credits
-    AccountStop.BedrockQuota -> R.string.call_account_bedrock_quota
-    AccountStop.BedrockAccess -> R.string.call_account_bedrock_access
+    AccountStop.CartesiaCredits,
+    AccountStop.BedrockCredits,
+    AccountStop.BedrockQuota,
+    AccountStop.BedrockAccess,
+    -> R.string.call_account_try_later
     AccountStop.AppUnconfirmed -> R.string.call_account_app_unconfirmed
 }
 

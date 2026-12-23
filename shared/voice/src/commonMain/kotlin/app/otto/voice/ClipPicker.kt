@@ -28,6 +28,8 @@ class ClipPicker(private val library: ClipLibrary, val random: Random) {
         Goodbye.Idle -> listOf(OttoLine.Recorded(next(ClipKind.IdleGoodbye)))
         Goodbye.LongCall -> listOf(OttoLine.Recorded(next(ClipKind.WrapUp)))
         is Goodbye.OutOfMinutes -> listOfNotNull(OttoLine.Recorded(next(ClipKind.OutOfMinutes)), goodbye.resetsAt?.let(::resetTime))
+        Goodbye.OutOfMonth -> listOf(OttoLine.Recorded(next(ClipKind.OutOfMonth)))
+        Goodbye.CannotTalk -> listOf(OttoLine.Recorded(next(ClipKind.CannotTalk)))
     }
 
     private fun resetTime(hour: ResetHour): OttoLine? = library.variants(ClipKind.ResetTime).firstOrNull { it.words == hour.words }?.let(OttoLine::Recorded)

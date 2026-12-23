@@ -142,7 +142,13 @@ class ClipPickerTest {
     @Test
     fun everyGoodbyeAndStillThereIsARecordedClipOfItsKind() {
         val picker = ClipPicker(FakeClipLibrary(), Random(7))
-        val kinds = mapOf(Goodbye.DailyLimit to ClipKind.LimitReached, Goodbye.Idle to ClipKind.IdleGoodbye, Goodbye.LongCall to ClipKind.WrapUp)
+        val kinds = mapOf(
+            Goodbye.DailyLimit to ClipKind.LimitReached,
+            Goodbye.OutOfMonth to ClipKind.OutOfMonth,
+            Goodbye.CannotTalk to ClipKind.CannotTalk,
+            Goodbye.Idle to ClipKind.IdleGoodbye,
+            Goodbye.LongCall to ClipKind.WrapUp,
+        )
         for ((goodbye, kind) in kinds) assertTrue(picker.goodbye(goodbye).single() in FakeClipLibrary.recorded.getValue(kind).map(OttoLine::Recorded), "$goodbye")
         assertTrue(picker.stillThere() in FakeClipLibrary.recorded.getValue(ClipKind.StillThere).map(OttoLine::Recorded))
     }
