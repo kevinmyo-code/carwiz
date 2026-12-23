@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import datetime
+import http.client
 import io
 import json
 import struct
@@ -15,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
+from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -104,11 +105,26 @@ class Service(BaseHTTPRequestHandler):
         self.end_headers()
         for piece in reply(REPLY):
             self.wfile.write(f"{len(piece):x}\r\n".encode() + piece + b"\r\n")
-            time.sleep(PAUSE_S)
         self.wfile.write(b"0\r\n\r\n")
 
     def log_message(self, *args):
         pass
+
+
+class PieceClock:
+    """The runner's clock. It moves only when the runner asks for the next piece of a reply, so a slow machine tells the same times."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.read = line.pieces
+
+    def perf_counter(self) -> float:
+        return self.now
+
+    def pieces(self, answer: http.client.HTTPResponse) -> Iterator[bytes]:
+        for piece in self.read(answer):
+            yield piece
+            self.now += PAUSE_S
 
 
 def events(model: str, chunks: list[bytes]) -> list:
@@ -178,8 +194,10 @@ def main() -> int:
     case = {"name": run.CALL, "expect": {"reply_matches": ["5,000"]}}
 
     def ran(*argv: str) -> tuple[str, list[dict]]:
+        clock = PieceClock()
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(run.aws_login, "credentials", return_value=LOGIN), \
                 mock.patch.object(run.run_gates, "BODIES", Path(folder, "gates")), mock.patch.object(run.run_gates, "CASES", Path(folder, "cases")), \
+                mock.patch.object(line.time, "perf_counter", clock.perf_counter), mock.patch.object(line, "pieces", clock.pieces), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
             for kept, content in ((run.run_gates.BODIES, dump), (run.run_gates.CASES, case)):
                 kept.mkdir()
