@@ -62,6 +62,8 @@ Cases that still wait for a result: {sum(map(waiting, read.cases))}. The driver'
 | --- | --- | --- |
 {grade_rows(read.cases)}
 
+The first versions of the app sent no grade. Such a case counts as `silver` when a scan showed the result, and as `bronze` when only the driver did.
+
 ## Limits
 
 - Do not share these files. A rare car can point to one person.

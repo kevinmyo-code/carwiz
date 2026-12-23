@@ -122,8 +122,7 @@ def main() -> int:
         check("only the owner can open the folder and the files", mode(folder) == 0o700 and {mode(path) for path in folder.iterdir()} == {0o600})
         check("it prints counts and the folder", "4 cases that allow learn_repairs, with 5 readings. 1 left out" in out and str(folder) in out)
         check("it prints no case and no key", not any(told in out + err for told in (KEY, "330i", "P0301", "ignition_coil", FULL)))
-        since = datetime.strptime(Backend.seen[0]["since"][0], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-        check("it reads every case that the backend keeps", timedelta(days=365, hours=23) < datetime.now(timezone.utc) - since < timedelta(days=366, hours=1))
+        check("it reads every case that the backend keeps", Backend.seen[0]["since"][0] < min(wording["from"] for wording in ANSWER["wordings"]))
 
         repairs = {row["case_id"]: row for row in table(folder / "repairs.csv")}
         full = repairs[FULL]
@@ -158,6 +157,7 @@ def main() -> int:
         check("the card names the use, the counts, and the day to delete it by", all(said in card for said in ("`learn_repairs`, which are in these files: 4", "do not allow it: 1", f"by {week_later}")))
         check("the card counts each grade", all(f"| `{grade}` | {number} |" in card for grade, number in {"gold": 1, "silver": 1, "bronze": 1, "set_aside": 0}.items()) and "wait for a result: 1." in card)
         check("the card holds each wording with its time", all(wording["text"] in card and wording["from"] in card for wording in ANSWER["wordings"]))
+        check("the card says how it grades a case that was sent without a grade", "sent no grade" in card)
         check("the card says its limits", all(said in card for said in ("one car", "currency", "5,000", "one person", "Claude")))
 
         first, second, *others = ANSWER["cases"]
@@ -186,9 +186,11 @@ def main() -> int:
         Backend.pages = [answer_with([first], NEXT), None]
         code, out, err = run(everything, good)
         check("a read that fails half way leaves the old files whole", code == 1 and "500" in err and contents(folder) == kept and names_in(folder) == NAMES)
-        Backend.pages = [answer_with([first | {"guesses": None}])]
-        code, out, err = run(everything, good)
-        check("a case of an unknown shape leaves the old files whole", code == 1 and contents(folder) == kept and names_in(folder) == NAMES)
+        renamed = {name: held for name, held in first["before"].items() if name != "readings"} | {"drive": first["before"]["readings"]}
+        for shape, odd in {"no guesses": {"guesses": None}, "a guess with no column": {"guesses": list("abcdef")}, "readings under a new name": {"before": renamed}}.items():
+            Backend.pages = [answer_with([first | odd])]
+            code, out, err = run(everything, good)
+            check(f"a case with {shape} fails and leaves the old files whole", code == 1 and contents(folder) == kept and names_in(folder) == NAMES)
         Backend.pages = [ANSWER]
         blocker = folder / "README.md.part"
         blocker.mkdir()

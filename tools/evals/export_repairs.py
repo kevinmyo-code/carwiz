@@ -6,9 +6,9 @@
 It reads OTTO_BACKEND_URL and FEEDBACK_READ_KEY from local.properties at the repository root, as
 tools/feedback/read_feedback.py does, and reads every case that the backend keeps. It writes repairs.csv, readings.csv,
 fields.csv, and README.md, and rewrites all four each time, so a case that a user deleted is gone after the next run. A
-run that fails while it reads or writes leaves the old files as they were. It prints counts and the folder, and never a
-case or the key, so its output is safe to paste. It refuses a folder inside the repository, because the repository is
-public.
+run that fails while it reads leaves the old files as they were. A run that fails while it replaces them says so, and
+some of them may then be new. It prints counts and the folder, and never a case or the key, so its output is safe to
+paste. It refuses a folder inside the repository, because the repository is public.
 """
 
 from __future__ import annotations
@@ -25,16 +25,15 @@ import repair_cases
 from pull import REPO, inside_repo
 from reading_units import reading_units
 from repair_card import card, delete_by
-from repair_tables import FIELDS, READINGS, REPAIRS, csv_bytes, field_rows, readings
+from repair_tables import FIELDS, READINGS, REPAIRS, csv_bytes, field_rows, reading_rows
 
 DEFAULT_OUT = REPO.parent / "otto-repairs"
 DEFAULT_USE = "learn_repairs"
-EVERY_KEPT_DAY = 366
+BEFORE_THE_FIRST_CASE = "2026-12-01T00:00:00Z"
 
 
 def write_all(folder: Path, contents: dict[str, bytes]) -> None:
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    folder.chmod(0o700)
     parts: dict[Path, Path] = {}
     try:
         for name, content in contents.items():
@@ -70,8 +69,8 @@ def main(argv: list[str], path: Path = read_feedback.PROPERTIES) -> int:
     units = reading_units()
     exported = datetime.now(timezone.utc)
     try:
-        read = repair_cases.read(settings, args.use, read_feedback.days_ago(EVERY_KEPT_DAY))
-        rows = list(readings(read.cases, units))
+        read = repair_cases.read(settings, args.use, BEFORE_THE_FIRST_CASE)
+        rows = list(reading_rows(read.cases, units))
         contents = {
             "repairs.csv": csv_bytes(REPAIRS, read.cases),
             "readings.csv": csv_bytes(READINGS, rows),
@@ -84,7 +83,7 @@ def main(argv: list[str], path: Path = read_feedback.PROPERTIES) -> int:
     try:
         write_all(args.out.expanduser(), contents)
     except OSError as error:
-        print(f"Could not write the files to {args.out}: {type(error).__name__}. Close any program that has one of them open, and run the export again.", file=sys.stderr)
+        print(f"Could not write every file to {args.out}: {type(error).__name__}. Some files there may be old. Close any program that has one of them open, and run the export again.", file=sys.stderr)
         return 1
     unknown = sorted({row["reading"] for row in rows} - set(units))
     if unknown:

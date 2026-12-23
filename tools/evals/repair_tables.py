@@ -36,10 +36,17 @@ def listed(values: list[str] | None) -> str | None:
     return " ".join(values) or EMPTY_LIST
 
 
+def nth_guess(case: dict, number: int) -> str | None:
+    guesses = case["guesses"]
+    if len(guesses) > MOST_GUESSES:
+        raise ValueError(f"a case has more than {MOST_GUESSES} guesses")
+    return guesses[number - 1] if number <= len(guesses) else None
+
+
 def guess(number: int) -> Column:
     return Column(f"guess_{number}", "text", f"Otto's guess number {number}, a kind of repair. Number 1 is the most likely.",
                   f"Otto named fewer than {number} kinds." if number > 1 else "Never blank.",
-                  lambda case: case["guesses"][number - 1] if number <= len(case["guesses"]) else None)
+                  lambda case: nth_guess(case, number))
 
 
 def of_moment(moment: str, when: str) -> list[Column]:
@@ -121,14 +128,16 @@ FIELDS = [
 ]
 
 
-def readings(cases: list[dict], units: dict[str, str]) -> Iterator[dict]:
+def reading_rows(cases: list[dict], units: dict[str, str]) -> Iterator[dict]:
     for case in cases:
         for moment in ("before", "after"):
-            held = case[moment] or {}
-            frame = (held.get("freeze_frame") or {}).get("values", {})
-            drive = held.get("readings") or {}
-            found = [("freeze_frame", name, {"value": value}) for name, value in frame.items()] + [("drive", name, summary) for name, summary in drive.items()]
-            for source, name, numbers in sorted(found, key=lambda one: (one[0] == "drive", one[1])):
+            held = case[moment]
+            if held is None:
+                continue
+            frame = held["freeze_frame"]["values"] if held["freeze_frame"] else {}
+            drive = held["readings"] or {}
+            found = [("freeze_frame", name, {"value": frame[name]}) for name in sorted(frame)] + [("drive", name, drive[name]) for name in sorted(drive)]
+            for source, name, numbers in found:
                 yield {"case_id": case["case_id"], "moment": moment, "source": source, "reading": name, "unit": units.get(name), **numbers}
 
 

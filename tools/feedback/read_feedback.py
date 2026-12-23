@@ -44,12 +44,11 @@ def properties(path: Path) -> dict[str, str]:
     return found
 
 
-def days_ago(days: int) -> str:
-    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 def since_of(args) -> str:
-    return args.since or days_ago(args.days)
+    if args.since:
+        return args.since
+    start = datetime.now(timezone.utc) - timedelta(days=args.days)
+    return start.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def get(backend: str, key: str, route: str) -> dict:

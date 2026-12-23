@@ -79,7 +79,7 @@ python tools/evals/score.py --days 365 --save ../cases.json
 python tools/evals/score.py --file ../cases.json  # a saved list of cases, with no request
 ```
 
-`--save` writes the cases that it read as a JSON list, which `--file` reads back. It refuses a path inside this repository, because the repository is public. `--file` also reads what an older `--save` wrote.
+`--save` writes the cases that it read as a JSON list, which `--file` reads back. It refuses a path inside this repository, because the repository is public.
 
 It prints one row for each problem, then `all`. A problem is a code family, the first three characters of a code, or the symptom of a case with no codes.
 
@@ -119,7 +119,7 @@ python tools/evals/export_repairs.py --use score_by_car --out ~/otto-repairs
 
 - A case is in the files only if [its owner agreed to that use](../../backend/README.md#what-a-case-may-be-used-for). A use that no wording of the policy allows gives files with only their headers.
 - Each run rewrites all four files, so a case that somebody deleted is gone after the next run. Run it again or delete the folder within 7 days. `README.md` names the day.
-- A run that fails while it reads or writes leaves the old files as they were.
+- A run that fails while it reads leaves the old files as they were. A run that fails while it replaces them says so, and some of them may then be new. Close any program that has one open, such as Excel, and run it again.
 - Never share the files or commit them. A rare car can point to one person.
 - The units come from `LivePid.kt` in `shared/obd`. A reading that it does not list gets a blank unit and a warning.
 - It prints counts and the folder, and never a case or the key, so its output is safe to paste.

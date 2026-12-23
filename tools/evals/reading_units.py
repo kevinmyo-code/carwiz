@@ -24,5 +24,5 @@ UNITS = {
 }
 
 
-def reading_units(table: Path = LIVE_PID) -> dict[str, str]:
-    return {name: UNITS[unit] for name, unit in ENTRY.findall(table.read_text(encoding="utf-8"))}
+def reading_units() -> dict[str, str]:
+    return {name: UNITS[unit] for name, unit in ENTRY.findall(LIVE_PID.read_text(encoding="utf-8"))}
