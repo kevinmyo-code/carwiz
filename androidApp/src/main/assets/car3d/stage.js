@@ -1,63 +1,57 @@
 import { CarView } from './car-view.js';
 
 const app = window.OttoCar;
-const whole = { pitch: 0.16, distance: 8, target: [0, 0.8, 0] };
-const sides = { front: 0, driver: -Math.PI / 2, back: Math.PI, passenger: Math.PI / 2 };
-const resting = { yaw: -0.6, fill: 0.95 };
 const FINGER = 24;
-const halfLength = 2.7, halfWidth = 0.95, halfHeight = 1.05;
+const resting = { yaw: -0.6, pitch: 0.16, fill: 1.05 };
+const driverSide = -Math.PI / 2;
 const sweep = { pass: 1800, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', from: 0.05, to: 0.95, still: 0.5, tint: 0.62, turn: 0.9 };
+const outward = {
+  'front-left': [0, 0, -1], 'front-right': [0, 0, 1], 'rear-left': [0, 0, -1], 'rear-right': [0, 0, 1], hood: [0, 1, 0], windshield: [0.6, 0.8, 0],
+  'headlight-left': [1, 0, 0], 'headlight-right': [1, 0, 0], 'tail-left': [-1, 0, 0], 'tail-right': [-1, 0, 0],
+};
 let car, parts = [], read;
 
-async function get(path) {
-  const answer = await fetch(path);
-  if (!answer.ok) throw Error(`${path} answered ${answer.status}`);
-  return answer;
+function partOf(id) {
+  const box = car.boxOf(id);
+  if (!box) throw Error(`the car has no ${id}`);
+  const out = outward[id], from = box.min.toArray(), to = box.max.toArray();
+  const at = out.map((way, i) => (from[i] + to[i]) / 2 + (Math.abs(way) === 1 ? way * (to[i] - from[i]) / 2 : 0));
+  return { id, at, out, dot: document.getElementById('dots').appendChild(document.createElement('i')) };
 }
 
-function place(matrices) {
+function place() {
   for (const part of parts) {
-    const spot = car.project(matrices, part.at), toward = matrices.eye.map((v, i) => v - part.at[i]);
+    const spot = car.project(part.at), toward = car.eye.position.toArray().map((v, i) => v - part.at[i]);
     const facing = toward.reduce((sum, v, i) => sum + v * part.out[i], 0) / Math.hypot(...toward);
-    part.dot.hidden = facing < 0.12 || spot.x < 0 || spot.x > matrices.w || spot.y < 0 || spot.y > matrices.h;
+    part.dot.hidden = facing < 0.12 || !spot.seen;
     part.dot.style.transform = `translate(${spot.x}px,${spot.y}px)`;
   }
 }
 
 function nearestDot(x, y) {
-  const matrices = car.matrices();
-  return nearest(parts.filter(part => !part.dot.hidden).map(part => {
-    const spot = car.project(matrices, part.at);
-    return [Math.hypot(spot.x - x, spot.y - y) / FINGER, part];
-  }));
-}
-
-function nearestOnBody(hit) {
-  if (!hit) return undefined;
-  return nearest(parts.filter(part => !part.dot.hidden).flatMap(part => {
-    const to = part.at.map((v, i) => v - hit.eye[i]), along = to.reduce((sum, v, i) => sum + v * hit.toward[i], 0);
-    return along < hit.along + 0.5 ? [[Math.hypot(...to.map((v, i) => v - along * hit.toward[i])) / part.reach, part]] : [];
-  }));
-}
-
-function nearest(scored) {
-  return scored.filter(([off]) => off < 1).sort((a, b) => a[0] - b[0])[0]?.[1];
+  const near = parts.filter(part => !part.dot.hidden).map(part => {
+    const spot = car.project(part.at);
+    return { part, off: Math.hypot(spot.x - x, spot.y - y) };
+  }).filter(({ off }) => off < FINGER);
+  return near.sort((a, b) => a.off - b.off)[0]?.part;
 }
 
 function choose(part) {
   for (const other of parts) other.dot.classList.toggle('chosen', other === part);
+  car.glow(part?.id);
   if (!part) return;
-  const [x, y, z] = part.out, facing = Math.atan2(z, x), turned = car.camera.yaw - facing;
+  const [x, y, z] = part.out, facing = y > 0.5 ? 0 : Math.atan2(z, x), turned = car.camera.yaw - facing;
   const near = Math.atan2(Math.sin(turned), Math.cos(turned));
-  car.flyTo({ yaw: facing + Math.max(-0.6, Math.min(0.6, near)), pitch: y > 0.5 ? 0.6 : 0.18, distance: 4.6, target: part.at });
+  car.flyTo({ yaw: facing + Math.max(-0.6, Math.min(0.6, near)), pitch: y > 0.5 ? 0.6 : 0.18, distance: 5.5, target: part.at });
 }
 
-window.look = side => { choose(null); car?.flyTo({ ...whole, yaw: sides[side] }); };
+const middle = () => car.middle.toArray();
+const atRest = () => ({ pitch: resting.pitch, target: middle(), distance: car.distanceToFit(car.size.x, car.size.y, resting.fill) });
+
 window.sweep = colour => {
   document.body.classList.add('sweeping');
   read = { canvas: document.getElementById('read'), colour };
-  const { fx, fy } = car.matrices(), distance = Math.max(halfLength * fx, halfHeight * fy) / sweep.to + halfWidth;
-  const side = { ...whole, pitch: 0.06, target: [0, 0.9, 0], distance, yaw: sides.driver };
+  const side = { pitch: 0.06, target: middle(), yaw: driverSide, distance: car.distanceToFit(car.size.x, car.size.y, sweep.to) };
   Object.assign(car.camera, side, { yaw: side.yaw + sweep.turn });
   car.flyTo(side);
   const bar = document.getElementById('bar'), until = place => `inset(0 ${(1 - place) * 100}% 0 0)`, percent = place => `${place * 100}%`;
@@ -67,12 +61,13 @@ window.sweep = colour => {
   read.canvas.animate({ clipPath: [until(from), until(to)] }, timing);
   bar.animate({ left: [percent(from), percent(to)] }, timing);
 };
-window.rest = () => {
-  document.body.classList.add('resting');
-  Object.assign(car.camera, whole, { yaw: resting.yaw, distance: halfLength * car.matrices().fx / resting.fill + halfWidth });
-  car.draw();
-};
-window.turn = across => car?.orbit(across, 0);
+const rest = () => { Object.assign(car.camera, atRest(), { yaw: resting.yaw }); car.draw(); };
+window.paint = colour => car.paint(colour);
+window.turn = (across, down) => car.orbit(across, down);
+window.zoom = by => car.zoom(1 / by);
+window.tap = (x, y) => { const id = nearestDot(x, y)?.id ?? car.pick(x, y); if (id in outward) window.choose(id); };
+window.choose = id => { choose(parts.find(part => part.id === id)); app.tapped(id); };
+window.leave = () => { choose(null); car.flyTo(atRest()); };
 window.markDue = ids => { for (const part of parts) part.dot.classList.toggle('due', ids.includes(part.id)); };
 
 function tint({ canvas, colour }) {
@@ -83,15 +78,15 @@ function tint({ canvas, colour }) {
 }
 
 try {
-  const about = await (await get('car.json')).json(), bytes = await (await get('car.bin')).arrayBuffer();
-  if (bytes.byteLength !== about.count * 16) throw Error('car.bin is the wrong size');
-  car = new CarView(document.getElementById('car'), bytes, about, [halfLength, halfWidth]);
-  Object.assign(car.camera, whole);
-  parts = about.parts.map(part => ({ ...part, dot: document.getElementById('dots').appendChild(document.createElement('i')) }));
+  const answer = await fetch('car.glb');
+  if (!answer.ok) throw Error(`car.glb answered ${answer.status}`);
+  car = new CarView(document.getElementById('car'));
+  await car.show(await answer.arrayBuffer());
+  parts = Object.keys(outward).map(partOf);
   let told = false;
-  car.onframe = matrices => { place(matrices); if (read) tint(read); if (car.sorted && !told) { told = true; app.ready(); } };
-  car.ontap = (hit, x, y) => { const part = nearestDot(x, y) ?? nearestOnBody(hit); choose(part); app.tapped(part?.id ?? ''); };
+  car.onframe = () => { place(); if (read) tint(read); if (!told) { told = true; app.ready(); } };
   car.onlost = () => app.failed('the graphics context was lost');
+  rest();
 } catch (error) {
   app.failed(String(error.message ?? error));
 }

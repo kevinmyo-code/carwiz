@@ -20,7 +20,6 @@ kotlin {
         commonMain.dependencies {
             api(project(":shared:obd"))
             api(project(":shared:sync"))
-            api(libs.okio)
             implementation(libs.atomicfu)
             implementation(libs.kotlinx.serialization.json)
         }

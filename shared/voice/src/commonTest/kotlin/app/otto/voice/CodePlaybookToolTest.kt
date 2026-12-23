@@ -137,6 +137,7 @@ class CodePlaybookToolTest {
     fun aColdEngineAsksForAWarmUpFirst() = runTest {
         val told = told(PlaybookLookup.Found(lean(TestRun.NotWarm(Amount(113.0, "°F", 0), Amount(158.0, "°F", 0)))))
         assertTrue("Result now: not ready: the coolant reads 113 °F, and the test needs at least 158 °F. Ask the user to warm the engine up first." in told, told)
+        assertTrue("If it stays that cold after 15 minutes of driving, say the test has to wait" in told, told)
     }
 
     @Test

@@ -92,7 +92,7 @@ class GarageCodePlaybooksTest {
 
     @Test
     fun aVacuumLeakDriveGivesTheGaragesVerdictInPercent() = runTest {
-        val drive = live(parked(15, 750.0, 18.0) + parked(15, 2_500.0, 3.0))
+        val drive = live((parked(15, 750.0, 18.0) + parked(15, 2_500.0, 3.0)).map { it + (LivePid.MassAirFlow to 4.0) })
         val expected = BankVerdict(
             1,
             TrimFinding.VacuumLeak.said,

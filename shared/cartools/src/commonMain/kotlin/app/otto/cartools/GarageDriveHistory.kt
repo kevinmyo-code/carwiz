@@ -55,7 +55,17 @@ class GarageDriveHistory(
 
     private fun spread(pid: LivePid, drives: List<RecordedDrive>): ReadingSpread {
         val shown = pid.unit.shownIn(units())
-        val values = drives.flatMap { it.readings[pid].orEmpty() }.map { shown.of(it.value) }
-        return ReadingSpread(pid.labelIn(OxygenSensorLayout.Unknown), shown.symbol, shown.decimals, values.min(), values.average(), values.max(), shown.signed)
+        val read = drives.flatMap { it.readings[pid].orEmpty() }.map { it.value }
+        val values = read.map(shown::of)
+        return ReadingSpread(
+            pid.labelIn(OxygenSensorLayout.Unknown),
+            shown.symbol,
+            shown.decimals,
+            values.min(),
+            values.average(),
+            values.max(),
+            shown.signed,
+            averageMeans = pid.trimMeaning(read.average()),
+        )
     }
 }

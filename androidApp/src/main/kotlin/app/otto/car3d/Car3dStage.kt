@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.ViewGroup.LayoutParams
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
@@ -16,9 +17,10 @@ import androidx.annotation.ColorInt
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import app.otto.garage.CarSide
-import app.otto.garage.model3d.Car3dModel
+import app.otto.garage.model3d.CarPaint
 import app.otto.garage.model3d.CarSpot
+import app.otto.garage.model3d.ReadyCar
+import app.otto.obd.LogTopic
 import java.util.Locale
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -28,10 +30,10 @@ sealed interface StagePhase {
 
     data object Ready : StagePhase
 
-    data class Failed(val why: String?) : StagePhase
+    data object Failed : StagePhase
 }
 
-class Car3dStage(private val model: Car3dModel) {
+class Car3dStage(private val car: ReadyCar) {
     var phase by mutableStateOf<StagePhase>(StagePhase.Loading)
         private set
     var tapped by mutableStateOf<CarSpot?>(null)
@@ -46,7 +48,7 @@ class Car3dStage(private val model: Car3dModel) {
         settings.allowFileAccess = false
         settings.allowContentAccess = false
         settings.cacheMode = WebSettings.LOAD_NO_CACHE
-        webViewClient = OnlyOurSite(Car3dSite(context.assets::open, model), onGone = { phase = StagePhase.Failed(why = null) })
+        webViewClient = OnlyOurSite(Car3dSite(context.assets::open, car), onGone = { fail("the page was closed by Android") })
         addJavascriptInterface(OttoCar(), "OttoCar")
         loadUrl(Car3dSite.START)
         page = this
@@ -57,15 +59,29 @@ class Car3dStage(private val model: Car3dModel) {
         view.destroy()
     }
 
-    fun look(side: CarSide) = run("window.look('${side.word}')")
-
     fun sweep(@ColorInt color: Int) = run("window.sweep('${"#%06x".format(Locale.ROOT, color and 0xffffff)}')")
 
-    fun rest() = run("window.rest()")
+    fun paint(paint: CarPaint) = run("window.paint('${paint.hex}')")
 
-    fun turn(across: Float) = run("window.turn($across)")
+    fun turn(across: Float, down: Float) = run("window.turn($across,$down)")
+
+    fun zoom(by: Float) = run("window.zoom($by)")
+
+    fun tap(x: Float, y: Float) = run("window.tap($x,$y)")
+
+    fun choose(spot: CarSpot) = run("window.choose('${spot.id}')")
+
+    fun leave() {
+        tapped = null
+        run("window.leave()")
+    }
 
     fun markDue(spots: Set<CarSpot>) = run("window.markDue(${JsonArray(spots.map { JsonPrimitive(it.id) })})")
+
+    private fun fail(why: String) {
+        Log.w(LogTopic.Garage.tag, "3D car not shown: $why")
+        phase = StagePhase.Failed
+    }
 
     private fun run(script: String) {
         page?.evaluateJavascript(script, null)
@@ -86,7 +102,7 @@ class Car3dStage(private val model: Car3dModel) {
 
         @JavascriptInterface
         fun failed(message: String) {
-            main.post { phase = StagePhase.Failed(message) }
+            main.post { fail(message) }
         }
     }
 }

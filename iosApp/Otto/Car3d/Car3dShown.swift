@@ -1,33 +1,30 @@
-import Foundation
 import OttoShared
 
-struct Car3dFiles: Hashable {
-    let json: URL
-    let bin: URL
-    let edition: Int
+struct CarPaint: Equatable, Identifiable {
+    let id: String
+    let hex: String
+    let source: CarPaintView
+
+    static let all = Car3dViewKt.carPaints.map(CarPaint.init(view:))
+
+    static func == (one: CarPaint, other: CarPaint) -> Bool {
+        one.id == other.id
+    }
 }
 
 struct Car3dShown {
-    enum Build: Equatable {
-        case sending(sent: Int, of: Int)
-        case building
-        case fetching
-        case stopped(reason: String, triesAgain: Bool)
-    }
-
-    var loading = false
-    var damaged = false
-    var files: Car3dFiles?
-    var due: [String] = []
-    var build: Build?
-
-    static let waiting = Car3dShown(loading: true)
+    let file: String
+    let paint: CarPaint
+    let paintPicked: Bool
+    let photoInstead: Bool
+    let due: [String]
 }
 
 struct CarIn3d {
     let shown: Car3dShown
-    let onShow: () -> Void
-    let onOpen: () -> Void
+    let history: (String) -> SpotHistory?
+    let onPaint: (CarPaint) -> Void
+    let onPhotoInstead: (Bool) -> Void
 }
 
 struct SpotHistory {
@@ -36,19 +33,15 @@ struct SpotHistory {
     let done: [LoggedService]
 }
 
-extension Car3dShown.Build {
-    init(view: CarBuildView) {
-        if let sending = view as? SendingPhotosView {
-            self = .sending(sent: Int(sending.sent), of: Int(sending.of))
-        } else if view is BuildingCarView {
-            self = .building
-        } else if view is FetchingCarView {
-            self = .fetching
-        } else if let stopped = view as? BuildStoppedView {
-            self = .stopped(reason: stopped.reason, triesAgain: stopped.triesAgain)
-        } else {
-            preconditionFailure("no case for \(view)")
-        }
+extension CarPaint {
+    init(view: CarPaintView) {
+        self.init(id: view.id, hex: view.hex, source: view)
+    }
+}
+
+extension Car3dShown {
+    init(view: Car3dView) {
+        self.init(file: view.file, paint: CarPaint(view: view.paint), paintPicked: view.paintPicked, photoInstead: view.photoInstead, due: view.due)
     }
 }
 

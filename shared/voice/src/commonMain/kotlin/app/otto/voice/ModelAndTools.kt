@@ -177,8 +177,7 @@ class ModelAndTools(
         var finish = ModelFinish.Unstated
         var refused: String? = null
         val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue)()
-        val tag = ToneTag()
-        val plain = PlainWords()
+        val modelWords = ModelWords()
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
         var modelSpoke = false
@@ -192,10 +191,10 @@ class ModelAndTools(
                 when (event) {
                     is ModelEvent.Text -> {
                         modelSpoke = true
-                        sayModelWords(hold.feed(plain.feed(tag.feed(event.delta))), tag, said)
+                        sayModelWords(hold.feed(modelWords.feed(event.delta)), modelWords, said)
                     }
                     ModelEvent.ToolCallStarted -> if (toolUse == ToolUse.Allowed && modelSpoke && !brokeLine) {
-                        sayModelWords(hold.endClause(plain.feed(tag.end()) + plain.end()), tag, said)
+                        sayModelWords(hold.endClause(modelWords.end()), modelWords, said)
                         brokeLine = said.isNotEmpty() && !hold.hasClaim
                         if (brokeLine) say(LINE_BREAK, Tone.Advisor)
                     }
@@ -203,11 +202,11 @@ class ModelAndTools(
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
-            if (modelSpoke) hold.end(plain.feed(tag.end()) + plain.end(), toolsCalled = calls.isNotEmpty()).let { end ->
-                sayModelWords(end.words, tag, said)
+            if (modelSpoke) hold.end(modelWords.end(), toolsCalled = calls.isNotEmpty()).let { end ->
+                sayModelWords(end.words, modelWords, said)
                 unbacked = end.unbacked
             }
-            if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
+            if (said.isEmpty()) modelWords.toneHead?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
             keep(words)
         }
@@ -226,8 +225,8 @@ class ModelAndTools(
 
     private data class RoundEnd(val calls: List<ModelEvent.ToolCall>, val unbacked: ToolClaim?)
 
-    private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, tag: ToneTag, said: StringBuilder) {
-        val head = tag.head ?: return
+    private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, from: ModelWords, said: StringBuilder) {
+        val head = from.toneHead ?: return
         if (words.isEmpty()) return
         val tone = replyTone ?: (cue?.cue?.tone?.let { ToneRead(it, ToneSource.Rule) } ?: wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
             timer.toneSet(read)
@@ -418,6 +417,6 @@ class ModelAndTools(
     companion object {
         const val MAX_ROUNDS = 3
         private val UNANSWERED = mapOf(FeedbackOutcome.READ_BACK to FeedbackOutcome.NOT_SENT, ClearWords.ASKED to ClearWords.NOT_CLEARED)
-        private const val LINE_BREAK = "\n"
+        internal const val LINE_BREAK = "\n"
     }
 }
