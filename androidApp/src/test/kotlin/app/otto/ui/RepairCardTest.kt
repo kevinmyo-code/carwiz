@@ -49,7 +49,7 @@ class RepairCardTest {
             kind = it
             val question = when (it.work) {
                 RepairWork.NewPart -> "Did the ${it.said} fix it?"
-                RepairWork.FaultFixed -> "Did fixing the ${it.said} take care of it?"
+                RepairWork.FaultFixed -> "Did fixing the ${it.said} work?"
                 RepairWork.Unnamed -> "Did the repair fix it?"
             }
             compose.onNodeWithText(question).assertExists()
@@ -59,7 +59,7 @@ class RepairCardTest {
     @Test
     fun eachKeyGivesItsAnswer() {
         card(RepairTap(fixedCase(RepairKind.IgnitionCoil, "P0301"), RepairKind.IgnitionCoil))
-        listOf("Yes", "No", "Not sure yet").forEach { compose.onNodeWithText(it).performClick() }
+        listOf("Yes", "No", "Not sure").forEach { compose.onNodeWithText(it).performClick() }
         assertEquals(listOf(RepairWorked.Yes, RepairWorked.No, RepairWorked.NotSure), answers)
     }
 }

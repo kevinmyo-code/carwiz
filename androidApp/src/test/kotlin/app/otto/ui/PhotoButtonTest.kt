@@ -22,19 +22,19 @@ class PhotoButtonTest {
     fun thePhotoButtonOffersTheCameraAndTheGallery() {
         compose.setContent { OttoTheme { PhotoButton(onCamera = { cameras++ }, onGallery = { galleries++ }) } }
         compose.onNodeWithText("Photo").performClick()
-        compose.onNodeWithText("Take a photo").performClick()
+        compose.onNodeWithText("Camera").performClick()
         compose.onNodeWithText("Photo").performClick()
-        compose.onNodeWithText("Choose a photo").performClick()
+        compose.onNodeWithText("Gallery").performClick()
         assertEquals(1 to 1, cameras to galleries)
-        compose.onNodeWithText("Take a photo").assertDoesNotExist()
+        compose.onNodeWithText("Camera").assertDoesNotExist()
     }
 
     @Test
     fun aPhoneWithNoCameraOffersOnlyTheGallery() {
         compose.setContent { OttoTheme { PhotoButton(onCamera = null, onGallery = { galleries++ }) } }
         compose.onNodeWithText("Photo").performClick()
-        compose.onNodeWithText("Take a photo").assertDoesNotExist()
-        compose.onNodeWithText("Choose a photo").performClick()
+        compose.onNodeWithText("Camera").assertDoesNotExist()
+        compose.onNodeWithText("Gallery").performClick()
         assertEquals(1, galleries)
     }
 }

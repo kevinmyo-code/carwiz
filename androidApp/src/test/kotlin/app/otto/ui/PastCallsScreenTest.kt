@@ -61,7 +61,7 @@ class PastCallsScreenTest {
     @Test
     fun anUnreadableHistorySaysSoAndShowsNoEmptyList() {
         show(PastCalls.Unreadable)
-        compose.onNodeWithText("Otto could not read your past calls.").assertExists()
+        compose.onNodeWithText("Couldn't read your past calls.").assertExists()
         compose.onNodeWithText("No calls yet.").assertDoesNotExist()
     }
 

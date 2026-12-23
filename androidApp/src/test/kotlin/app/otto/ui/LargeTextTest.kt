@@ -97,9 +97,9 @@ class LargeTextTest {
 
     @Test
     fun aBlocksNoteDropsBelowAHeadItCannotSitBeside() {
-        show(2f) { Block(head = "Otto's take", note = "Tap to call Otto about it") {} }
+        show(2f) { Block(head = "Otto's take", note = "Tap to call Otto") {} }
         compose.activity.screen("large-text-block-head")
-        assertTrue(bounds("Tap to call Otto about it").top >= bounds("Otto's take").bottom)
+        assertTrue(bounds("Tap to call Otto").top >= bounds("Otto's take").bottom)
     }
 
     @Test

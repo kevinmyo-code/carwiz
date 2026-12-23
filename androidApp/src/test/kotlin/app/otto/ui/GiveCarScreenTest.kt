@@ -52,7 +52,7 @@ class GiveCarScreenTest {
         compose.onNodeWithText("VIN, make, model, year, and mileage").performScrollTo().assertExists()
         compose.onNodeWithText("What you paid, who did the work, and your notes").performScrollTo().assertExists()
         compose.onNodeWithText("after 7 days at most", substring = true).performScrollTo().assertExists()
-        compose.onNodeWithText("Make the link").performClick()
+        compose.onNodeWithText("Create link").performClick()
         assertEquals(listOf("look", "make"), done)
     }
 
@@ -60,15 +60,15 @@ class GiveCarScreenTest {
     fun aWaitingLinkCanBeSentAgainOrCancelled() {
         show(ready(SendState.Waiting(address, Instant.parse("2026-12-28T18:00:00Z"))))
         compose.onNodeWithText("Waiting for the new owner").assertExists()
-        compose.onNodeWithText("Send the link").performClick()
-        compose.onNodeWithText("Cancel the link").performClick()
+        compose.onNodeWithText("Send link").performClick()
+        compose.onNodeWithText("Cancel link").performClick()
         assertEquals(listOf("look", "send $address", "cancel"), done)
     }
 
     @Test
     fun onceTheNewOwnerHasItTheSellerIsAskedBeforeTheCarIsDeleted() {
         show(ready(SendState.Received), synced = true)
-        compose.onNodeWithText("Delete from my garage").performClick()
+        compose.onNodeWithText("Delete from garage").performClick()
         assertEquals(listOf("look"), done)
         compose.onNodeWithText("Delete GTI", substring = true).assertExists()
         compose.onNodeWithText("Delete").performClick()
@@ -78,7 +78,7 @@ class GiveCarScreenTest {
     @Test
     fun theCarCannotBeDeletedDuringACall() {
         show(ready(SendState.Received), callLive = true)
-        compose.onNodeWithText("Delete from my garage").assertIsNotEnabled()
+        compose.onNodeWithText("Delete from garage").assertIsNotEnabled()
         compose.onNodeWithText("after the call", substring = true).assertExists()
     }
 
@@ -86,14 +86,14 @@ class GiveCarScreenTest {
     fun aRefusalSaysWhyAndLeavesTheButton() {
         show(ready(SendState.NotSent, TransferRefusal.TooMany))
         compose.onNodeWithText("You have too many links waiting. Cancel one first.").assertExists()
-        compose.onNodeWithText("Make the link").performClick()
+        compose.onNodeWithText("Create link").performClick()
         assertEquals(listOf("look", "make"), done)
     }
 
     @Test
     fun whatAnotherCarIsDoingIsNotShown() {
         show(Giving(car("Truck").id, SendState.Received, busy = false))
-        compose.onNodeWithText("The new owner has it").assertDoesNotExist()
+        compose.onNodeWithText("Transfer complete").assertDoesNotExist()
         compose.onNodeWithText("One moment").assertIsNotEnabled()
     }
 
@@ -101,7 +101,7 @@ class GiveCarScreenTest {
     fun untilTheNewOwnersPhoneHasSavedTheCarTheSellerIsNotOfferedTheDelete() {
         show(ready(SendState.Taken))
         compose.onNodeWithText("Keep your copy until it has", substring = true).assertExists()
-        compose.onNodeWithText("Delete from my garage").assertDoesNotExist()
+        compose.onNodeWithText("Delete from garage").assertDoesNotExist()
         compose.onNodeWithText("Check again").performClick()
         assertEquals(listOf("look", "look"), done)
     }

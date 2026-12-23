@@ -122,7 +122,7 @@ class HomeScreenTest {
     @Test
     fun theThumbsAndTheCloseKeyEachRateTheCall() {
         show(HomeCar.Own(daily), rateAsk = howItWent)
-        compose.onNodeWithText("How did Otto do?").assertExists()
+        compose.onNodeWithText("Rate this call").assertExists()
         listOf("Thumbs up", "Thumbs down", "Close").forEach { compose.onNodeWithContentDescription(it).performScrollTo().performClick() }
         assertEquals<List<Pair<RateAsk, CallRating>>>(listOf(howItWent to CallRating.Good, howItWent to CallRating.Bad(BadCallWhy.NotAsked), howItWent to CallRating.Skipped), rated)
     }
@@ -140,22 +140,22 @@ class HomeScreenTest {
     @Test
     fun duringACallHomeAsksForNoRating() {
         show(HomeCar.Own(daily), callLive = true, rateAsk = howItWent)
-        compose.onNodeWithText("How did Otto do?").assertDoesNotExist()
+        compose.onNodeWithText("Rate this call").assertDoesNotExist()
         compose.onNodeWithContentDescription("Thumbs up").assertDoesNotExist()
     }
 
     @Test
     fun withNoCallToRateHomeAsksForNoRating() {
         show(HomeCar.Own(daily))
-        compose.onNodeWithText("How did Otto do?").assertDoesNotExist()
+        compose.onNodeWithText("Rate this call").assertDoesNotExist()
         compose.onNodeWithText("What went wrong?").assertDoesNotExist()
     }
 
     @Test
     fun aScannedCarWithFactsNotYetToldOffersThemUntilClosed() {
         show(HomeCar.Own(builtTruck()))
-        compose.onNodeWithText("Otto looked up your F-150").assertExists()
-        compose.onNodeWithText("Built in Dearborn, Michigan. Call him to hear the rest.").assertExists()
+        compose.onNodeWithText("Factory specs for your F-150").assertExists()
+        compose.onNodeWithText("Built in Dearborn, Michigan. Call Otto for more.").assertExists()
         compose.onNodeWithContentDescription("Close").performScrollTo().performClick()
         assertEquals(listOf("offer closed Weekend truck"), taps)
     }
@@ -163,26 +163,26 @@ class HomeScreenTest {
     @Test
     fun aCarWithNoKnownPlantOffersItsPower() {
         show(HomeCar.Own(builtTruck(Build(horsepower = 365))))
-        compose.onNodeWithText("365 hp when new. Call him to hear the rest.").assertExists()
+        compose.onNodeWithText("365 hp when new. Call Otto for more.").assertExists()
     }
 
     @Test
     fun theRatingComesBeforeTheOffer() {
         show(HomeCar.Own(builtTruck()), rateAsk = howItWent)
-        compose.onNodeWithText("How did Otto do?").assertExists()
-        compose.onNodeWithText("Otto looked up your F-150").assertDoesNotExist()
+        compose.onNodeWithText("Rate this call").assertExists()
+        compose.onNodeWithText("Factory specs for your F-150").assertDoesNotExist()
     }
 
     @Test
     fun duringACallHomeOffersNothing() {
         show(HomeCar.Own(builtTruck()), callLive = true)
-        compose.onNodeWithText("Otto looked up your F-150").assertDoesNotExist()
+        compose.onNodeWithText("Factory specs for your F-150").assertDoesNotExist()
     }
 
     @Test
     fun factsAlreadyToldAreNotOfferedAgain() {
         show(HomeCar.Own(builtTruck().copy(buildFactsToldAt = Clock.System.now())))
-        compose.onNodeWithText("Otto looked up your F-150").assertDoesNotExist()
+        compose.onNodeWithText("Factory specs for your F-150").assertDoesNotExist()
     }
 
     @Test
@@ -261,8 +261,8 @@ class HomeScreenTest {
     @Test
     fun theLiveDataAndDriveHistoryTilesSayWhatTheyHold() {
         show(HomeCar.Own(daily))
-        tile("Live data", "Watch readings now").assertExists()
-        tile("Drive history", "Your recorded drives").assertExists()
+        tile("Live data", "Real-time readings").assertExists()
+        tile("Drive history", "Recorded drives").assertExists()
     }
 
     @Test
@@ -276,8 +276,8 @@ class HomeScreenTest {
     @Test
     fun withAnotherCarPickedHomeSaysItIsNotInTheGarageAndShowsNoTiles() {
         show(HomeCar.Another(CarCheck.Asking()))
-        compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").performClick()
-        compose.onNodeWithText("About a car that's not yours").assertExists()
+        compose.onNodeWithText("Not in your garage. Nothing is saved.").performClick()
+        compose.onNodeWithText("About another car").assertExists()
         compose.onNodeWithText("All clear").assertDoesNotExist()
         compose.onNodeWithText("Codes").assertDoesNotExist()
         assertEquals(emptyList<Route>(), went)
@@ -295,7 +295,7 @@ class HomeScreenTest {
     @Test
     fun aCheckedCarWithNoNameYetCallsAboutACarThatIsNotYours() {
         show(HomeCar.Another(checked(given = GuestVin.LookedUp(adVin, VinLookup.UnknownVin), record = ModelRecord.CarUnknown)))
-        compose.onNodeWithText("About a car that's not yours").assertIsDisplayed()
+        compose.onNodeWithText("About another car").assertIsDisplayed()
     }
 
     @Test
@@ -312,8 +312,8 @@ class HomeScreenTest {
         show(HomeCar.None)
         compose.onNodeWithText("About", substring = true).assertDoesNotExist()
         compose.onNodeWithText("No car yet").assertExists()
-        compose.onNodeWithText("Tap the plus at the top to add one, or plug in an adapter and scan.").assertExists()
-        compose.onNodeWithContentDescription("Add a car").performClick()
+        compose.onNodeWithText("Tap + to add one, or scan with an adapter.").assertExists()
+        compose.onNodeWithContentDescription("Add car").performClick()
         assertEquals(listOf<Route>(Route.AddCar), went)
     }
 
@@ -366,7 +366,7 @@ class HomeScreenTest {
         show(HomeCar.Own(daily), cars = listOf(daily))
         compose.onNodeWithText("Daily driver").assertExists()
         compose.onNode(isSelectable()).assertDoesNotExist()
-        compose.onNodeWithContentDescription("Add a car").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add car").assertDoesNotExist()
     }
 
     @Test
@@ -380,7 +380,7 @@ class HomeScreenTest {
     @Test
     fun aCarThatIsNotMineTakesAPlaceAmongTheNames() {
         show(HomeCar.Another(CarCheck.Asking()), cars = listOf(daily))
-        name("Not my car").assertIsSelected()
+        name("Other car").assertIsSelected()
         name("Daily driver").performClick()
         assertEquals(listOf<Route>(Route.Car(CarId("Daily driver"))), went)
     }
@@ -389,7 +389,7 @@ class HomeScreenTest {
     fun duringACallTheNamesStillShowOtherCarsButNoCarCanBeAdded() {
         show(HomeCar.Own(daily), callLive = true)
         name("Weekend truck").performClick()
-        compose.onNodeWithContentDescription("Add a car").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Add car").assertIsNotEnabled()
         assertEquals(listOf<Route>(Route.Car(CarId("Weekend truck"))), went)
     }
 

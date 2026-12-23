@@ -25,7 +25,7 @@ class BuildSectionTest {
     @Test
     fun eachFactoryDetailHasARowAndTheMissingGearboxSaysSo() {
         show(factoryBuild)
-        assertRow("Built in", "Dearborn, Michigan")
+        assertRow("Assembly", "Dearborn, Michigan")
         assertRow("Engine", "3.5 L turbo V6")
         assertRow("Power", "365 hp when new")
         assertRow("Drive", "Four-wheel drive")
@@ -37,6 +37,6 @@ class BuildSectionTest {
     fun aDetailTheVinDidNotGiveHasNoRow() {
         show(Build(transmission = Transmission(Gearbox.Automatic, 6)))
         assertRow("Gearbox", "Automatic, 6-speed")
-        listOf("Built in", "Power", "Drive", "Cab").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        listOf("Assembly", "Power", "Drive", "Cab").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 }

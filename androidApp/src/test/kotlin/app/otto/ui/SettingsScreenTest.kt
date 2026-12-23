@@ -44,7 +44,7 @@ class SettingsScreenTest {
     private var memoryOpened = 0
     private var pastCallsOpened = 0
     private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
-    private val rememberRow = isToggleable() and hasText("Remember between calls")
+    private val rememberRow = isToggleable() and hasText("Call memory")
     private var uploadAsks = 0
     private val recallChoices = mutableListOf<Boolean>()
     private val carAlertChoices = mutableListOf<Boolean>()
@@ -113,7 +113,7 @@ class SettingsScreenTest {
     @Test
     fun anUnreadableHistoryIsNotShownAsNoCalls() {
         show(Appearance.Dark, pastCalls = PastCalls.Unreadable)
-        compose.onNodeWithText("Otto could not read your past calls.").assertExists()
+        compose.onNodeWithText("Couldn't read your past calls.").assertExists()
         compose.onNodeWithText("No calls yet.").assertDoesNotExist()
     }
 
@@ -121,15 +121,15 @@ class SettingsScreenTest {
     fun onlyTheSavedAppearanceIsSelected() {
         show(Appearance.Dark)
         compose.onNodeWithText("Dark").assertIsSelected()
-        compose.onNodeWithText("Follow system").assertIsNotSelected()
+        compose.onNodeWithText("System").assertIsNotSelected()
         compose.onNodeWithText("Light").assertIsNotSelected()
     }
 
     @Test
     fun eachOptionSaysWhatItLooksLike() {
         show(Appearance.FollowSystem)
-        compose.onNodeWithText("Uses the dark or light setting of your phone").assertExists()
-        compose.onNodeWithText("For night and the garage").assertExists()
+        compose.onNodeWithText("Matches your phone").assertExists()
+        compose.onNodeWithText("For low light").assertExists()
         compose.onNodeWithText("For daylight").assertExists()
     }
 
@@ -143,7 +143,7 @@ class SettingsScreenTest {
     @Test
     fun withOneVoiceThereIsNoVoiceToChoose() {
         show(Appearance.FollowSystem)
-        compose.onNodeWithText("Otto's voice").assertDoesNotExist()
+        compose.onNodeWithText("Voice").assertDoesNotExist()
         compose.onNodeWithText("American").assertDoesNotExist()
         compose.onNodeWithText("Singaporean").assertDoesNotExist()
     }
@@ -151,10 +151,10 @@ class SettingsScreenTest {
     @Test
     fun withTwoVoicesTheSpokenOneIsSelectedAndTappingTheOtherChoosesIt() {
         show(Appearance.FollowSystem, voice = OttoVoice.Singaporean, voices = OttoVoice.entries)
-        compose.onNodeWithText("Otto's voice").performScrollTo().assertExists()
-        compose.onNodeWithText("The first choice on phones in Singapore.").assertExists()
+        compose.onNodeWithText("Voice").performScrollTo().assertExists()
+        compose.onNodeWithText("Default in Singapore").assertExists()
         compose.onNodeWithText("Singaporean").assertIsSelected()
-        compose.onNodeWithText("Otto's original voice.").assertIsNotSelected().performScrollTo().performClick()
+        compose.onNodeWithText("Original").assertIsNotSelected().performScrollTo().performClick()
         assertEquals(listOf(OttoVoice.Standard), voiceChoices)
     }
 
@@ -248,7 +248,7 @@ class SettingsScreenTest {
     fun whatOttoRemembersOpensFromYourDataBesideDeleteMyData() {
         show(Appearance.FollowSystem)
         compose.onNodeWithText("Delete my data").performScrollTo().assertExists()
-        compose.onNodeWithText("What Otto remembers").performScrollTo().performClick()
+        compose.onNodeWithText("Memory").performScrollTo().performClick()
         assertEquals(1, memoryOpened)
     }
 
@@ -264,7 +264,7 @@ class SettingsScreenTest {
     fun openSourceNoticesOpensFromAbout() {
         show(Appearance.FollowSystem)
         compose.onNodeWithText("About").performScrollTo().assertExists()
-        compose.onNodeWithText("Open source notices").performScrollTo().performClick()
+        compose.onNodeWithText("Open-source licenses").performScrollTo().performClick()
         assertEquals(1, noticesOpened)
     }
 

@@ -82,15 +82,15 @@ class CarDashboardTest {
     @Test
     fun howTheCarWasBuiltShowsOnlyOnceItsVinIsDecoded() {
         show(car("GTI", reads()))
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("About this car"))
-        compose.onNodeWithText("How it was built").assertDoesNotExist()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Car details"))
+        compose.onNodeWithText("Factory specs").assertDoesNotExist()
     }
 
     @Test
     fun factoryOptionsSitBetweenHowItWasBuiltAndAboutThisCar() {
         show(builtTruck())
-        find("About this car")
-        val tops = listOf("How it was built", "Factory options", "About this car").map { compose.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
+        find("Car details")
+        val tops = listOf("Factory specs", "Factory options", "Car details").map { compose.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
         assertEquals(tops.sorted(), tops)
     }
 
@@ -178,8 +178,8 @@ class CarDashboardTest {
     @Test
     fun theChecksOfferTheRecallsTheCarsOwnTestsAndTheLeakCheck() {
         show(car("Corolla"))
-        find("Check this car")
-        listOf("Recalls and complaints", "The car's own tests", "Find a fluid leak").forEach {
+        find("Checks")
+        listOf("Recalls and complaints", "Car tests", "Fluid leaks").forEach {
             find(it)
             compose.onNodeWithText(it).performClick()
         }
@@ -189,8 +189,8 @@ class CarDashboardTest {
     @Test
     fun editDetailsOpensTheDetailsForm() {
         show(car("Corolla"))
-        find("Edit details")
-        compose.onNodeWithText("Edit details").performClick()
+        find("Edit")
+        compose.onNodeWithText("Edit").performClick()
         assertEquals(listOf<Route>(Route.EditDetails(CarId("Corolla"))), went)
     }
 
@@ -222,8 +222,8 @@ class CarDashboardTest {
     @Test
     fun aVinTypedOnTheCarScreenIsSavedAndTheSheetCloses() {
         show(car("Old Jeep", reads().copy(vin = Reading.NotRead.NoData)))
-        find("Type the VIN")
-        compose.onNodeWithText("Type the VIN").performClick()
+        find("Add VIN")
+        compose.onNodeWithText("Add VIN").performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("2T1BURHE0JC000001")
         compose.onNodeWithText("Save").performClick()
         assertEquals(listOf("vin 2T1BURHE0JC000001"), taps)
@@ -236,7 +236,7 @@ class CarDashboardTest {
         find("Maintenance")
         compose.onNodeWithText("Maintenance").performClick()
         assertEquals(listOf<Route>(Route.Maintenance(CarId("Corolla"))), went)
-        compose.onNodeWithText("Add a logbook entry").assertDoesNotExist()
+        compose.onNodeWithText("Add entry").assertDoesNotExist()
     }
 
     @Test
@@ -251,20 +251,20 @@ class CarDashboardTest {
     @Test
     fun aMakerCodeShowsTheMeaningFromTheMakersPublicList() {
         show(known(car("Corolla", reads(stored = codes("P1100"), pending = codes("P1999")))))
-        find("BARO Sensor Circuit Malfunction. From a public Toyota code list.")
-        find("A maker-specific code that Otto's list doesn't cover. Ask Otto what it means on your car.")
+        find("BARO Sensor Circuit Malfunction. Source: a public Toyota code list.")
+        find("Maker-specific code, not in Otto's list. Ask Otto about it.")
     }
 
     @Test
     fun aCodeInNoListSaysItMayBeMakerSpecific() {
         show(car("Corolla", reads(stored = codes("P0000"))))
-        find("No generic meaning. It may be a maker-specific code.")
+        find("Unknown. It may be a maker-specific code.")
     }
 
     @Test
     fun aFailedReadSaysSoInsteadOfNoCodes() {
         show(car("Corolla", reads(pending = Reading.NotRead.TimedOut)))
-        find("Could not read the pending codes. Scan again.")
+        find("Couldn't read the pending codes. Scan again.")
         compose.onNodeWithText("No codes.").assertDoesNotExist()
     }
 
@@ -309,7 +309,7 @@ class CarDashboardTest {
     @Test
     fun aCarWithNoCodesShowsNoCodesList() {
         show(car("Corolla", reads()))
-        find("About this car")
+        find("Car details")
         compose.onNodeWithText("No codes.").assertDoesNotExist()
         compose.onNodeWithText("Stored").assertDoesNotExist()
     }
@@ -317,25 +317,25 @@ class CarDashboardTest {
     @Test
     fun maintenanceTakesABlockOnlyWhenSomethingIsDue() {
         show(car("Corolla", reads()))
-        find("About this car")
+        find("Car details")
         compose.onNodeWithText("Maintenance and logbook").assertDoesNotExist()
     }
 
     @Test
     fun aCarWithNoPictureOffersToAddOne() {
         show(car("Corolla"))
-        compose.onNodeWithText("Add a photo").performClick()
-        compose.onNodeWithText("Choose a photo").assertExists()
-        compose.onNodeWithText("Remove photo").assertDoesNotExist()
+        compose.onNodeWithText("Add photo").performClick()
+        compose.onNodeWithText("Gallery").assertExists()
+        compose.onNodeWithText("Remove").assertDoesNotExist()
     }
 
     @Test
     fun addACarAndNotMyCarCloseTheScroll() {
         show(car("Corolla"))
-        find("Add a car")
-        compose.onNodeWithText("Add a car").performClick()
-        find("Not my car")
-        compose.onNodeWithText("Not my car").performClick()
+        find("Add car")
+        compose.onNodeWithText("Add car").performClick()
+        find("Other car")
+        compose.onNodeWithText("Other car").performClick()
         assertEquals(listOf<Route>(Route.AddCar), went)
         assertEquals(listOf("not mine"), taps)
     }
@@ -343,8 +343,8 @@ class CarDashboardTest {
     @Test
     fun duringACallNoCarCanBeDeletedAddedOrSwappedForOneThatIsNotMine() {
         show(car("Corolla"), callLive = true)
-        find("Edit details")
-        listOf("Delete car", "Add a car", "Not my car").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        find("Edit")
+        listOf("Delete car", "Add car", "Other car").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 
     private fun askToDelete(synced: Boolean) {

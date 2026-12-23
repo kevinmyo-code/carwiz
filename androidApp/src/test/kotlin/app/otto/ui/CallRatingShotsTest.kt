@@ -73,11 +73,11 @@ class CallRatingShotsTest {
 
     private fun howItWent(name: String, dark: Boolean) {
         show(RateQuestion.HowItWent, dark)
-        scrollTo("How did Otto do?")
+        scrollTo("Rate this call")
         listOf("Thumbs up", "Thumbs down", "Close").forEach {
             compose.onNode(hasClickAction() and (hasContentDescription(it) or hasAnyDescendant(hasContentDescription(it)))).assertTouchable()
         }
-        compose.onNodeWithText("How did Otto do?").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Rate this call").performScrollTo().assertIsDisplayed()
         compose.activity.screen(name)
     }
 

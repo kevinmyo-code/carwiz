@@ -35,8 +35,8 @@ class FirstRunScreenTest {
     @Test
     fun itAsksTheUserToSetUpTheirFirstCarWithOtto() {
         show()
-        compose.onNodeWithText("Set up your first car").assertExists()
-        compose.onNodeWithText("Do it with Otto").assertExists()
+        compose.onNodeWithText("Add your first car").assertExists()
+        compose.onNodeWithText("Set up with Otto").assertExists()
     }
 
     @Test
@@ -67,7 +67,7 @@ class FirstRunScreenTest {
     @Test
     fun addingTheCarByHandAndSettingsStayOneTapAway() {
         show()
-        compose.onNodeWithText("Add the car yourself").performClick()
+        compose.onNodeWithText("Add manually").performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
         assertEquals(listOf("add car", "settings"), taps)
     }

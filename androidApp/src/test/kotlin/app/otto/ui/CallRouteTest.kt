@@ -277,7 +277,7 @@ class CallRouteTest {
     )
 
     private companion object {
-        const val MIC_OFF = "Speaker needs the microphone"
+        const val MIC_OFF = "No microphone access"
         const val APP_SETTINGS = "App settings"
         const val IN_SETTINGS = "Allow it in the app settings, under Permissions."
     }

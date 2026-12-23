@@ -66,7 +66,7 @@ class BuildShotsTest {
         }
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Close"))
         compose.onNodeWithContentDescription("Close").performScrollTo().assertIsDisplayed().assertWidthIsAtLeast(OttoSize.touch).assertHeightIsAtLeast(OttoSize.touch)
-        compose.onNodeWithText("Built in Dearborn, Michigan. Call him to hear the rest.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Built in Dearborn, Michigan. Call Otto for more.").performScrollTo().assertIsDisplayed()
         compose.activity.screen(name)
     }
 
@@ -74,7 +74,7 @@ class BuildShotsTest {
         show(dark) { page ->
             OwnCarShown(car = truck, modifier = page)
         }
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("How it was built"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Factory specs"))
         compose.onNodeWithText("Not in the VIN").performScrollTo().assertIsDisplayed()
         compose.activity.screen(name)
     }

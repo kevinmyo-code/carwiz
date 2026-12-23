@@ -27,7 +27,7 @@ class CallPhotoButtonTest {
             OttoTheme { CallPhotoButton(onChosen = {}, onTrouble = { troubles += it }) }
         }
         compose.onNodeWithText("Photo").performClick()
-        compose.onNodeWithText("Choose a photo").performClick()
+        compose.onNodeWithText("Gallery").performClick()
         assertEquals(listOf(PhotoTrouble.NoPhotoApp), troubles)
     }
 }

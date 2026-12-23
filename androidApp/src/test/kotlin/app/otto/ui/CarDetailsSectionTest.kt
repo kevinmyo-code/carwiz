@@ -65,15 +65,15 @@ class CarDetailsSectionTest {
     fun whatTheUserTypedIsListedAsToldToOtto() {
         show(car("F-150").copy(told = CarDetails("Ford", "F-150", 2016, Engine.Combustion(3.5, null), Fuel.Gasoline)))
         listOf("Ford", "F-150", "2016", "3.5 L", "Gasoline").forEach { compose.onNodeWithText(it).assertExists() }
-        compose.onAllNodesWithText("You told Otto").assertCountEquals(5)
-        compose.onNodeWithText("Scan the car or type its VIN", substring = true).assertDoesNotExist()
+        compose.onAllNodesWithText("From you").assertCountEquals(5)
+        compose.onNodeWithText("Scan the car or add its VIN", substring = true).assertDoesNotExist()
     }
 
     @Test
     fun aTypedDetailStandsBesideTheOnesFromTheVin() {
         show(corolla(VinDecode.Decoded(corolla.copy(fuel = null), warnings = emptySet())).copy(told = CarDetails.None.copy(fuel = Fuel.Hybrid)))
         compose.onNodeWithText("Hybrid").assertExists()
-        compose.onAllNodesWithText("You told Otto").assertCountEquals(1)
+        compose.onAllNodesWithText("From you").assertCountEquals(2)
         compose.onAllNodesWithText("From the VIN").assertCountEquals(4)
     }
 
@@ -81,7 +81,7 @@ class CarDetailsSectionTest {
     fun typedDetailsStayOnScreenWhenTheLookupFails() {
         show(corolla(VinDecode.Failed(LookupProblem.Unreachable)).copy(told = CarDetails.None.copy(make = "Toyota")))
         compose.onNodeWithText("Toyota").assertExists()
-        compose.onNodeWithText("Could not reach the VIN lookup", substring = true).assertExists()
+        compose.onNodeWithText("VIN lookup unavailable", substring = true).assertExists()
     }
 
     @Test
@@ -99,7 +99,7 @@ class CarDetailsSectionTest {
     @Test
     fun aFailedLookupSaysSo() {
         show(corolla(VinDecode.Failed(LookupProblem.Unreachable)))
-        compose.onNodeWithText("Could not reach the VIN lookup. Otto tries again the next time the app opens.").assertExists()
+        compose.onNodeWithText("VIN lookup unavailable. Otto tries again when the app opens.").assertExists()
         compose.onNodeWithText("Not asked").assertDoesNotExist()
     }
 
@@ -119,7 +119,7 @@ class CarDetailsSectionTest {
     @Test
     fun aCarWithoutAVinAsksForAScanOrATypedVin() {
         show(car("Corolla"))
-        compose.onNodeWithText("Scan the car or type its VIN, and Otto looks up the make, model and engine.").assertExists()
+        compose.onNodeWithText("Scan the car or add its VIN to fill in the make, model, and engine.").assertExists()
     }
 
     @Test
@@ -132,18 +132,18 @@ class CarDetailsSectionTest {
     @Test
     fun aCarWithoutAVinOffersToTypeIt() {
         show(car("Corolla"))
-        compose.onNodeWithText("Type the VIN").performClick()
+        compose.onNodeWithText("Add VIN").performClick()
         assertEquals(1, vinAsks)
-        compose.onNodeWithText("Change the VIN").assertDoesNotExist()
+        compose.onNodeWithText("Edit VIN").assertDoesNotExist()
     }
 
     @Test
     fun aTypedVinSaysSoAndCanBeChanged() {
         show(corolla(decode = null))
         compose.onNodeWithText("2T1BURHE0JC000001").assertExists()
-        compose.onNodeWithText("You typed it").assertExists()
-        compose.onNodeWithText("Type the VIN").assertDoesNotExist()
-        compose.onNodeWithText("Change the VIN").performClick()
+        compose.onNodeWithText("From you").assertExists()
+        compose.onNodeWithText("Add VIN").assertDoesNotExist()
+        compose.onNodeWithText("Edit VIN").performClick()
         assertEquals(1, vinAsks)
     }
 
@@ -152,7 +152,7 @@ class CarDetailsSectionTest {
         show(car("Corolla", reads()).copy(vin = corollaVin))
         compose.onNodeWithText("2T1BURHE0JC000001").assertExists()
         compose.onNodeWithText("From the car").assertExists()
-        compose.onNodeWithText("Change the VIN").assertDoesNotExist()
+        compose.onNodeWithText("Edit VIN").assertDoesNotExist()
     }
 
     @Test

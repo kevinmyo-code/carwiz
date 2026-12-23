@@ -86,9 +86,9 @@ class OutdatedAppTest {
     }
 
     private companion object {
-        const val MUST_UPDATE = "Update Otto to keep going"
-        const val COULD_UPDATE = "A new version of Otto is ready"
+        const val MUST_UPDATE = "Update required"
+        const val COULD_UPDATE = "Update available"
         const val UPDATE = "Update"
-        const val FIRST_RUN = "Set up your first car"
+        const val FIRST_RUN = "Add your first car"
     }
 }

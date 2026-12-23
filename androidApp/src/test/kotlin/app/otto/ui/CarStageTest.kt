@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -88,28 +89,28 @@ class CarStageTest {
     @Test
     fun withNoPictureOneCanBeChosenAndTakenOnlyWithACamera() {
         show()
-        compose.onNodeWithText("Add a photo").performClick()
-        compose.onNodeWithText("Choose a photo").assertExists()
-        compose.onNodeWithText("Take a photo").assertDoesNotExist()
-        compose.onNodeWithText("Remove photo").assertDoesNotExist()
+        compose.onNodeWithText("Add photo").performClick()
+        compose.onNodeWithText("Gallery").assertExists()
+        compose.onNodeWithText("Camera").assertDoesNotExist()
+        compose.onNodeWithText("Remove").assertDoesNotExist()
     }
 
     @Test
     fun aPhoneWithACameraCanTakeTheCarsPhoto() {
         shadowOf(RuntimeEnvironment.getApplication().packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
         show()
-        compose.onNodeWithText("Add a photo").performClick()
-        compose.onNodeWithText("Take a photo").assertExists()
+        compose.onNodeWithText("Add photo").performClick()
+        compose.onNodeWithText("Camera").assertExists()
     }
 
     @Test
     fun aPictureFillsTheStageAndCanBeRemoved() {
         show(carPhoto())
-        compose.onNodeWithText("Add a photo").assertDoesNotExist()
+        compose.onNodeWithText("Add photo").assertDoesNotExist()
         compose.onNodeWithContentDescription("Change photo").performClick()
-        compose.onNodeWithText("Remove photo").performClick()
+        compose.onNodeWithText("Remove").performClick()
         assertEquals(listOf("remove"), taps)
-        compose.onNodeWithText("Remove photo").assertDoesNotExist()
+        compose.onNodeWithText("Remove").assertDoesNotExist()
     }
 
     @Test
@@ -118,27 +119,49 @@ class CarStageTest {
         compose.onNodeWithContentDescription("Photo of Moose").assertDoesNotExist()
         ready()
         compose.onNodeWithContentDescription("Photo of Moose").assertDoesNotExist()
-        compose.onNodeWithContentDescription("3D car of Moose").assertExists()
+        compose.onNodeWithContentDescription("3D model of Moose").assertExists()
     }
 
     @Test
-    fun aCarWithNoPhotoShowsIts3dCarAndOffersNoSwitch() {
+    fun aCarWithNoPhotoAsksForOneOnThePhotoSide() {
         show(photo = null, in3d(photoInstead = true))
-        ready()
-        compose.onNodeWithContentDescription("Add a photo").performClick()
-        compose.onNodeWithText("Show my photo").assertDoesNotExist()
-        compose.onNodeWithText("Show the 3D car").assertDoesNotExist()
-        compose.onNodeWithText("Change the color").assertExists()
+        assertEquals(emptyList(), compose.activity.webViews())
+        compose.onNodeWithText("Add photo").performClick()
+        compose.onNodeWithText("Gallery").assertExists()
+        compose.onNodeWithText("Photo").assertIsSelected()
     }
 
     @Test
-    fun aCarThatHasNoPaintYetAsksForIt() {
+    fun aCarWithNo3dModelHasNoSwitch() {
+        show(carPhoto())
+        compose.onNodeWithText("3D model").assertDoesNotExist()
+        compose.onNodeWithText("Photo").assertDoesNotExist()
+    }
+
+    @Test
+    fun theCameraButtonOnlyPicksAPhotoWhileThe3dModelShows() {
+        show(carPhoto(), in3d())
+        compose.onNodeWithContentDescription("Change photo").performClick()
+        compose.onNodeWithText("Gallery").assertExists()
+        compose.onNodeWithText("Remove").assertDoesNotExist()
+    }
+
+    @Test
+    fun removingThePhotoGoesBackToThe3dModel() {
+        show(carPhoto(), in3d(photoInstead = true))
+        compose.onNodeWithContentDescription("Change photo").performClick()
+        compose.onNodeWithText("Remove").performClick()
+        assertEquals(listOf("photo instead: false", "remove"), taps)
+    }
+
+    @Test
+    fun theColorKeyPicksThePaint() {
         show(photo = null, in3d(paint = null))
-        compose.onNodeWithText("Pick your car's color").performClick()
+        compose.onNodeWithContentDescription("Color").performClick()
         compose.onNodeWithContentDescription("Dark blue").performClick()
         assertEquals(listOf("paint: DarkBlue"), taps)
         compose.onNodeWithText("Done").performClick()
-        compose.onNodeWithText("What color is your car?").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Dark blue").assertDoesNotExist()
     }
 
     @Test
@@ -147,7 +170,6 @@ class CarStageTest {
         compose.setContent { OttoTheme { CarStage("Moose", null, actions, shown, Units.UsCustomary) } }
         ready()
         val first = page()
-        compose.onNodeWithText("Pick your car's color").assertDoesNotExist()
         shown = in3d(CarPaint.Orange)
         compose.waitForIdle()
         assertSame(first, page())
@@ -160,8 +182,7 @@ class CarStageTest {
     @Test
     fun thePhotoHasNoPaintToChange() {
         show(carPhoto(), in3d(photoInstead = true))
-        compose.onNodeWithContentDescription("Change photo").performClick()
-        compose.onNodeWithText("Change the color").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Color").assertDoesNotExist()
     }
 
     @Test
@@ -169,14 +190,13 @@ class CarStageTest {
         var shown by mutableStateOf(in3d())
         compose.setContent { OttoTheme { CarStage("Moose", carPhoto(), actions, shown, Units.UsCustomary) } }
         ready()
-        compose.onNodeWithContentDescription("Change photo").performClick()
-        compose.onNodeWithText("Show my photo").performClick()
+        compose.onNodeWithText("3D model").assertIsSelected().performClick()
+        compose.onNodeWithText("Photo").performClick()
         shown = in3d(photoInstead = true)
         compose.waitForIdle()
         assertEquals(emptyList(), compose.activity.webViews())
         waitForThePhoto()
-        compose.onNodeWithContentDescription("Change photo").performClick()
-        compose.onNodeWithText("Show the 3D car").performClick()
+        compose.onNodeWithText("3D model").performClick()
         assertEquals(listOf("photo instead: true", "photo instead: false"), taps)
     }
 
@@ -192,7 +212,7 @@ class CarStageTest {
             }
         }
         ready()
-        val car = compose.onNodeWithContentDescription("3D car of Moose")
+        val car = compose.onNodeWithContentDescription("3D model of Moose")
         car.performTouchInput { swipeUp() }
         compose.waitForIdle()
         val (across, down) = checkNotNull(Regex("""window\.turn\((.+),(.+)\)""").matchEntire(page().lastScript().orEmpty())).destructured
@@ -208,7 +228,7 @@ class CarStageTest {
     fun twoFingersZoomTheCar() {
         show(photo = null, in3d())
         ready()
-        compose.onNodeWithContentDescription("3D car of Moose").performTouchInput {
+        compose.onNodeWithContentDescription("3D model of Moose").performTouchInput {
             pinch(start0 = center - Offset(40f, 0f), end0 = center - Offset(120f, 0f), start1 = center + Offset(40f, 0f), end1 = center + Offset(120f, 0f))
         }
         compose.waitForIdle()
@@ -220,7 +240,7 @@ class CarStageTest {
     fun aTapIsPassedToTheCar() {
         show(photo = null, in3d())
         ready()
-        compose.onNodeWithContentDescription("3D car of Moose").performTouchInput { click(Offset(30.dp.toPx(), 50.dp.toPx())) }
+        compose.onNodeWithContentDescription("3D model of Moose").performTouchInput { click(Offset(30.dp.toPx(), 50.dp.toPx())) }
         compose.waitForIdle()
         assertEquals("window.tap(30.0,50.0)", page().lastScript())
     }
@@ -253,7 +273,7 @@ class CarStageTest {
     fun aScreenReaderCanOpenAPart() {
         show(photo = null, in3d())
         ready()
-        val parts = compose.onNodeWithContentDescription("3D car of Moose").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        val parts = compose.onNodeWithContentDescription("3D model of Moose").fetchSemanticsNode().config[SemanticsActions.CustomActions]
         compose.runOnUiThread { parts.single { it.label == "Front left tire" }.action() }
         assertEquals("window.choose('front-left')", page().lastScript())
     }
@@ -271,10 +291,10 @@ class CarStageTest {
         fromThePage { failed("no WebGL") }
         assertEquals(emptyList(), compose.activity.webViews())
         waitForThePhoto()
-        compose.onNodeWithText("Load the 3D car again").performClick()
+        compose.onNodeWithText("Reload").performClick()
         compose.waitForIdle()
         ready()
-        compose.onNodeWithContentDescription("3D car of Moose").assertExists()
+        compose.onNodeWithContentDescription("3D model of Moose").assertExists()
     }
 
     @Test
@@ -286,7 +306,7 @@ class CarStageTest {
         compose.waitForIdle()
         assertEquals(emptyList(), compose.activity.webViews())
         assertTrue(shadowOf(dead).wasDestroyCalled())
-        compose.onNodeWithText("Load the 3D car again").assertExists()
+        compose.onNodeWithText("Reload").assertExists()
     }
 
     @Suppress("DEPRECATION")

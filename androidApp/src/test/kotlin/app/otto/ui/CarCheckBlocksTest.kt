@@ -7,11 +7,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -84,29 +86,29 @@ class CarCheckBlocksTest {
     @Test
     fun theStartAsksWhichCarItIsAndTakesAVinOrTheAdapter() {
         show(CarCheck.Asking())
-        assertShown("Which car is it?", "dashboard by the windshield", "driver's door sticker", "Otto saves nothing about it")
-        compose.onNodeWithText("I might buy it").assertIsSelected()
-        compose.onNodeWithText("Look it up").assertIsNotEnabled()
+        assertShown("Car check", "dashboard by the windshield", "driver's door sticker", "Nothing is saved")
+        compose.onNodeWithText("Buying").assertIsSelected()
+        compose.onNodeWithText("Look up VIN").assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performTextInput("1HG")
-        tap("Just helping")
-        tap("I might buy it")
-        tap("Read it with the adapter")
+        tap("Helping")
+        tap("Buying")
+        tap("Read with adapter")
         assertEquals(listOf("type 1HG", "reason Friend", "read"), taps)
     }
 
     @Test
     fun badVinTextSaysWhatAVinIs() {
         show(CarCheck.Asking(entry = VinEntry("1HG", VinTrouble.NotAVin(3))))
-        assertShown("A VIN has 17 letters and digits, with no I, O or Q.")
-        tap("Look it up")
+        assertShown("17 letters and digits. No I, O, or Q.")
+        tap("Look up VIN")
         assertEquals(listOf("look up"), taps)
     }
 
     @Test
     fun theVinOfAGarageCarOffersToOpenThatCar() {
         show(CarCheck.Asking(entry = VinEntry(adVin.value, VinTrouble.OwnCar(CarId("gti"), "GTI"))))
-        assertShown("That's your GTI. It's already in your garage.")
-        assertNotShown("Look it up")
+        assertShown("Your GTI, already in your garage.")
+        assertNotShown("Look up VIN")
         tap("Open GTI")
         assertEquals(listOf("open gti"), taps)
     }
@@ -116,15 +118,15 @@ class CarCheckBlocksTest {
         show(checked())
         assertShown("6 recalls to check", "They cover some 2018 Accords.", "Sport", "CVT", "Front-wheel drive", "Marysville, Ohio", "569 complaints", "1,346 complaints", adVin.value)
         assertNotShown("Trouble codes", "All clear")
-        tap("Read it with the adapter")
-        tap("Check a different car")
+        tap("Read with adapter")
+        tap("Check another car")
         assertEquals(listOf("read", "start over"), taps)
     }
 
     @Test
     fun theLinksOpenEachSiteWithNoVinInTheAddress() {
         show(checked())
-        listOf("Recalls on this exact car", "Theft and salvage", "Title history").forEach(::tap)
+        listOf("Recalls by VIN", "Theft and salvage", "Title history").forEach(::tap)
         assertEquals(listOf("https://www.nhtsa.gov/recalls", "https://www.nicb.org/vincheck", "https://www.vinaudit.com/"), opened)
         assertFalse(opened.any { adVin.value in it })
     }
@@ -133,13 +135,13 @@ class CarCheckBlocksTest {
     fun aFriendsCarHasNothingAboutPaying() {
         show(checked(reason = GuestReason.Friend, scan = clearedRecently.copy(codes = listOf(misfireCode), prePurchase = null)))
         assertShown("1 trouble code", "P0301")
-        assertNotShown("Before you pay", "before you pay", "Does the ad say the same?")
+        assertNotShown("Before you pay", "before you pay", "Compare with the ad.")
     }
 
     @Test
     fun aRecentClearLeadsOverTheRecallsAndTheReadingsFollow() {
         show(checked(scan = clearedRecently))
-        assertShown("Codes cleared 12\u00A0mi ago", "3 of 8 not finished", "84,209 mi", "Matches what you typed", "Read it again")
+        assertShown("Codes cleared 12\u00A0mi ago", "3 of 8 not finished", "84,209 mi", "Matches your entry", "Read again")
         assertNotShown("6 recalls to check")
     }
 
@@ -147,17 +149,18 @@ class CarCheckBlocksTest {
     fun aCarWithNoSelfChecksIsNotSaidToHaveFinishedThem() {
         val none = clearedRecently.prePurchase?.copy(monitors = MonitorTally(incomplete = 0, supported = 0))
         show(checked(scan = clearedRecently.copy(prePurchase = none)))
-        assertShown("The car doesn't report any")
+        assertShown("None reported")
         assertNotShown("All finished", "0 of 0")
     }
 
     @Test
     fun aMismatchShowsBothVinsWholeAndOffersToFixTheTyping() {
         show(checked(scan = otherCar))
-        assertShown("The VINs don't match", "Compare both with the dashboard plate, the door sticker, and the title. Don't pay until they all agree.")
+        assertShown("VINs don't match", "Compare both with the dashboard plate, the door sticker, and the title. Don't pay until they all agree.")
         compose.onNodeWithText(adVin.value, substring = true).assertExists()
-        assertShown("You typed", "The car says")
-        tap("Fix what I typed")
+        assertShown("Your entry")
+        compose.onAllNodesWithText("From the car").assertCountEquals(2)
+        tap("Edit VIN")
         assertEquals(listOf("fix"), taps)
     }
 
@@ -172,7 +175,7 @@ class CarCheckBlocksTest {
     fun aReadWithNoCodesAndAFailedModelLookupIsNoAllClear() {
         val clean = clearedRecently.copy(prePurchase = null)
         show(checked(scan = clean, record = ModelRecord.Failed(accordRecord.vehicle)))
-        assertShown("Nothing found so far", "This isn't an all-clear", "couldn't look up recalls")
+        assertShown("Nothing found so far", "This isn't an all-clear", "Couldn't look up recalls")
         tap("Try again")
         assertEquals(listOf("reports again"), taps)
     }
@@ -189,15 +192,15 @@ class CarCheckBlocksTest {
     fun anUnknownVinSaysToCheckItAndCanBeFixed() {
         show(checked(given = GuestVin.LookedUp(adVin, VinLookup.UnknownVin), record = ModelRecord.CarUnknown))
         assertShown("VIN not recognized", "Check each character")
-        tap("Fix what I typed")
+        tap("Edit VIN")
         assertEquals(listOf("fix"), taps)
     }
 
     @Test
     fun aReadUsesTheSetupWordsWhileItRunsAndWhenItStops() {
         show(checked(step = CheckStep.Reading), scan = ScanState.ReadingCar(NearbyAdapter("00:11", "OBDLink CX"), target = null))
-        assertShown("Reading the VIN, codes and monitors with OBDLink CX.")
-        assertNotShown("Read it with the adapter")
+        assertShown("Reading the car with OBDLink CX.")
+        assertNotShown("Read with adapter")
     }
 
     @Test
@@ -212,8 +215,8 @@ class CarCheckBlocksTest {
     @Test
     fun anAdapterLastInTheUsersCarAsksWhereItIsNow() {
         show(CarCheck.Asking(step = CheckStep.LastInOwnCar("Truck")))
-        assertShown("The adapter was last in your Truck", "Is it in the car you're checking now?")
-        tap("Yes, read it")
+        assertShown("Adapter last used in your Truck", "Is it in the car you're checking now?")
+        tap("Yes, read")
         tap("No")
         assertEquals(listOf("read", "dismiss"), taps)
     }
@@ -221,15 +224,15 @@ class CarCheckBlocksTest {
     @Test
     fun anAdapterWithAnOddNameIsPickedOnTheAdapterPage() {
         show(CarCheck.Asking(step = CheckStep.ReadStopped(SetupStop.NoneNamedLikeAnAdapter)))
-        tap("Pick the adapter")
+        tap("Pick adapter")
         assertEquals(listOf("adapter"), taps)
     }
 
     @Test
     fun duringACallTheCheckOnlyShowsAndPointsToOtto() {
         show(checked(), callLive = true)
-        assertShown("Read Otto the VIN, or ask him to read the car.")
-        assertNotShown("Check a different car", "Read it with the adapter")
+        assertShown("Tell Otto the VIN, or ask him to read the car.")
+        assertNotShown("Check another car", "Read with adapter")
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
     }
 
@@ -238,13 +241,13 @@ class CarCheckBlocksTest {
         show(checked(scan = clearedRecently.copy(vin = null, odometer = GuestOdometer.NotRead("timed out"))))
         assertRow("Mileage", "Not read")
         assertRow("VIN", "Not read")
-        assertNotShown("The car doesn't share it", "The car gave none")
+        assertNotShown("Not shared by the car", "The car gave none")
     }
 
     @Test
     fun aCarThatReportsNoOdometerIsSaidNotToShareIt() {
         show(checked(scan = clearedRecently.copy(odometer = GuestOdometer.NotReported)))
-        assertRow("Mileage", "The car doesn't share it")
+        assertRow("Mileage", "Not shared by the car")
     }
 
     @Test
