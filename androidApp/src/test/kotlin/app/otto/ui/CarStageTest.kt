@@ -132,6 +132,15 @@ class CarStageTest {
     }
 
     @Test
+    fun aViewerThatFailsStillLeadsToThe3dCar() {
+        show(photo = null, in3d(aModel()))
+        page().says { failed("the graphics context was lost") }
+        compose.waitForIdle()
+        compose.onNodeWithText("Open the 3D car").performClick()
+        assertEquals(listOf("3d"), taps)
+    }
+
+    @Test
     fun aRebuiltCarTakesThePlaceOfTheOldOne() {
         var shown by mutableStateOf(in3d(aModel()))
         compose.setContent { OttoTheme { CarStage("Corolla", null, CarPhotoActions({}, {}, {}, {}), shown) } }

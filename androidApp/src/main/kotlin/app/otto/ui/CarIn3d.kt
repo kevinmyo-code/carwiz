@@ -52,8 +52,7 @@ fun rememberCarIn3d(car: SavedCar, models: Car3dShelf, onOpen: () -> Unit): CarI
 }
 
 @Composable
-fun CarTurntable(car: String, model: Car3dModel, due: Set<CarSpot>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val stage = remember(model) { Car3dStage(model) }
+fun CarTurntable(car: String, stage: Car3dStage, due: Set<CarSpot>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val ready = stage.phase == StagePhase.Ready
     LaunchedEffect(stage, ready) { if (ready) stage.rest() }
     LaunchedEffect(stage, ready, due) { if (ready) stage.markDue(due) }
