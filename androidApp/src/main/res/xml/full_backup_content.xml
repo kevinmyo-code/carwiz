@@ -8,5 +8,4 @@
     <exclude domain="file" path="car-walk" />
     <exclude domain="file" path="car-builds.json" />
     <exclude domain="sharedpref" path="account.xml" />
-    <exclude domain="sharedpref" path="trial.xml" />
 </full-backup-content>

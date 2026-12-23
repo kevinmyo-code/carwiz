@@ -32,7 +32,7 @@ class CarStageTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val taps = mutableListOf<String>()
-    private val aModel = Car3dState.Shown(Car3dModel(CAR_JSON.toPath(), CAR_BIN.toPath(), setOf(CarSpot.FrontLeft)), trouble = null)
+    private val aModel = Car3dState.Shown(Car3dModel(CAR_JSON.toPath(), CAR_BIN.toPath(), setOf(CarSpot.FrontLeft)))
 
     private fun in3d(state: Car3dState, build: CarBuildProgress? = null, due: Set<CarSpot> = emptySet()) = CarIn3d(state, build, due, onOpen = { taps += "3d" })
 
@@ -76,14 +76,14 @@ class CarStageTest {
 
     @Test
     fun the3dCarIsOfferedUnderThePictureOnlyWhereItIsOpen() {
-        show(carPhoto(), in3d(Car3dState.Empty(trouble = null)))
+        show(carPhoto(), in3d(Car3dState.Empty(damaged = false)))
         compose.onNodeWithText("Turn it into a 3D car").performClick()
         assertEquals(listOf("3d"), taps)
     }
 
     @Test
     fun aBuildSaysHowFarItIsInsteadOfOfferingAnother() {
-        show(carPhoto(), in3d(Car3dState.Empty(trouble = null), CarBuildProgress.Building))
+        show(carPhoto(), in3d(Car3dState.Empty(damaged = false), CarBuildProgress.Building))
         compose.onNodeWithText("Turn it into a 3D car").assertDoesNotExist()
         compose.onNodeWithText("Building your 3D car").performClick()
         assertEquals(listOf("3d"), taps)

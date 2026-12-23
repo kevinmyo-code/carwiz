@@ -3,10 +3,10 @@ from pathlib import Path
 
 import modal
 
-from car_builder.machine import GRAPHICS_CARD, LONGEST_BUILD_SECONDS, MEMORY_GIB, PROCESSOR_CORES, builder, image
+from car_builder.gsplat_trainer import GsplatTrainer
+from car_builder.machine import GRAPHICS_CARDS, LONGEST_BUILD_SECONDS, MEMORY_GIB, PROCESSOR_CORES, builder, image
 
 BUILDS = Path("/builds")
-STEPS = 30_000
 CARS_AT_ONCE = 2
 UPLOADS_AT_ONCE = 50
 
@@ -18,7 +18,7 @@ small = modal.Image.debian_slim(python_version="3.12").add_local_python_source("
 
 @app.function(
     image=image,
-    gpu=GRAPHICS_CARD,
+    gpu=GRAPHICS_CARDS,
     cpu=PROCESSOR_CORES,
     memory=MEMORY_GIB * 1024,
     volumes={str(BUILDS): builds},
@@ -34,7 +34,7 @@ def build_car(build_id: str) -> None:
 
     builds.reload()
     backend = Backend(os.environ["OTTO_BACKEND_URL"].rstrip("/"), Signer.of(os.environ["CAR_BUILDER_SECRET"]))
-    Workshop(Shelf(BUILDS), builder(STEPS), builds.commit, backend.tell).work(build_id)
+    Workshop(Shelf(BUILDS), builder(GsplatTrainer.steps), builds.commit, backend.tell).work(build_id)
 
 
 @app.function(image=small, volumes={str(BUILDS): builds}, secrets=[shared], max_containers=1, timeout=300)

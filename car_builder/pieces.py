@@ -6,12 +6,12 @@ import numpy as np
 NEIGHBOURS = [step for step in product((-1, 0, 1), repeat=3) if step != (0, 0, 0)]
 
 
-def in_biggest_piece(points: np.ndarray, cell: float, fewest_in_cell: int) -> np.ndarray:
+def in_big_pieces(points: np.ndarray, cell: float, fewest_in_cell: int, least_share: float) -> np.ndarray:
     cells = list(map(tuple, np.floor((points - points.min(axis=0)) / cell).astype(int).tolist()))
     held = Counter(cells)
     full = {place for place, count in held.items() if count >= fewest_in_cell}
-    biggest = max(pieces_of(full), key=lambda piece: sum(held[place] for place in piece), default=set())
-    return np.array([place in biggest for place in cells], dtype=bool)
+    big = set().union(*(piece for piece in pieces_of(full) if sum(held[place] for place in piece) >= least_share * len(points)))
+    return np.array([place in big for place in cells], dtype=bool)
 
 
 def pieces_of(full: set[tuple[int, int, int]]) -> list[set[tuple[int, int, int]]]:

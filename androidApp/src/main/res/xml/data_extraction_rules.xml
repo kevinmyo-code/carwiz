@@ -9,7 +9,6 @@
         <exclude domain="file" path="car-walk" />
         <exclude domain="file" path="car-builds.json" />
         <exclude domain="sharedpref" path="account.xml" />
-        <exclude domain="sharedpref" path="trial.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="past-calls" />
@@ -20,6 +19,5 @@
         <exclude domain="file" path="car-walk" />
         <exclude domain="file" path="car-builds.json" />
         <exclude domain="sharedpref" path="account.xml" />
-        <exclude domain="sharedpref" path="trial.xml" />
     </device-transfer>
 </data-extraction-rules>

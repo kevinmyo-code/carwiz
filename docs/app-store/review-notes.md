@@ -25,14 +25,14 @@ Paste this into the Notes field. At most 4,000 characters.
 > Why Otto asks for each permission:
 > • Microphone: Otto listens only while a call is on, to turn speech into text. Otto keeps no recordings.
 > • Bluetooth: Otto finds and talks to the OBD2 adapter, a Bluetooth LE device that the user plugs into the car. Otto does not use Bluetooth for location and shows no beacons. iOS asks at the first scan.
-> • Camera and photos: the user can send a photo of the car or a warning light during a call, or set a photo for a car in the garage.
+> • Camera and photos: the user can send a photo of the car or a warning light during a call, set a photo for a car in the garage, or walk around the car while Otto takes the photos for a 3D model of it.
 > • Notifications: Otto shows a car alert, such as a new trouble code or an engine running hot. iOS asks when the user looks for an adapter.
 >
 > Background use: Otto declares two background modes. Audio keeps a spoken call going when the screen locks. Bluetooth central keeps the link to the car's OBD2 adapter during a drive, so Otto can alert the driver, and reconnects it when the user comes back to the car.
 >
 > Optional sign-in: Settings > Account offers Sign in with Apple and Google sign-in. It only keeps the user's cars and notes the same on all their phones. Settings > Account > Delete my account deletes the account and its data on our server, and revokes the Sign in with Apple token.
 >
-> Third-party services: during a call, the voice goes to Cartesia for speech-to-text and text-to-speech, and the words go to Anthropic's Claude on Amazon Bedrock to write Otto's answers. The privacy policy names both. Otto has no ads, no tracking, and no in-app purchases.
+> Third-party services: during a call, the voice goes to Cartesia for speech-to-text and text-to-speech, and the words go to Anthropic's Claude on Amazon Bedrock to write Otto's answers. To make a 3D model of the user's car, the app sends the photos from the walk to Modal, a cloud company, after it asks. The privacy policy names all three. Otto has no ads, no tracking, and no in-app purchases.
 >
 > Otto gives general guidance, not a repair order. It tells users to ask a mechanic before a repair that affects safety, and not to take their eyes off the road.
 
