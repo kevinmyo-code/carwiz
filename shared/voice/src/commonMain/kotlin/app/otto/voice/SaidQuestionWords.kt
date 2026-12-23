@@ -49,25 +49,31 @@ internal object SaidQuestionWords {
     )
 
     private const val A_WORD_BUT_NO_DENIAL = "(?!(not|never|[a-z]+n't) )[a-z0-9']+"
-    private const val PLANS_TO = "((?!(was|were|just) )[a-z0-9']+( just)? (gonna|going to)|(i|we)('ll| will)|(have|need|got|about) to)( (just|go ahead and)){0,2}"
+    private const val PLANS_TO = "((?!(was|were|just) )[a-z0-9']+( just)? (gonna|going to)|(i|we)('ll| will)|(have|need|got|about) to)( [a-z0-9']+){0,4}"
     val DRIVING_ON = saysAnyPhrase(
         "safe", "safely", "unsafe", "($FINE|good) to(?! (go|know|hear|see|meet|talk|have|be|me|us)$WORD_END)", "(it's|she's|he's|that's|is|are) good to go",
         "(keep|still|can|could|should)( $A_WORD_BUT_NO_DENIAL)? (drive|driving)", "been driving (it|on|with|around|like)",
-        "(i'm|we're|be) driving (it|to|home|all|on|around)", "$PLANS_TO (drive|keep driving|take it (on|home|out|anyway|easy))",
+        "(i'm|we're|be) driving (it|to|home|all|on|around)", "$PLANS_TO (drive(?! (belt|shaft|train|axle)s?$WORD_END)|keep driving|take it (on|home|out|anyway|easy))",
         "(plan to|want to|wanna|let's|scared to|afraid to|nervous to)( just)? drive", "(about|on) driving (it|to|home|there|back)", "road trip",
-        "(limp|limping|nurse|nursing) (it|her|him)", "(head|heading|headed) (home|to work)", "almost home", "$A_WORD_BUT_NO_DENIAL (run|running|use|using) it (till|until|like)",
+        "$A_WORD_BUT_NO_DENIAL (drive|drove|driven|driving) (it|her|him)( [a-z0-9']+){0,4} (like (that|this)|anyway|with (the|that|an?)( [a-z]+){1,2} light)", "let( [a-z']+){1,2} drive",
+        "still (drives|runs)(?= ($FINE|good|great|smooth)|$)", "kept (driving|going(?! (down|up|off|on|out|away)$WORD_END))", "(i'm|we're) taking (it|her|him) (to (work|school)|on|out|home)",
+        "(i|we) (can't|cannot|won't|don't (wanna|want to|need to|have( the)? time to)) (stop(?! (it|the|that|this)$WORD_END)|pull over)",
+        "(limp|limping|nurse|nursing) (it|her|him)", "(head|heading|headed) (home|to work)", "(almost|halfway|nearly) home", "$A_WORD_BUT_NO_DENIAL (run|running|use|using) it (till|until|like)",
         "$A_WORD_BUT_NO_DENIAL make it (home|to|there|back)",
         "(need|want|have|hope|trying) to get (home|there|back|to work)", "gets? me (home|there|back|to work)", "(i|we|just|to|gonna|[a-z]+'ll|should|can|could) keep going",
     )
     val PLAYS_IT_DOWN = saysAnyPhrase(
         "(?!(i|we|you) )[a-z0-9']+ (can|could)( $A_WORD_BUT_NO_DENIAL)? wait", "(probably|should be|(?!that)[a-z]+'ll be)( just)? (nothing|good|normal|$FINE)",
-        "(think|guess|figure|sure|$HAVE_SAID)( that)? (it's|that's|it is|it was|it'll be)( (just|probably))? (nothing|good|normal|$FINE)",
+        "(think|guess|figure|sure|tell me|$HAVE_SAID)( that)? (it's|that's|it is|it was|it'll be)( (just|probably))? (nothing|good|normal|$FINE)",
         "(it's|that's|is|was) (no|not a) big deal", "nothing (serious|major|to worry about)", "(don't|doesn't) (need|have) to (stop|pull|fix|worry|change|replace|tow)",
-        "not (that|too|so) bad", "(don't|won't|not|not gonna|not going to) worr(y|ied) about", "(just|only) a (small|little|tiny|minor)", "[a-z]+'ll (hold|last)",
+        "not (that|too|so) bad", "(don't|won't|not|not gonna|not going to) worr(y|ied) about", "(just|only) a (small|little|tiny|minor)", "((it's|that's|is|was) (just|only)|(just|only) (a|the|some))( [a-z]+)? (noise|sound|wobble|vibration|rattle|squeak|smell|leak|drip|steam|smoke)", "[a-z]+'ll (hold|last)",
         "ignor(e|ing) (it|that|this|the)", "put(ting)? (it|that) off", "([a-z]+'ll|gonna|going to|could|should)( just)? leave it",
         "not (to )?(pull(ing)? over|stop(ping)?)", "deal with (it|that) later",
         "(gonna|going to) (wait|skip|hold off)", "not (gonna|going to) (fix|bother|pay|take)",
         "(open|opening|pop|popping|remove|removing|unscrew|unscrewing|take|taking|pull|pulling)( [a-z]+){0,2} (radiator|coolant|pressure) cap",
     )
-    val ALL_CLEAR = saysAnyPhrase("normal", FINE)
+    val ALL_CLEAR = saysAnyPhrase(
+        "normal", FINE, "good", "great", "solid", "perfect", "(is|are|was|were|it's|that's) nothing", "no (big deal|problems?)", "still (work|stop|hold)s?",
+        "(just|only) (the|some|smok(e|ing)|a(?! (lot|ton|bunch)$WORD_END))", "a (little|bit)", "slightly", "not( [a-z]+)? much",
+    )
 }

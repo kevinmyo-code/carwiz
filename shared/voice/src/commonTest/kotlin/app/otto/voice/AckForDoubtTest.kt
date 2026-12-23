@@ -25,6 +25,8 @@ class AckForDoubtTest {
             "You gave me the wrong answer",
             "You misdiagnosed it",
             "You never told me that",
+            "You never said I couldn't drive it",
+            "You didn't tell me to stop driving",
             "You're contradicting yourself",
             "Make up your mind",
             "That's wrong",
