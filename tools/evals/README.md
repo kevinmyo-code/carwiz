@@ -29,6 +29,13 @@ It writes `lean_at_idle.json`, a scenario in [the sims format](../sims/README.md
 - No upload id, install id, call id, or call time reaches either file.
 - An upload with no car was sent before the car snapshot, so it cannot be drafted.
 
+### Start from a wrong guess
+
+The best case is a call whose right answer is known. The [control center](../../docs/control-center.md) lists the guesses that a repair proved wrong, and **Read call 412** names the upload `412.json`.
+
+1. Pull the uploads and draft the case from that file.
+2. Add a `reply_matches` for the repair that worked. For a repair that did not work, add a `reply_not_matches` for it.
+
 ## Review the draft
 
 Work through the notes file's to-do list before you commit a case.
