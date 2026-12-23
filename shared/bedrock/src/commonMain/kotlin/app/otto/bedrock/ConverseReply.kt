@@ -3,25 +3,27 @@ package app.otto.bedrock
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelLinkRefused
-import kotlinx.serialization.SerializationException
+import app.otto.voice.ModelReplyReader
+import app.otto.voice.ModelUsage
+import app.otto.voice.ToolCallPieces
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 
-class ConverseReply {
-    private val calls = mutableMapOf<Int, PartialCall>()
+class ConverseReply : ModelReplyReader {
+    private val calls = ToolCallPieces()
     private var stopped = false
 
-    var usage: ConverseUsage? = null
+    override var usage: ModelUsage? = null
         private set
-    var serverMs: Int? = null
+    override var serverMs: Int? = null
         private set
 
-    fun take(message: EventMessage): List<ModelEvent> {
+    override fun take(chunk: ByteArray): List<ModelEvent> {
+        val message = EventStreamDecoder.message(chunk)
         when (message.messageType) {
             EVENT -> Unit
             EXCEPTION -> throw BedrockFailed("model refused: ${message.exceptionType ?: "exception"}: ${message.payload.decodeToString().take(ModelLinkRefused.BODY_CHARS)}")
@@ -38,57 +40,39 @@ class ConverseReply {
         }
     }
 
-    fun end() {
+    override fun end() {
         if (!stopped) throw BedrockFailed("the model's stream ended before messageStop")
     }
 
     private fun started(event: JsonObject): List<ModelEvent> {
         val toolUse = (event["start"] as? JsonObject)?.get("toolUse") as? JsonObject ?: return emptyList()
-        calls[event.index()] = PartialCall(toolUse.text("name") ?: throw BedrockFailed("the model started a tool call with no name"))
+        calls.start(event.index(), toolUse.text("name") ?: throw BedrockFailed("the model started a tool call with no name"))
         return listOf(ModelEvent.ToolCallStarted)
     }
 
     private fun delta(event: JsonObject): List<ModelEvent> {
         val delta = event["delta"] as? JsonObject ?: return emptyList()
         ((delta["toolUse"] as? JsonObject)?.get("input") as? JsonPrimitive)?.contentOrNull?.let { piece ->
-            (calls[event.index()] ?: throw BedrockFailed("the model sent tool input for a block it never started")).input.append(piece)
+            if (!calls.add(event.index(), piece)) throw BedrockFailed("the model sent tool input for a block it never started")
         }
         return listOfNotNull(delta.text("text")?.let(ModelEvent::Text))
     }
 
     private fun stop(event: JsonObject): List<ModelEvent> {
         stopped = true
-        val parsed = calls.entries.sortedBy { it.key }.map { it.value.parsed() }
-        calls.clear()
-        val made = parsed.filterNotNull()
-        val finish = if (made.size < parsed.size) ModelFinish.MalformedToolCall else FINISHES[event.text("stopReason")] ?: ModelFinish.Other
-        return made + ModelEvent.Finished(finish)
+        return calls.finish(FINISHES[event.text("stopReason")] ?: ModelFinish.Other)
     }
 
     private fun metadata(event: JsonObject): List<ModelEvent> {
-        (event["usage"] as? JsonObject)?.let { usage = ConverseUsage.of(it) }
+        (event["usage"] as? JsonObject)?.let { usage = BedrockUsage.of(it) }
         serverMs = ((event["metrics"] as? JsonObject)?.get("latencyMs") as? JsonPrimitive)?.intOrNull
         return emptyList()
-    }
-
-    private class PartialCall(val name: String) {
-        val input = StringBuilder()
-
-        fun parsed(): ModelEvent.ToolCall? {
-            val fields = try {
-                Json.parseToJsonElement(input.toString().ifBlank { EMPTY_INPUT }) as? JsonObject
-            } catch (unreadable: SerializationException) {
-                null
-            } ?: return null
-            return ModelEvent.ToolCall(name, fields.filterValues { it !is JsonNull }.mapValues { (_, value) -> (value as? JsonPrimitive)?.content ?: value.toString() })
-        }
     }
 
     private companion object {
         const val EVENT = "event"
         const val EXCEPTION = "exception"
         const val ERROR = "error"
-        const val EMPTY_INPUT = "{}"
 
         val FINISHES = mapOf(
             "end_turn" to ModelFinish.Stop,

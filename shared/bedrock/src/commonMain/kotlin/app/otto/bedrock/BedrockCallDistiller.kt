@@ -4,6 +4,7 @@ import app.otto.voice.CallDistiller
 import app.otto.voice.Distilled
 import app.otto.voice.ModelLink
 import app.otto.voice.ModelLinkRefused
+import app.otto.voice.ModelUsage
 import app.otto.voice.PastCall
 import app.otto.voice.ProfileAnswer
 import app.otto.voice.Remembered
@@ -65,7 +66,7 @@ class BedrockCallDistiller(
             null
         } ?: return Distilled.Failed(UNREADABLE)
         val stop = (answer["stopReason"] as? JsonPrimitive)?.contentOrNull
-        log.write("distil answered stop=${stop ?: "none"} ${ConverseUsage.fields((answer["usage"] as? JsonObject)?.let(ConverseUsage::of))}")
+        log.write("distil answered stop=${stop ?: "none"} ${ModelUsage.fields((answer["usage"] as? JsonObject)?.let(BedrockUsage::of))}")
         if (stop == MAX_TOKENS) return Distilled.Failed(CUT)
         return toolInput(answer)?.let { DistilAnswer.of(it, cases) } ?: Distilled.Failed(UNREADABLE)
     }

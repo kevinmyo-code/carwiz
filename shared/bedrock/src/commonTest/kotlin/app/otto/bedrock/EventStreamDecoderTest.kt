@@ -21,7 +21,7 @@ class EventStreamDecoderTest {
     fun aFrameMadeByZlibDecodesToItsHeadersAndPayload() {
         val decoder = EventStreamDecoder()
 
-        val message = decoder.feed(zlibFrame).single()
+        val message = EventStreamDecoder.message(decoder.feed(zlibFrame).single())
         decoder.end()
 
         assertEquals("contentBlockDelta", message.eventType)
@@ -34,7 +34,7 @@ class EventStreamDecoderTest {
         val stream = EventFrames.event("messageStart", """{"role":"assistant"}""") + zlibFrame + EventFrames.event("messageStop", """{"stopReason":"end_turn"}""")
         val decoder = EventStreamDecoder()
 
-        val types = stream.toList().chunked(7).flatMap { decoder.feed(it.toByteArray()) }.map { it.eventType }
+        val types = stream.toList().chunked(7).flatMap { decoder.feed(it.toByteArray()) }.map { EventStreamDecoder.message(it).eventType }
         decoder.end()
 
         assertEquals(listOf("messageStart", "contentBlockDelta", "messageStop"), types)
@@ -45,7 +45,7 @@ class EventStreamDecoderTest {
         val intHeader = byteArrayOf(5) + ":tick".encodeToByteArray() + byteArrayOf(4) + EventFrames.int(42)
         val frame = EventFrames.frame(intHeader + EventFrames.stringHeaders(":event-type" to "metadata"), "{}".encodeToByteArray())
 
-        val message = EventStreamDecoder().feed(frame).single()
+        val message = EventStreamDecoder.message(EventStreamDecoder().feed(frame).single())
 
         assertEquals(mapOf(":event-type" to "metadata"), message.headers)
     }

@@ -174,6 +174,26 @@ class BedrockLanguageModelTest {
     }
 
     @Test
+    fun wordsThatArriveInTheSameReadAsAnExceptionAreStillSaid() = runTest {
+        val heard = mutableListOf<ModelEvent>()
+        val oneRead = EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"Hi"}}""") + EventFrames.exception("throttlingException", "Too many tokens")
+
+        assertFailsWith<BedrockFailed> { model(FakeModelLink(listOf(oneRead))).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).collect { heard += it } }
+
+        assertEquals(listOf<ModelEvent>(ModelEvent.Text("Hi")), heard)
+    }
+
+    @Test
+    fun theFirstChunkIsTimedWhenItsWholeFrameHasArrived() = runTest {
+        val bytes = said.reduce(ByteArray::plus)
+        val reads = listOf(bytes.copyOfRange(0, 20), bytes.copyOfRange(20, bytes.size))
+
+        model(FakeModelLink(reads) { clock += 100.milliseconds }).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
+
+        assertTrue(logged.single().contains("status=ok first_chunk_ms=200 first_text_ms=200 total_ms=200"), logged.single())
+    }
+
+    @Test
     fun aStreamThatEndsBeforeMessageStopFails() = runTest {
         val failed = assertFailsWith<BedrockFailed> { events(EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"Hi"}}""")) }
 

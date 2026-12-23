@@ -3,7 +3,6 @@ package app.otto.bedrock
 import app.otto.model.Units
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
-import app.otto.voice.ModelPrompt
 import app.otto.voice.OttoTool
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
@@ -11,7 +10,6 @@ import app.otto.voice.PromptStart
 import app.otto.voice.ReplyLength
 import app.otto.voice.ToolSchema
 import app.otto.voice.ToolUse
-import app.otto.voice.UserCue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -89,23 +87,6 @@ class ConverseRequestTest {
     }
 
     @Test
-    fun aRequestThatWithholdsToolsKeepsPastToolRoundsAsToolBlocksAndEndsWithTheNotes() {
-        val sent = messages(ConverseRequest.body(asked(toolRound, toolUse = ToolUse.Withheld)))
-
-        assertEquals(listOf("user", "assistant", "user"), sent.map { it.str("role") })
-        assertEquals(listOf("text", "toolUse", "toolUse"), sent[1].content().map { it.keys.single() })
-        assertEquals(listOf("toolResult", "toolResult", "text"), sent[2].content().map { it.keys.single() })
-        assertEquals("${ModelPrompt.ANSWER_WITHOUT_TOOLS}\n\n${ReplyLength.Told.note}", sent[2].content().last().str("text"))
-    }
-
-    @Test
-    fun aRequestThatWithholdsToolsBeforeAnyToolRoundAddsTheNotesToTheLatestUserMessage() {
-        val sent = messages(ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Hi")), toolUse = ToolUse.Withheld)))
-
-        assertEquals("$FACTS\n\nHi\n\n$LIVE\n\n${ModelPrompt.ANSWER_WITHOUT_TOOLS}\n\n${ReplyLength.Short.note}", sent.single().content().single().str("text"))
-    }
-
-    @Test
     fun aRequestThatDeclaresNoToolsSendsNoToolConfigEvenWhenTheHistoryHoldsAToolCall() {
         val body = ConverseRequest.body(asked(toolRound, toolUse = ToolUse.Undeclared))
 
@@ -113,14 +94,10 @@ class ConverseRequestTest {
     }
 
     @Test
-    fun aRequestThatDeclaresNoToolsTellsPastToolRoundsAsTextInTheSameRoles() {
+    fun aRequestThatDeclaresNoToolsTellsPastToolRoundsAsText() {
         val sent = messages(ConverseRequest.body(asked(toolRound, toolUse = ToolUse.Undeclared)))
 
-        assertEquals(listOf("user", "assistant", "user"), sent.map { it.str("role") })
         assertEquals(listOf("text"), sent.flatMap { it.content() }.flatMap { it.keys }.distinct())
-        assertEquals(listOf("Let me look.", "(called summarize_live_data with seconds=30)", "(called read_freeze_frame)"), sent[1].content().map { it.str("text") })
-        val note = ModelMessage.ToolAnswered("read_freeze_frame", "No freeze frame.", told = "No freeze frame.").note
-        assertEquals(listOf("(summarize_live_data returned) Coolant 90 C.", "(read_freeze_frame returned) No freeze frame.\n$note\n\n${ReplyLength.Told.note}"), sent[2].content().map { it.str("text") })
     }
 
     @Test
@@ -131,46 +108,12 @@ class ConverseRequestTest {
     }
 
     @Test
-    fun theFactsTheQuestionTheLiveValuesAndTheLengthNoteShareOneTextBlock() {
-        val sent = messages(ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Any codes?")))))
-
-        assertEquals(1, sent.size)
-        assertEquals("user", sent[0].str("role"))
-        assertEquals("$FACTS\n\nAny codes?\n\n$LIVE\n\n${ReplyLength.Short.note}", sent[0].content().single().str("text"))
-    }
-
-    @Test
-    fun theLiveValuesTheCueAndTheLengthNoteRideOnTheLatestUserMessageOnly() {
-        val conversation = listOf(ModelMessage.UserSaid("Any codes?"), ModelMessage.OttoSaid("One, P0420."), ModelMessage.UserSaid("Say again?"))
-        val sent = messages(ConverseRequest.body(asked(conversation, cue = UserCue.Repeat)))
-
-        assertEquals(listOf("user", "assistant", "user"), sent.map { it.str("role") })
-        assertEquals("$FACTS\n\nAny codes?", sent[0].content().single().str("text"))
-        assertEquals("Say again?\n\n$LIVE\n\n${UserCue.Repeat.line}\n\n${ReplyLength.Short.note}", sent[2].content().single().str("text"))
-    }
-
-    @Test
     fun aCachePointClosesTheHistoryBeforeTheLatestUserMessage() {
         val conversation = listOf(ModelMessage.UserSaid("Any codes?"), ModelMessage.OttoSaid("One, P0420."), ModelMessage.UserSaid("Say again?"))
         val sent = messages(ConverseRequest.body(asked(conversation)))
 
         assertEquals(listOf(JsonObject(mapOf("text" to JsonPrimitive("One, P0420."))), cachePoint), sent[1].content())
         assertEquals(listOf(listOf("text"), listOf("text")), listOf(sent[0], sent[2]).map { m -> m.content().map { it.keys.single() } })
-    }
-
-    @Test
-    fun aFirstQuestionCarriesNoHistoryCachePoint() {
-        val sent = messages(ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Any codes?")))))
-
-        assertFalse(sent.single().content().contains(cachePoint))
-    }
-
-    @Test
-    fun ottosWordsInARowJoinIntoOneBlockAndABlankLineAloneIsDropped() {
-        val conversation = listOf(ModelMessage.UserSaid("Hi"), ModelMessage.OttoSaid(" "), ModelMessage.OttoSaid("Hey."), ModelMessage.OttoSaid("\n"), ModelMessage.OttoSaid("What's up?"))
-        val sent = messages(ConverseRequest.body(asked(conversation)))
-
-        assertEquals(listOf("Hey.\nWhat's up?"), sent[1].content().map { it.str("text") })
     }
 
     @Test
@@ -195,20 +138,6 @@ class ConverseRequestTest {
             JsonObject(mapOf("result" to JsonPrimitive("No freeze frame."), "note" to JsonPrimitive(note))),
             results[1].getValue("content").jsonArray.single().jsonObject.getValue("json"),
         )
-    }
-
-    @Test
-    fun toolResultsLeadTheirUserMessageEvenWhenTheAppSpokeFirst() {
-        val conversation = listOf(
-            ModelMessage.UserSaid("Read it."),
-            ModelMessage.ToolCalled(ModelEvent.ToolCall("read_freeze_frame", emptyMap())),
-            ModelMessage.AppRan("Adapter reconnected."),
-            ModelMessage.ToolAnswered("read_freeze_frame", "No freeze frame."),
-        )
-        val sent = messages(ConverseRequest.body(asked(conversation)))
-
-        assertEquals(listOf("toolResult", "text", "text"), sent[2].content().map { it.keys.single() })
-        assertEquals(listOf("Adapter reconnected.", ReplyLength.Told.note), sent[2].content().drop(1).map { it.str("text") })
     }
 
     @Test

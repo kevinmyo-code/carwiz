@@ -82,7 +82,7 @@ LEGION built memory twice. Midnight AI and early LEGION kept it on the phone. Me
 - `CallHistory` keeps each call's transcript for 1 year (`TRANSCRIPT_KEPT_FOR`). A call has no id. It is keyed by `PastCall.started`, as `CallHistory.delete(started)` shows.
 - `PastCall.car` is the car's name, a `String?` (`shared/voice/.../PastCall.kt:7`), so a call cannot be tied to a car that was renamed.
 - `CarId` is in `shared/model` (#208), but `CarSnapshot` still has no car id, only the name (`CarSnapshot.kt:16`). `Memory.recall()` takes no argument and returns `Recall(facts, openIssues)`, empty from `NothingRemembered`.
-- Each Gemini call logs its token counts (`shared/gemini/.../TokenUsage.kt`, #213). Since 2026-12-20 the apps make no Gemini call, and each `bedrock_call` line logs the counts through `ConverseUsage` in `shared/bedrock`.
+- Each Gemini call logs its token counts (`shared/gemini/.../TokenUsage.kt`, #213). Since 2026-12-20 the apps make no Gemini call, and each `bedrock_call` line logs the counts through `ModelUsage` in `shared/voice`.
 
 ## The data shape
 

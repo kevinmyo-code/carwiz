@@ -1,6 +1,7 @@
 package app.otto.bedrock
 
 import app.otto.model.Units
+import app.otto.voice.ChatMessages
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelPrompt
 import app.otto.voice.ModelRequest
@@ -33,7 +34,7 @@ object ConverseRequest {
             add(buildJsonObject { put("text", start.brief.text) })
             add(ConverseMessages.CACHE_POINT)
         }
-        put("messages", JsonArray(ConverseMessages.of(turns, toolBlocks = start.tools.isNotEmpty()).map { it.json() }))
+        put("messages", JsonArray(ChatMessages.of(turns, toolBlocks = start.tools.isNotEmpty()).map(ConverseMessages::json)))
         if (start.tools.isNotEmpty()) {
             putJsonObject("toolConfig") {
                 put("tools", JsonArray(start.tools.map { tool(it, start.units) } + ConverseMessages.CACHE_POINT))
@@ -46,12 +47,7 @@ object ConverseRequest {
         putJsonObject("toolSpec") {
             put("name", tool.toolName)
             put("description", tool.description)
-            putJsonObject("inputSchema") { put("json", ToolSchema.parameters(tool, units) ?: NO_PARAMETERS) }
+            putJsonObject("inputSchema") { put("json", ToolSchema.parameters(tool, units)) }
         }
-    }
-
-    private val NO_PARAMETERS = buildJsonObject {
-        put("type", "object")
-        putJsonObject("properties") {}
     }
 }
