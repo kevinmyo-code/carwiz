@@ -3,8 +3,14 @@ package app.otto.garage.model3d
 import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -34,7 +40,42 @@ class LostBuildsTest {
         assertEquals(1, server.paidBuilds.size)
     }
 
-    private fun TestScope.builds() = CarBuilds(server, server, files, backgroundScope) { "build-${testScheduler.currentTime}" }
+    @Test
+    fun aCarThatTheBuilderNoLongerHasEndsTheBuildAndTheNextOneIsNew() = runTest {
+        val builds = builds()
+        builds.start(truck)
+        runCurrent()
+        server.finishAll()
+        server.carsAtTheDesk.clear()
+        advanceTimeBy(1.hours)
+        assertEquals(CarBuildProgress.Stopped(BuildStop.Refused(BuildRefusal.Gone)), builds.progress.value[truck])
+
+        builds.start(truck)
+        runCurrent()
+        server.finishAll()
+        advanceTimeBy(1.hours)
+        assertEquals(CarBuildProgress.Done, builds.progress.value[truck])
+        assertEquals(2, server.paidBuilds.size)
+    }
+
+    @Test
+    fun anAppKilledBeforeTheBuilderDeletedTheCarIsDone() = runTest {
+        val firstRun = Job()
+        server.hangsOnDelete = true
+        builds(CoroutineScope(coroutineContext + firstRun)).start(truck)
+        runCurrent()
+        server.finishAll()
+        advanceTimeBy(1.hours)
+        assertEquals(listOf(truck), files.kept)
+        firstRun.cancelAndJoin()
+
+        val reopened = builds()
+        reopened.resume()
+        advanceTimeBy(1.hours)
+        assertNull(reopened.progress.value[truck])
+    }
+
+    private fun TestScope.builds(scope: CoroutineScope = backgroundScope) = CarBuilds(server, server, files, scope) { "build-${testScheduler.currentTime}" }
 }
 
 private class ServerWithItsRules : CarBuildServer, CarBuildDesk {
@@ -43,6 +84,7 @@ private class ServerWithItsRules : CarBuildServer, CarBuildDesk {
     val paidBuilds = mutableListOf<String>()
     val carsAtTheDesk = mutableSetOf<String>()
     var losesTheNextStartAnswer = false
+    var hangsOnDelete = false
 
     fun finishAll() {
         for (build in paidBuilds.filter { rows[it] == "waiting" }) {
@@ -79,10 +121,11 @@ private class ServerWithItsRules : CarBuildServer, CarBuildDesk {
         return StartAnswer.NoAnswer
     }
 
-    override suspend fun fetch(from: BuildPass, into: String) = from.url in carsAtTheDesk
+    override suspend fun fetch(from: BuildPass, into: String) = if (from.url in carsAtTheDesk) FetchAnswer.Fetched else FetchAnswer.Gone
 
     override suspend fun delete(car: BuildPass) {
         carsAtTheDesk -= car.url
+        if (hangsOnDelete) awaitCancellation()
     }
 }
 
@@ -92,8 +135,11 @@ private class PhoneFiles : CarBuildFiles {
 
     override suspend fun walk(car: CarId) = WalkFiles(BuildFile("walk.json", "/w/walk.json"), List(20) { BuildFile("low-0$it.jpg", "/w/$it") })
 
-    override suspend fun keep(car: CarId, fetch: suspend (into: String) -> Boolean): KeptCar =
-        if (fetch("/t")) KeptCar.Kept.also { kept += car } else KeptCar.NotFetched
+    override suspend fun keep(car: CarId, fetch: suspend (into: String) -> FetchAnswer): KeptCar = when (fetch("/t")) {
+        FetchAnswer.Fetched -> KeptCar.Kept.also { kept += car }
+        FetchAnswer.Gone -> KeptCar.Gone
+        FetchAnswer.NoAnswer -> KeptCar.NotFetched
+    }
 
     override suspend fun saved() = builds.toMap()
 

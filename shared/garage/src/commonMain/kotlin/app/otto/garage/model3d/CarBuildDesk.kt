@@ -20,12 +20,14 @@ sealed interface StartAnswer {
     data object NoAnswer : StartAnswer
 }
 
+enum class FetchAnswer { Fetched, Gone, NoAnswer }
+
 interface CarBuildDesk {
     suspend fun send(to: BuildPass, file: BuildFile): SendAnswer
 
     suspend fun start(build: BuildPass): StartAnswer
 
-    suspend fun fetch(from: BuildPass, into: String): Boolean
+    suspend fun fetch(from: BuildPass, into: String): FetchAnswer
 
     suspend fun delete(car: BuildPass)
 }

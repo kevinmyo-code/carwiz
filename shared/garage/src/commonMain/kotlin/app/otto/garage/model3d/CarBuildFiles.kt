@@ -6,12 +6,12 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class SavedBuild(val id: String, val sent: Set<String> = emptySet(), val started: Boolean = false)
 
-enum class KeptCar { Kept, NotFetched, NotSaved }
+enum class KeptCar { Kept, Gone, NotFetched, NotSaved }
 
 interface CarBuildFiles {
     suspend fun walk(car: CarId): WalkFiles?
 
-    suspend fun keep(car: CarId, fetch: suspend (into: String) -> Boolean): KeptCar
+    suspend fun keep(car: CarId, fetch: suspend (into: String) -> FetchAnswer): KeptCar
 
     suspend fun saved(): Map<CarId, SavedBuild>
 

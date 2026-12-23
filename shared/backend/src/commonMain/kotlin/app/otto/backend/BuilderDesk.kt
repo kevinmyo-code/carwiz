@@ -3,6 +3,7 @@ package app.otto.backend
 import app.otto.garage.model3d.BuildFile
 import app.otto.garage.model3d.BuildPass
 import app.otto.garage.model3d.CarBuildDesk
+import app.otto.garage.model3d.FetchAnswer
 import app.otto.garage.model3d.SendAnswer
 import app.otto.garage.model3d.StartAnswer
 import app.otto.obd.DebugLog
@@ -35,10 +36,13 @@ class BuilderDesk(private val http: Http, private val transfers: FileTransfers, 
         }
     }
 
-    override suspend fun fetch(from: BuildPass, into: String): Boolean {
-        val status = reached("car") { transfers.fetch(from.url, from.header, into) } ?: return false
-        if (status != OK) note("car", status)
-        return status == OK
+    override suspend fun fetch(from: BuildPass, into: String): FetchAnswer {
+        val status = reached("car") { transfers.fetch(from.url, from.header, into) } ?: return FetchAnswer.NoAnswer
+        return when (status) {
+            OK -> FetchAnswer.Fetched
+            NOT_FOUND -> FetchAnswer.Gone
+            else -> FetchAnswer.NoAnswer.also { note("car", status) }
+        }
     }
 
     override suspend fun delete(car: BuildPass) {
@@ -69,6 +73,7 @@ class BuilderDesk(private val http: Http, private val transfers: FileTransfers, 
         const val NO_CONTENT = 204
         const val BAD_REQUEST = 400
         const val UNAUTHORIZED = 401
+        const val NOT_FOUND = 404
         const val CONFLICT = 409
         const val TOO_LARGE = 413
     }

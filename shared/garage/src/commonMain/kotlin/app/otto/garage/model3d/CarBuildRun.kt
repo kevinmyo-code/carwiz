@@ -20,8 +20,9 @@ internal class CarBuildRun(
         show(CarBuildProgress.Building)
         val ready = whenReady(from.id)
         show(CarBuildProgress.Fetching)
-        bringHome(from.id, ready)
+        val fetched = bringHome(from.id, ready)
         files.forget(car)
+        desk.delete(fetched)
         show(CarBuildProgress.Done)
     }
 
@@ -90,11 +91,12 @@ internal class CarBuildRun(
         }
     }
 
-    private suspend fun bringHome(build: String, first: BuildPass) {
+    private suspend fun bringHome(build: String, first: BuildPass): BuildPass {
         var pass = first
         for (pause in betweenTries) {
             when (files.keep(car) { desk.fetch(pass, it) }) {
-                KeptCar.Kept -> return desk.delete(pass)
+                KeptCar.Kept -> return pass
+                KeptCar.Gone -> throw BuildStopped(BuildStop.Refused(BuildRefusal.Gone))
                 KeptCar.NotSaved -> throw BuildStopped(BuildStop.NotSaved)
                 KeptCar.NotFetched -> {
                     delay(pause)

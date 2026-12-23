@@ -197,7 +197,7 @@ private class PretendBuilder : CarBuildServer, CarBuildDesk {
 
     override suspend fun start(build: BuildPass): StartAnswer = starts.removeFirstOrNull() ?: StartAnswer.Started
 
-    override suspend fun fetch(from: BuildPass, into: String) = true
+    override suspend fun fetch(from: BuildPass, into: String) = FetchAnswer.Fetched
 
     override suspend fun delete(car: BuildPass) {
         deleted += car.url
@@ -211,8 +211,8 @@ private class PretendFiles : CarBuildFiles {
 
     override suspend fun walk(car: CarId) = WalkFiles(record, photos)
 
-    override suspend fun keep(car: CarId, fetch: suspend (into: String) -> Boolean): KeptCar {
-        val answer = answers.removeFirstOrNull() ?: if (fetch("/t")) KeptCar.Kept else KeptCar.NotFetched
+    override suspend fun keep(car: CarId, fetch: suspend (into: String) -> FetchAnswer): KeptCar {
+        val answer = answers.removeFirstOrNull() ?: if (fetch("/t") == FetchAnswer.Fetched) KeptCar.Kept else KeptCar.NotFetched
         if (answer == KeptCar.Kept) kept += car
         return answer
     }
