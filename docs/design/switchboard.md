@@ -1390,7 +1390,7 @@ The scales and normal ranges sit in one table, `shared/garage` `FrameRanges.kt`.
 
 #### Recalls and complaints
 
-Otto can look up recalls and owner complaints on a call. This screen shows the same records. `RecallsPage` in `shared/cartools` decides what it shows, for both apps. The words are proposals that Kevin has not signed off. A tap on a recall alert opens this screen for the car.
+Otto can look up recalls and owner complaints on a call. This screen shows the same records. `RecallsPage` in `shared/cartools` decides what it shows, for both apps. The words are proposals that Kevin has not signed off. A tap on a recall alert opens this screen for the car. During a call it opens under the call bar, and the call goes on.
 
 - The title "Recalls and complaints", with the vehicle under it, such as "2017 Ford F-150".
 - The first block has the count in `state`, such as "2 recalls for this model", then "Not every car of this model is included. Check your VIN to see if yours is. A dealer does the repair for free." and the tonal button "Check your VIN at NHTSA", which opens nhtsa.gov/recalls.
