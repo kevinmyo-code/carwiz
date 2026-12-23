@@ -23,16 +23,17 @@ The steps come from the AWS pages at the end, read on 2026-12-22. [A practice](#
 	| 200 | 500 | The database | Open `carwiz-db` in the [RDS console](https://console.aws.amazon.com/rds/), and read its status and its events. If it does not come back, [restore the database](#restore-the-database). |
 	| Another answer, or none | Another answer, or none | The server | If a deploy went live just before, [roll back the server](#roll-back-the-server). If not, [deploy the same code again](aws-setup.md#deploy-the-backend), which starts a new container. |
 
-3. If AWS does not let you in, the account may be closed. AWS closes a Free plan account after 6 months, or when its credits run out. It keeps the data for 90 more days, and [an upgrade to the Paid plan](https://console.aws.amazon.com/billing/home?#/freetier/upgrade) in that time opens the account again.
-4. If AWS itself has a problem, [its status page](https://health.aws.amazon.com/health/status) shows it under US East (Ohio). Then you can only wait.
+3. If both answers are normal and other requests answer `500`, look for `ActiveRecord::Encryption::Errors::Decryption` in [the container log](aws-setup.md#how-long-the-container-log-is-kept). It means that `SECRET_KEY_BASE` is not the key that sealed the text. Set the old key again from [your copy](aws-setup.md#keep-a-copy-of-the-keys-that-open-data), with `gh secret set SECRET_KEY_BASE --repo kevinmyo-code/carwiz`, and [deploy the same code again](aws-setup.md#deploy-the-backend). Only the other key opens what the server sealed in between, so [keep it as a second key](../backend/README.md#change-secret_key_base).
+4. If AWS does not let you in, the account may be closed. AWS closes a Free plan account after 6 months, or when its credits run out. It keeps the data for 90 more days, and [an upgrade to the Paid plan](https://console.aws.amazon.com/billing/home?#/freetier/upgrade) in that time opens the account again.
+5. If AWS itself has a problem, [its status page](https://health.aws.amazon.com/health/status) shows it under US East (Ohio). Then you can only wait.
 
 ## Roll back the server
 
 Lightsail keeps the latest 50 deployment versions, so an older one can start again without a build.
 
 1. In the [Lightsail console](https://lightsail.aws.amazon.com/), choose **Containers**, then `carwiz-api`, then the **Deployments** tab.
-2. Under **Deployment versions**, find the newest **Inactive** version from before the problem.
-3. In the actions menu of that version, choose **Create new deployment**. The version brings its own keys and settings back. If a key changed since then, enter the new one.
+2. Under **Deployment versions**, find the newest **Inactive** version from before the problem. Pick version 29 or a later one. Version 29 is release `v0.1.200`, the first that opens the text that [the second lock](../backend/README.md#the-second-lock) seals. An older one would send sealed text to phones, and file it as GitHub issues. If version 29 has the problem too, fix it on `dev` instead.
+3. In the actions menu of that version, choose **Create new deployment**. The version brings its own keys and settings back. If a key changed since then, enter the new one. Leave `SECRET_KEY_BASE` as it is.
 4. Choose **Save and deploy**, and wait until the new version is **Active**. Then ask the server the two questions again.
 5. Delete the tag `backend-live`. It still names the code that failed, so the next release could skip the server deploy. Without the tag, the next release always deploys the server.
 
@@ -42,15 +43,13 @@ Lightsail keeps the latest 50 deployment versions, so an older one can start aga
 
 6. Revert or fix the change on `dev`, then [ship a release](release.md#how-a-release-ships).
 
-Once [the second lock](../backend/README.md#the-second-lock) is on, do not roll back past the release that brought it, the first one with `backend/app/second_lock/`. Older code cannot open sealed text, so it would send that text to phones and file it as GitHub issues. Fix the problem on `dev` instead, or roll back to that release or a later one. The version that you pick must also have the same `SECRET_KEY_BASE` as the one that failed. The lock is on when `config.x.second_lock_on` is `true` in `backend/config/application.rb`.
-
-The database keeps its newer schema. The older server works with it, because [a schema change must not break the code that is already running](aws-setup.md#deploy-the-backend). A local test on 2026-12-22 ran the server of release `v0.1.93` on the schema of `dev` at `238fbc0`. The server started and registered an install.
+The database keeps its newer schema. The older server works with it, because [a schema change must not break the code that is already running](aws-setup.md#deploy-the-backend). A local test on 2026-12-23 rolled back to `v0.1.200` after a newer server had sealed every row, and it read them all.
 
 ## Restore the database
 
 Restore when data was deleted or damaged, or when the instance does not start. RDS builds a new instance from its backups and leaves the old one as it is. The new instance holds everything up to the time that you pick, and nothing after it.
 
-Once [the second lock](../backend/README.md#the-second-lock) is on, the restored database needs the same `SECRET_KEY_BASE` that the server had when the backup was made. Without it, the server cannot open what people said, their names, and their email addresses, and nobody else can either. So do not change that secret during a restore. If it changed since the backup, [keep the old one as a second key](../backend/README.md#change-secret_key_base).
+The restored database needs the same `SECRET_KEY_BASE` that the server had when the backup was made. [The second lock](../backend/README.md#the-second-lock) seals what people said, their names, and their email addresses with it, and without it nobody can open them. So do not change that secret during a restore. If it changed since the backup, [keep the old one as a second key](../backend/README.md#change-secret_key_base).
 
 These steps go back to any minute of the last day. For older damage, [start from a nightly copy](#start-from-a-nightly-copy) instead of items 1 and 2.
 
