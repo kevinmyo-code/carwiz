@@ -275,7 +275,9 @@ The lock comes in two releases, because old and new code run side by side during
 	config.x.second_lock_on = true
 	```
 
-[The daily expiry](#the-daily-expiry) then seals the rows that are still plain, the first time when the new server boots. `PlainRowSealing` does it one row at a time. It gives a transcript its counts and a tester request its digest first, and it changes no time. Each table logs `seal_plain_rows table=<table> sealed=<count> failed=<count>`. A row that fails logs its id and the error's class, never its text, and the next run tries it again.
+Before that release, [keep a copy of `SECRET_KEY_BASE`](../docs/aws-setup.md#keep-a-copy-of-the-keys-that-open-data). Whoever loses it then loses the sealed text for good.
+
+[The daily expiry](#the-daily-expiry) seals the rows that are still plain, the first time when the new server boots. The next run, a day later, seals what the old server wrote while the deploy was running. `PlainRowSealing` seals one row at a time. It gives a transcript its counts and a tester request its digest first, and it changes no time. Each table logs `seal_plain_rows table=<table> sealed=<count> failed=<count>`. A row that fails logs its id and the error's class, never its text, and the next run tries it again.
 
 From then on, [a rollback must not go past the first release](../docs/server-down.md#roll-back-the-server).
 
@@ -295,10 +297,9 @@ Feedback.type_for_attribute(:user_said).deserialize('{"p":"...","h":{"iv":"...",
 
 ### Change `SECRET_KEY_BASE`
 
-Once the lock is on, whoever loses `SECRET_KEY_BASE` loses every sealed value for good. No backup helps, because the backups hold the same sealed values. To change it, keep the old one as a second key:
+Once the lock is on, whoever loses `SECRET_KEY_BASE` loses every sealed value for good. No backup helps, because the backups hold the same sealed values. To change it, keep the old one as a second key until nothing is sealed with it. That takes three releases:
 
-1. Store the old value as a new secret, such as `OLD_SECRET_KEY_BASE`, and pass it to the container in `.github/workflows/deploy-backend.yml`.
-2. Put its key first in `ColumnSeal::Keys.secrets`. Every key in the list opens, and the last one seals.
+1. Seal with the new key, and still open with the old one. Store the old value as a new secret, such as `OLD_SECRET_KEY_BASE`, and pass it to the container in `.github/workflows/deploy-backend.yml`. Put its key first in `ColumnSeal::Keys.secrets`. Every key in the list opens, and the last one seals. Set the new `SECRET_KEY_BASE`, and ship. Until the deploy is over, the server that is still running cannot open what the new one sealed, and answers `500` for it.
 
 	```ruby
 	def secrets
@@ -309,15 +310,14 @@ Once the lock is on, whoever loses `SECRET_KEY_BASE` loses every sealed value fo
 	end
 	```
 
-3. Add a migration that gives each tester request its digest under the new key, and seals every row again with the new key:
+2. In the next release, seal every row again in a migration. By then, no server that is still running seals with the old key. Lock each row, so that the migration does not write over a change that a phone sends at that moment:
 
 	```ruby
-	TesterRequest.find_each { it.update_columns(email_digest: TesterRequest.digest(it.email)) }
-	[ CallTranscript, Feedback, Consult, User, TesterRequest ].each { |model| model.find_each(&:encrypt) }
+	PlainRowSealing::MODELS.call.each { |model| model.find_each { |row| row.with_lock { row.encrypt } } }
 	```
 
-4. Set the new `SECRET_KEY_BASE`, and ship these changes together. Until the deploy is over, the server that is still running cannot open what the new one sealed, and answers `500` for it.
-5. Remove the old key in a later release, when no rollback needs it.
+	The migration must also give each tester request its digest under the new key. Somebody who asked again after step 1 has two rows by then, because the old digest did not match. Keep the newer one.
+3. Remove the old key in a later release, at least 8 days after step 2. The nightly copies from before step 2 hold values that only the old key opens.
 
 A new `SECRET_KEY_BASE` also ends old [report seals](#report-seals) and [Apple tokens](#apple-tokens).
 

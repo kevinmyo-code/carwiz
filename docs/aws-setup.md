@@ -466,6 +466,23 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 
 The master user is `postgres` unless you changed it in step 6.
 
+### Keep a copy of the keys that open data
+
+GitHub never shows a secret again after you set it. Two of them open data that nothing else opens. `SYNC_KEY_SECRET` opens the sync key of each account. `SECRET_KEY_BASE` opens what people said, once [the second lock](../backend/README.md#the-second-lock) is on. The running server has both, so copy them from there into your password manager:
+
+1. On the laptop, sign in to AWS as [step 2](#2-protect-the-root-user) says.
+2. Copy the first key to the clipboard. The command does not show it.
+
+	```
+	aws lightsail get-container-service-deployments --service-name carwiz-api --profile carwiz --region us-east-2 --query "deployments[?state=='ACTIVE'].containers.backend.environment.SECRET_KEY_BASE | [0]" --output text | clip
+	```
+
+3. Paste it into a new entry in the password manager, and name the entry after the secret.
+4. Do steps 2 and 3 again with `SYNC_KEY_SECRET` in the command.
+5. Copy any other text, so that the key leaves the clipboard.
+
+Never put a key into a chat, an issue, or a file in this repository.
+
 ## Deploy the backend
 
 The `deploy-backend` workflow builds `backend/Dockerfile`, pushes the image to the Lightsail service, deploys it, and waits for the deployment to become active. It runs on `master` only, because the deploy role trusts only `master`. The `release` workflow runs it on each release that changes `backend/`, as [the release guide](release.md#how-a-release-ships) says. Start it by hand for the first deploy, or to deploy again without a release.
