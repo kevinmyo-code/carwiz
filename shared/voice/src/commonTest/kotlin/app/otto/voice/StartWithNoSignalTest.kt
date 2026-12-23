@@ -43,7 +43,7 @@ class StartWithNoSignalTest {
             ),
             SentenceSpeech(
                 object : TextToSpeech by voice {
-                    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = voice.speak(sentence, tone).onStart { needSignal() }
+                    override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = voice.speak(sentences, tone).onStart { needSignal() }
                 },
                 speaker,
                 ClipPicker(FakeClipLibrary(), Random(1)),
@@ -77,7 +77,7 @@ class StartWithNoSignalTest {
         call.coordinator.call()
         val opening = call.ottoSaid()
         assertEquals(2, opening.size, "said $opening")
-        assertTrue(opening.last() in SpokenGreetings.followUps(Opening.UserLeads(car = "GTI")), "followed with ${opening.last()}")
+        assertTrue(opening.last() in SpokenGreetings.followUps(Opening.UserLeads(car = "GTI")).map { it.words }, "followed with ${opening.last()}")
         assertEquals(emptyList(), call.marks.all<TurnMark.OpeningSkipped>())
     }
 
