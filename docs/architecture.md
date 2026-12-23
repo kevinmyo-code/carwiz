@@ -869,7 +869,7 @@ A splat is one soft, coloured blob, and the car is drawn from many of them. In a
 
 ### The walk around the car
 
-"Photograph your car" on the 3D car screen guides a walk around the car and takes the photos that a model is built from. It is part of the trial, so a locked phone shows nothing about it. The iPhone app does not have it. Otto does not build the model. The user sends the photos as one zip, and the model comes back as a file.
+"Photograph your car" on the 3D car screen guides a walk around the car and takes the photos that a model is built from. It is part of the trial, so a locked phone shows nothing about it. The iPhone app does not have it. When the walk is done, [the photos become a model](#from-the-photos-to-the-model) on Otto's builder.
 
 The walk is three laps: low, at eye level, and high. The camera always faces the car, so the direction it looks, measured from where it looked in front of the car, tells where the user stands. It uses no ARCore, so it cannot tell a walk from a turn on the spot. Bearings run clockwise from above: 0 is the front, 90 the passenger side, 180 the back, and 270 the driver side of a left-hand-drive car. Facing the nose, the driver side is on the user's right.
 
@@ -878,13 +878,23 @@ The walk is three laps: low, at eye level, and high. The camera always faces the
 - `CarWalkFolder` keeps each car's photos in `files/car-walk`. A photo counts only once it is whole and `walk.json` lists it, so a killed app loses at most the photo it was taking. The next walk starts in front of the car again, because the sensor's zero does not last. The photos go with their car and with Delete my data, and both backup files leave them out.
 - `CarWalkViewModel` runs the walk. It stops the camera when the app leaves the screen and keeps the photos.
 
-The zip holds `walk.json` and one JPEG for each photo, stored without compression. A photo is named for its lap and slot, such as `low-000.jpg`, `eye-009.jpg`, or `high-035.jpg`. The JPEG's EXIF orientation says how to turn it upright, and it holds no location. The zip is a copy in the cache. The next zip, Start over, deleting a car, and Delete my data each delete it.
+The builder gets `walk.json` and one JPEG for each photo. A photo is named for its lap and slot, such as `low-000.jpg`, `eye-009.jpg`, or `high-035.jpg`. The JPEG's EXIF orientation says how to turn it upright, and it holds no location.
 
 | `walk.json` field | Holds |
 | --- | --- |
 | `version` | 1. |
 | `frame` | `width` and `height`, the pixels of the newest photo as stored, before its EXIF orientation. `focalPx`, the focal length in those pixels, or null when the phone does not say. |
 | `shots` | One entry for each photo: `file`, `ring` (`low`, `eye`, or `high`), `slot` from 0 to 35, `heading`, the bearing around the car in degrees, `pitch`, the camera's tilt in degrees with up as positive, and `at`, the time in UTC. |
+
+### From the photos to the model
+
+"Make the 3D car" asks first, because the photos can show a license plate and a home. It then sends the photos to [the builder](../car_builder/README.md#how-the-app-reaches-it), waits for the car, and saves it as the car's model. It needs 20 photos.
+
+- `shared/garage/model3d` holds the steps for both apps. `CarBuilds` runs one build for each car and shows its `CarBuildProgress`. `CarBuildRun` asks the backend for a pass, sends each photo, starts the build, and looks for the result every 15 seconds at first and every 2 minutes later.
+- `CarBuildFiles` keeps the build's id and the photos that arrived. So a closed app or a lost connection goes on where it stopped, the next time Otto opens. `walk.json` is sent last and every time, because a gap that the user fills changes it.
+- `CarBuildServer` is the port to Otto's backend, and `CarBuildDesk` is the port to the builder. `BackendCarBuilds` and `BuilderDesk` in `shared/backend` implement them. The files go through `FileTransfers`, which each app implements. The builder never gets the install token.
+- A build that failed because of the photos asks for a new walk. Any other stop offers to try again.
+- `CarBuildFolder` implements `CarBuildFiles` on Android. Start over, deleting the car, and Delete my data each stop the build and forget it. Photos that already arrived are deleted by the builder, within a day at most.
 
 ## Screen design
 

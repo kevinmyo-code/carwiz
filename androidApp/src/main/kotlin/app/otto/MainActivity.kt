@@ -114,13 +114,13 @@ class MainActivity : ComponentActivity() {
 
     private val car3d: Car3dViewModel by viewModels {
         viewModelFactory {
-            initializer { Car3dViewModel((application as OttoApplication).car3d) }
+            initializer { (application as OttoApplication).run { Car3dViewModel(car3d, carBuilds) } }
         }
     }
 
     private val carWalk: CarWalkViewModel by viewModels {
         viewModelFactory {
-            initializer { CarWalkViewModel((application as OttoApplication).carWalks) }
+            initializer { (application as OttoApplication).run { CarWalkViewModel(carWalks, carBuilds::forget) } }
         }
     }
 
@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
         val app = application as OttoApplication
         app.background.gate.appShown(true)
         app.shownActivity.shown(this)
+        if (app.savedTrialLock.open.value) app.carBuilds.resume()
     }
 
     override fun onStop() {
