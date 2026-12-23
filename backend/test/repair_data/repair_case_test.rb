@@ -65,7 +65,7 @@ class RepairCaseTest < ActiveSupport::TestCase
 
   test "the grade is the earned one, and the permission names both wordings" do
     assert_equal %w[silver bronze gold], [ {}, { proof: "driver" }, { grade: "gold" } ].map { clean(**it)["grade"] }
-    assert_equal({ "first_sent_under" => 1, "last_sent_under" => 3, "allows" => [ "score_by_code" ] }, clean(sent: Time.utc(2026, 12, 20), last_sent: SENT)["permission"])
-    assert_equal({ "first_sent_under" => nil, "last_sent_under" => 3, "allows" => [] }, clean(sent: Time.utc(2026, 12, 1), last_sent: SENT)["permission"])
+    assert_equal({ "first_sent_under" => 1, "last_sent_under" => 3, "allows" => [ "score_by_code" ] }, clean(sent: Time.utc(2026, 12, 20), last_sent: Time.utc(2026, 12, 23))["permission"])
+    assert_equal({ "first_sent_under" => nil, "last_sent_under" => 3, "allows" => [] }, clean(sent: Time.utc(2026, 12, 1), last_sent: Time.utc(2026, 12, 23))["permission"])
   end
 end
