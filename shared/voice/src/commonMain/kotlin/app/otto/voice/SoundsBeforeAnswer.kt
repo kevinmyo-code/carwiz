@@ -31,8 +31,7 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
     fun answerWritten(words: String) {
         if (textCame) return
         answerSoFar.append(words)
-        val toSay = answerSoFar.toString()
-        textCame = (opener?.cutFrom(toSay) ?: toSay).isNotBlank()
+        textCame = answerSoFar.isNotBlank() && opener?.mayBeAllOf(answerSoFar.toString()) != true
     }
 
     fun answerAudioCame() {

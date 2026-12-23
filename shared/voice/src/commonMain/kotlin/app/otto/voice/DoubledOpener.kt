@@ -11,6 +11,11 @@ internal class DoubledOpener(sound: QuickSound) {
 
     fun cutFrom(answer: String): String = doubled.replaceFirst(answer, "")
 
+    fun mayBeAllOf(answerSoFar: String): Boolean {
+        val left = UserCues.wordsOf(cutFrom(answerSoFar))
+        return openers.any { it.startsWith(left) }
+    }
+
     private companion object {
         const val SO = "so"
         const val LED_INTO = "(the|your?|it|that['\u2019]s|there|here|this|these|they|we|i|my|an?)\\b"

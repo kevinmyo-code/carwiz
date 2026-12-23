@@ -113,4 +113,19 @@ class SoundsBeforeAnswerTest {
         assertEquals(listOf("The scan is clean."), said.words)
         assertEquals(listOf(0L, fillerAtMs, 5_350L), said.playedAtMs)
     }
+
+    @Test
+    fun anOpenerThatComesInPiecesIsNoAnswerEither() = runTest {
+        val said = sayTo(okayAndOneSec, 100L to "Got", 20L to " it", 20L to ".", 5_000L to " The scan is clean.")
+        assertEquals(listOf("The scan is clean."), said.words)
+        assertEquals(listOf(0L, fillerAtMs, 5_390L), said.playedAtMs)
+    }
+
+    @Test
+    fun aFirstPieceThatTurnsOutToBeTheAnswerSkipsTheFiller() = runTest {
+        val said = sayTo(okayAndOneSec, 100L to "Right", 20L to " now", 5_000L to " it's at 198.")
+        assertEquals(listOf("Right now it's at 198."), said.words)
+        assertEquals(listOf(0L, 5_370L), said.playedAtMs)
+        assertEquals(listOf(TurnMark.FillerSkipped(FillerSkip.FirstText)), marks.all<TurnMark.FillerSkipped>())
+    }
 }

@@ -89,5 +89,13 @@ class DoubledOpenerTest {
     )
 
     @Test
+    fun aFirstPieceMayBeAllOpenerUntilAWordFollowsThatIsNone() {
+        val opener = DoubledOpener(QuickSound(ClipKind.Ack, Clip("sound", "Mm-hm.")))
+        val pieces = listOf("", "Got", "Got it", "Got it.", "Okay, w", "Oh", "Mm-", "All right! So").associateWith { true } +
+            listOf("Got the", "Right now", "Okay, what", "Oh no", "Yes", "So the").associateWith { false }
+        assertEquals(pieces, pieces.mapValues { (soFar, _) -> opener.mayBeAllOf(soFar) })
+    }
+
+    @Test
     fun aSentenceThatIsOnlyAnOpenerLeavesNothing() = after("Okay.", "Got it." to "", "Oh, okay." to "", "Yep." to "Yep.")
 }
