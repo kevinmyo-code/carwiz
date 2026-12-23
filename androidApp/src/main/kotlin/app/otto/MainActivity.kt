@@ -11,6 +11,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -22,6 +23,7 @@ import app.otto.ui.CallViewModel
 import app.otto.ui.Car3dTrial
 import app.otto.ui.Car3dViewModel
 import app.otto.ui.CarWalkViewModel
+import app.otto.ui.CheckedCar
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
 import app.otto.ui.DriveHistoryViewModel
@@ -42,7 +44,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.graph.garage, app.graph.carWatch, app.graph.callMemory, app.carPhotos, app.car3d, app.carWalks, app.graph.drives)
+                GarageViewModel(app.graph.garage, app.graph.carWatch, app.carPhotos, app.graph.carDeletion)
             }
         }
     }
@@ -60,7 +62,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                PastCallsViewModel(app.graph.callHistory, app.graph.transcriptUploader, app.graph.callMemory)
+                PastCallsViewModel(app.graph.callHistory, app.graph.pastCallDeletion)
             }
         }
     }
@@ -165,8 +167,10 @@ class MainActivity : ComponentActivity() {
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
             val recallAlerts by app.savedRecallAlerts.on.collectAsStateWithLifecycle()
+            val carAlerts by app.savedCarAlerts.on.collectAsStateWithLifecycle()
             val aiAgreed by app.savedAiConsent.agreed.collectAsStateWithLifecycle()
             val update by app.appUpdates.prompt.collectAsStateWithLifecycle(initialValue = null)
+            val checked = remember(app) { CheckedCar(app.graph.carChecker, app.graph::callCar, app.graph::checkInstead) }
             val dark = appearance.isDark(isSystemInDarkTheme())
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -177,6 +181,7 @@ class MainActivity : ComponentActivity() {
                 UpdateGate(update?.need, onUpdate = updateFlow::start, onNotNow = app.appUpdates::notNow) {
                     OttoApp(
                         garage,
+                        checked,
                         calls,
                         history,
                         memory,
@@ -187,7 +192,9 @@ class MainActivity : ComponentActivity() {
                         driveHistory,
                         handover,
                         car3dTrial,
+                        app.carCheckPages,
                         app.savedTrialLock,
+                        app.graph.screenDesk,
                         app.units,
                         app.background.refusal.raised,
                         app.dongleCompanion,
@@ -200,6 +207,8 @@ class MainActivity : ComponentActivity() {
                         onHelpImprove = app.savedHelpImprove::choose,
                         recallAlerts = recallAlerts,
                         onRecallAlerts = app.savedRecallAlerts::choose,
+                        carAlerts = carAlerts,
+                        onCarAlerts = app.savedCarAlerts::choose,
                         remembers = remembers,
                         onRemembers = app.savedRemembers::choose,
                         aiAgreed = aiAgreed,

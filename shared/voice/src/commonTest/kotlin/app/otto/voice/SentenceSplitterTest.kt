@@ -42,15 +42,14 @@ class SentenceSplitterTest {
     }
 
     @Test
-    fun aLongFirstSentenceIsCutAtAClauseSoTheFirstAudioIsNotHeldBack() {
+    fun aLongFirstSentenceWithACommaComesOutWhole() {
         val out = splitAll(
             "Your catalytic converter code usually means the downstream sensor is reading high, so there is " +
                 "no rush this week. Second sentence, with a comma, stays whole.",
         )
         assertEquals(
             listOf(
-                "Your catalytic converter code usually means the downstream sensor is reading high,",
-                "so there is no rush this week.",
+                "Your catalytic converter code usually means the downstream sensor is reading high, so there is no rush this week.",
                 "Second sentence, with a comma, stays whole.",
             ),
             out,

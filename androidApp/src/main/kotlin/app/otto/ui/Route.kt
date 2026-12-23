@@ -5,6 +5,7 @@ import app.otto.garage.EntryName
 import app.otto.garage.MaintenanceLog
 import app.otto.garage.entryName
 import app.otto.model.CarId
+import app.otto.model.LeakingFluid
 import app.otto.model.ServiceEntry
 import app.otto.obd.DtcCode
 import kotlin.time.Instant
@@ -14,30 +15,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
-enum class CameFrom {
-    Home,
-    Car,
-    ;
-
-    fun backTo(car: CarId): Route = when (this) {
-        Home -> Route.Home
-        Car -> Route.Car(car)
-    }
-}
-
 sealed interface Route {
     val back: Route?
 
-    sealed interface Opened : Route {
-        val from: CameFrom
-    }
-
     data object Home : Route {
         override val back: Route? = null
-    }
-
-    data object Garage : Route {
-        override val back: Route = Home
     }
 
     sealed interface SharesScan : Route
@@ -46,27 +28,52 @@ sealed interface Route {
         override val back: Route = Home
     }
 
-    data class LiveData(val car: CarId, override val from: CameFrom = CameFrom.Car) : Opened {
-        override val back: Route = from.backTo(car)
+    data class LiveData(val car: CarId) : Route {
+        override val back: Route = Car(car)
     }
 
     data class Codes(val car: CarId) : SharesScan {
         override val back: Route = Car(car)
     }
 
-    data class DriveHistory(val car: CarId, override val from: CameFrom = CameFrom.Car) : Opened {
-        override val back: Route = from.backTo(car)
+    data class DriveHistory(val car: CarId) : Route {
+        override val back: Route = Car(car)
     }
 
     data class HealthHistory(override val car: CarId) : SharesHistory {
         override val back: Route = Car(car)
     }
 
-    data class FreezeFrame(val car: CarId, val code: DtcCode) : Route {
+    sealed interface CheckPage : Route {
+        val car: CarId
+        override val back: Route
+    }
+
+    data class TroubleCode(override val car: CarId, val code: DtcCode) : CheckPage {
         override val back: Route = Car(car)
     }
 
-    data class AddCar(override val back: Route = Garage) : Route
+    data class Recalls(override val car: CarId) : CheckPage {
+        override val back: Route = Car(car)
+    }
+
+    data class TestResults(override val car: CarId) : CheckPage {
+        override val back: Route = Car(car)
+    }
+
+    data class LeakCheck(override val car: CarId) : CheckPage {
+        override val back: Route = Car(car)
+    }
+
+    data class LeakPlaces(override val car: CarId, val fluid: LeakingFluid) : CheckPage {
+        override val back: Route = LeakCheck(car)
+    }
+
+    data class EditDetails(override val car: CarId, override val back: Route = Car(car)) : CheckPage
+
+    data object AddCar : Route {
+        override val back: Route = Home
+    }
 
     data object Adapter : Route {
         override val back: Route = Home
@@ -101,12 +108,12 @@ sealed interface Route {
         val car: CarId
     }
 
-    data class Maintenance(override val car: CarId, override val from: CameFrom = CameFrom.Car) : CarPage, SharesHistory, Opened {
-        override val back: Route = from.backTo(car)
+    data class Maintenance(override val car: CarId) : CarPage, SharesHistory {
+        override val back: Route = Car(car)
     }
 
-    data class Logbook(override val car: CarId, override val from: CameFrom = CameFrom.Car) : CarPage, SharesHistory, Opened {
-        override val back: Route = Maintenance(car, from)
+    data class Logbook(override val car: CarId) : CarPage, SharesHistory {
+        override val back: Route = Maintenance(car)
     }
 
     data class ShareHistory(override val back: SharesHistory) : CarPage {
@@ -124,25 +131,23 @@ sealed interface Route {
         }
     }
 
-    data class LogbookEntry(override val car: CarId, val entry: EntryName, override val from: CameFrom = CameFrom.Car, val untilSaved: EntryName? = null) : CarPage, Opened {
-        override val back: Route = Logbook(car, from)
+    data class LogbookEntry(override val car: CarId, val entry: EntryName, val untilSaved: EntryName? = null) : CarPage {
+        override val back: Route = Logbook(car)
 
         fun shownIn(log: MaintenanceLog): ServiceEntry? = log.entryNamed(entry) ?: untilSaved?.let(log::entryNamed)
 
         fun edited(was: ServiceEntry, now: ServiceEntry): LogbookEntry = copy(entry = now.entryName, untilSaved = was.entryName)
     }
 
-    data class ServiceIntervals(override val car: CarId, override val from: CameFrom = CameFrom.Car) : CarPage, Opened {
-        override val back: Route = Maintenance(car, from)
+    data class ServiceIntervals(override val car: CarId) : CarPage {
+        override val back: Route = Maintenance(car)
     }
 
     data class RepairGuides(override val car: CarId) : CarPage {
         override val back: Route = Car(car)
     }
 
-    data class RepairGuide(override val car: CarId, val guide: String) : CarPage {
-        override val back: Route = RepairGuides(car)
-    }
+    data class RepairGuide(override val car: CarId, val guide: String, override val back: Route = RepairGuides(car)) : CarPage
 
     data class Car3d(override val car: CarId) : CarPage {
         override val back: Route = Car(car)
@@ -152,8 +157,9 @@ sealed interface Route {
         override val back: Route = Car3d(car)
     }
 
+    data class TakeCar(override val back: Route) : Route
+
     companion object {
-        private const val FROM_HOME = "from-home:"
         private const val CAR = "car:"
         private const val TRANSCRIPT = "transcript:"
         private const val MAINTENANCE = "maintenance:"
@@ -167,18 +173,22 @@ sealed interface Route {
         private const val DRIVE_HISTORY = "drive-history:"
         private const val HEALTH_HISTORY = "health-history:"
         private const val CODES = "codes:"
-        private const val FRAME = "frame:"
+        private const val TROUBLE_CODE = "trouble-code:"
+        private const val RECALLS = "recalls:"
+        private const val TEST_RESULTS = "test-results:"
+        private const val LEAK_CHECK = "leak-check:"
+        private const val LEAK_PLACES = "leak-places:"
+        private const val EDIT_DETAILS = "edit-details:"
         private const val REPAIR_GUIDES = "repair-guides:"
-        private const val REPAIR_GUIDE = "repair-guide:"
+        private const val REPAIR_GUIDE = "open-repair-guide:"
         private const val CAR_3D = "car-3d:"
         private const val CAR_WALK = "car-walk:"
-        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar(), "add-car-from-home" to AddCar(Home), "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls, "notices" to Notices)
+        private const val TAKE_CAR = "take-car:"
+        private val savedNames: Map<String, Route> = mapOf("home" to Home, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls, "notices" to Notices)
 
         val Saver: Saver<Route, String> = Saver(save = { saved(it) }, restore = { restored(it) })
 
-        fun saved(route: Route): String = (if ((route as? Opened)?.from == CameFrom.Home) FROM_HOME else "") + savedPlace(route)
-
-        private fun savedPlace(route: Route): String = when (route) {
+        fun saved(route: Route): String = when (route) {
             is Car -> CAR + route.id.value
             is LiveData -> LIVE_DATA + route.car.value
             is Transcript -> TRANSCRIPT + route.started.toEpochMilliseconds()
@@ -192,49 +202,60 @@ sealed interface Route {
             is DriveHistory -> DRIVE_HISTORY + route.car.value
             is HealthHistory -> HEALTH_HISTORY + route.car.value
             is Codes -> CODES + route.car.value
-            is FreezeFrame -> FRAME + route.code.value + ":" + route.car.value
+            is TroubleCode -> TROUBLE_CODE + route.code.value + ":" + route.car.value
+            is Recalls -> RECALLS + route.car.value
+            is TestResults -> TEST_RESULTS + route.car.value
+            is LeakCheck -> LEAK_CHECK + route.car.value
+            is LeakPlaces -> LEAK_PLACES + route.fluid.name + ":" + route.car.value
+            is EditDetails -> EDIT_DETAILS + listOf(route.car.value, saved(route.back)).joined()
             is RepairGuides -> REPAIR_GUIDES + route.car.value
-            is RepairGuide -> REPAIR_GUIDE + route.guide + ":" + route.car.value
+            is RepairGuide -> REPAIR_GUIDE + listOf(route.car.value, route.guide, saved(route.back)).joined()
             is Car3d -> CAR_3D + route.car.value
             is CarWalk -> CAR_WALK + route.car.value
+            is TakeCar -> TAKE_CAR + saved(route.back)
             else -> savedNames.entries.first { it.value == route }.key
         }
 
-        private fun restored(saved: String): Route? =
-            if (saved.startsWith(FROM_HOME)) restoredPlace(saved.removePrefix(FROM_HOME), CameFrom.Home) else restoredPlace(saved, CameFrom.Car)
-
-        private fun restoredPlace(saved: String, from: CameFrom): Route? = when {
+        private fun restored(saved: String): Route? = when {
             saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
-            saved.startsWith(LIVE_DATA) -> LiveData(CarId(saved.removePrefix(LIVE_DATA)), from)
-            saved.startsWith(DRIVE_HISTORY) -> DriveHistory(CarId(saved.removePrefix(DRIVE_HISTORY)), from)
+            saved.startsWith(LIVE_DATA) -> LiveData(CarId(saved.removePrefix(LIVE_DATA)))
+            saved.startsWith(DRIVE_HISTORY) -> DriveHistory(CarId(saved.removePrefix(DRIVE_HISTORY)))
             saved.startsWith(HEALTH_HISTORY) -> HealthHistory(CarId(saved.removePrefix(HEALTH_HISTORY)))
             saved.startsWith(CODES) -> Codes(CarId(saved.removePrefix(CODES)))
             saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
-            saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)), from)
-            saved.startsWith(LOGBOOK_ENTRY) -> entryRoute(saved.removePrefix(LOGBOOK_ENTRY), from)
-            saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)), from)
-            saved.startsWith(SERVICE_INTERVALS) -> ServiceIntervals(CarId(saved.removePrefix(SERVICE_INTERVALS)), from)
+            saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)))
+            saved.startsWith(LOGBOOK_ENTRY) -> entryRoute(saved.removePrefix(LOGBOOK_ENTRY))
+            saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)))
+            saved.startsWith(SERVICE_INTERVALS) -> ServiceIntervals(CarId(saved.removePrefix(SERVICE_INTERVALS)))
             saved.startsWith(SHARE_HISTORY) -> ShareHistory(restored(saved.removePrefix(SHARE_HISTORY)) as SharesHistory)
             saved.startsWith(GIVE_CAR) -> GiveCar(restored(saved.removePrefix(GIVE_CAR)) as ShareHistory)
             saved.startsWith(SHARE_SCAN) -> ShareScan(restored(saved.removePrefix(SHARE_SCAN)) as SharesScan)
-            saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
+            saved.startsWith(TROUBLE_CODE) -> troubleCodeRoute(saved.removePrefix(TROUBLE_CODE))
+            saved.startsWith(RECALLS) -> Recalls(CarId(saved.removePrefix(RECALLS)))
+            saved.startsWith(TEST_RESULTS) -> TestResults(CarId(saved.removePrefix(TEST_RESULTS)))
+            saved.startsWith(LEAK_CHECK) -> LeakCheck(CarId(saved.removePrefix(LEAK_CHECK)))
+            saved.startsWith(LEAK_PLACES) -> saved.removePrefix(LEAK_PLACES).split(":", limit = 2).let { (fluid, car) -> LeakPlaces(CarId(car), LeakingFluid.valueOf(fluid)) }
+            saved.startsWith(EDIT_DETAILS) -> saved.removePrefix(EDIT_DETAILS).parts().let { (car, back) -> restored(back)?.let { EditDetails(CarId(car), it) } }
             saved.startsWith(REPAIR_GUIDES) -> RepairGuides(CarId(saved.removePrefix(REPAIR_GUIDES)))
-            saved.startsWith(REPAIR_GUIDE) -> saved.removePrefix(REPAIR_GUIDE).split(":", limit = 2).let { (guide, car) -> RepairGuide(CarId(car), guide) }
+            saved.startsWith(REPAIR_GUIDE) -> saved.removePrefix(REPAIR_GUIDE).parts().let { (car, guide, back) -> restored(back)?.let { RepairGuide(CarId(car), guide, it) } }
             saved.startsWith(CAR_3D) -> Car3d(CarId(saved.removePrefix(CAR_3D)))
             saved.startsWith(CAR_WALK) -> CarWalk(CarId(saved.removePrefix(CAR_WALK)))
+            saved.startsWith(TAKE_CAR) -> restored(saved.removePrefix(TAKE_CAR))?.let(::TakeCar)
             else -> savedNames[saved]
         }
 
         private fun List<String>.joined(): String = JsonArray(map(::JsonPrimitive)).toString()
 
-        private fun entryRoute(saved: String, from: CameFrom): LogbookEntry {
-            val names = Json.parseToJsonElement(saved).jsonArray.map { it.jsonPrimitive.content }
-            return LogbookEntry(CarId(names[0]), EntryName(names[1]), from, names.getOrNull(2)?.let(::EntryName))
+        private fun String.parts(): List<String> = Json.parseToJsonElement(this).jsonArray.map { it.jsonPrimitive.content }
+
+        private fun entryRoute(saved: String): LogbookEntry {
+            val names = saved.parts()
+            return LogbookEntry(CarId(names[0]), EntryName(names[1]), names.getOrNull(2)?.let(::EntryName))
         }
 
-        private fun frameRoute(saved: String): FreezeFrame {
+        private fun troubleCodeRoute(saved: String): TroubleCode {
             val (code, car) = saved.split(":", limit = 2)
-            return FreezeFrame(CarId(car), checkNotNull(DtcCode.parse(code)) { "no trouble code in $saved" })
+            return TroubleCode(CarId(car), checkNotNull(DtcCode.parse(code)) { "no trouble code in $saved" })
         }
     }
 }

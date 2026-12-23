@@ -34,13 +34,14 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `GET /diagnostic_logs?since=<time>` and `GET /diagnostic_logs/<id>` with `X-Otto-Admin-Key` | `200` with a page of batches, or one batch with its lines, for the admin key. `404` without it. See [read the diagnostic logs](#read-the-diagnostic-logs). |
 | `PUT /diagnosis_outcomes/<outcome_id>` with one diagnosis case | `201` when the case is new, `200` when it replaces the install's stored copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing changes. `429` with `outcomes_today` and `daily_outcome_limit` for a new case after 20 new ones in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
 | `POST /diagnosis_outcomes` with one judged outcome | The route of app versions before the `PUT`. `201` when it is stored, `200` when that `outcome_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `outcomes_today` and `daily_outcome_limit` after 20 new outcomes in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
-| `GET /diagnosis_outcomes?since=<time>` with `X-Otto-Admin-Key` | `200` with a page of outcomes for the admin key. `404` without it. See [read the outcomes](#read-the-outcomes). |
-| `GET /voice_tokens` | `200` with `bedrock.region`, where the next voice key works, and `app_check` with a `challenge` and its `nonce` when the backend wants an [app check](#app-check). It mints no key and counts nothing. The phone asks it when the home screen opens. `403` with `why: test_device` for a [test device](#test-devices). |
+| `GET /repair_cases?use=<use>&since=<time>` with `X-Otto-Admin-Key` | `200` with a page of clean repair cases that allow the use. `400` for an unknown use or a bad `since`. `404` without the key. See [read the repair cases](#read-the-repair-cases). |
+| `GET /voice_tokens` | `200` with `bedrock.region`, where the next voice key works, and `app_check` with a `challenge` and its `nonce` when the backend wants an [app check](#app-check). It mints no key and counts nothing. The phone asks it when the home screen opens. `403` with `why: test_device` for an install that [says it is a test device](#robots). |
 | `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Bedrock short-term key in `bedrock.key` with its `bedrock.region`, `voice_keys_today`, `daily_voice_key_limit`, `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. A minted answer also holds `spend_cents_this_month` and `monthly_spend_cap_cents`, and `app_check` with a `challenge` and its `nonce` when the backend wants an [app check](#app-check). `403` with `why: app_check` and the same `app_check` when the app check refuses the install. `429` with `why` once this month's estimated spend reaches the cap (`spend_limit`), today's talk reaches the daily minutes (`talk_limit`), after 48 keys in a UTC day (`daily_limit`), after 500 keys for all installs together in a UTC day (`all_installs_limit`), or after 120 requests from one address in a clock hour (`address_limit`), each with `resets_at`. `502` when Cartesia refuses or does not answer. `503` naming the missing secrets when the deploy lacks `CARTESIA_API_KEY` or the Bedrock secrets. See [direct voice keys](#direct-voice-keys). |
 | `POST /app_checks` with `platform`, `challenge`, and a proof | `200` with `outcome`, `passed`, `failed`, or `undecided`. `400` with `error` when the body is not valid, or when the challenge is another install's or more than 10 minutes old. `429` with `error: too_many_app_checks` after 20 in an hour from the install or 60 from one address. See [app check](#app-check). |
 | `POST /voice_talk` with `call_id` and `seconds` | `200` with `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. The phone reports how long a direct voice call has talked so far. See [direct voice keys](#direct-voice-keys). |
-| `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, how often Otto's diagnoses were right, the open cases, feedback counts, the app check, and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
+| `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, how often Otto's diagnoses were right, how many cases are open, what the repair data holds and allows, feedback counts, the app check, [who opened the data](#who-opened-the-data), and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
 | `GET /admin/bills` with `X-Otto-Admin-Key` | `200` with this month's Cartesia credits and AWS costs, each `ok`, `not_set_up`, or `unavailable` with its reason. `404` without the key. See [the business dashboard](#the-business-dashboard). |
+| `GET /admin/open_cases` with `X-Otto-Admin-Key` | `200` with `open_cases`, every case that still waits for a repair or its proof, oldest first. `404` without the key. See [the business dashboard](#the-business-dashboard). |
 | `POST /report_seals` with `sha256` | `201` with `seal`, a signed text that holds the fingerprint, the time, and whether the install has passed the [app check](#app-check). `400` with `error` when `sha256` is not 64 lowercase hex characters. `429` after 20 in an hour from the install or 60 from one address. Nothing is stored. See [report seals](#report-seals). |
 | `GET /report` | `200` with the page where a buyer checks a car history PDF. |
 | `POST /report_checks` with `sha256` and `seal` | `200` with `outcome`. `unchanged` comes with `sealed_at` and `app_confirmed`. The others are `changed` and `unknown_seal`. `400` when `sha256` is not valid. `429` after 60 in an hour from one address. |
@@ -52,7 +53,7 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `DELETE /push_registration` | `204` after the install's push registration and watched cars are deleted. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /app_versions/<platform>`, `GET /report`, `POST /report_checks`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `POST /tester_requests`, `GET /admin/tester_requests`, `DELETE /admin/tester_requests/<id>`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A body is a JSON object in UTF-8 with fewer than 1,000 digits in a row, and anything else gets `400`. It is read only once the token and any limit by address or install have passed. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. Puma closes the connection of a sender that goes over 16,000,000 bytes, `RequestBodyLimit::CUT_OFF_BYTES`. A day is a UTC day.
+Every request except `POST /installs`, `GET /app_versions/<platform>`, `GET /report`, `POST /report_checks`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /admin/open_cases`, `POST /tester_requests`, `GET /admin/tester_requests`, `DELETE /admin/tester_requests/<id>`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, `GET /repair_cases`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A body is a JSON object in UTF-8 with fewer than 1,000 digits in a row, and anything else gets `400`. It is read only once the token and any limit by address or install have passed. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. Puma closes the connection of a sender that goes over 16,000,000 bytes, `RequestBodyLimit::CUT_OFF_BYTES`. A day is a UTC day.
 
 When you add a field to a request, check the length or the exact format of its text before you convert, search, or tidy the text. The time that those steps take can grow with the square of the length. For example, `Time.iso8601` needs several seconds to read a time with 100,000 decimals.
 
@@ -201,6 +202,22 @@ A seller can hand a car's history to its new owner with a link. The seller's pho
 - A link works for 6 days. `DailyExpiry` then deletes the row, so a sealed car is gone within 7 days. **Delete my data** on the seller's phone deletes it at once.
 - The request logs filter `claim` and `sealed`.
 
+## Build a 3D car
+
+The phone sends photos of a car straight to [the builder](../car_builder/README.md#how-the-app-reaches-it), never to this backend. The backend decides who may build, signs the passes that the builder checks, and counts the finished cars. `CarBuild` holds the rules.
+
+| Request | Who | What it does |
+| --- | --- | --- |
+| `POST /car_builds` with `build_id` and `photos` | Phone | `201` with the build and `upload`, which holds the builder's `url`, a `pass`, and `expires_at`, 2 hours later. `build_id` is 22 base64url characters that the phone makes up. `photos` is how many photos will come, 20 to 108. The same `build_id` again renews the pass while the build runs. |
+| `GET /car_builds/:build_id` | Phone | `200` with `state`, `reason`, and `finished_builds`. A `ready` build adds `car`, a `url` and a `pass` for 1 hour. `404` for a build of another install. |
+| `POST /car_build_outcomes` | Builder | `204` when the outcome is stored, or was before. `410` when the build is gone, so the builder deletes the car. |
+
+- `POST /car_builds` refuses with an `error`: `app_check` (`403`), `one_at_a_time` or `build_is_over` (`409`), `daily_limit` after 3 builds of an install in a UTC day, `all_installs_limit` after 20 of all installs together (`429`), and `builder_not_configured` (`503`).
+- A build costs money when it starts, so the daily limits count every start. `finished_builds` counts only `ready` builds, over all phones of the account when the install is signed in. Nothing limits it yet, because Kevin has not picked plans.
+- A build that the builder says nothing about for 4 hours shows as `failed` with `builder_silent`.
+- The builder signs an outcome with HMAC-SHA256 under `CAR_BUILDER_SECRET`, over its time and its body. The backend refuses one that is more than 5 minutes old.
+- The row holds no photo and nothing about the car.
+
 ## The monthly spend cap
 
 Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each UTC month, 300 cents when the variable is unset. Rails cannot read the vendors' bills per install, so it estimates the spend from what it counts. `SpendRates` holds the rates.
@@ -216,18 +233,111 @@ Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each U
 
 ## The business dashboard
 
-`GET /admin` serves the [control center](../docs/control-center.md), one page that asks for the admin key, `FEEDBACK_READ_KEY`, keeps it in the browser's local storage, and reads `GET /admin/metrics`, `GET /admin/tester_requests`, and `GET /admin/bills` every minute. It shows how often Otto's diagnoses were right, the cases that still wait for a repair or its proof, this month's vendor bills, installs, active installs, new and returning installs, calls, talk minutes, consults, estimated spend for the month and each of the last 30 days, the 10 installs with the most estimated spend this month, feedback by kind for 7 days, diagnostic log batches uploaded today, how active phones did in the [app check](#app-check), and how many installs hit a cap.
+`GET /admin` serves the [control center](../docs/control-center.md), one page that asks for the admin key, `FEEDBACK_READ_KEY`, keeps it in the browser's local storage, and reads `GET /admin/metrics` and `GET /admin/bills` every minute. It reads `GET /admin/open_cases` and `GET /admin/tester_requests` once, when it opens or after a sign-in, because [each of those reads is recorded](#who-opened-the-data). It shows how often Otto's diagnoses were right, what the repair data holds and what it may be used for, the cases that still wait for a repair or its proof, this month's vendor bills, installs, active installs, new and returning installs, calls, talk minutes, consults, estimated spend for the month and each of the last 30 days, the 10 installs with the most estimated spend this month, feedback by kind for 7 days, diagnostic log batches uploaded today, how active phones did in the [app check](#app-check), who opened the data, and how many installs hit a cap.
 
 - An install is active on a day when it counted a usage turn, which is an alert turn or a voice key, or reported talk that day. Opening the app does not count. It did until 2026-12-22, because the home screen took a voice key. Returning installs were made more than 7 days ago and were active in the last 7 days.
 - A call is one `call_id` of one install in `voice_talks`. A call that talks across midnight UTC counts once in the month and on each day it talked.
 - The per-install spend is the estimate in [the monthly spend cap](#the-monthly-spend-cap), not a bill. The cost per active user divides the last 30 days' estimate by the installs active on those days.
-- `diagnoses` comes from `DiagnosisScoreboard`, over every outcome that the backend keeps. `first_guess` and `top_three` each hold `right` and `decided`, by [the scoring rule](#the-scoring-rule). `by_car` and `by_problem` hold the first guess's `right` and `decided` for each `name`, the most decided first, without the names that have nothing decided. A problem is a code family, the first three characters of a code, such as `P03`, or the symptom of a case with no codes. A case with codes in two families counts in each. A car with no make is `Unknown car`.
+- `diagnoses` comes from `DiagnosisScoreboard`, over [the clean repair cases](#read-the-repair-cases) that the backend keeps. `by_car`, `waiting`, and the open cases count the cases that allow `score_by_car`. The rest count the ones that allow `score_by_code`. See [what a case may be used for](#what-a-case-may-be-used-for). `first_guess` and `top_three` each hold `right` and `decided`, by [the scoring rule](#the-scoring-rule). `by_car` and `by_problem` hold the first guess's `right` and `decided` for each `name`, the most decided first, without the names that have nothing decided. A problem is a code family, the first three characters of a code, such as `P03`, or the symptom of a case with no codes. A case with codes in two families counts in each. A case with no readable code and no symptom counts under `unknown`, and a car with no make is `Unknown car`.
 - `diagnoses.left_out` counts the confirmed and failed cases that the scores leave out, as `bronze` and `set_aside`.
-- `diagnoses.open` lists the cases whose `result` is `open` or `fixed`, oldest first. Each holds `car`, `codes`, `symptom`, `first_guess`, `result`, `fixed`, `driver_says_fixed`, `grade`, `opened_on`, and `days_open`, and no install id. A case leaves the list 90 days after its last upload, `DiagnosisScoreboard::OPEN_FOR`.
+- An open case is one whose `result` is `open` or `fixed`. `diagnoses.waiting` counts them, and `GET /admin/open_cases` lists them, oldest first. Each holds `car`, `codes`, `symptom`, `first_guess`, `result`, `fixed`, `driver_says_fixed`, `grade`, `opened_on`, and `days_open`, and no install id. A case leaves the count and the list 90 days after its last upload, `DiagnosisScoreboard::OPEN_FOR`.
+- `repair_data` comes from `RepairDataSummary`, over every case of a real phone, whatever the case allows. It holds only counts: `cases`, `grades`, `waiting`, `readings_before_and_after` for the cases with engine readings from both times, and `uses`, with the plain `words` and the number of `cases` for each use. Its `waiting` has no 90-day limit, so it can be higher than `diagnoses.waiting`.
 - `diagnoses.quotable_at` is 30. Until that many first guesses are decided, the page says that the rate is too early to quote.
-- Google Play test devices stay out of users, calls, charts, top users, diagnoses, signals, and caps, and show only as the `test_devices` count. See [test devices](#test-devices).
-- `app_check` holds which platforms are set up, the switch's date, the phones active in the last 7 days by outcome, and their five commonest reasons. With a date set, it also counts the phones registered since then, how many of them passed, and the five commonest reasons why the others did not.
-- `money` holds this month's revenue, estimated cost, and estimated profit. Otto charges nothing yet, so `charging` is `false` and `revenue_cents` is `0`. The cost counts every install, test devices included, because their calls were paid for.
+- [Robots](#robots) stay out of users, calls, charts, top users, diagnoses, repair data, open cases, signals, and caps. `users.robots` counts them.
+- `app_check` holds which platforms are set up, the switch's date, and the phones active in the last 7 days. `active_7d` counts people by outcome and the phones that the check marked as `robots`. `top_reasons_7d` holds the five commonest reasons over both. If the check broke for everybody, every new phone would look like a robot, so this block shows robots instead of leaving them out. With a date set, it also counts the phones registered since then, robots included, how many of them passed, and the five commonest reasons why the others did not.
+- `data_reads` holds `dataset`, `reads`, `rows`, and `last_at` for each table that was opened in the last 30 days, the most recently opened first. See [who opened the data](#who-opened-the-data).
+- `money` holds this month's revenue, estimated cost, and estimated profit. Otto charges nothing yet, so `charging` is `false` and `revenue_cents` is `0`. The cost counts every install, robots included, because their calls were paid for.
+- `GET /admin/bills` asks Cartesia's `GET /usage/credits` with `CARTESIA_ADMIN_API_KEY` and keeps the answer 10 minutes, and asks AWS Cost Explorer's `GetCostAndUsage` with the `otto-cost-reader` key, `AWS_COST_ACCESS_KEY_ID` and `AWS_COST_SECRET_ACCESS_KEY`, and keeps the answer 6 hours, because each Cost Explorer request costs $0.01. `VendorBills` holds the times. A failure is not kept, so the next read asks again.
+- An install shows as the first 8 characters of its id. The open cases and the scores by car show a car's year, make, and model, with no install. The page shows no token, transcript, or VIN.
+
+## Who opened the data
+
+Each time somebody opens people's data with the admin key, the server records it in `data_reads`. A row says how often one table was opened in one UTC hour, how many rows that showed, and when it was last opened. It holds no IP address, no key, and no install id. The control center shows the last 30 days.
+
+- `AdminOnly` checks the key. `AdminRead` includes it and adds the paging and the record. `page` records each page, and an action that does not page calls `opened` before it answers.
+- A read that cannot be recorded is not served. It answers `500`.
+- A refused key, a row that is not there, a bad `since`, and a delete record nothing.
+- `GET /admin/metrics` and `GET /admin/bills` record nothing either, because they show counts and costs, and the control center asks for them every minute. The metrics name the 10 heaviest users, each by the first 8 characters of its install id.
+- `test/integration/data_reads_test.rb` asks every `GET` route that includes `AdminOnly`, so a new one that records nothing fails.
+- Everybody uses the same key, so this cannot say who opened the data. It does not see somebody who connects to the database itself.
+- A row is kept for 365 days, `DataRead::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it.
+
+## The second lock
+
+The disk of the database is encrypted, but whoever can open the database, or gets a copy of it, can read its tables. So the server can seal the columns that hold what people said and who they are, with a key that is not in the database. These are all the columns that [the data catalog](#what-each-field-is) labels `words` or `identity`:
+
+| Table | Sealed columns |
+| --- | --- |
+| `call_transcripts` | `turns`, `log`, `tool_answers` |
+| `feedbacks` | `summary`, `user_said` |
+| `consults` | `answer` |
+| `users` | `name` |
+| `tester_requests` | `name`, `email` |
+
+- `ColumnSeal`, in `app/second_lock/`, seals with AES-256-GCM through Active Record Encryption. Its key comes from `SECRET_KEY_BASE`, so there is no new secret to set. A model names its columns with `seals`, from `SealedColumns`.
+- A sealed value is JSON such as `{"p":"...","h":{"iv":"...","at":"..."}}`, in the same column. In a `jsonb` column, a plain value is a list and a sealed one is an object.
+- A model reads both kinds. It returns a plain value as it is. A sealed value that does not open raises `ActiveRecord::Encryption::Errors::Decryption`, and the request answers `500`, so no phone gets sealed text.
+- A user can type text that looks sealed. The server always seals such text, so it comes back as the user typed it.
+- No answer of an endpoint changes. Sealed lists cannot be counted in SQL, so [a transcript](#call-transcripts) keeps its counts. A sealed email differs each time, so [a tester request](#tester-requests) is found by a digest.
+
+The lock does not protect against somebody who has both the database and the server's secrets. It does not protect against somebody who controls the server either, because the server opens the values to answer. The other columns, such as the car, the codes, the times, and the ids, stay plain. A report that is filed as [a GitHub issue](#feedback-issues) is plain text on GitHub.
+
+### Turn it on
+
+The lock comes in two releases, because old and new code run side by side during a deploy, and because a bad release is rolled back to the one before. Code from before the lock would send sealed text to a phone, or file it as a GitHub issue.
+
+1. The first release can open sealed values, and still writes plain text.
+2. Once the first release is live and works, change this line in `config/application.rb` and ship it in the next one. A rollback then lands on code that opens what was sealed.
+
+	```ruby
+	config.x.second_lock_on = true
+	```
+
+Before that release, [keep a copy of `SECRET_KEY_BASE`](../docs/aws-setup.md#keep-a-copy-of-the-keys-that-open-data). Whoever loses it then loses the sealed text for good.
+
+[The daily expiry](#the-daily-expiry) seals the rows that are still plain, the first time when the new server boots. The next run, a day later, seals what the old server wrote while the deploy was running. `PlainRowSealing` seals one row at a time. It gives a transcript its counts and a tester request its digest first, and it changes no time. Each table logs `seal_plain_rows table=<table> sealed=<count> failed=<count>`. A row that fails logs its id and the error's class, never its text, and the next run tries it again.
+
+From then on, [a rollback must not go past the first release](../docs/server-down.md#roll-back-the-server).
+
+### Read a sealed value by hand
+
+Open a Rails console that has the `SECRET_KEY_BASE` that sealed the value. With the database, read the row through its model:
+
+```ruby
+Feedback.find(12).user_said
+```
+
+With only a copied value, ask the column's type to open it:
+
+```ruby
+Feedback.type_for_attribute(:user_said).deserialize('{"p":"...","h":{"iv":"...","at":"..."}}')
+```
+
+### Change `SECRET_KEY_BASE`
+
+Once the lock is on, whoever loses `SECRET_KEY_BASE` loses every sealed value for good. No backup helps, because the backups hold the same sealed values. To change it, keep the old one as a second key until nothing is sealed with it. That takes three releases:
+
+1. Seal with the new key, and still open with the old one. Store the old value as a new secret, such as `OLD_SECRET_KEY_BASE`, and pass it to the container in `.github/workflows/deploy-backend.yml`. Put its key first in `ColumnSeal::Keys.secrets`. Every key in the list opens, and the last one seals. Set the new `SECRET_KEY_BASE`, and ship. Until the deploy is over, the server that is still running cannot open what the new one sealed, and answers `500` for it.
+
+	```ruby
+	def secrets
+	  [
+	    Rails.application.key_generator(ENV.fetch("OLD_SECRET_KEY_BASE")).generate_key(PURPOSE, 32),
+	    Rails.application.key_generator.generate_key(PURPOSE, 32)
+	  ]
+	end
+	```
+
+2. In the next release, seal every row again in a migration. By then, no server that is still running seals with the old key. Lock each row, so that the migration does not write over a change that a phone sends at that moment:
+
+	```ruby
+	PlainRowSealing::MODELS.call.each { |model| model.find_each { |row| row.with_lock { row.encrypt } } }
+	```
+
+	The migration must also give each tester request its digest under the new key. Somebody who asked again after step 1 has two rows by then, because the old digest did not match. Keep the newer one.
+3. Remove the old key in a later release, at least 8 days after step 2. The nightly copies from before step 2 hold values that only the old key opens.
+
+A new `SECRET_KEY_BASE` also ends old [report seals](#report-seals) and [Apple tokens](#apple-tokens).
 
 ## Tester requests
 
@@ -235,19 +345,26 @@ Kevin chose on 2026-12-22 to keep the website's sign-ups on this server. [The we
 
 - `TesterRequestForm` checks the answers. `phone` is `Android` or `iPhone`, `year` is four digits as text, and `reason` is `Car owner`, `Mechanic`, `Recruiter`, or empty. `company` is a field that people cannot see, so a request that fills it in comes from a script and gets `400`.
 - The email is stored in lower case and is unique. The answer is the same for a new email and a known one, so the form does not tell who has asked before.
+- `TesterRequest.keep` finds an earlier request by `email_digest`, an HMAC-SHA256 of the email under a key derived from `SECRET_KEY_BASE`. A row from an older server has no digest. `keep` gives it one first, so the same email stays one row.
 - `TesterRequestsController::SITE` is the one website that may read the answer, through `Access-Control-Allow-Origin`. The form sends its JSON as `text/plain`, so the browser asks no permission first.
 - The log holds the phone's kind and the reason for a refusal, and none of the answers.
 - A request is kept for 1 year, `TesterRequest::KEPT_FOR`, or until Kevin deletes it. It hangs off no install, so **Delete my data** does not reach it.
 
-## Test devices
+## Robots
 
-Google Play runs each new build on Firebase Test Lab devices for its pre-launch report. Each one registers an install and often taps the call button. `installs.device` tells them apart from people.
+Google Play opens each new build on machines of its own. Each run registers a new install and often starts a call. The app tells the backend when Android says that it runs on a Google test device, but these machines do not say so. Between 2026-12-22 22:08 and 2026-12-23 00:31 UTC, 20 installs registered while 11 builds went to Google Play, and none of them named itself a test device. So the [app check](#app-check) marks robots too.
 
-- `phone` is the default. The Android app sends `test_lab` when the system setting `firebase.test.lab` is `true`. The iPhone app always sends `phone`, because Apple's review devices carry no such mark.
-- A `test_lab` install gets `403` with `why: test_device` from `POST /voice_tokens` and `GET /voice_tokens`, so it never spends Cartesia or Bedrock.
-- `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261222000003` set it once. It is a guess, so these installs still get voice keys. The first request that such an install sends more than a day after it registered, `Install::TEST_DEVICE_GONE_AFTER`, turns it into a `phone`, because a test device registers a new install on each run. A person who used Otto on a single day stays counted among the test devices.
-- `GET /admin/bills` asks Cartesia's `GET /usage/credits` with `CARTESIA_ADMIN_API_KEY` and keeps the answer 10 minutes, and asks AWS Cost Explorer's `GetCostAndUsage` with the `otto-cost-reader` key, `AWS_COST_ACCESS_KEY_ID` and `AWS_COST_SECRET_ACCESS_KEY`, and keeps the answer 6 hours, because each Cost Explorer request costs $0.01. `VendorBills` holds the times. A failure is not kept, so the next read asks again.
-- An install shows as the first 8 characters of its id. The open cases and the scores by car show a car's year, make, and model, with no install. The page shows no token, transcript, or VIN.
+`Install.people` and `Install.robots` split the installs in two. An install is a robot when either of these is true:
+
+- Its `installs.device` is not `phone`.
+- Its app check has a reason in `AppCheck::ROBOT_SIGNS`, and that check was made less than a day after the install registered. Each sign means that Google does not vouch for the device, or that the device has no working Google Play with an account. Otto comes only from Google Play, so a person's phone normally has both.
+
+A robot registers a new install on each run. So an install that was only guessed to be a robot becomes a person when it comes back a day after it registered, `Install::ROBOT_GONE_AFTER`. Until then the guess can be wrong.
+
+- The backend works the split out on each read and stores nothing. A person whose phone shows a sign counts from the first check that is made a day or more after they registered, or at once when the phone passes. A person who never comes back after the first day stays a robot.
+- `phone` is the default `device`. The Android app sends `test_lab` when the system setting `firebase.test.lab` is `true`. The iPhone app always sends `phone`, because Apple's review devices carry no such mark.
+- A `test_lab` install gets `403` with `why: test_device` from `POST /voice_tokens` and `GET /voice_tokens`, so it never spends Cartesia or Bedrock. The other robots are guesses, so they still get voice keys, unless [the app check refuses them](../docs/app-check.md#refuse-phones-that-have-not-passed).
+- `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261222000003` set it once. The first request that such an install sends more than a day after it registered turns it into a `phone`.
 
 ## Vehicle knowledge
 
@@ -296,7 +413,7 @@ Each name the first rule finds then widens once through the alias and family rul
 | BMW | A series, such as `3 Series` | Each model number in it, such as `328I` and `335I XDRIVE` |
 | Mercedes-Benz | A model number, such as `C300` | Its class, such as `C-CLASS` |
 
-`VehicleAliases::MAKES` maps `Chevy`, `VW`, `Mercedes`, and `Benz` to NHTSA's make names.
+`VehicleAliases.make` gives a make the one name that NHTSA files it under. It compares letters and digits only, so `Mercedes Benz` and `mercedes-benz` are both `MERCEDES-BENZ`. `VehicleAliases::MAKES` also maps `Chevy`, `VW`, `Mercedes`, and `Benz`. A make that is not in that table stays as it was typed, in capitals.
 
 The rules exist because NHTSA files one car under different names. The recall API knows the 2013 F-150 as `F-150`, while the complaint API and the model list know it by its cab, such as `F-150 SUPERCAB`. The recall API knows the 2004 330i as `330I`, while its complaints sit under `3 SERIES`. Rails asks both APIs for every name in `nhtsa_models` and counts a recall or a complaint once, by its campaign number or its complaint id.
 
@@ -450,7 +567,7 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 - An upload with no `log` comes from an app built before the field, and its row keeps an empty log. A `log` that is `null` gets `400`. The same holds for `tool_answers`. An upload with no `car` keeps `null`.
 - The 4,000,000-byte body cap applies. A transcript at every limit at once, 1,000 turns of 20,000 characters and 5,000 log lines of 500 characters, holds over 22,000,000 bytes and gets `413`. The phone must keep a call's upload under the cap.
 - A turn whose text holds a VIN, by [the VIN check](#the-vin-check), is withheld: the row keeps the other turns and counts the withheld ones in `turns_withheld`. A log line that holds a VIN is withheld in the same way and counted in `log_withheld`, and a tool answer in `tool_answers_withheld`. A VIN in `call_id`, `app_version`, a tool name, or the car's `make`, `model`, or `codes` refuses the upload. The phone sends no VIN, and the row keeps no VIN or VIN hash.
-- The row in `call_transcripts` keeps the install id, the fields above, `turns_withheld`, `log_withheld`, `tool_answers_withheld`, and `uploaded_at`. `(install_id, call_id)` is unique, so a retried upload stores nothing new.
+- The row in `call_transcripts` keeps the install id, the fields above, `turns_withheld`, `log_withheld`, `tool_answers_withheld`, and `uploaded_at`. It also keeps how many turns, log lines, and tool answers it holds, in `turn_count`, `log_lines`, and `tool_answer_count`. A row from an older server has no counts, so the list counts its arrays. `(install_id, call_id)` is unique, so a retried upload stores nothing new.
 - Under the install's lock, a new call counts the install's transcripts uploaded today. At 50 it gets `429` and nothing is stored. A repeat of a stored call still answers `200`. The cap is `CallTranscript::DAILY_LIMIT`.
 - All installs together may store 2,000 new transcripts and 25 MB of them in a UTC day, `CallTranscript::ALL_INSTALLS_DAILY_LIMIT` and `CallTranscript::ALL_INSTALLS_DAILY_BYTES`, so a script that registers installs cannot fill the [database's disk](#the-daily-byte-limits). Past either, a new call gets `429` with `why: all_installs_limit`, and a repeat still answers `200`. The phone reads any status but `400` and `413` as a failure to retry later, so it keeps the call and sends it again. Both are read before the install's lock, so uploads at the same moment can pass them by a few.
 - Each upload logs `call_transcript stored`, `call_transcript repeated`, `call_transcript refused`, or `call_transcript all_installs_refused`, and each delete logs `call_transcripts deleted=<count>`. The log filter hides the turns, the voice log, the car, and the tool answers.
@@ -483,7 +600,7 @@ The phone uploads its own log of the adapter and the car outside calls, so the t
 - A line that holds a VIN, by [the VIN check](#the-vin-check), is withheld and counted in `lines_withheld`. A VIN in `app_version` refuses the batch. `batch_id` is not checked, because a random id can look like a VIN by chance.
 - The row in `diagnostic_logs` keeps the install id, the fields above, `lines_withheld`, `first_at` and `last_at`, the earliest and latest `at` of the batch, withheld lines included, `crashed`, true when a line has the `crash` topic, and `uploaded_at`. `(install_id, batch_id)` is unique, so a retried upload stores nothing new.
 - Under the install's lock, a new batch counts the install's batches uploaded today. At 60, `DiagnosticLog::DAILY_LIMIT`, it gets `429`. All installs together may store 20,000 new batches and 50 MB of them in a UTC day, `DiagnosticLog::ALL_INSTALLS_DAILY_LIMIT` and `DiagnosticLog::ALL_INSTALLS_DAILY_BYTES`. A repeat still answers `200`. A full batch of 1,500 lines of 300 characters is under 1 MB, inside the body cap.
-- A Google Play test device's batch is stored like any other. The admin read names each install's device, so a reader can leave test devices out.
+- A [robot's](#robots) batch is stored like any other. The admin read names each install's `device`, which tells a reader only about the robots that `device` marks.
 - Each upload logs `diagnostic_log stored`, `diagnostic_log repeated`, `diagnostic_log refused`, or `diagnostic_log all_installs_refused`, and each delete logs `diagnostic_logs deleted=<count>`. The log filter hides the lines.
 - A batch is kept for 90 days after it was uploaded, `DiagnosticLog::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it, and `DELETE /install` deletes it with the install.
 
@@ -590,9 +707,52 @@ The top three count confirmed gold and silver cases only, without those where th
 
 `tools/evals/score.py` holds the same rule in Python. `tools/evals/score_cases.json` lists cases with their expected verdicts, and `test/integration/diagnosis_scoreboard_test.rb` and `tools/evals/score_selftest.py` both run it. Change the rule in both places and in that file together.
 
-### Read the outcomes
+### What a case may be used for
 
-`GET /diagnosis_outcomes?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `outcomes`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is. Each row holds `id`, `uploaded_at`, `created_at`, `outcome_id`, and the fields above, without the install id. A replaced case moves to its new `uploaded_at`, so a reader that continues from its last `since` gets the new copy. The key is `FEEDBACK_READ_KEY`. `tools/evals/score.py` reads the rows, prints the score, and saves them with `--save`.
+A case may be used only as [the privacy policy](../docs/privacy-policy.md) said when the phone sent it. [`SharingTerms`](app/repair_data/sharing_terms.rb) lists each wording of that sentence, the time from which it counts, and the uses it allows. It also names three uses that no wording allows yet, so asking for one answers no case.
+
+- A use is allowed for a case only if the policy allowed it both times: when the server first got the case from any phone, and when it last did. So neither a phone that sends an old case again nor a new phone that sends an old phone's case widens what its owner agreed to, and a stricter wording narrows it. A case from before the first wording allows nothing.
+- Kevin ruled on 2026-12-22 that Otto may use the repairs in his answers to other owners, only as counts, and only from at least 5 owners of similar cars. The use is `answer_owners`. No code gives those counts yet. The code that does must refuse a count from fewer than 5 owners. The server knows installs and not people, so the policy says that each copy of the app counts as one owner.
+- The rule guards `GET /repair_cases`, `GET /admin/open_cases`, and the scores of `GET /admin/metrics`. It does not guard the database. Somebody who connects to it can read every row.
+
+When the sentence in the policy changes, `test/repair_data/sharing_terms_test.rb` fails until the new wording is in the list:
+
+1. Add a `Wording` with the next number, the exact sentence, and the uses that it allows.
+2. Set `from` to a time after the merge, such as the end of that day. A case that a phone sends before people could read the new wording must not count under it.
+
+### Read the repair cases
+
+`GET /repair_cases?use=<use>&since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with the cases that allow that use. The key is `FEEDBACK_READ_KEY`. `tools/evals/score.py` and `tools/evals/export_repairs.py` read it.
+
+| Field | What it holds |
+| --- | --- |
+| `use` | The use that was asked for. |
+| `wordings` | Each wording of the policy, with its `number`, `from`, `text`, and `uses`. |
+| `without_permission` | How many cases of real phones do not allow the use, whenever they were sent. |
+| `cases` | Up to 200 clean cases last sent from `since` on, the oldest first. A case names no install. |
+| `next` | Where the next page starts, as in [the feedback](#read-the-feedback), or `null`. Send the same `use` with it. |
+
+- A missing or unknown `use` gets `400` with the known ones. A use that no wording allows gets `200` with no cases.
+- [Robots](#robots) stay out.
+- Two phones can send one diagnosis, such as two phones of one account or a restored phone. `RepairCases` answers it as one case. The first and the last send count over all its copies. The rest comes from one copy, a judged one before a waiting one, because a restored phone can hold an older state. Of two such copies the last sent wins.
+- A case that a phone sends again moves to its new time, so a reader can see it on two pages. The copy with the newest `last_sent_at` is the right one.
+
+`RepairCase` cleans a case, and nothing after it cleans one again. [The fields of a case](#diagnosis-outcomes) say what most values mean. These differ:
+
+| Field | What the clean case holds |
+| --- | --- |
+| `case_id`, `first_sent_at`, `last_sent_at` | The `outcome_id`, the earliest `created_at` of its copies, and the latest `uploaded_at`. |
+| `permission` | The number of the wording at the first send and at the last send, or `null` before the first wording, and the uses that both allow. |
+| `car` | The make under [its one name](#name-matching), the model without extra spaces, `model_key` for grouping, the engine size with one decimal, and the `gearbox`, `speeds`, and `miles` of the evidence. |
+| `guesses`, `repair` | `ranked` and `fixed`. |
+| `grade` | The grade, or what the proof earns when the phone sent none. |
+| Each list of codes | Upper case, sorted, and each code once. Text that is not a trouble code is left out. |
+| `freeze_frame` | `null` when its code is not a trouble code. |
+| `codes_dropped` | How many codes were left out, in the whole case. |
+
+`null` means not known, not read, or never sent. `[]` means that the list was read and was empty.
+
+`tools/evals/repair_cases_answer.json` holds one answer with invented cases. `test/integration/repair_cases_answer_test.rb` compares the route with it, and the export's self-test reads it. A change to the answer changes that file too.
 
 ## Push notifications
 
@@ -606,19 +766,52 @@ The backend sends recall alerts through Firebase Cloud Messaging (FCM HTTP v1). 
 - FCM's `UNREGISTERED` or `INVALID_ARGUMENT` for a token deletes the registration and its cars. Any other failure leaves the recall new for the next hour.
 - Without `FCM_SERVICE_ACCOUNT_JSON`, the server logs `push off` at boot and sends nothing. Registrations are still kept.
 
+## What each field is
+
+[`config/data_catalog.yml`](config/data_catalog.yml) says what kind of data each stored column holds, which keys each JSON column holds, and how the rows of each table go away. `test/config/data_catalog_test.rb` compares it with the live schema, [the daily expiry](#the-daily-expiry), the routes, and the forms that check an upload. A new table, a new column, or a new key that the catalog does not name fails the test.
+
+| Label | What it marks |
+| --- | --- |
+| `words` | What somebody said or wrote, or what Otto told them. |
+| `identity` | A person's name or email address. |
+| `secret` | A token, a key, or a phone's own encrypted copy. The server holds it only as a digest or sealed. |
+| `car` | A car, its trouble, or its repair. |
+| `usage` | A count, a time, a version, a setting, or a result. |
+| `link` | An id that ties a row to an install, an account, a sign-in, or another row. |
+| `public` | Data that NHTSA publishes. It is about no user. |
+
+To add a column:
+
+1. Put its name under one label in the `fields` of its table.
+2. For a JSON column, list its keys under `inside`, and add the constant that its form checks to `CHECKED_AT_THE_DOOR` in the test. Write `plain` for a list of plain values, or `server` for what the server builds from Google's or Apple's answer.
+3. Check [the privacy policy](../docs/privacy-policy.md), [the Play data safety answers](../docs/play/data-safety.md), and [the App Store privacy answers](../docs/app-store/app-privacy.md), because a new column can be new collection.
+
+A new table also says under `gone` how its rows go away:
+
+- `with: installs` or `with: users`: the database deletes a row with its install or its user.
+- `step` and `days`: a step of the daily expiry deletes a row at that age.
+- `queue`: each row is work to do, and a step of the daily expiry deletes the row once that work is done.
+- `request`: a request to this route deletes the row itself.
+- `never`: only for data about no install and no user.
+
+A column labelled `words` or `identity` must also be one that its model can seal, and no other column may be. See [the second lock](#the-second-lock).
+
+The test cannot tell whether a label is right. It also takes the catalog's word for what a `plain` or `server` column holds, and for which table a `queue` step works. A reviewer checks these.
+
 ## The daily expiry
 
-`DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback, call transcripts, diagnostic logs, diagnosis outcomes, usage turns, talk, consults, the all-installs counts of voice keys and consults, and tester requests when the Rails server boots and every 24 hours after, from a thread in the Puma process. After the deletes, it clears the answers of [consults](#consults) older than 7 days, files [feedback that has no issue](#feedback-issues), deletes the GitHub issues that `DELETE /install` queued, then revokes the [Apple tokens](#apple-tokens) that `DELETE /account` left queued. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `<kind> deleted=<count>`, such as `feedback_expiry deleted=3` or `voice_key_day_expiry deleted=1`. Usage turns, talk, and consults are deleted by day, each through an index on `day`. A failed kind logs `<kind> failed error=<class>`, the other kinds still run, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
+`DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback, call transcripts, diagnostic logs, diagnosis outcomes, usage turns, talk, consults, the all-installs counts of voice keys and consults, tester requests, and the record of [who opened the data](#who-opened-the-data) when the Rails server boots and every 24 hours after, from a thread in the Puma process. After the deletes, it clears the answers of [consults](#consults) older than 7 days, files [feedback that has no issue](#feedback-issues), deletes the GitHub issues that `DELETE /install` queued, then revokes the [Apple tokens](#apple-tokens) that `DELETE /account` left queued. Last, it seals the rows that are still plain, once [the second lock](#turn-it-on) is on. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `<kind> deleted=<count>`, such as `feedback_expiry deleted=3` or `voice_key_day_expiry deleted=1`. Usage turns, talk, and consults are deleted by day, each through an index on `day`. A failed kind logs `<kind> failed error=<class>`, the other kinds still run, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
 
 ## Configuration
 
 | Variable | Use |
 | --- | --- |
 | `DATABASE_URL` | The Postgres database. Production reads it and nothing else, so the database host can change without a code change, and fails to boot without it. Development and test default to the local `backend_development` and `backend_test` databases. |
-| `SECRET_KEY_BASE` | Rails' own secret. Production has no `credentials.yml.enc`. Keep it: [report seals](#report-seals) check only with it, and the stored [Apple tokens](#apple-tokens) open only with it, so after a change an account that is deleted cannot be revoked at Apple until its user signs in again. |
+| `SECRET_KEY_BASE` | Rails' own secret. Production has no `credentials.yml.enc`. Keep it: [report seals](#report-seals) check only with it, and the stored [Apple tokens](#apple-tokens) open only with it, so after a change an account that is deleted cannot be revoked at Apple until its user signs in again. Once [the second lock](#the-second-lock) is on, losing it loses what people said, their names, and their email addresses for good. [Change it](#change-secret_key_base) only with the old one as a second key. |
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car and its codes a new hash, so a consult after the change does not reuse an answer saved before it. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key of the consult fallback to `gemini-4-neon`. Production fails to boot without it. |
-| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, and `GET /diagnosis_outcomes`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, all six answer `404`. See [read the feedback](#read-the-feedback). |
+| `FEEDBACK_READ_KEY` | The admin key for every request that takes `X-Otto-Admin-Key`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, they all answer `404`. See [read the feedback](#read-the-feedback). |
+| `CAR_BUILDER_URL`, `CAR_BUILDER_SECRET` | The address of [the 3D car builder](#build-a-3d-car), and the 64 hex characters that it shares with this backend, from `openssl rand -hex 32`. Optional. Without both, `POST /car_builds` answers `503`. The server refuses to boot with only one of the two. |
 | `FEEDBACK_ISSUES_TOKEN`, `FEEDBACK_ISSUES_REPO` | A GitHub token with **Issues** and **Administration** read and write, and the repository as `owner/name`, for [feedback issues](#feedback-issues). Optional. Without both, feedback is stored and not filed. Only one of the two, or a repository that is not `owner/name`, refuses to boot. Set them with `gh secret set FEEDBACK_ISSUES_TOKEN --repo kevinmyo-code/carwiz` and `gh variable set FEEDBACK_ISSUES_REPO --repo kevinmyo-code/carwiz --body <owner>/<name>`, then run **Deploy backend**. GitHub refuses secret and variable names that start with `GITHUB_`. |
 | `CARTESIA_API_KEY` | The Cartesia API key for voice keys. Optional. Without it, `POST /voice_tokens` answers `503`. See [direct voice](../docs/direct-voice.md#set-it-up). |
 | `BEDROCK_TOKEN_ACCESS_KEY_ID`, `BEDROCK_TOKEN_SECRET_ACCESS_KEY` | The access key of the IAM user that signs Bedrock keys. Optional. Without both, `POST /voice_tokens` answers `503`. |
@@ -637,6 +830,8 @@ The backend sends recall alerts through Firebase Cloud Messaging (FCM HTTP v1). 
 | `APPLE_TEAM_ID` | The 10-character Apple Team ID, part of the App ID that an iPhone's proof must name, and the issuer of the client secret for [Apple tokens](#apple-tokens). Optional. See [set up the iPhone](../docs/app-check.md#set-up-the-iphone). |
 | `APP_CHECK_ENFORCED_FROM` | A UTC date such as `2027-01-15`. Installs registered on or after it need a passed app check for voice keys and consults. Optional, and unset nobody is refused. It refuses to boot without both values above. Kevin decides when to set it. See [refuse phones that have not passed](../docs/app-check.md#refuse-phones-that-have-not-passed). |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each of up to 5 consults holds a Puma thread for up to 36 seconds while the model answers. |
+
+One setting is a line in `config/application.rb`, not a variable, so that a rollback also brings its old value back. `config.x.second_lock_on` says whether the server seals what it writes. It starts as `false`. See [turn it on](#turn-it-on).
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.
 
@@ -662,6 +857,13 @@ Start Postgres on localhost, then run the commands below. Set `DATABASE_URL` whe
 cd backend
 bundle install
 RAILS_ENV=test bin/rails db:prepare test
+```
+
+To run the same tests with [the second lock](#the-second-lock) on, set `SECOND_LOCK_ON=1`. Only `config/environments/test.rb` reads it.
+
+```
+cd backend
+SECOND_LOCK_ON=1 RAILS_ENV=test bin/rails test
 ```
 
 The security checks need no database.

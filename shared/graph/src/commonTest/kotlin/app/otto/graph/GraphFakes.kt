@@ -2,6 +2,7 @@ package app.otto.graph
 
 import app.otto.backend.TokenStore
 import app.otto.garage.AdapterRadio
+import app.otto.garage.CarLeftover
 import app.otto.garage.Connection
 import app.otto.garage.DriveFiles
 import app.otto.garage.LogBatch
@@ -13,6 +14,7 @@ import app.otto.garage.PendingLog
 import app.otto.garage.RadioReadiness
 import app.otto.garage.TextFile
 import app.otto.garage.VinDecode
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
@@ -24,24 +26,27 @@ import app.otto.voice.ServerAnswer
 import app.otto.voice.TranscriptUploads
 import app.otto.voice.UnreadableCopy
 import app.otto.voice.VoiceLog
+import app.otto.voicetest.FakePhoneSetup
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 
-fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog = DebugLog.Off, appShown: Flow<Boolean> = MutableStateFlow(false)): OttoGraph = OttoGraph(
+fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog = DebugLog.Off, appShown: Flow<Boolean> = MutableStateFlow(false), removeCarPhoto: suspend (CarId) -> Unit = {}): OttoGraph = OttoGraph(
     GraphScopes(screen = backgroundScope, calls = backgroundScope, work = backgroundScope),
     files,
     NoRadio(),
+    FakePhoneSetup(),
     { VinDecode.UnknownVin },
     backend,
-    UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
+    UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)) { error("these tests change no setting") },
     MutableStateFlow(false),
     appShown,
     { Units.ofRegion("US") },
     { _, _, _ -> error("these tests start no call") },
     forgetLeftoverShot = {},
+    mapOf(CarLeftover.Photo to removeCarPhoto),
     log,
     PendingLog(),
     VoiceLog {},

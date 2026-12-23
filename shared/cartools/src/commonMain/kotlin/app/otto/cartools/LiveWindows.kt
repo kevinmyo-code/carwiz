@@ -40,7 +40,12 @@ private fun state(status: LiveStatus, oxygenSensors: OxygenSensorLayout): LiveSt
     LiveStatus.NoAdapter -> LiveState.NoAdapter
     is LiveStatus.CarSilent -> LiveState.CarSilent(silentReason(status.reason))
     LiveStatus.NothingSupported -> LiveState.NothingSupported
-    is LiveStatus.Sampling -> LiveState.Sampling(LivePid.entries.filter { it !in status.supported }.map { it.labelIn(oxygenSensors) })
+    is LiveStatus.Sampling -> LiveState.Sampling(labelsMissingFrom(status.supported, oxygenSensors))
+}
+
+internal fun labelsMissingFrom(held: Set<LivePid>, oxygenSensors: OxygenSensorLayout): List<String> {
+    val (present, missing) = LivePid.entries.partition { it in held }
+    return missing.map { it.labelIn(oxygenSensors) }.distinct() - present.map { it.labelIn(oxygenSensors) }.toSet()
 }
 
 private fun point(sample: LiveSample, shown: ShownUnit): LivePoint = when (val reading = sample.reading) {

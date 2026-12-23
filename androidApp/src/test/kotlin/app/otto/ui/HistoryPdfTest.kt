@@ -3,9 +3,11 @@ package app.otto.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import app.otto.storage.forgetSharedPaths
 import app.otto.storage.sharedFileUri
 import app.otto.theme.OttoColors
 import java.io.File
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.runner.RunWith
@@ -27,6 +29,9 @@ class HistoryPdfTest {
         ),
     )
     private val feet = mutableListOf<Pair<Int, Int>>()
+
+    @BeforeTest
+    fun readTheSharedPathsOfThisTest() = forgetSharedPaths()
 
     private fun row(at: Int) = PrintedRow("Mar ${at % 28 + 1}", "${90_000 - at * 100}", null, "Oil change $at", "$62", "Done by Midas · Synthetic 5W-30".takeIf { at % 4 == 0 })
 

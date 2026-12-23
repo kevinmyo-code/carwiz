@@ -59,7 +59,7 @@ class OpenLogbookEntryTest {
                 synced = true,
                 LogbookActions(
                     onLog = {},
-                    onEdit = { was, entry -> saves += { it.editService(gti, was, entry) } },
+                    onEdit = { was, now -> saves += { it.editService(gti, was, now.entry) } },
                     onDelete = { was -> saves += { it.deleteService(gti, was) } },
                     onIntervals = {},
                     onOdometer = {},

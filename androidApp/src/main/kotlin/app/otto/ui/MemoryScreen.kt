@@ -13,7 +13,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -26,10 +28,12 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
 import app.otto.model.CarId
+import app.otto.model.UserName
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.CallNote
 import app.otto.voice.DistillState
+import app.otto.voice.HandMemory
 import app.otto.voice.IssueState
 import app.otto.voice.MemoryEdits
 import app.otto.voice.MemoryId
@@ -37,22 +41,60 @@ import app.otto.voice.MemoryItem
 import app.otto.voice.MemoryPage
 import app.otto.voice.MemoryShelf
 import app.otto.voice.MemoryStore
+import app.otto.voice.ProfileAnswer
 import app.otto.voice.ProfileChoice
 import app.otto.voice.ProfileSlot
 import app.otto.voice.ProfileTrait
 import app.otto.voice.Remembered
+import app.otto.voice.TOAST_SHOWN_FOR
 import app.otto.voice.UnreadCall
 import kotlin.time.Instant
 
+class MemoryByHand(
+    val name: UserName,
+    val onName: (UserName) -> Unit,
+    val learn: (String, CarId?, (HandMemory) -> Unit) -> Unit,
+    val answer: (ProfileAnswer, (HandMemory) -> Unit) -> Unit,
+    val onSaved: () -> Unit,
+)
+
 @Composable
-fun MemoryRoute(memory: MemoryEdits, remembers: Boolean, synced: Boolean, carNames: Map<CarId, String>, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun MemoryRoute(
+    memory: MemoryEdits,
+    remembers: Boolean,
+    synced: Boolean,
+    carNames: Map<CarId, String>,
+    name: UserName,
+    onName: (UserName) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val shelf by memory.shelf.collectAsStateWithLifecycle()
     val failed by memory.failed.collectAsStateWithLifecycle()
     val undo by memory.undo.collectAsStateWithLifecycle()
+    var saves by remember { mutableIntStateOf(0) }
+    var savedShown by remember { mutableStateOf<Int?>(null) }
+    val byHand = MemoryByHand(
+        name,
+        onName,
+        memory::learn,
+        memory::answer,
+        onSaved = {
+            undo?.let(memory::undoGone)
+            savedShown = ++saves
+        },
+    )
+    val forget = { item: MemoryItem ->
+        savedShown = null
+        memory.forget(item)
+    }
     Box(modifier) {
-        MemoryScreen(shelf, remembers, synced, carNames, failed, memory::forget, memory::forgetEverything, onBack, Modifier.fillMaxSize())
-        undo?.let { shown ->
-            DisposableEffect(shown) { onDispose { memory.undoGone(shown) } }
+        MemoryScreen(shelf, remembers, synced, carNames, byHand, failed, forget, memory::forgetEverything, onBack, Modifier.fillMaxSize())
+        ToastHost(savedShown, Modifier.align(Alignment.BottomCenter)) { shown ->
+            Toast(stringResource(R.string.about_you_saved), key = shown, shownFor = TOAST_SHOWN_FOR, onGone = { if (savedShown == shown) savedShown = null })
+        }
+        undo?.let { shown -> DisposableEffect(shown) { onDispose { memory.undoGone(shown) } } }
+        ToastHost(undo, Modifier.align(Alignment.BottomCenter)) { shown ->
             UndoToast(
                 stringResource(R.string.memory_forgotten),
                 stringResource(R.string.undo),
@@ -60,7 +102,6 @@ fun MemoryRoute(memory: MemoryEdits, remembers: Boolean, synced: Boolean, carNam
                 shownFor = MemoryEdits.UNDO_SHOWN_FOR,
                 onUndo = { memory.undo(shown) },
                 onGone = { memory.undoGone(shown) },
-                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
@@ -72,6 +113,7 @@ fun MemoryScreen(
     remembers: Boolean,
     synced: Boolean,
     carNames: Map<CarId, String>,
+    byHand: MemoryByHand,
     failed: Boolean,
     onForget: (MemoryItem) -> Unit,
     onForgetEverything: () -> Unit,
@@ -79,19 +121,23 @@ fun MemoryScreen(
     modifier: Modifier = Modifier,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
+    var answering by rememberSaveable { mutableStateOf<AboutYou?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     Column(modifier) {
         TopBar(onBack)
         ScreenTitle(stringResource(R.string.memory_open))
-        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = OttoSpace.section)) {
-            if (!remembers) item { Note(stringResource(R.string.memory_off), stringResource(R.string.memory_off_line)) }
-            if (failed) item { NotChanged() }
-            when (shelf) {
-                MemoryShelf.Loading -> Unit
-                MemoryShelf.Unreadable -> {
-                    item { Note(stringResource(R.string.memory_unreadable)) }
-                    item { ForgetEverythingButton { asking = true } }
+        LoadRoom(shelf is MemoryShelf.Loading, Modifier.fillMaxWidth().weight(1f), placeholder = Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.apart)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = OttoSpace.section)) {
+                if (!remembers) item { Note(stringResource(R.string.memory_off), stringResource(R.string.memory_off_line)) }
+                if (failed) item { NotChanged() }
+                when (shelf) {
+                    MemoryShelf.Loading -> Unit
+                    MemoryShelf.Unreadable -> {
+                        item { Note(stringResource(R.string.memory_unreadable)) }
+                        item { ForgetEverythingButton { asking = true } }
+                    }
+                    is MemoryShelf.Kept -> kept(shelf.store, carNames, byHand.name, onForget, onAnswer = { answering = it }, onAdd = { adding = true }, onAskForgetEverything = { asking = true })
                 }
-                is MemoryShelf.Kept -> kept(shelf.store, carNames, onForget, onAskForgetEverything = { asking = true })
             }
         }
     }
@@ -108,24 +154,44 @@ fun MemoryScreen(
             secondBody = stringResource(R.string.delete_on_all_phones).takeIf { synced },
         )
     }
+    if (shelf is MemoryShelf.Kept) answering?.let { AboutYouSheet(it, shelf.store, byHand, onForget, onClose = { answering = null }) }
+    if (adding) {
+        val close = { adding = false }
+        RememberSheet(
+            carNames,
+            byHand.learn,
+            onSaved = {
+                close()
+                byHand.onSaved()
+            },
+            onDismiss = close,
+        )
+    }
 }
 
-private fun LazyListScope.kept(store: MemoryStore, carNames: Map<CarId, String>, onForget: (MemoryItem) -> Unit, onAskForgetEverything: () -> Unit) {
+private fun LazyListScope.kept(
+    store: MemoryStore,
+    carNames: Map<CarId, String>,
+    name: UserName,
+    onForget: (MemoryItem) -> Unit,
+    onAnswer: (AboutYou) -> Unit,
+    onAdd: () -> Unit,
+    onAskForgetEverything: () -> Unit,
+) {
     val page = MemoryPage.of(store)
+    val blocks = Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.apart)
+    item(key = "about-you") {
+        AboutYouBlock(name, page.profile.associate { it.answer.slot to it.answer }, onAnswer, blocks) {
+            page.aboutYou.forEach {
+                Rule()
+                LearnedRow(it, onForget)
+            }
+        }
+    }
+    item(key = "add") { SecondButton(stringResource(R.string.remember_add), onAdd, blocks.fillMaxWidth()) }
     if (page.empty) {
         item { Note(stringResource(R.string.memory_none), stringResource(R.string.memory_none_line)) }
         return
-    }
-    val blocks = Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.apart)
-    if (page.profile.isNotEmpty()) {
-        item(key = "profile") {
-            ListBlock(blocks, head = stringResource(R.string.memory_profile)) { Ruled(page.profile) { ProfileRow(it, onForget) } }
-        }
-    }
-    if (page.aboutYou.isNotEmpty()) {
-        item(key = "about-you") {
-            ListBlock(blocks, head = stringResource(R.string.memory_about_you)) { Ruled(page.aboutYou) { LearnedRow(it, onForget) } }
-        }
     }
     page.cars.forEach { (car, kept) ->
         item(key = "car-${car.value}") {
@@ -143,21 +209,6 @@ private fun LazyListScope.kept(store: MemoryStore, carNames: Map<CarId, String>,
         }
     }
     item { ForgetEverythingButton(onAskForgetEverything) }
-}
-
-@Composable
-private fun ProfileRow(trait: ProfileTrait, onForget: (MemoryItem) -> Unit) {
-    val slot = trait.answer.slot
-    MemoryRow(text = trait.answer.shown, label = stringResource(slotLabel(slot)), onForget = { onForget(MemoryItem.Profile(slot)) })
-}
-
-private fun slotLabel(slot: ProfileSlot): Int = when (slot) {
-    ProfileSlot.HandsOn -> R.string.memory_profile_hands_on
-    ProfileSlot.Tools -> R.string.memory_profile_tools
-    ProfileSlot.AnswerStyle -> R.string.memory_profile_answers
-    ProfileSlot.FixPreference -> R.string.memory_profile_repairs
-    ProfileSlot.RepairBudget -> R.string.memory_profile_budget
-    ProfileSlot.PreferredShop -> R.string.memory_profile_shop
 }
 
 @Composable
@@ -219,6 +270,7 @@ private fun MemoryPreview() {
             remembers = true,
             synced = false,
             carNames = mapOf(gti to "Daily driver"),
+            byHand = MemoryByHand(UserName.Known("Sam"), {}, { _, _, _ -> }, { _, _ -> }, {}),
             failed = false,
             onForget = {},
             onForgetEverything = {},

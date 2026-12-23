@@ -69,19 +69,17 @@ internal object KnownIssuesReport {
                 "that NHTSA lists none for this model and year, and that a dealer can check the VIN to know for sure."
         }
         val older = recalls.size - MOST_RECALLS
-        val order = if (recalls.any(::parkFirst)) "those the maker says to park first, then newest first" else "newest first"
+        val order = if (recalls.any { it.parkFirst }) "those the maker says to park first, then newest first" else "newest first"
         return (
             listOf("${Evidence.Recall}: ${counted(recalls.size, "safety recall", "safety recalls")} for this model and year, $order.") +
-                recalls.sortedByDescending(::parkFirst).take(MOST_RECALLS).map { recall(it, nameModels) } +
+                recalls.mostUrgentFirst().take(MOST_RECALLS).map { recall(it, nameModels) } +
                 listOfNotNull("And $older older recalls not listed here.".takeIf { older > 0 })
             ).joinToString("\n")
     }
 
-    private fun parkFirst(recall: RecallCampaign): Boolean = recall.parkIt || recall.parkOutside
-
     private fun recall(recall: RecallCampaign, nameModels: Boolean): String = with(recall) {
         listOfNotNull(
-            "- Campaign $campaignNumber, reported $reportedOn, ${plain(component)}.",
+            "- Campaign $campaignNumber, reported $reportedOn, ${plainComponent(component)}.",
             "Filed under ${filedUnder.joinToString(" and ")}.".takeIf { nameModels },
             "The maker says not to drive the car until it is repaired.".takeIf { parkIt },
             "The maker says to park it outside, away from buildings, until it is repaired.".takeIf { parkOutside },
@@ -104,10 +102,10 @@ internal object KnownIssuesReport {
         val harm = listOf(Triple(crashes, "crash", "crashes"), Triple(fires, "fire", "fires"), Triple(injuries, "injury", "injuries"), Triple(deaths, "death", "deaths"))
             .filter { (count) -> count > 0 }
             .joinToString("") { (count, one, many) -> ", ${counted(count, one, many)}" }
-        "${plain(component)}, ${counted(complaints, "complaint", "complaints")}, newest filed $newestFiledOn$harm"
+        "${plainComponent(component)}, ${counted(complaints, "complaint", "complaints")}, newest filed $newestFiledOn$harm"
     }
 
     private fun counted(count: Int, one: String, many: String): String = if (count == 1) "1 $one" else "$count $many"
-
-    private fun plain(component: String): String = component.lowercase().replace(":", ", ")
 }
+
+internal fun plainComponent(component: String): String = component.lowercase().split(":").joinToString { it.trim() }

@@ -7,7 +7,7 @@ enum class ClearStop(val line: String) {
     NoCar("There's no car in the app yet, so I've got nothing to clear."),
     NoAdapter("The adapter's not connected, so I couldn't clear anything. Plug it in with the ignition on and ask me again."),
     AnotherCar("The adapter's in a different car, so I didn't clear anything."),
-    CarUnknown("I can't tell if the adapter's in this car, so I didn't clear anything. Disconnect it in the garage, scan from this car's page, and ask me again."),
+    CarUnknown("I can't tell if the adapter's in this car, so I didn't clear anything. Forget the adapter on the OBD adapter page, scan this car, and ask me again."),
     NotAnswering("The car's not answering, so I didn't clear anything."),
     NothingStored("There aren't any codes stored, so there's nothing to clear."),
     Moving("You're moving, so I'm leaving it for now. Ask me again once you're parked."),

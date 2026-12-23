@@ -13,6 +13,8 @@ class CallAsk private constructor(val words: String) {
 
         fun findCause(codes: List<String>): CallAsk = CallAsk("Help me find the cause of ${joined(codes)}.")
 
+        fun deeperLook(codes: List<String>): CallAsk = CallAsk("Take a deeper look at ${joined(codes)} for me.")
+
         fun confirmFix(codes: List<String>, fix: RepairKind?): CallAsk = CallAsk("Did the ${fixed(fix)} clear ${joined(codes)}?")
 
         fun openIssue(text: String): CallAsk = CallAsk("Let's look at this: ${text.trim()}")

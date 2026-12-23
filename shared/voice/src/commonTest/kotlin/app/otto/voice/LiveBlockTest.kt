@@ -18,7 +18,7 @@ class LiveBlockTest {
 
     private val idling = LiveWindow(
         secondsIn(10),
-        LiveState.Sampling(notSupported = listOf("fuel level")),
+        LiveState.Sampling(notSupported = listOf("fuel level", "throttle position")),
         listOf(
             gauge("engine load", "%", 22.0),
             gauge("coolant temperature", "°F", 187.0, GaugeMeaning.Normal),
@@ -42,7 +42,6 @@ class LiveBlockTest {
             - vehicle speed: standing still
             - mass air flow: not read (timed out)
             Also read, with no normal range to judge them by: engine load, timing advance.
-            Not supported by this car: fuel level.
             $withNumber
             """.trimIndent(),
             block(idling, "How hot is it?"),
@@ -57,6 +56,57 @@ class LiveBlockTest {
             assertTrue("- coolant temperature: normal\n" in text, text)
             assertTrue(listOf("187", "3.1", "740", "22", "9").none { it in text }, text)
         }
+    }
+
+    @Test
+    fun aReadingTheCarLacksIsNamedOnlyWhenTheUserAsksAboutIt() {
+        val asked = block(idling, "How much gas is left in the tank?")
+        assertTrue("\nNot supported by this car: fuel level.\n$meaningOnly" in asked, asked)
+        listOf(null, "It shakes when I stop.", "How hot is it?").forEach { said ->
+            val text = block(idling, said)
+            assertTrue("Not supported" !in text && "fuel level" !in text, text)
+        }
+    }
+
+    @Test
+    fun aQuestionAboutTwoGaugesGivesTheOneTheCarHasAndNamesTheOneItLacks() {
+        val text = block(idling, "How hot is it, and how much gas is left?")
+        assertTrue("- coolant temperature: normal, 187 °F\n" in text, text)
+        assertTrue("\nNot supported by this car: fuel level.\n$withNumber" in text, text)
+    }
+
+    @Test
+    fun aGaugeThatHasOneOfItsReadingsHidesNoOtherGaugeTheCarLacks() {
+        val oneBank = idling.copy(state = LiveState.Sampling(listOf("long term fuel trim bank 2", "fuel level")))
+        val text = block(oneBank, "How are my fuel trims and my fuel level?")
+        assertTrue("- long term fuel trim bank 1: normal, +3.1 %\n" in text, text)
+        assertTrue("\nNot supported by this car: fuel level.\n" in text, text)
+    }
+
+    @Test
+    fun anEngineWithOneBankGivesItsTrimsAndNeverNamesTheSecondBank() {
+        val oneBank = idling.copy(state = LiveState.Sampling(listOf("short term fuel trim bank 2", "long term fuel trim bank 2")))
+        val text = block(oneBank, "How do my fuel trims look?")
+        assertTrue("- long term fuel trim bank 1: normal, +3.1 %\n" in text, text)
+        assertTrue("Not supported" !in text && "bank 2" !in text, text)
+    }
+
+    @Test
+    fun aReadingTheCarHasCountsEvenWhenItsLastReadFailed() {
+        val trim = LiveSeries("long term fuel trim bank 1", "%", 1, listOf(LivePoint.Failed(secondsIn(9), "timed out")), signed = true)
+        val live = LiveWindow(secondsIn(10), LiveState.Sampling(listOf("long term fuel trim bank 2")), listOf(trim))
+        assertEquals(
+            "$heading\nWhat the live readings mean right now:\n- long term fuel trim bank 1: not read (timed out)",
+            block(live, "How do my fuel trims look?"),
+        )
+    }
+
+    @Test
+    fun askingForAllTheReadingsGivesTheOnesTheCarHasAndOnlyTheSummaryNamesTheRest() {
+        val text = block(idling, "What are all the readings?")
+        assertTrue("- engine load: 22 %\n" in text, text)
+        assertTrue("Not supported" !in text, text)
+        assertTrue("Not supported by this car: fuel level, throttle position.\n" in LiveReport.summary(idling, 30), LiveReport.summary(idling, 30))
     }
 
     @Test

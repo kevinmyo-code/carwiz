@@ -12,7 +12,8 @@ module DailyExpiry
     "consult_day_expiry" => -> { ConsultDay.expired },
     "consult_expiry" => -> { Consult.expired },
     "tester_request_expiry" => -> { TesterRequest.expired },
-    "car_transfer_expiry" => -> { CarTransfer.expired }
+    "car_transfer_expiry" => -> { CarTransfer.expired },
+    "data_read_expiry" => -> { DataRead.expired }
   }.freeze
 
   module_function
@@ -32,6 +33,7 @@ module DailyExpiry
     run("feedback_issues") { FeedbackFiling.file_unfiled }
     run("feedback_issue_deletes") { FeedbackIssueRemoval.remove_queued }
     run("apple_revocations") { AppleRevoker.revoke_queued }
+    run("seal_plain_rows") { PlainRowSealing.seal_all }
   end
 
   def run(name)

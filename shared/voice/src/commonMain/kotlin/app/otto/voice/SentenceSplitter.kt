@@ -1,8 +1,7 @@
 package app.otto.voice
 
-class SentenceSplitter(private val cutsFirstClause: Boolean = true) {
+class SentenceSplitter {
     private val buffer = StringBuilder()
-    private var emitted = 0
 
     fun feed(delta: String): List<String> {
         buffer.append(delta)
@@ -11,10 +10,7 @@ class SentenceSplitter(private val cutsFirstClause: Boolean = true) {
             val cut = nextCut() ?: break
             val sentence = buffer.substring(0, cut).trim()
             buffer.deleteRange(0, cut)
-            if (sentence.isNotEmpty()) {
-                out += sentence
-                emitted++
-            }
+            if (sentence.isNotEmpty()) out += sentence
         }
         return out
     }
@@ -22,9 +18,7 @@ class SentenceSplitter(private val cutsFirstClause: Boolean = true) {
     fun flush(): String? {
         val rest = buffer.toString().trim()
         buffer.clear()
-        if (rest.isEmpty()) return null
-        emitted++
-        return rest
+        return rest.ifEmpty { null }
     }
 
     private fun nextCut(): Int? {
@@ -34,26 +28,8 @@ class SentenceSplitter(private val cutsFirstClause: Boolean = true) {
             if (c !in SENTENCE_ENDS) continue
             var j = i + 1
             while (j < buffer.length && buffer[j] in CLOSERS) j++
-            if (j >= buffer.length) return clauseCut()
+            if (j >= buffer.length) return null
             if (buffer[j].isWhitespace() && !(c == '.' && isAbbreviation(i))) return j
-        }
-        return clauseCut()
-    }
-
-    private fun clauseCut(): Int? {
-        if (!cutsFirstClause || emitted > 0) return null
-        var words = 0
-        var inWord = false
-        for (k in buffer.indices) {
-            val c = buffer[k]
-            if (c.isWhitespace()) {
-                inWord = false
-            } else if (!inWord) {
-                inWord = true
-                words++
-            }
-            val spaceAfter = k + 1 < buffer.length && buffer[k + 1].isWhitespace()
-            if (words >= FIRST_CLAUSE_WORDS && c in CLAUSE_MARKS && spaceAfter) return k + 1
         }
         return null
     }
@@ -67,12 +43,10 @@ class SentenceSplitter(private val cutsFirstClause: Boolean = true) {
         return word in ABBREVIATIONS
     }
 
-    companion object {
-        private const val FIRST_CLAUSE_WORDS = 6
-        internal const val CLOSERS = "\"')]”’"
-        internal const val SENTENCE_ENDS = ".!?"
-        internal const val CLAUSE_MARKS = ",;:–—"
-        private val ABBREVIATIONS = setOf(
+    private companion object {
+        const val CLOSERS = "\"')]”’"
+        const val SENTENCE_ENDS = ".!?"
+        val ABBREVIATIONS = setOf(
             "mr", "mrs", "ms", "dr", "st", "jr", "sr", "vs", "etc", "e.g", "i.e", "a.m", "p.m",
             "approx", "u.s", "u.k", "mt", "inc", "ave",
         )

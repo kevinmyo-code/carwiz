@@ -3,6 +3,7 @@ require_relative "../lib/app_check_enforced_from"
 require_relative "../lib/app_versions"
 require_relative "../lib/apple_sign_in_key"
 require_relative "../lib/apple_team_id"
+require_relative "../lib/car_builder_target"
 require_relative "../lib/daily_talk_minutes"
 require_relative "../lib/fcm_account"
 require_relative "../lib/feedback_issues_target"
@@ -39,6 +40,7 @@ module Backend
     config.middleware.swap Rails::Rack::Logger, RequestLogger, config.log_tags
     config.x.gemini_rest_url = "https://generativelanguage.googleapis.com"
     config.x.nhtsa_fetch_threads = 2
+    config.x.second_lock_on = false
     config.x.feedback_read_key = FeedbackReadKey.parse(ENV["FEEDBACK_READ_KEY"])
     config.x.github_api_url = "https://api.github.com"
     config.x.feedback_issues = FeedbackIssuesTarget.parse(ENV["FEEDBACK_ISSUES_TOKEN"], ENV["FEEDBACK_ISSUES_REPO"])
@@ -67,6 +69,7 @@ module Backend
     config.x.apple_id_url = "https://appleid.apple.com"
     config.x.apple_sign_in_key = AppleSignInKey.parse(key_id: ENV["APPLE_SIGN_IN_KEY_ID"], pem: ENV["APPLE_SIGN_IN_KEY"], team_id: config.x.apple_team_id)
     config.x.app_check_enforced_from = AppCheckEnforcedFrom.parse(ENV["APP_CHECK_ENFORCED_FROM"], every_platform_set_up: [ config.x.play_integrity_account, config.x.apple_team_id ].all?)
+    config.x.car_builder = CarBuilderTarget.parse(ENV["CAR_BUILDER_URL"], ENV["CAR_BUILDER_SECRET"])
     config.x.fcm_url = "https://fcm.googleapis.com"
     config.x.fcm_account = FcmAccount.parse(ENV["FCM_SERVICE_ACCOUNT_JSON"])
   end

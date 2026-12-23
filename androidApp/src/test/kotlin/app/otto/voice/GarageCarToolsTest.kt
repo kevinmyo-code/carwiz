@@ -13,6 +13,8 @@ import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
+import app.otto.voice.demo.NoOwnCars
+import app.otto.voicetest.checkup
 import app.otto.voicetest.nothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,11 +36,13 @@ class GarageCarToolsTest {
     }
 
     private fun tools(live: CallLive, car: () -> CarSnapshot = { CarSnapshot.NoCar }, units: Units = Units.UsCustomary) =
-        GarageCarTools(car, { AdapterSeen.Never }, MutableStateFlow(live), NoDetailsBook, NoMaintenance, NoAdapterSetup, NoPortLocations, { units }, time, frame = { CallRead.NoAdapter }, tests = { _, _ -> CallRead.NoAdapter }, now = { Instant.DISTANT_PAST }, { TimeZone.UTC }, ownCar = { car().id }, clearing = NoCodeClears, history = NoDriveHistory)
+        GarageCarTools(car, { AdapterSeen.Never }, MutableStateFlow(live), NoDetailsBook, NoMaintenance, NoAdapterSetup, NoPortLocations, { units }, time, frame = { CallRead.NoAdapter }, tests = { _, _ -> CallRead.NoAdapter }, now = { Instant.DISTANT_PAST }, { TimeZone.UTC }, ownCar = { car().id }, clearing = NoCodeClears, history = NoDriveHistory, ownCars = NoOwnCars, checkup = checkup())
 
     private fun second(s: Int) = callStart + s.seconds
 
     private fun GarageCarTools.note(said: String? = null) = LiveBlock.of(live(), said, before = emptyList()).text
+
+    private suspend fun GarageCarTools.summary() = run(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "30")), KnownIssues(NoKnowledge)).told
 
     @Test
     fun theCardOwnerReadsTheOwnCarIdWithoutBuildingASnapshot() {
@@ -59,6 +63,8 @@ class GarageCarToolsTest {
             ownCar = { CarId("accord") },
             clearing = NoCodeClears,
             history = NoDriveHistory,
+            ownCars = NoOwnCars,
+            checkup = checkup(),
         )
         assertEquals(CardOwner.Own(CarId("accord")), tools.cardOwner())
     }
@@ -97,11 +103,13 @@ class GarageCarToolsTest {
                 LivePid.EngineSpeed to listOf(LiveSample(second(8), Reading.Read(1726.0))),
             ),
         )
-        val lines = tools(live).note("What are the revs?").lines()
+        val tools = tools(live)
+        val lines = tools.note("Read me the numbers.").lines()
         assertEquals("- engine speed: running, 1726 rpm", lines[2])
         assertEquals("- vehicle speed: not read (timed out)", lines[3])
-        assertTrue(lines[4].startsWith("Not supported by this car: engine load, coolant temperature, "))
-        assertTrue("engine speed," !in lines[4])
+        assertTrue("Not supported by this car: coolant temperature." in tools.note("How hot is it?").lines())
+        val notSupported = tools.summary().lines().single { it.startsWith("Not supported by this car: engine load, coolant temperature, ") }
+        assertTrue("engine speed," !in notSupported, notSupported)
     }
 
     @Test
@@ -121,10 +129,11 @@ class GarageCarToolsTest {
             mapOf(LivePid.OxygenSensor3 to listOf(LiveSample(second(9), Reading.Read(0.45)))),
             OxygenSensorLayout.FourBanksOfTwo,
         )
-        val answer = tools(live).note("What does the O2 sensor say?")
+        val tools = tools(live)
+        val answer = tools.note("What does the O2 sensor say?")
         assertTrue("- oxygen sensor bank 2 sensor 1: 0.45 V\n" in answer, answer)
         assertTrue("oxygen sensor bank 1 sensor 3" !in answer, answer)
-        assertTrue("oxygen sensor bank 4 sensor 2" in answer.lines().single { it.startsWith("Not supported") }, answer)
+        assertTrue("oxygen sensor bank 4 sensor 2" in tools.summary().lines().single { it.startsWith("Not supported") })
     }
 
     private val drivingWarm = CallLive(

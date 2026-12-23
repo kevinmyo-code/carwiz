@@ -1,5 +1,3 @@
-import SwiftUI
-
 extension GarageShown.Health {
     var inTrouble: Bool {
         if case .trouble = self {
@@ -17,9 +15,5 @@ extension GarageShown.Health {
         case .notScanned, .stillChecking, .incomplete:
             return nil
         }
-    }
-
-    var tone: Color {
-        inTrouble ? OttoColors.fault : OttoColors.ink
     }
 }

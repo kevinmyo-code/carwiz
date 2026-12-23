@@ -1,10 +1,10 @@
 package app.otto.gates
 
-import app.otto.cartools.anotherCarCall
 import app.otto.model.UserName
 import app.otto.voice.CallCar
 import app.otto.voice.CarAlert
 import app.otto.voice.DriveCallWatch
+import app.otto.voice.GuestCar
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelMessage
 import app.otto.voice.OttoTool
@@ -31,7 +31,7 @@ object GateCases {
 
     private const val HEARD = "heard"
 
-    private val starts = mapOf("guest_unknown" to anotherCarCall)
+    private val starts = mapOf("guest_unknown" to CallCar.Guest(GuestCar.NoDetails))
 
     private val appAnswered = OttoTool.entries.filter { it.route is ToolRoute.Switch }.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName
 

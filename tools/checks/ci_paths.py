@@ -20,6 +20,8 @@ GRADLE_PATHS = (
 
 BACKEND_PATHS = (
     "backend/",
+    "docs/privacy-policy.md",
+    "tools/evals/repair_cases_answer.json",
     "tools/evals/score_cases.json",
     ".github/workflows/checks.yml",
     "tools/checks/ci_paths.py",
@@ -28,25 +30,36 @@ BACKEND_PATHS = (
 IOS_PATHS = (
     "iosApp/",
     "shared/",
+    "androidApp/src/main/assets/fixed_clips/",
+    "androidApp/src/main/assets/fonts/",
+    "androidApp/src/main/assets/turn/",
+    "androidApp/src/main/res/font/",
     "gradle/",
     "build.gradle.kts",
     "settings.gradle.kts",
+    "gradle.properties",
+    "gradlew",
     "tools/sync/",
     ".github/workflows/ios.yml",
 )
 
 PATHS = {"gradle": GRADLE_PATHS, "backend": BACKEND_PATHS, "ios": IOS_PATHS}
 
+MASTER = "refs/heads/master"
+
 
 def needs(changed, prefixes):
     return any(path.startswith(prefixes) for path in changed)
 
 
+def ask(question, answer):
+    actions = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions"
+    asked = subprocess.run(["gh", "api", f"{actions}/{question}", "--jq", answer], stdout=subprocess.PIPE, text=True)
+    return asked.stdout.splitlines() if asked.returncode == 0 else []
+
+
 def last_passed(branch):
-    runs = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/checks.yml/runs"
-    question = f"{runs}?branch={branch}&event=push&status=success&per_page=1"
-    asked = subprocess.run(["gh", "api", question, "--jq", ".workflow_runs[].head_sha"], stdout=subprocess.PIPE, text=True)
-    return asked.stdout.strip() if asked.returncode == 0 else None
+    return next(iter(ask(f"workflows/checks.yml/runs?branch={branch}&event=push&status=success&per_page=1", ".workflow_runs[].head_sha")), None)
 
 
 def changed_files(base):
@@ -60,7 +73,7 @@ def changed_files(base):
 
 
 def decide(event, ref, changed):
-    everything = ref == "refs/heads/master" or changed is None
+    everything = ref == MASTER or changed is None
     return {job: everything or needs(changed, prefixes) for job, prefixes in PATHS.items()}
 
 

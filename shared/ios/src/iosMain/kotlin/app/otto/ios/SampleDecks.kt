@@ -8,11 +8,15 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.obd.CylinderMisfires
 import app.otto.obd.DtcCode
+import app.otto.voice.Amount
 import app.otto.voice.CallCard
 import app.otto.voice.CardDeck
+import app.otto.voice.GuidedTest
+import app.otto.voice.TestRun
+import app.otto.voice.TestStep
 
 object SampleDecks {
-    private val crv = CarDetails("Honda", "CR-V", 2009, Engine.Combustion(2.4, 4), Fuel.Gasoline)
+    internal val crv = CarDetails("Honda", "CR-V", 2009, Engine.Combustion(2.4, 4), Fuel.Gasoline)
 
     val misfire: DeckView
         get() {
@@ -22,4 +26,11 @@ object SampleDecks {
         }
 
     val leaks: DeckView get() = DeckView(CardDeck.Empty.showing(CallCard.LeakHunt(GarageLeakMaps.of(crv))))
+
+    val guidedTest: DeckView
+        get() {
+            val hold = TestStep.ParkedRev(fromRpm = 2400, toRpm = 2600, seconds = 20)
+            val steps = listOf(TestStep.WarmUp(Amount(158.0, "°F", decimals = 0)), TestStep.Idle(belowRpm = 1000, seconds = 20), hold)
+            return DeckView(CardDeck.Empty.showing(CallCard.GuidedTest("P0302", GuidedTest("fuel trims at idle and at a parked rpm hold", steps, TestRun.StepsLeft(listOf(hold))))))
+        }
 }

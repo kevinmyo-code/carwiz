@@ -4,9 +4,8 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
+import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -15,11 +14,12 @@ class GuestCardsTest {
     private val misfire = CarCode("P0300", "Random/multiple cylinder misfire detected")
     private val scan = GuestScan(
         at = Instant.parse("2026-12-14T15:00:00Z"),
-        decoded = CarDetails("Chrysler", "Pacifica", 2019, null, null),
+        vin = lookedUp(CarDetails("Chrysler", "Pacifica", 2019, null, null)),
         codes = listOf(misfire),
+        storedCodesRead = true,
         notRead = emptyList(),
         frame = StoredFrame.Unavailable("not read"),
-        odometerKilometres = Measured.Failed("the car does not report its odometer"),
+        odometer = GuestOdometer.NotReported,
     )
     private val pacifica = GuestCar(CarDetails("Chrysler", "Pacifica", 2019, null, null), GuestReason.Friend, scan)
     private val issues = KnownIssues(FakeVehicleKnowledge())
@@ -108,11 +108,10 @@ class GuestCardsTest {
     @Test
     fun aGuestCarHeardAgainIsTheSameCarOnlyWhenItsMakeAndModelMatch() {
         val before = pacifica.copy(scan = null)
-        fun heard(make: String, model: String) =
-            GuestCarArguments.heard(mapOf("make" to make, "model" to model), before, scan.at, TimeZone.UTC) as HeardGuest.Car
-        assertTrue(heard("chrysler", "Pacifica").sameCar)
-        assertFalse(heard("Ford", "Focus").sameCar)
-        assertTrue((GuestCarArguments.heard(mapOf("year" to "2019"), before, scan.at, TimeZone.UTC) as HeardGuest.Car).sameCar)
+        fun told(make: String?, model: String?, year: Int? = null) = before.retold(CarDetails(make, model, year, null, null), GuestReason.Friend, given = null)
+        assertEquals(before, told("chrysler", "Pacifica")?.copy(said = before.said))
+        assertNull(told("Ford", "Focus"))
+        assertEquals(before, told(null, null, 2019))
     }
 
     @Test

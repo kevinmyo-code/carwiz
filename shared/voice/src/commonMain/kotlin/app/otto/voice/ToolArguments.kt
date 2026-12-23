@@ -15,7 +15,10 @@ internal object ToolArguments {
         OttoTool.SaveCarDetails.toolName to CarDetailsArguments.logged,
         OttoTool.SummarizeLiveData.toolName to mapOf(OttoTool.SECONDS_ARGUMENT to ::wholeSeconds),
         OttoTool.LinkFix.toolName to LinkFixTool.logged,
+        OttoTool.ManageCar.toolName to ManageCarArguments.logged,
     )
+
+    private val neverKept: Map<String, Set<String>> = mapOf(OttoTool.UseAnotherCar.toolName to setOf(GuestCarArguments.VIN))
 
     fun logged(tool: String, arguments: Map<String, String>): String {
         val shown = shownByTool[tool].orEmpty()
@@ -23,6 +26,9 @@ internal object ToolArguments {
             "$name:" + (shown[name]?.let { it(value.trim()) ?: OTHER_VALUE } ?: GIVEN)
         }
     }
+
+    fun full(tool: String, arguments: Map<String, String>): String =
+        JsonObject(arguments.mapValues { (name, value) -> JsonPrimitive(if (name in neverKept[tool].orEmpty()) GIVEN else value) }).toString()
 
     private fun wholeSeconds(value: String): String? = value.toDoubleOrNull()?.takeIf { it % 1.0 == 0.0 }?.toInt()?.toString()
 }
@@ -34,6 +40,6 @@ enum class ToolArgsShown {
 
     fun shown(tool: String, arguments: Map<String, String>): String = when (this) {
         Logged -> ToolArguments.logged(tool, arguments)
-        Full -> JsonObject(arguments.mapValues { JsonPrimitive(it.value) }).toString()
+        Full -> ToolArguments.full(tool, arguments)
     }
 }

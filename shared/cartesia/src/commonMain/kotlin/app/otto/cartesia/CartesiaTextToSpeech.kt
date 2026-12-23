@@ -2,7 +2,6 @@ package app.otto.cartesia
 
 import app.otto.voice.Pcm16Joiner
 import app.otto.voice.ReplyAudio
-import app.otto.voice.SpeechPiece
 import app.otto.voice.SpeechSound
 import app.otto.voice.TextToSpeech
 import app.otto.voice.Tone
@@ -11,6 +10,7 @@ import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -33,19 +33,16 @@ class CartesiaTextToSpeech(
         socket?.close()
     }
 
-    override fun speak(run: Flow<SpeechPiece>, tone: Tone): Flow<SpeechSound> = flow {
+    override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = flow {
         val socket = open()
         val (context, replies) = socket.open()
         val speaker = speaker()
         coroutineScope {
             val writing = launch {
-                var first = true
-                run.collect { piece ->
-                    when (piece) {
-                        is SpeechPiece.Words -> socket.write(context, SonicWire.words(context, piece.text, tone, speaker, first))
-                        SpeechPiece.SentenceEnd -> socket.write(context, SonicWire.flush(context, tone, speaker))
-                    }
-                    first = false
+                sentences.collectIndexed { index, sentence ->
+                    val first = index == 0
+                    socket.write(context, SonicWire.words(context, if (first) sentence else " $sentence", tone, speaker, first))
+                    socket.write(context, SonicWire.flush(context, tone, speaker))
                 }
                 socket.write(context, SonicWire.end(context, tone, speaker))
             }
@@ -62,22 +59,21 @@ class CartesiaTextToSpeech(
         var finished = false
         try {
             val samples = Pcm16Joiner()
-            var sentAudio = false
+            var last: SpeechSound? = null
             for (reply in replies) {
-                when (reply) {
-                    is SonicMessage.Audio -> samples.join(reply.bytes).takeIf { it.isNotEmpty() }?.let {
-                        emit(SpeechSound.Audio(ReplyAudio(it)))
-                        sentAudio = true
-                    }
-                    is SonicMessage.Flushed -> emit(SpeechSound.SentenceEnd)
+                val sound = when (reply) {
+                    is SonicMessage.Audio -> samples.join(reply.bytes).takeIf { it.isNotEmpty() }?.let { SpeechSound.Audio(ReplyAudio(it)) }
+                    is SonicMessage.Flushed -> SpeechSound.SentenceEnd.takeIf { last is SpeechSound.Audio }
                     is SonicMessage.Done -> break
                     is SonicMessage.Refused -> throw CartesiaAccount.checked(CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} refused: ${reply.reason}", reply.status))
-                    is SonicMessage.Ignored, is SonicMessage.Unreadable -> Unit
-                }
+                    is SonicMessage.Ignored, is SonicMessage.Unreadable -> null
+                } ?: continue
+                emit(sound)
+                last = sound
             }
             finished = true
             if (samples.halfSampleLeft) throw CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} audio ended mid-sample")
-            if (!sentAudio) throw CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} sent no audio")
+            if (last == null) throw CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} sent no audio")
         } finally {
             socket.stop(context, finished)
         }

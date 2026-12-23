@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -47,10 +48,12 @@ class BuildShotsTest {
             HomeScreen(
                 cars = listOf(truck),
                 car = HomeCar.Own(truck),
+                notMine = null,
                 units = Units.UsCustomary,
                 callLive = false,
-                picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
                 adapter = AdapterLamp.Connected,
+                scan = ScanState.Idle,
+                checkActions = noCheckActions,
                 rateAsk = null,
                 onRate = { _, _ -> },
                 onBuildOfferClosed = {},
@@ -58,8 +61,10 @@ class BuildShotsTest {
                 onGo = {},
                 onShown = {},
                 modifier = page,
+                ownCar = ownCarShown,
             )
         }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Close"))
         compose.onNodeWithContentDescription("Close").performScrollTo().assertIsDisplayed().assertWidthIsAtLeast(OttoSize.touch).assertHeightIsAtLeast(OttoSize.touch)
         compose.onNodeWithText("Built in Dearborn, Michigan. Call him to hear the rest.").performScrollTo().assertIsDisplayed()
         compose.activity.screen(name)
@@ -67,34 +72,7 @@ class BuildShotsTest {
 
     private fun card(name: String, dark: Boolean) {
         show(dark) { page ->
-            CarDashboard(
-                car = truck,
-                openIssues = emptyList(),
-                photo = null,
-                photoActions = CarPhotoActions({}, {}, {}, {}),
-                units = Units.UsCustomary,
-                scan = ScanState.Idle,
-                scanActions = ScanActions({}, {}, {}, {}, {}),
-                picked = true,
-                callLive = false,
-                onBack = {},
-                onSwitch = {},
-                onRename = {},
-                vinActions = noVinTyped,
-                sheetActions = noSheetGiven,
-                onMaintenance = {},
-                onCall = {},
-                onAsk = {},
-                onRepairAnswer = { _, _ -> },
-                onLiveData = {},
-                onDriveHistory = {},
-                onHealthHistory = {},
-                onGuides = {},
-                onOpenCode = {},
-                onCodes = {},
-                onShareScan = {},
-                modifier = page,
-            )
+            OwnCarShown(car = truck, modifier = page)
         }
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("How it was built"))
         compose.onNodeWithText("Not in the VIN").performScrollTo().assertIsDisplayed()

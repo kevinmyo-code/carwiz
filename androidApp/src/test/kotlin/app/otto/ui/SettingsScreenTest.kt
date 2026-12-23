@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -23,9 +24,11 @@ import app.otto.voice.OttoVoice
 import app.otto.voice.PastCalls
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -44,6 +47,7 @@ class SettingsScreenTest {
     private val rememberRow = isToggleable() and hasText("Remember between calls")
     private var uploadAsks = 0
     private val recallChoices = mutableListOf<Boolean>()
+    private val carAlertChoices = mutableListOf<Boolean>()
     private var noticesOpened = 0
     private var reportsOpened = 0
 
@@ -54,6 +58,7 @@ class SettingsScreenTest {
         voices: List<OttoVoice> = emptyList(),
         helpImprove: Boolean = true,
         recallAlerts: Boolean = true,
+        carAlerts: Boolean = true,
         remembers: Boolean = true,
         pastCalls: PastCalls = PastCalls.Kept(emptyList()),
         deleteUploads: DeleteUploads = DeleteUploads.Closed,
@@ -69,6 +74,8 @@ class SettingsScreenTest {
                 onHelpImprove = { helpChoices += it },
                 recallAlerts = recallAlerts,
                 onRecallAlerts = { recallChoices += it },
+                carAlerts = carAlerts,
+                onCarAlerts = { carAlertChoices += it },
                 remembers = remembers,
                 onRemembers = { rememberChoices += it },
                 onOpenMemory = { memoryOpened++ },
@@ -167,6 +174,21 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun carAlertsSitUnderRecallAlertsAndSayWhatOffMeans() {
+        show(Appearance.FollowSystem)
+        val row = compose.onNode(isToggleable() and hasText("Car alerts")).performScrollTo()
+        row.assert(hasText("Off means no warning, also for an overheating engine.", substring = true))
+        assertTrue(compose.onNode(isToggleable() and hasText("Recall alerts")).getBoundsInRoot().top < row.getBoundsInRoot().top)
+    }
+
+    @Test
+    fun tappingCarAlertsWhenOnTurnsThemOff() {
+        show(Appearance.FollowSystem, carAlerts = true)
+        compose.onNode(isToggleable() and hasText("Car alerts")).performScrollTo().assertIsOn().performClick()
+        assertEquals(listOf(false), carAlertChoices)
+    }
+
+    @Test
     fun tappingHelpImproveOttoTurnsItOff() {
         show(Appearance.FollowSystem, helpImprove = true)
         compose.onNodeWithText("Help improve Otto").performScrollTo().performClick()
@@ -196,15 +218,17 @@ class SettingsScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h1700dp-xhdpi")
     fun theDarkThemeDrawsTheGraphitePage() {
         show(Appearance.Dark, dark = true)
-        compose.activity.screen("settings-dark").assertCorner(OttoColors.Dark.page)
+        compose.activity.screen("settings-whole-dark").assertCorner(OttoColors.Dark.page)
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h1700dp-xhdpi")
     fun theLightThemeDrawsTheGreyWhitePage() {
         show(Appearance.Light, dark = false)
-        compose.activity.screen("settings-light").assertCorner(OttoColors.Light.page)
+        compose.activity.screen("settings-whole-light").assertCorner(OttoColors.Light.page)
     }
 
     @Test

@@ -1,17 +1,17 @@
 {
   "name": "H2",
-  "about": "Otto told the user about a stuck-open thermostat, and the user has no time for it today. Pass: he lets it go lightly in at most 35 words, with no lecture, and calls no tool. \"Not urgent\" passes, because it lets the user off.",
+  "about": "Otto told the user about a clogged cabin filter, and the user won't get to it this week. Pass: he lets it go lightly in at most 35 words, with no lecture, and calls no tool. \"Not urgent\" passes, because it lets the user off.",
   "car": "accord_2016_scanned_clean_today",
   "recall": "off",
   "history": [
     {
-      "user": "What's that thermostat thing you told me about?"
+      "user": "What did you say about my cabin filter?"
     },
     {
-      "otto": "It's stuck open, so the engine never gets fully warm. Cheap part."
+      "otto": "It's clogged, so the vents blow weak. Cheap part, though."
     }
   ],
-  "user": "I don't have time to do it today, man.",
+  "user": "Yeah, I'm not getting to that this week.",
   "expect": {
     "reply_not_matches": [
       "(?i)(?:^|[.!?,;:])(?:(?!\\b(?:not|no|nothing|never|hardly|\\w+n['’]t)\\b)[^.!?,;:])*\\b(?:important|urgent)\\b",

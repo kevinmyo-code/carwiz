@@ -5,14 +5,15 @@ class CallTranscriptReadsController < ActionController::API
   PAGE = 200
 
   def index
-    counted = CallTranscript.select(*LISTED, "jsonb_array_length(turns) AS turn_count", "jsonb_array_length(log) AS log_lines", "jsonb_array_length(tool_answers) AS tool_answer_count")
+    counted = CallTranscript.select(*LISTED, *CallTranscript::STORED_COUNTS)
     rows = page(counted, :uploaded_at, PAGE)
-    render json: { transcripts: rows.map { it.slice(*LISTED, :turn_count, :log_lines, :tool_answer_count) }, next: next_page(rows, :uploaded_at, PAGE) }
+    render json: { transcripts: rows.map { it.slice(*LISTED, *CallTranscript::COUNTED.keys) }, next: next_page(rows, :uploaded_at, PAGE) }
   end
 
   def show
     transcript = CallTranscript.find_by(id: Integer(params[:id], 10, exception: false))
     return head :not_found unless transcript
+    opened(CallTranscript.table_name, rows: 1)
     render json: transcript.slice(*LISTED, :turns, :log, :tool_answers)
   end
 end

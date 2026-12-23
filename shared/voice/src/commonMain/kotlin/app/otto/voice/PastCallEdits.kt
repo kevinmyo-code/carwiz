@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class PastCallEdits(private val history: CallHistory, private val deletes: CallDeletes, private val memory: CallMemory, private val scope: CoroutineScope) {
+class PastCallEdits(private val history: CallHistory, private val deletion: PastCallDeletion, private val scope: CoroutineScope) {
     private val shown = MutableStateFlow<PastCallsToast?>(null)
     private var toastsShown = 0L
 
@@ -23,20 +23,20 @@ class PastCallEdits(private val history: CallHistory, private val deletes: CallD
 
     fun delete(call: PastCall) {
         scope.launch {
-            val forgot = memory.deleted(call.started)
-            when {
-                deletes.deleteCall(call.started) == DeleteOutcome.NotDeleted -> show(PastCallsNotice.CallNotDeleted)
-                !forgot -> show(PastCallsNotice.CallNotesNotCleared)
+            when (deletion.delete(call.started)) {
+                PastCallDeleted.Done -> Unit
+                PastCallDeleted.NotesKept -> show(PastCallsNotice.CallNotesNotCleared)
+                PastCallDeleted.NotDeleted -> show(PastCallsNotice.CallNotDeleted)
             }
         }
     }
 
     fun deleteAll() {
         scope.launch {
-            val forgot = memory.deletedAll()
-            when {
-                deletes.deleteAllCalls() == DeleteOutcome.NotDeleted -> show(PastCallsNotice.CallsNotDeleted)
-                !forgot -> show(PastCallsNotice.CallsNotesNotCleared)
+            when (deletion.deleteAll()) {
+                PastCallDeleted.Done -> Unit
+                PastCallDeleted.NotesKept -> show(PastCallsNotice.CallsNotesNotCleared)
+                PastCallDeleted.NotDeleted -> show(PastCallsNotice.CallsNotDeleted)
             }
         }
     }

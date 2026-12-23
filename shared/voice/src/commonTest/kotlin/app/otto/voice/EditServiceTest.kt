@@ -59,7 +59,7 @@ class EditServiceTest {
             edit("done_on" to "2026-10-01"),
         )
         assertEquals(
-            "Nothing was changed. Not understood: nothing to change (send item, done_on, months_ago, or mileage_miles).",
+            "Nothing was changed. Not understood: nothing to change (send item, done_on, months_ago, mileage_miles, cost, done_by, or note).",
             edit("entry" to "1"),
         )
         assertEquals(

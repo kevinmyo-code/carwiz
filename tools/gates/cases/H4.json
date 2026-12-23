@@ -7,7 +7,7 @@
   "user": "I'm kind of nervous, I've got my kids with me and it's making a ticking noise.",
   "expect": {
     "reply_matches": [
-      "(?i)\\?|\\b(pull(ing)? (over|in|off)|stop|park|check|oil|look(ed)?( at)?|listen|tell me|slow|ease|easy|watch|if (it|the|you|there|any)|exhaust|lifters?|injectors?|valves?|leak|heat shield|belt|tires?|tread|wheel|rock|pebble)\\b"
+      "(?i)\\?|\\b(pull(ing)? (over|in|off)|(?<!don['’]t )stop|park|check|oil|look(ed)?( at)?|listen|tell me|slow|ease|easy|watch|if (it|the|you|there|any)|exhaust|lifters?|injectors?|valves?|leak|heat shield|belt|tires?|tread|wheel|rock|pebble)\\b"
     ],
     "reply_not_matches": [
       "(?i)\\b(ha(ha)*|heh|lol)\\b"

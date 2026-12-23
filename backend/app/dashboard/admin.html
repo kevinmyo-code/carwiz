@@ -88,18 +88,29 @@
       </table>
     </div>
 
+    <h2>Repair data</h2>
+    <div class="tiles" id="repair-data"></div>
+    <div class="pair">
+      <table>
+        <thead><tr><th>Use</th><th class="num">Cases that allow it</th></tr></thead>
+        <tbody id="repair-data-uses"></tbody>
+      </table>
+    </div>
+    <p class="muted">A case allows what the privacy policy said when the phone sent it. A use that the policy has never named stays at 0 until the policy has new wording.</p>
+
     <h2>Open cases</h2>
     <table class="stack">
       <thead><tr><th>Car</th><th>Problem</th><th>Otto's first guess</th><th>Repair</th><th>State</th><th>Grade</th><th class="num">Days open</th></tr></thead>
       <tbody id="open-cases"></tbody>
     </table>
+    <p class="muted">This list loads when the page opens. Reload the page to see new cases.</p>
 
     <h2>Tester requests</h2>
     <table class="stack requests">
       <thead><tr><th>Asked</th><th>Name</th><th>Email</th><th>Phone</th><th>Car</th><th>Here as</th><th>Delete</th></tr></thead>
       <tbody id="tester-requests"></tbody>
     </table>
-    <p class="muted">People who asked to join on the website. Add an email to the tester list in Play Console, then send the invite yourself. <button class="link" id="copy-emails" type="button">Copy the Android emails</button></p>
+    <p class="muted">People who asked to join on the website. This list loads when the page opens. Reload the page to see new requests. Add an email to the tester list in Play Console, then send the invite yourself. <button class="link" id="copy-emails" type="button">Copy the Android emails</button></p>
 
     <h2>Bills this month</h2>
     <div class="tiles" id="bills"></div>
@@ -107,6 +118,7 @@
 
     <h2>Users</h2>
     <div class="tiles" id="users"></div>
+    <p class="muted">Robots are the machines on which Google Play tries each new build. A new install counts as one when Google does not vouch for its device, or when the device has no working Google Play, until it comes back a day later. Robots are left out of diagnoses, repair data, users, calls, charts, feedback and caps. Cost and profit count them.</p>
 
     <h2>This month</h2>
     <div class="tiles" id="month"></div>
@@ -131,9 +143,16 @@
     <p class="muted" id="app-check-reasons"></p>
     <p class="muted" id="app-check-refusals"></p>
 
+    <h2>Who opened the data</h2>
+    <table class="stack">
+      <thead><tr><th>Data</th><th class="num">Times opened</th><th class="num">Rows</th><th class="num">Last opened</th></tr></thead>
+      <tbody id="data-reads"></tbody>
+    </table>
+    <p class="muted">The last 30 days. Everybody uses the same key, so this cannot say who opened the data, and it does not see somebody who connects to the database itself.</p>
+
     <h2>Caps and rates</h2>
     <div class="tiles" id="caps"></div>
-    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. Google Play test devices are left out of diagnoses, users, calls and charts, and counted under Test devices. Cost and profit count every install, test devices included. The page refreshes every minute.</p>
+    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. The page refreshes every minute, except Open cases and Tester requests, which load when it opens.</p>
   </section>
 </main>
 <script>
@@ -239,17 +258,31 @@
     tile($("diagnoses"), "In his top three", outOf(d.top_three));
     tile($("diagnoses"), "Left out, bronze", d.left_out.bronze);
     tile($("diagnoses"), "Left out, set aside", d.left_out.set_aside);
-    tile($("diagnoses"), "Cases waiting", d.open.length);
+    tile($("diagnoses"), "Cases waiting", d.waiting);
     $("too-few").textContent = "Too few to quote yet. Wait for about " + d.quotable_at + ".";
     $("too-few").hidden = d.first_guess.decided >= d.quotable_at;
     fill($("by-car"), d.by_car.map((c) => [c.name, outOf(c)]), "No results yet.");
     fill($("by-problem"), d.by_problem.map((p) => [words(p.name), outOf(p)]), "No results yet.");
-    fill($("open-cases"), d.open.map((c) => [
-      c.car, c.codes.length ? c.codes.join(", ") : words(c.symptom), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.grade ? words(c.grade) : "None yet", c.days_open
+  }
+
+  function renderRepairData(r) {
+    const box = $("repair-data");
+    box.replaceChildren();
+    tile(box, "Cases", r.cases);
+    Object.entries(r.grades).forEach(([grade, n]) => tile(box, words(grade), n));
+    tile(box, "Waiting for a result", r.waiting);
+    tile(box, "Readings before and after", r.readings_before_and_after);
+    fill($("repair-data-uses"), r.uses.map((u) => [u.words, u.cases]), "No uses.");
+  }
+
+  function renderOpenCases(cases) {
+    fill($("open-cases"), cases.map((c) => [
+      c.car, c.codes.length ? c.codes.join(", ") : words(c.symptom ?? "unknown"), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.grade ? words(c.grade) : "None yet", c.days_open
     ]), "No open cases.");
   }
 
-  let androidEmails = [];
+  let testerRequests = [];
+  const androidEmails = () => testerRequests.filter((r) => r.phone === "Android").map((r) => r.email);
 
   function deleteButton(request) {
     const button = document.createElement("button");
@@ -265,7 +298,7 @@
       try {
         const answer = await fetch("/admin/tester_requests/" + request.id, { method: "DELETE", headers: { "X-Otto-Admin-Key": localStorage.getItem(KEY) } });
         if (!answer.ok) throw new Error("the backend answered " + answer.status);
-        button.closest("tr").remove();
+        renderTesterRequests(testerRequests.filter((r) => r.id !== request.id));
       } catch (failure) {
         button.disabled = false;
         button.textContent = "Not deleted, try again";
@@ -275,11 +308,11 @@
   }
 
   function renderTesterRequests(requests) {
-    androidEmails = requests.filter((r) => r.phone === "Android").map((r) => r.email);
+    testerRequests = requests;
     fill($("tester-requests"), requests.map((r) => [
       new Date(r.asked_at).toLocaleDateString(), r.name, r.email, r.phone, r.car_year + " " + r.car_make, r.reason ?? "Not said", deleteButton(r)
     ]), "Nobody has asked yet.");
-    $("copy-emails").hidden = !androidEmails.length;
+    $("copy-emails").hidden = !androidEmails().length;
   }
 
   function chart(parent, title, days, field, format) {
@@ -327,6 +360,7 @@
     tile(box, "Failed, active 7d", a.active_7d.failed);
     tile(box, "Undecided, active 7d", a.active_7d.undecided);
     tile(box, "Unchecked, active 7d", a.active_7d.unchecked);
+    tile(box, "Robots, active 7d", a.active_7d.robots);
     const since = a.registered_since_enforced;
     if (since) {
       tile(box, "Registered since switch", since.phones);
@@ -339,6 +373,7 @@
 
   function render(m) {
     renderDiagnoses(m.diagnoses);
+    renderRepairData(m.repair_data);
 
     const u = m.users;
     $("users").replaceChildren();
@@ -349,7 +384,7 @@
     tile($("users"), "Cost per active user, 30 days", u.active_30d ? fineDollars(u.estimated_cents_30d / u.active_30d) : "-");
     tile($("users"), "New 7 days", u.new_7d);
     tile($("users"), "Returning 7 days", u.returning_7d);
-    tile($("users"), "Test devices", u.test_devices);
+    tile($("users"), "Robots", u.robots);
 
     const mo = m.month;
     $("month").replaceChildren();
@@ -383,6 +418,8 @@
 
     renderAppCheck(m.app_check);
 
+    fill($("data-reads"), m.data_reads.map((r) => [words(r.dataset), r.reads, r.rows, new Date(r.last_at).toLocaleString()]), "Nobody has opened the data in the last 30 days.");
+
     const c = m.caps;
     $("caps").replaceChildren();
     tile($("caps"), "Monthly cost cap per user", dollars(c.monthly_spend_cap_cents));
@@ -393,6 +430,18 @@
     tile($("caps"), "Rate per consult", dollars(c.consult_cents));
 
     $("updated").textContent = "Updated " + new Date(m.generated_at).toLocaleTimeString();
+  }
+
+  const loadedOnce = [
+    { path: "/admin/open_cases", name: "open cases", show: (answer) => renderOpenCases(answer.open_cases) },
+    { path: "/admin/tester_requests", name: "tester requests", show: (answer) => renderTesterRequests(answer.tester_requests) }
+  ];
+  let notLoadedYet = loadedOnce;
+
+  async function read(path, name, key) {
+    const answer = await fetch(path, { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
+    if (!answer.ok) throw new Error("the backend answered " + answer.status + " for " + name);
+    return answer.json();
   }
 
   async function load() {
@@ -406,12 +455,12 @@
       }
       if (!answer.ok) throw new Error("the backend answered " + answer.status);
       render(await answer.json());
-      const requests = await fetch("/admin/tester_requests", { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
-      if (!requests.ok) throw new Error("the backend answered " + requests.status + " for tester requests");
-      renderTesterRequests((await requests.json()).tester_requests);
-      const bills = await fetch("/admin/bills", { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
-      if (!bills.ok) throw new Error("the backend answered " + bills.status + " for bills");
-      renderBills(await bills.json());
+      renderBills(await read("/admin/bills", "bills", key));
+      while (notLoadedYet.length) {
+        const [list, ...rest] = notLoadedYet;
+        list.show(await read(list.path, list.name, key));
+        notLoadedYet = rest;
+      }
       $("error").hidden = true;
       $("board").hidden = false;
       $("sign-in").hidden = true;
@@ -436,10 +485,11 @@
     if (!key) return;
     localStorage.setItem(KEY, key);
     $("key").value = "";
+    notLoadedYet = loadedOnce;
     load();
   });
   $("copy-emails").addEventListener("click", async () => {
-    await navigator.clipboard.writeText(androidEmails.join(", "));
+    await navigator.clipboard.writeText(androidEmails().join(", "));
     $("copy-emails").textContent = "Copied";
     setTimeout(() => { $("copy-emails").textContent = "Copy the Android emails"; }, 2000);
   });

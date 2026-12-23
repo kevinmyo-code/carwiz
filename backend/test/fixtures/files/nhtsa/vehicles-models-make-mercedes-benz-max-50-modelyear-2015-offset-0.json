@@ -1,0 +1,159 @@
+{
+  "status": 200,
+  "body": {
+    "meta": {
+      "status": 200,
+      "messages": [],
+      "pagination": {
+        "count": 27,
+        "max": 50,
+        "offset": 0,
+        "sort": "id",
+        "order": null,
+        "total": 27,
+        "currentUrl": "https://api.nhtsa.gov/vehicles/models?offset=0&max=50&sort=id&make=MERCEDES-BENZ&modelYear=2015",
+        "nextUrl": null,
+        "previousUrl": null
+      },
+      "filters": null,
+      "decoder": []
+    },
+    "results": [
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "B 250E"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "B-CLASS E-CELL"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "C-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "C-CLASS SAB"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "CL-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "CLA-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "CLS-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "E-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "E-CLASS  CABRIO"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "E-CLASS HYBRID"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "G-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "GL-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "GLA-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "GLC"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "GLK-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "METRIS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "ML-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "S-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "S-CLASS HYBRID"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "SL-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "SLK-CLASS"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "SPRINTER 1500"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "SPRINTER 2500"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "SPRINTER 2500 CARGO VAN"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "SPRINTER 2500 MIXTO"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "SPRINTER 3500 CARGO VAN"
+      },
+      {
+        "modelYear": 2015,
+        "make": "MERCEDES-BENZ",
+        "vehicleModel": "SPRINTER 4500"
+      }
+    ]
+  }
+}

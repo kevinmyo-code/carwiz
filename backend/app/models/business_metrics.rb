@@ -14,13 +14,17 @@ class BusinessMetrics
       month:,
       days: daily,
       top_spenders:,
-      diagnoses: DiagnosisScoreboard.new(of_people(DiagnosisOutcome), today:).to_h,
+      diagnoses: scoreboard.to_h,
+      repair_data: RepairDataSummary.new.to_h,
       signals:,
       caps:,
       money:,
-      app_check: AppCheckMetrics.new(people:, active: active_on((today - 6)..today)).to_h
+      app_check: AppCheckMetrics.new(phones: Install.phone, active: active_on((today - 6)..today, Install.phone)).to_h,
+      data_reads: DataRead.lately(today)
     }
   end
+
+  def scoreboard = DiagnosisScoreboard.new(today:)
 
   private
 
@@ -29,7 +33,7 @@ class BusinessMetrics
   def users
     {
       total: people.count,
-      test_devices: Install.test_devices.count,
+      robots: Install.robots.count,
       new_today: new_since(today),
       new_7d: new_since(today - 6),
       new_30d: new_since(days.first),
@@ -111,7 +115,7 @@ class BusinessMetrics
 
   def cap_cents = Rails.configuration.x.monthly_spend_cap_cents
 
-  def people = Install.phone
+  def people = Install.people
 
   def of_people(usage) = usage.where(install_id: people.select(:id))
 
@@ -123,8 +127,9 @@ class BusinessMetrics
 
   def new_since(day) = people.where(created_at: day.beginning_of_day..).count
 
-  def active_on(range)
-    of_people(UsageTurn).where(day: range).distinct.pluck(:install_id) | of_people(VoiceTalk).where(day: range).distinct.pluck(:install_id)
+  def active_on(range, installs = people)
+    used = { day: range, install_id: installs.select(:id) }
+    UsageTurn.where(used).distinct.pluck(:install_id) | VoiceTalk.where(used).distinct.pluck(:install_id)
   end
 
   def active_by_day

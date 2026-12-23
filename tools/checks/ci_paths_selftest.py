@@ -1,14 +1,20 @@
 import os
+import re
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from ci_paths import PATHS, decide
+from ci_paths import IOS_PATHS, PATHS, decide
 
 CI_PATHS = Path(__file__).with_name("ci_paths.py")
+REPO = Path(__file__).parents[2]
+BUNDLED_FROM_ANDROID = re.findall(r"path: \.\./(androidApp/\S+)", (REPO / "iosApp/project.yml").read_text())
 GH = """#!/bin/bash
-[[ "$*" == *"/checks.yml/runs?branch=dev&event=push&status=success"* ]] && echo "$LAST_PASSED"
+[[ -z "$GITHUB_FAILS" ]] || { echo '{"message": "Server Error"}'; exit 1; }
+case "$*" in
+  *"/checks.yml/runs?branch=dev&event=push&status=success"*) [[ -z "$LAST_PASSED" ]] || echo "$LAST_PASSED" ;;
+esac
 """
 PULL_REQUEST = ("pull_request", "refs/pull/1/merge")
 DEV = ("push", "refs/heads/dev")
@@ -19,7 +25,7 @@ def runs(event, ref, changed):
     return {job for job, run in decide(event, ref, changed).items() if run}
 
 
-def runs_after(merges, passed, event="push", ref="refs/heads/dev"):
+def runs_after(merges, passed, event="push", ref="refs/heads/dev", github_fails=False):
     with tempfile.TemporaryDirectory() as folder:
         repo, out, gh = (Path(folder) / name for name in ("repo", "out", "gh"))
         gh.write_text(GH)
@@ -33,7 +39,7 @@ def runs_after(merges, passed, event="push", ref="refs/heads/dev"):
         commits = []
         for path in merges:
             (repo / path).parent.mkdir(parents=True, exist_ok=True)
-            (repo / path).write_text("changed")
+            (repo / path).write_text(f"change {len(commits)}")
             git("add", path)
             git("commit", "--quiet", "--message", path)
             commits.append(git("rev-parse", "HEAD"))
@@ -45,6 +51,7 @@ def runs_after(merges, passed, event="push", ref="refs/heads/dev"):
             "REF": ref,
             "PR_BASE": commits[0] if event == "pull_request" else "",
             **({} if passed is None else {"LAST_PASSED": commits[passed]}),
+            "GITHUB_FAILS": "yes" if github_fails else "",
         }
         subprocess.run([sys.executable, CI_PATHS], cwd=repo, env=env, capture_output=True, check=True)
         return {line.split("=")[0] for line in out.read_text().splitlines() if line.endswith("=true")}
@@ -56,6 +63,8 @@ CASES = [
     ("docs only runs nothing", runs(*PULL_REQUEST, ["docs/prd-v1.md"]), set()),
     ("backend only runs the backend", runs(*PULL_REQUEST, ["backend/app/models/install.rb"]), {"backend"}),
     ("the shared score cases run the backend", runs(*PULL_REQUEST, ["tools/evals/score_cases.json"]), {"backend"}),
+    ("the shared answer of the repair cases runs the backend", runs(*PULL_REQUEST, ["tools/evals/repair_cases_answer.json"]), {"backend"}),
+    ("the privacy policy runs the backend, which knows its wordings", runs(*PULL_REQUEST, ["docs/privacy-policy.md"]), {"backend"}),
     ("shared code runs gradle and the iPhone build", runs(*PULL_REQUEST, ["shared/voice/src/x.kt"]), {"gradle", "ios"}),
     ("the iPhone app runs only its own build", runs(*PULL_REQUEST, ["iosApp/Otto/HomeView.swift"]), {"ios"}),
     ("a sim journey runs gradle", runs(*PULL_REQUEST, ["tools/sims/journeys/light_on_bmw.json"]), {"gradle"}),
@@ -69,6 +78,9 @@ CASES = [
     ("a docs merge also runs what the cancelled run before it left out", runs_after(SHARED_THEN_DOCS, passed=0), {"gradle", "ios"}),
     ("a docs merge runs nothing when the run before it passed", runs_after(SHARED_THEN_DOCS, passed=1), set()),
     ("a branch that never passed runs everything", runs_after(SHARED_THEN_DOCS, None), set(PATHS)),
+    ("without an answer from GitHub everything runs", runs_after(SHARED_THEN_DOCS, passed=1, github_fails=True), set(PATHS)),
+    ("the iPhone app bundles files of the Android app", bool(BUNDLED_FROM_ANDROID), True),
+    ("each of them needs an iPhone build", [path for path in BUNDLED_FROM_ANDROID if not f"{path}/".startswith(IOS_PATHS)], []),
 ]
 
 

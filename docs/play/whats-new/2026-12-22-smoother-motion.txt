@@ -1,0 +1,1 @@
+Otto moves more smoothly now: pages slide, calls grow out of the green button, and his dial turns while he thinks.

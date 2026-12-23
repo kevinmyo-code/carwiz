@@ -1,7 +1,7 @@
-iosApp/Otto/Garage/AddCarScreen.swift	["Gasoline", "Diesel", "Hybrid", "Electric"]	The fuel keys that AboutCarWords.fuel turns into words.
-iosApp/Otto/Garage/AddCarScreen.swift	wrongLine("Year"	The field key that wrongLines reads.
-iosApp/Otto/Garage/AddCarScreen.swift	wrongLine("Engine"	The field key that wrongLines reads.
-iosApp/Otto/Garage/AddCarScreen.swift	wrongLine("Odometer"	The field key that wrongLines reads.
+iosApp/Otto/Garage/DetailFields.swift	["Gasoline", "Diesel", "Hybrid", "Electric"]	The fuel keys that AboutCarWords.fuel turns into words.
+iosApp/Otto/Garage/DetailFields.swift	wrong.contains("Year")	The field key that the garage names in a wrong form.
+iosApp/Otto/Garage/DetailFields.swift	wrong.contains("Engine")	The field key that the garage names in a wrong form.
+iosApp/Otto/Garage/DetailFields.swift	wrong.contains("Odometer")	The field key that the garage names in a wrong form.
 iosApp/Otto/Car/LogbookEntrySheet.swift	wrong.contains("Mileage")	The field key that the garage names in a wrong entry.
 iosApp/Otto/Car/LogbookEntrySheet.swift	wrong.contains("Cost")	The field key that the garage names in a wrong entry.
 iosApp/Otto/Car/LogbookEntrySheet.swift	wrong.contains("Note")	The field key that the garage names in a wrong entry.
@@ -11,3 +11,4 @@ iosApp/Otto/Car/AboutCarWords.swift	("Model"	The field key that the shared code 
 iosApp/Otto/Car/AboutCarWords.swift	("Year"	The field key that the shared code uses for a detail the user typed.
 iosApp/Otto/Car/AboutCarWords.swift	("Engine"	The field key that the shared code uses for a detail the user typed.
 iosApp/Otto/Car/AboutCarWords.swift	("Fuel"	The field key that the shared code uses for a detail the user typed.
+iosApp/Otto/Car/EditDetailsScreen.swift	car.missing.contains("odometer")	The key that the garage names a missing detail by.

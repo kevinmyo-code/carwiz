@@ -39,25 +39,8 @@ fun PastCallsScreen(calls: PastCalls, synced: Boolean, onOpen: (PastCall) -> Uni
     Column(modifier) {
         TopBar(onBack)
         ScreenTitle(stringResource(R.string.past_calls))
-        when (calls) {
-            PastCalls.Loading -> Unit
-            PastCalls.Unreadable -> {
-                Note(stringResource(R.string.past_calls_unreadable))
-                DeleteAllButton(Modifier.padding(horizontal = OttoSpace.row)) { asking = true }
-            }
-            is PastCalls.Kept -> if (calls.calls.isEmpty()) {
-                Note(stringResource(R.string.past_calls_none), stringResource(R.string.past_calls_none_line))
-            } else {
-                LazyColumn(
-                    Modifier.fillMaxWidth().weight(1f),
-                    contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.apart, bottom = OttoSpace.section),
-                ) {
-                    item {
-                        ListBlock { Ruled(calls.calls) { call -> PastCallRow(call, onOpen = { onOpen(call) }) } }
-                    }
-                    item { DeleteAllButton(Modifier.padding(top = OttoSpace.apart)) { asking = true } }
-                }
-            }
+        LoadRoom(calls is PastCalls.Loading, Modifier.fillMaxWidth().weight(1f), placeholder = Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.apart)) {
+            PastCallsList(calls, onOpen, onAskDeleteAll = { asking = true })
         }
     }
     if (asking) {
@@ -71,6 +54,32 @@ fun PastCallsScreen(calls: PastCalls, synced: Boolean, onOpen: (PastCall) -> Uni
             onDismiss = { asking = false },
             secondBody = stringResource(R.string.delete_all_calls_on_all_phones).takeIf { synced },
         )
+    }
+}
+
+@Composable
+private fun PastCallsList(calls: PastCalls, onOpen: (PastCall) -> Unit, onAskDeleteAll: () -> Unit) {
+    Column {
+        when (calls) {
+            PastCalls.Loading -> Unit
+            PastCalls.Unreadable -> {
+                Note(stringResource(R.string.past_calls_unreadable))
+                DeleteAllButton(Modifier.padding(horizontal = OttoSpace.row), onAskDeleteAll)
+            }
+            is PastCalls.Kept -> if (calls.calls.isEmpty()) {
+                Note(stringResource(R.string.past_calls_none), stringResource(R.string.past_calls_none_line))
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.apart, bottom = OttoSpace.section),
+                ) {
+                    item {
+                        ListBlock { Ruled(calls.calls) { call -> PastCallRow(call, onOpen = { onOpen(call) }) } }
+                    }
+                    item { DeleteAllButton(Modifier.padding(top = OttoSpace.apart), onAskDeleteAll) }
+                }
+            }
+        }
     }
 }
 

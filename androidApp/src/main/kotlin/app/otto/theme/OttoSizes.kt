@@ -40,6 +40,10 @@ object OttoSize {
     val pickerStart = 18.dp
     val pickerEnd = 14.dp
     val pickerChevron = 18.dp
+    val carName = 48.dp
+    val carNameSides = 18.dp
+    val carStage = 250.dp
+    val carOutline = 128.dp
     val chevron = 20.dp
     val brandMark = 20.dp
     val statusIcon = 30.dp
@@ -48,11 +52,6 @@ object OttoSize {
     val tileSides = 18.dp
     val bubbleSides = 18.dp
     val bubbleBelow = 14.dp
-    val callBlock = 168.dp
-    val callBlockPadding = 24.dp
-    val dialMark = 248.dp
-    val dialPastRight = 44.dp
-    val dialPastTop = 52.dp
     val callPill = 76.dp
     val callPillSides = 18.dp
     val callPillIcon = 46.dp
@@ -62,6 +61,12 @@ object OttoSize {
     val callBarSides = 18.dp
     val callKey = 58.dp
     val callKeyIcon = 26.dp
+    val callDial = 64.dp
+    val waitingLine = 14.dp
+    val detailRises = 8.dp
+    val chatLineRises = 16.dp
+    val toastRises = 24.dp
+    val toastSinks = 8.dp
     val meterAbove = 18.dp
     val hangUpPill = 68.dp
     val hangUpAbove = 18.dp
@@ -93,5 +98,4 @@ object OttoSize {
     val menuSides = 18.dp
     val photoWidth = 168.dp
     val photoHeight = 112.dp
-    val thumbnail = 56.dp
 }

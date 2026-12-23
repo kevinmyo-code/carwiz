@@ -4,8 +4,8 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -31,7 +31,7 @@ suspend fun <T> ByteLink.elm327(
         try {
             incoming.collect(elm::heard)
         } finally {
-            elm.close()
+            elm.close(LinkEnd.BluetoothBroke)
         }
     }
     try {
@@ -47,7 +47,7 @@ class Elm327 internal constructor(
     internal val time: TimeSource,
 ) {
     private val inbox = Channel<ByteArray>(Channel.UNLIMITED)
-    private val ending = Job()
+    private val ending = CompletableDeferred<LinkEnd>()
     private val lock = Mutex()
     private var lastReplyLate = false
     private var lastReplyHides: HiddenReply? = null
@@ -57,17 +57,17 @@ class Elm327 internal constructor(
     @Volatile private var askedForTheCar = false
     @Volatile private var answeredForTheCar = false
 
-    internal val closed: Job get() = ending
-
     internal val hung: Boolean get() = askedForTheCar && !answeredForTheCar
 
     internal fun heard(bytes: ByteArray) {
         inbox.trySend(bytes.filter { it != NUL }.toByteArray())
     }
 
-    internal fun close() {
+    internal suspend fun awaitClosed(): LinkEnd = ending.await()
+
+    internal fun close(end: LinkEnd) {
         inbox.close()
-        ending.complete()
+        ending.complete(end)
     }
 
     internal suspend fun send(command: String, timeout: Duration, hides: HiddenReply? = null): List<String>? =
@@ -99,12 +99,12 @@ class Elm327 internal constructor(
     }
 
     private suspend fun write(text: String) {
-        if (closed.isCompleted) throw LinkClosedException()
+        if (ending.isCompleted) throw LinkClosedException()
         try {
             link.write(text.encodeToByteArray())
         } catch (e: LinkClosedException) {
             log("closing the link: a write failed")
-            close()
+            close(LinkEnd.BluetoothBroke)
             throw e
         }
     }
@@ -112,7 +112,7 @@ class Elm327 internal constructor(
     private fun countUnanswered() {
         if (++unanswered < DEAD_AFTER_UNANSWERED) return
         log("closing the link: $unanswered commands in a row got no prompt")
-        close()
+        close(LinkEnd.AdapterStoppedAnswering)
         throw LinkClosedException()
     }
 

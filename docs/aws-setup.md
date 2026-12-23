@@ -420,7 +420,7 @@ openssl rand -hex 32 | tee /dev/stderr | gh secret set FEEDBACK_READ_KEY --repo 
 openssl rand -hex 32 | gh secret set SYNC_KEY_SECRET --repo kevinmyo-code/carwiz
 ```
 
-`gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE`, `VIN_HASH_KEY`, and `SYNC_KEY_SECRET` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so a deeper look stored under the old key is not reused. Set `SYNC_KEY_SECRET` once and keep it too: the backend wraps each user's sync key with it, and no phone can sync those accounts with another secret. The deploy workflow reads these nine names. All but `FEEDBACK_READ_KEY` and `SYNC_KEY_SECRET` were set on 2026-12-12. The backend stopped reading `DAILY_TURN_LIMIT` on 2026-12-21, when the Gemini relay went, so `gh variable delete DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz` removes a value nothing uses. Run a line again only to change its value, and never run the `SYNC_KEY_SECRET` line again.
+`gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE`, `VIN_HASH_KEY`, and `SYNC_KEY_SECRET` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `SECRET_KEY_BASE` once and keep it: once [the second lock](../backend/README.md#the-second-lock) is on, the server seals what people said, their names, and their email addresses with it, and losing it loses them for good. To change it, [keep the old one as a second key](../backend/README.md#change-secret_key_base). Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so a deeper look stored under the old key is not reused. Set `SYNC_KEY_SECRET` once and keep it too: the backend wraps each user's sync key with it, and no phone can sync those accounts with another secret. The deploy workflow reads these nine names. All but `FEEDBACK_READ_KEY` and `SYNC_KEY_SECRET` were set on 2026-12-12. The backend stopped reading `DAILY_TURN_LIMIT` on 2026-12-21, when the Gemini relay went, so `gh variable delete DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz` removes a value nothing uses. Run a line again only to change its value, and never run the `SECRET_KEY_BASE` or the `SYNC_KEY_SECRET` line again.
 
 `FEEDBACK_READ_KEY` is optional. It is the admin key for `GET /feedback`, which Kevin ruled on 2026-12-13, in #200, is the way to read feedback, and for `GET /call_transcripts`, which is how he reads uploaded call transcripts, ruled on 2026-12-13 in #202. Put the value its line printed in `local.properties` on your laptop as `FEEDBACK_READ_KEY=<key>`, for `tools/feedback/read_feedback.py`. Without the secret, the deploy sets no key and `GET /feedback` answers `404` to everyone. See [read the feedback](../backend/README.md#read-the-feedback).
 
@@ -446,7 +446,7 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | RDS endpoint | 6 | Only inside `DATABASE_URL`. |
 | RDS master password | 6 | Secret `DATABASE_URL`, as `postgres://postgres:<password>@<endpoint>:5432/carwiz_production?sslmode=require`. RDS for PostgreSQL 18 requires TLS by default. |
 | Deploy role ARN | 7 | Secret `AWS_DEPLOY_ROLE_ARN`. |
-| Rails secret key base, from `openssl rand -hex 64` | Backend | Secret `SECRET_KEY_BASE`. Production has no encrypted credentials file. |
+| Rails secret key base, from `openssl rand -hex 64` | Backend | Secret `SECRET_KEY_BASE`. Production has no encrypted credentials file. Keep it, because [the second lock](../backend/README.md#the-second-lock) opens only with it. |
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
 | Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The consult falls back to it when Bedrock refuses Opus. See [consults](../backend/README.md#consults). |
 | Feedback read key, from `openssl rand -hex 32` | Backend | Secret `FEEDBACK_READ_KEY`, and `local.properties` on Kevin's laptop. Optional. |
@@ -465,6 +465,23 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | S3 access key ID and secret | 8 | Secrets `RAILS_S3_ACCESS_KEY_ID` and `RAILS_S3_SECRET_ACCESS_KEY`. Checkpoint 3. |
 
 The master user is `postgres` unless you changed it in step 6.
+
+### Keep a copy of the keys that open data
+
+GitHub never shows a secret again after you set it. Two of them open data that nothing else opens. `SYNC_KEY_SECRET` opens the sync key of each account. `SECRET_KEY_BASE` opens what people said, once [the second lock](../backend/README.md#the-second-lock) is on. The running server has each one that is set, so copy them from there into your password manager:
+
+1. On the laptop, sign in to AWS as [step 2](#2-protect-the-root-user) says.
+2. Copy the first key to the clipboard. The command does not show it.
+
+	```
+	aws lightsail get-container-service-deployments --service-name carwiz-api --profile carwiz --region us-east-2 --query "deployments[?state=='ACTIVE'].containers.backend.environment.SECRET_KEY_BASE | [0]" --output text | clip
+	```
+
+3. Paste it into a new entry in the password manager, and name the entry after the secret.
+4. Do steps 2 and 3 again with `SYNC_KEY_SECRET` in the command. If the clipboard holds `None`, that secret is not set yet, so do this again once it is.
+5. Copy any other text, so that the key leaves the clipboard.
+
+Never put a key into a chat, an issue, or a file in this repository.
 
 ## Deploy the backend
 

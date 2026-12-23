@@ -18,7 +18,6 @@ import app.otto.obd.DtcCode
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -26,7 +25,7 @@ import kotlinx.datetime.toJavaLocalDate
 
 @Composable
 internal fun doneText(done: DoneWhen): String = when (done) {
-    is DoneWhen.On -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(done.day.toJavaLocalDate())
+    is DoneWhen.On -> dayText(done.day)
     is DoneWhen.About -> stringResource(R.string.maintenance_about, monthText(done.roughly))
 }
 

@@ -26,6 +26,15 @@ data class Bulletin(val maker: String, val number: String?, val nhtsaId: Int?) :
         get() = listOfNotNull(listOfNotNull(maker, number).joinToString(" "), nhtsaId?.let { "NHTSA manufacturer communication $it" }).joinToString(", ")
 }
 
+data class FactoryManual(val book: String, val links: List<String>) : VariantSource {
+    init {
+        require(book.isNotBlank()) { "a factory manual source names its book: $links" }
+        require(links.isNotEmpty() && links.all { it.startsWith("https://") }) { "the $book links to the pages that were read: $links" }
+    }
+
+    override val said: String get() = "the $book"
+}
+
 data class OwnerReports(val links: List<String>) : VariantSource {
     init {
         require(links.isNotEmpty() && links.all { it.startsWith("https://") }) { "owner reports link to the pages they come from: $links" }

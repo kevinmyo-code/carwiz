@@ -88,6 +88,8 @@ class DeleteDataSheetTest {
                     onHelpImprove = {},
                     recallAlerts = true,
                     onRecallAlerts = {},
+                    carAlerts = true,
+                    onCarAlerts = {},
                     remembers = true,
                     onRemembers = {},
                     onOpenMemory = {},

@@ -5,15 +5,9 @@ import kotlinx.coroutines.flow.Flow
 interface TextToSpeech {
     suspend fun warmUp()
 
-    fun speak(run: Flow<SpeechPiece>, tone: Tone): Flow<SpeechSound>
+    fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound>
 
     fun close()
-}
-
-sealed interface SpeechPiece {
-    data class Words(val text: String) : SpeechPiece
-
-    data object SentenceEnd : SpeechPiece
 }
 
 sealed interface SpeechSound {

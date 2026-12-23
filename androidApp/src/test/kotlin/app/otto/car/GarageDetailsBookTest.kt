@@ -28,6 +28,7 @@ import app.otto.model.Vin
 import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
 import app.otto.voice.ModelEvent
+import app.otto.voice.demo.NoOwnCars
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import app.otto.voice.KnownIssues
 import app.otto.voice.NoKnowledge
+import app.otto.voicetest.checkup
 import kotlinx.datetime.TimeZone
 
 class GarageDetailsBookTest {
@@ -72,6 +74,8 @@ class GarageDetailsBookTest {
         ownCar = { garage.garage.value?.ownCar },
         clearing = NoCodeClears,
         history = NoDriveHistory,
+        ownCars = NoOwnCars,
+        checkup = checkup(),
     )
 
     private fun save(vararg arguments: Pair<String, String>) = ModelEvent.ToolCall("save_car_details", mapOf(*arguments))

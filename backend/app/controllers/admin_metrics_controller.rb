@@ -1,5 +1,5 @@
 class AdminMetricsController < ActionController::API
-  include AdminRead
+  include AdminOnly
 
   def show
     render json: BusinessMetrics.new.to_h

@@ -1,9 +1,7 @@
 package app.otto.ios
 
 import app.otto.cartools.FrameLookup
-import app.otto.cartools.callCar
 import app.otto.cartools.frameFor
-import app.otto.cartools.guestCall
 import app.otto.garage.CarForm
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
@@ -12,13 +10,16 @@ import app.otto.garage.IntervalFormRead
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
+import app.otto.garage.ReadEnd
 import app.otto.garage.ScanShare
 import app.otto.garage.TypedVin
 import app.otto.garage.addByHand
 import app.otto.garage.buildFactsTold
 import app.otto.garage.checkBuildSheet
 import app.otto.garage.deleteService
+import app.otto.garage.detailsForm
 import app.otto.garage.edit
+import app.otto.garage.editDetails
 import app.otto.garage.editService
 import app.otto.garage.entryName
 import app.otto.garage.hasVinOf
@@ -37,6 +38,7 @@ import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.typeVin
 import app.otto.garage.wrong
+import app.otto.garage.wrongSince
 import app.otto.graph.OttoGraph
 import app.otto.model.CarId
 import app.otto.model.Fuel
@@ -45,16 +47,13 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.RepairWorked
 import app.otto.model.Units
-import app.otto.obd.DebugLog
+import app.otto.model.UserName
 import app.otto.obd.DtcCode
 import app.otto.obd.LogTopic
-import app.otto.voice.CallCar
 import app.otto.voice.TOAST_SHOWN_FOR
 import kotlin.time.Clock
 import kotlin.time.DurationUnit
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -63,7 +62,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -77,16 +75,16 @@ class PhoneGarage internal constructor(
     private val shown: MutableStateFlow<Boolean>,
     private val photos: CarPhotos,
     private val openIssues: Flow<Map<CarId, List<String>>>,
-    private val log: DebugLog,
 ) {
     private val saved = graph.garage
     private val watch = graph.carWatch
     private val drives = graph.drives
-    private val actions = GarageActions(scope, saved, watch, drives, graph.callMemory::forgetCar, log)
+    private val actions = GarageActions(scope, saved, watch, graph.carDeletion)
     private val unitsNow = graph.units
     private val units: Units get() = unitsNow()
     private val callUp = graph.currentCall.calling
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
+    internal val userName: Flow<String?> = saved.garage.map { (it?.userName as? UserName.Known)?.text }
 
     val distanceSymbol: String get() = units.distance.symbol
 
@@ -95,8 +93,6 @@ class PhoneGarage internal constructor(
     init {
         actions.load()
     }
-
-    internal fun callCar(): CallCar = saved.garage.value?.callCar() ?: CallCar.Garage
 
     fun shown(on: Boolean) {
         shown.value = on
@@ -123,6 +119,15 @@ class PhoneGarage internal constructor(
         return id.value
     }
 
+    fun detailsForm(car: GarageCarView): CarDetailsFields? = saved.garage.value?.car(car.id)?.let { CarDetailsFields(it.detailsForm()) }
+
+    fun wrongDetails(start: CarDetailsFields, fields: CarDetailsFields): List<String> = fields.form().wrongSince(start.form()).map { it.name }
+
+    fun editDetails(car: GarageCarView, start: CarDetailsFields, fields: CarDetailsFields) =
+        edit { it.editDetails(car.id, start.form(), fields.form(), units, Clock.System.now()) }
+
+    internal fun nameUser(name: UserName) = edit { it.name(name) }
+
     fun wrongLogbookFields(fields: LogbookFields): List<String> = wrongNames(fields.form().read(today(), units))
 
     fun logService(car: GarageCarView, fields: LogbookFields) {
@@ -134,9 +139,9 @@ class PhoneGarage internal constructor(
         wrongNames(fields.form().edit(entry.entry, start.form(), today(), units))
 
     fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): String {
-        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units)).entry
-        edit { it.editService(car.id, entry.entry, edited, Clock.System.now(), TimeZone.currentSystemDefault()) }
-        return edited.entryName.value
+        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units))
+        edit { it.editService(car.id, entry.entry, edited.entry, edited.fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
+        return edited.entry.entryName.value
     }
 
     fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.entry) }
@@ -209,7 +214,7 @@ class PhoneGarage internal constructor(
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 
-    fun delete(car: GarageCarView) = actions.delete(car.id) { withContext(Dispatchers.IO) { removePhotoOfDeleted(car.id) } }
+    fun delete(car: GarageCarView) = actions.delete(car.id)
 
     fun photo(car: GarageCarView): String? = photos.existing(car.id)
 
@@ -261,15 +266,7 @@ class PhoneGarage internal constructor(
     internal fun openCodes(car: GarageCarView, scope: CoroutineScope, onChange: (CodesStepView) -> Unit): OpenCodes =
         OpenCodes(watch.codesPage(car.id, scope), saved.garage.value?.car(car.id)?.details?.make, scope, onChange)
 
-    internal fun notMine(start: (CallCar) -> Unit) = actions.notMine { start(guestCall(it, units)) }
-
-    private fun removePhotoOfDeleted(car: CarId) {
-        try {
-            photos.remove(car)
-        } catch (e: IllegalStateException) {
-            log.write(LogTopic.Garage, "photo of deleted car not removed: ${e.message}")
-        }
-    }
+    internal fun notMine(start: (ReadEnd.Looked) -> Unit) = actions.notMine(start)
 
     private fun edit(change: (Garage) -> Garage) = actions.change(change)
 

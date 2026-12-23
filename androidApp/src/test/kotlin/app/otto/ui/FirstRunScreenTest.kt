@@ -25,7 +25,7 @@ class FirstRunScreenTest {
             FirstRunScreen(
                 onCall = { taps += "call" },
                 onChat = { taps += "chat" },
-                onGarage = { taps += "garage" },
+                onAddCar = { taps += "add car" },
                 onSettings = { taps += "settings" },
             )
         }
@@ -64,10 +64,10 @@ class FirstRunScreenTest {
     }
 
     @Test
-    fun theGarageAndSettingsStayOneTapAway() {
+    fun addingTheCarByHandAndSettingsStayOneTapAway() {
         show()
-        compose.onNodeWithText("Open the garage").performClick()
+        compose.onNodeWithText("Add the car yourself").performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
-        assertEquals(listOf("garage", "settings"), taps)
+        assertEquals(listOf("add car", "settings"), taps)
     }
 }

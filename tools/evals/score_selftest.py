@@ -2,7 +2,7 @@
 
     python tools/evals/score_selftest.py
 
-Every outcome below is invented. Never paste a real outcome into this file, because the repository is public.
+Every case below is invented. Never paste a real case into this file, because the repository is public.
 """
 
 from __future__ import annotations
@@ -42,6 +42,18 @@ OUTCOMES = [
     outcome(["P0301"], ["ignition_coil"], "ignition_coil", grade="set_aside"),
 ]
 
+
+
+def clean(number: int, scored: dict) -> dict:
+    case = {field: value for field, value in scored.items() if field not in ("ranked", "fixed")}
+    return {"case_id": f"case-{number}", "last_sent_at": "2026-12-23T09:00:00Z", **case, "grade": score.earned_grade(scored), "guesses": scored["ranked"], "repair": scored["fixed"]}
+
+
+CLEAN = [clean(number, scored) for number, scored in enumerate(OUTCOMES)]
+SENT_AGAIN = CLEAN[0] | {"last_sent_at": "2026-12-24T09:00:00Z"}
+BEFORE_IT_WAS_SENT_AGAIN = CLEAN[0] | {"repair": "maf_sensor"}
+NEXT = {"since": "2026-12-23T09:00:00.000000Z", "after_id": 3}
+
 EXPECTED = """problem  first guess    top three
 P01         1/5  20%     3/4  75%
 P03         0/1   0%     1/1 100%
@@ -56,13 +68,14 @@ class Backend(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         Backend.seen.append((url.path, parse_qs(url.query)))
-        if self.headers.get("X-Otto-Admin-Key") != KEY or url.path != "/diagnosis_outcomes":
-            self.send_response(404)
+        asked = parse_qs(url.query)
+        refused = self.headers.get("X-Otto-Admin-Key") != KEY or url.path != "/repair_cases"
+        if refused or asked.get("use") != ["score_by_code"]:
+            self.send_response(404 if refused else 400)
             self.end_headers()
             return
-        after = parse_qs(url.query).get("after_id")
-        body = ({"outcomes": OUTCOMES[:3], "next": {"since": "2026-12-02T09:00:00.000000Z", "after_id": 3}} if not after
-                else {"outcomes": OUTCOMES[3:], "next": None})
+        page = {"cases": [BEFORE_IT_WAS_SENT_AGAIN, *CLEAN[1:3]], "next": NEXT} if "after_id" not in asked else {"cases": [*CLEAN[3:], SENT_AGAIN], "next": None}
+        body = {"use": "score_by_code", "wordings": [], "without_permission": 4, **page}
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -97,37 +110,39 @@ def main() -> int:
     check("each problem and all show right over decided, without the open and fixed cases", score.table(score.tallies(OUTCOMES)) == EXPECTED)
     check("a case with two codes of one family counts once in it", score.tallies(OUTCOMES[1:2])["P01"].first_guess.decided == 1)
     check("a problem with nothing decided shows no rate", "0/0    -" in score.table(score.tallies(OUTCOMES[3:4])))
+    check("a case with no readable code and no symptom counts under unknown", "unknown" in score.tallies([outcome([], ["other"], "gas_cap")]))
     check("no outcomes still prints the all row", score.table(score.tallies([])).splitlines()[1].split() == ["all", "0/0", "-", "0/0", "-"])
 
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
-        saved = folder / "outcomes.json"
-        saved.write_text(json.dumps(OUTCOMES))
+        saved = folder / "cases.json"
+        saved.write_text(json.dumps(CLEAN))
         code, printed = run(["--file", str(saved)], folder / "absent.properties")
-        check("a file of outcomes is scored with no settings and no request", code == 0 and EXPECTED in printed and not Backend.seen)
+        check("a saved list is scored with no settings and no request", code == 0 and EXPECTED in printed and not Backend.seen)
         check("the heading says how many results it scored, and how many it left out by grade", "over 7 gold and silver results" in printed and "Left out: 2 bronze, 1 set aside, 2 open or fixed." in printed)
 
         page = folder / "page.json"
-        page.write_text(json.dumps({"outcomes": OUTCOMES, "next": None}))
+        page.write_text(json.dumps({"cases": CLEAN, "next": None}))
         code, printed = run(["--file", str(page)], folder / "absent.properties")
-        check("a saved answer of the outcomes route is scored too", code == 0 and EXPECTED in printed)
+        check("a saved answer is scored too", code == 0 and EXPECTED in printed)
 
         broken = folder / "broken.json"
         broken.write_text("[{\"codes\": [\"P0171\"]}]")
         code, printed = run(["--file", str(broken)], folder / "absent.properties")
-        check("an outcome missing a field fails and names the file", code == 1 and str(broken) in printed)
+        check("a case missing a field fails and names the file", code == 1 and str(broken) in printed)
 
         good = folder / "good.properties"
         good.write_text(f"OTTO_BACKEND_URL=http://127.0.0.1:{server.server_port}\nFEEDBACK_READ_KEY={KEY}\n")
         code, printed = run(["--since", "2026-12-01T00:00:00Z"], good)
-        check("reads every page from the backend and scores them all", code == 0 and EXPECTED in printed)
-        check("asks for the next page from where the last ended",
-              ("/diagnosis_outcomes", {"since": ["2026-12-02T09:00:00.000000Z"], "after_id": ["3"]}) in Backend.seen)
+        check("reads every page from the backend and scores each case once, by its newest copy", code == 0 and EXPECTED in printed)
+        check("asks each page for the same use, and the next from where the last ended",
+              Backend.seen == [("/repair_cases", {"use": ["score_by_code"], "since": ["2026-12-01T00:00:00Z"]}),
+                               ("/repair_cases", {"use": ["score_by_code"], "since": [NEXT["since"]], "after_id": ["3"]})])
         check("never prints the key", KEY not in printed)
 
         kept = folder / "kept.json"
         code, printed = run(["--save", str(kept)], good)
-        check("--save writes the outcomes read as a JSON list", code == 0 and json.loads(kept.read_text()) == OUTCOMES)
+        check("--save writes the cases read as a JSON list", code == 0 and json.loads(kept.read_text()) == [SENT_AGAIN, *CLEAN[1:]])
         code, printed = run(["--file", str(kept)], folder / "absent.properties")
         check("--file reads back what --save wrote", code == 0 and EXPECTED in printed)
         code, printed = run(["--save", str(folder / "absent" / "kept.json")], good)
@@ -140,6 +155,7 @@ def main() -> int:
         wrong.write_text(f"OTTO_BACKEND_URL=http://127.0.0.1:{server.server_port}\nFEEDBACK_READ_KEY=not-the-key\n")
         code, printed = run([], wrong)
         check("a refused key fails and says why, without the key", code == 1 and "404" in printed and "not-the-key" not in printed)
+        check("a 404 also names a server that does not have the route yet", "next deploy" in printed)
 
         code, printed = run([], folder / "absent.properties")
         check("missing settings fail before any request", code == 2 and "FEEDBACK_READ_KEY" in printed)

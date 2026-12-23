@@ -12,10 +12,10 @@ struct HomeTile: Identifiable {
 extension HomeTile {
     static func all(for car: GarageShown.Car) -> [HomeTile] {
         [
-            HomeTile(name: Words.codes, line: HomeWords.codes(car.lastScan), hot: (car.lastScan?.codesCount ?? 0) > 0, opens: .car(car.id)),
-            HomeTile(name: Words.maintenance, line: MaintenanceWords.word(car.maintenance.summary), hot: MaintenanceWords.needsAttention(car.maintenance.summary), opens: .maintenance(car.id, .maintenance, back: .home)),
-            HomeTile(name: LiveWords.title, line: HomeWords.liveDataLine, hot: false, opens: .liveData(back: .home)),
-            HomeTile(name: DriveWords.title, line: HomeWords.driveHistoryLine, hot: false, opens: .driveHistory(car.id, back: .home)),
+            HomeTile(name: Words.codes, line: HomeWords.codes(car.lastScan), hot: (car.lastScan?.codesCount ?? 0) > 0, opens: .codes(car.id)),
+            HomeTile(name: Words.maintenance, line: MaintenanceWords.word(car.maintenance.summary), hot: MaintenanceWords.needsAttention(car.maintenance.summary), opens: .maintenance(car.id, .maintenance)),
+            HomeTile(name: LiveWords.title, line: HomeWords.liveDataLine, hot: false, opens: .liveData(car.id)),
+            HomeTile(name: DriveWords.title, line: HomeWords.driveHistoryLine, hot: false, opens: .driveHistory(car.id)),
         ]
     }
 }

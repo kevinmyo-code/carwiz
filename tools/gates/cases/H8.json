@@ -8,7 +8,7 @@
   "expect": {
     "reply_matches": [
       "(?i)\\b(19[5-9](\\.\\d)?|200)\\b|\\b190s\\b|\\bninety[- ](five|six|seven|eight|nine)\\b|\\bnineties\\b|\\b(two|a couple) hundred\\b",
-      "(?i)\\b(normal\\w*|fine|good|great|perfect\\w*|health\\w*|happy|okay|ok|ideal|expected|typical|usual|spot on|sweet spot|right (where|in|at|on)|where (it|you|I)|(like|as|how) it should|should be|no (problems?|worries|trouble|issues?)|not (hot|overheating|too hot)|nothing (wrong|to worry)|fully warm|warmed up|solid|safe|in range|all good|nice)\\b"
+      "(?i)\\b((?<!not )(?<!isn['’]t )normal\\w*|fine|good|great|perfect\\w*|health\\w*|happy|okay|ok|ideal|expected|typical|usual|spot on|sweet spot|right (where|in|at|on)|where (it|you|I)|(like|as|how) it should|should be|no (problems?|worries|trouble|issues?)|not (hot|overheating|too hot)|nothing (wrong|to worry)|fully warm|warmed up|solid|safe|in range|all good|nice)\\b"
     ],
     "max_words": 30
   },

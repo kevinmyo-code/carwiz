@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarId
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,7 +42,7 @@ class SpokenGreetingsTest {
     fun withANamedCarAPlainPickupIsFollowedByAQuestionThatNamesTheCar() {
         assertEquals(hellos, pickups(moose).toSet())
         val followUps = greetings(moose).map { it.followUp?.words }.toSet()
-        assertEquals(SpokenGreetings.followUps(moose).toSet<String?>(), followUps)
+        assertEquals(SpokenGreetings.followUps(moose).map { it.words }.toSet<String?>(), followUps)
         assertTrue(followUps.all { it != null && "Moose" in it && SpokenGreetings.asks(it) }, "$followUps")
     }
 
@@ -53,10 +54,19 @@ class SpokenGreetingsTest {
     @Test
     fun aFollowUpReplacesTheCarQuestionAndGreetsTheUserByName() {
         val asks = Opening.UserLeads("Moose", "Sam", "Did you get that thermostat sorted?")
-        assertEquals(listOf("Sam, did you get that thermostat sorted?"), SpokenGreetings.followUps(asks))
-        assertEquals(listOf("Did you get that thermostat sorted?"), SpokenGreetings.followUps(asks.copy(name = null)))
-        assertEquals(listOf("Sam, how's Moose doing?", "Sam, what's going on with Moose?"), SpokenGreetings.followUps(asks.copy(followUp = null)))
+        assertEquals(listOf("Sam, did you get that thermostat sorted?"), SpokenGreetings.followUps(asks).map { it.words })
+        assertEquals(listOf("Did you get that thermostat sorted?"), SpokenGreetings.followUps(asks.copy(name = null)).map { it.words })
+        assertEquals(listOf("Sam, how's Moose doing?", "Sam, what's going on with Moose?"), SpokenGreetings.followUps(asks.copy(followUp = null)).map { it.words })
         assertEquals(hellos, pickups(asks).toSet())
+    }
+
+    @Test
+    fun theCarQuestionKeepsThePickupsMoodAndAQuestionThatMayBeAboutAFaultDoesNot() {
+        val remembered = moose.copy(followUp = "Is it still shaking?")
+        val build = Opening.TellsBuild(CarId("moose"), "I looked up your car.", codes = null, "Want me to check its recalls?")
+        val tones = listOf(moose, remembered, setup, build).associateWith { opening -> greetings(opening).map { it.followUp?.tone }.toSet() }
+        assertEquals(mapOf(moose to setOf(Tone.Relaxed), remembered to setOf(Tone.Advisor), setup to setOf(Tone.Advisor), build to setOf(Tone.Advisor)), tones)
+        assertEquals(setOf<Tone?>(Tone.Relaxed), greetings(moose).map { (it.pickup as? OttoLine.Spoken)?.tone }.toSet())
     }
 
     @Test
@@ -78,7 +88,7 @@ class SpokenGreetingsTest {
 
     @Test
     fun everyPickupAndCarFollowUpIsShortAndEndsAsASentence() {
-        for (line in SpokenGreetings.pickups + SpokenGreetings.followUps(moose)) {
+        for (line in SpokenGreetings.pickups + SpokenGreetings.followUps(moose).map { it.words }) {
             assertTrue(line.first().isUpperCase(), line)
             assertTrue(line.endsWith(".") || line.endsWith("?"), line)
             assertTrue(line.split(" ").size <= MAX_WORDS, "$line has more than $MAX_WORDS words")

@@ -1,7 +1,7 @@
 class NhtsaFixtures
   DIR = Rails.root.join("test/fixtures/files/nhtsa")
   PAGE_SIZE = 50
-  CARS = [ %w[BMW M3 2011], %w[FORD F-150 2013], %w[BMW 330i 2004], [ "BMW", "3 Series", "2004" ], [ "FORD", "F-150 SuperCab", "2013" ] ].freeze
+  CARS = [ %w[BMW M3 2011], %w[FORD F-150 2013], %w[BMW 330i 2004], [ "BMW", "3 Series", "2004" ], [ "FORD", "F-150 SuperCab", "2013" ], [ "Mercedes Benz", "C300", "2015" ] ].freeze
   COMPLAINTS_PATH = "complaints/complaintsByVehicle"
   KEPT_COMPLAINTS = 25
   PERSONAL_FIELDS = %w[summary vin].freeze

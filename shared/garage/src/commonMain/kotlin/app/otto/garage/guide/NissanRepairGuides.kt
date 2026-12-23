@@ -2,11 +2,13 @@ package app.otto.garage.guide
 
 import app.otto.garage.playbook.CarMatch
 
-private val S13_NAMES = setOf("240SX", "240SX S13", "S13 240SX", "S13")
+internal val S13_NAMES = setOf("240SX", "240SX S13", "S13 240SX", "S13")
+internal val S14_NAMES = setOf("240SX", "240SX S14", "S14 240SX", "S14")
 internal val S13_KA24E = listOf(CarMatch("Nissan", S13_NAMES, 1989..1990, liters = 2.4))
 private val S13_KA24DE = listOf(CarMatch("Nissan", S13_NAMES, 1991..1994, liters = 2.4))
-internal val KA24DE = S13_KA24DE + CarMatch("Nissan", setOf("240SX", "240SX S14", "S14 240SX", "S14"), 1995..1998, liters = 2.4)
-private val S13_SR20 = listOf(
+internal val S14_KA24DE = listOf(CarMatch("Nissan", S14_NAMES, 1995..1998, liters = 2.4))
+internal val KA24DE = S13_KA24DE + S14_KA24DE
+internal val S13_SR20 = listOf(
     CarMatch("Nissan", S13_NAMES, 1989..1994, liters = 2.0),
     CarMatch("Nissan", setOf("Silvia", "Silvia S13", "S13 Silvia"), 1991..1993, liters = 2.0),
     CarMatch("Nissan", setOf("180SX", "180SX S13", "S13 180SX"), 1991..1998, liters = 2.0),

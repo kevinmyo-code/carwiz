@@ -41,7 +41,6 @@ def constant(path: Path, name: str) -> str:
 
 
 def tone_settings(path: Path) -> dict[str, dict]:
-    """Each tone's generation_config, from the SonicVoice table: emotion when it has one, then speed. A row it cannot read fails."""
     text = path.read_text(encoding="utf-8")
     settings = {}
     for tone, emotion, speed in ENTRY.findall(text):
@@ -79,7 +78,7 @@ def usd(words: str) -> float:
 
 
 def style(setting: dict) -> str:
-    return json.dumps(setting, separators=(",", ":"))
+    return json.dumps(setting, separators=(",", ":"), sort_keys=True)
 
 
 def read_key(properties: Path, environ=os.environ) -> str:
@@ -96,7 +95,7 @@ def read_key(properties: Path, environ=os.environ) -> str:
 
 
 def body(model: str, voice: str, rate: int, words: str, style_json: str) -> dict:
-    """SonicWire.words' fields for one line, without the socket's context."""
+    """The fields SonicWire sends for one line, without the socket's context."""
     return {
         "model_id": model,
         "transcript": words,

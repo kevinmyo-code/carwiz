@@ -1,0 +1,509 @@
+{
+  "status": 200,
+  "body": {
+    "count": 25,
+    "message": "Results returned successfully",
+    "results": [
+      {
+        "odiNumber": 11785586,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "11/28/2026",
+        "dateComplaintFiled": "12/15/2026",
+        "components": "STRUCTURE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11785185,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "12/12/2026",
+        "dateComplaintFiled": "12/14/2026",
+        "components": "STEERING,SUSPENSION,SERVICE BRAKES",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11784865,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "11/30/2026",
+        "dateComplaintFiled": "12/12/2026",
+        "components": "SUSPENSION,UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11784055,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "04/27/2026",
+        "dateComplaintFiled": "12/10/2026",
+        "components": "UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11782735,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "11/28/2026",
+        "dateComplaintFiled": "12/05/2026",
+        "components": "SUSPENSION",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C250",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11778814,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "11/11/2026",
+        "dateComplaintFiled": "11/18/2026",
+        "components": "UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C200",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11777693,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "11/05/2026",
+        "dateComplaintFiled": "11/13/2026",
+        "components": "SUSPENSION",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C200",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11777439,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "10/12/2026",
+        "dateComplaintFiled": "11/12/2026",
+        "components": "SUSPENSION",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11776692,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "08/25/2026",
+        "dateComplaintFiled": "11/09/2026",
+        "components": "FUEL/PROPULSION SYSTEM",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11776870,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "10/15/2026",
+        "dateComplaintFiled": "11/09/2026",
+        "components": "UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11776397,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "10/29/2026",
+        "dateComplaintFiled": "11/07/2026",
+        "components": "SUSPENSION,POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11774433,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "10/24/2026",
+        "dateComplaintFiled": "10/29/2026",
+        "components": "STRUCTURE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11772059,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "10/16/2026",
+        "dateComplaintFiled": "10/19/2026",
+        "components": "STRUCTURE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C220",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11771376,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "09/16/2026",
+        "dateComplaintFiled": "10/15/2026",
+        "components": "UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C200",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11770775,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": true,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "09/30/2026",
+        "dateComplaintFiled": "10/13/2026",
+        "components": "ELECTRICAL SYSTEM,UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C200",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11766478,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/23/2026",
+        "dateComplaintFiled": "09/23/2026",
+        "components": "STRUCTURE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11766498,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "09/21/2026",
+        "dateComplaintFiled": "09/23/2026",
+        "components": "UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C220",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11766545,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "09/23/2026",
+        "dateComplaintFiled": "09/23/2026",
+        "components": "SUSPENSION",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C220",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11765376,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "09/18/2026",
+        "dateComplaintFiled": "09/18/2026",
+        "components": "SUSPENSION,STRUCTURE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C220",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11764483,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "09/13/2026",
+        "dateComplaintFiled": "09/15/2026",
+        "components": "SUSPENSION,POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C220",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11761726,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "04/18/2026",
+        "dateComplaintFiled": "09/02/2026",
+        "components": "UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C200",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11761340,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "09/01/2026",
+        "dateComplaintFiled": "09/01/2026",
+        "components": "STRUCTURE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C300",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11760266,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "08/19/2026",
+        "dateComplaintFiled": "08/28/2026",
+        "components": "SUSPENSION",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C200",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11759222,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/29/2026",
+        "dateComplaintFiled": "08/24/2026",
+        "components": "UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C200",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11757917,
+        "manufacturer": "Mercedes-Benz USA, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "08/06/2026",
+        "dateComplaintFiled": "08/19/2026",
+        "components": "SUSPENSION",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2015",
+            "productMake": "MERCEDES-BENZ",
+            "productModel": "C200",
+            "manufacturer": "Mercedes-Benz USA, LLC"
+          }
+        ]
+      }
+    ]
+  }
+}

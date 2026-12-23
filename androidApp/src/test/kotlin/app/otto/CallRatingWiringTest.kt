@@ -1,10 +1,13 @@
 package app.otto
 
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import app.otto.model.CarId
 import app.otto.ui.pastCall
@@ -42,6 +45,7 @@ class CallRatingWiringTest {
             app.graph.callHistory.keep(call)
         }
         Robolectric.buildActivity(MainActivity::class.java).setup()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Thumbs down"))
         compose.onNodeWithContentDescription("Thumbs down").performScrollTo().performClick()
         compose.onNodeWithText("Too slow").performScrollTo().performClick()
         compose.onNodeWithText("What went wrong?").assertDoesNotExist()

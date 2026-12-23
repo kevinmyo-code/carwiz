@@ -9,7 +9,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -77,10 +76,7 @@ class AudioModeSwitchTest {
     @Test
     fun switchingToChatOnlyMidAnswerEndsTheVoiceAfterTheSentenceItIsIn() = runTest {
         val parts = Parts(this)
-        val answer = flowOf("One.", " Two.", " Three.").transform {
-            emit(SpeechPiece.Words(it))
-            emit(SpeechPiece.SentenceEnd)
-        }
+        val answer = flowOf("One.", "Two.", "Three.")
         val sounds = mutableListOf<SpeechSound>()
         parts.switch.textToSpeech.speak(answer, Tone.Advisor).collect {
             sounds += it

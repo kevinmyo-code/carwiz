@@ -1,11 +1,9 @@
 package app.otto.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,9 +17,9 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
+import app.otto.theme.OttoMotion
 import app.otto.theme.OttoTheme
 
-private const val PASS_MS = 1800
 private const val STILL_PLACE = 0.5f
 private val sweepHeight = 88.dp
 private val carSize = 120.dp
@@ -54,7 +52,7 @@ private fun movingPlace(): () -> Float {
     val sweep = rememberInfiniteTransition("scan").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(PASS_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(OttoMotion.scanPass.spec(), RepeatMode.Reverse),
         label = "sweep",
     )
     return { sweep.value }

@@ -54,7 +54,9 @@ This waits for the Apple Developer Program, because App Attest needs an App ID. 
 1. Install Otto from Google Play or TestFlight, and start a call.
 2. Open [the control center](control-center.md). Under **App check**, the platform reads "set up", and **Passed, active 7d** counts the phone.
 
-A line under the tiles gives the commonest reasons why active phones did not pass. Look them up in [the reasons](#reasons). A build that did not come from a store does not pass. Android Studio's build fails with `app_not_recognized`, and Xcode's build fails with `development_build`.
+**Robots, active 7d** counts the active phones that look like the machines on which Google Play tries each new build. A new phone counts there when its check has a reason in `AppCheck::ROBOT_SIGNS`. See [robots](../backend/README.md#robots). The passed, failed, undecided, and unchecked tiles leave robots out. If the check broke for everybody, new phones would land under Robots, so look there too when few people pass.
+
+A line under the tiles gives the commonest reasons why active phones, robots included, did not pass. Look them up in [the reasons](#reasons). A build that did not come from a store does not pass. Android Studio's build fails with `app_not_recognized`, and Xcode's build fails with `development_build`.
 
 ## Refuse phones that have not passed
 
@@ -66,7 +68,7 @@ Kevin decides when to set it. Before he does, all of these must be true:
 
 - Every track serves a build that has the check: internal testing, the closed test, and TestFlight. An older build cannot prove itself, so a new install of it gets no calls.
 - The control center shows both platforms as set up. The deploy refuses the date without both secrets, because every new phone of the missing kind would be locked out.
-- Nearly every active phone has passed, and the reasons of the others are understood.
+- Nearly every active phone that is not a robot has passed, and the reasons of the others are understood.
 - Kevin accepts who else is refused: phones that Google does not certify, such as rooted ones and ones without Google Play, and the few iPhones where App Attest does not work.
 
 Then set the date and deploy:
@@ -76,7 +78,7 @@ gh variable set APP_CHECK_ENFORCED_FROM --repo kevinmyo-code/carwiz --body 2027-
 gh workflow run deploy-backend.yml --repo kevinmyo-code/carwiz --ref master
 ```
 
-The control center then also shows **Registered since switch** and **Of those, not passed**, with the commonest reasons in a line below. A rise in the second number means that real people may be locked out. A refused phone gets no voice keys, so it never counts as active. To turn the switch off, delete the variable and deploy again:
+The control center then also shows **Registered since switch** and **Of those, not passed**, with the commonest reasons in a line below. Both numbers count robots too, because a refused phone that looks like a robot can be a person's. Each new build brings robots, so the second number rises a little with each build. A larger rise means that real people may be locked out. A refused phone gets no voice keys, so it never counts as active. To turn the switch off, delete the variable and deploy again:
 
 ```sh
 gh variable delete APP_CHECK_ENFORCED_FROM --repo kevinmyo-code/carwiz

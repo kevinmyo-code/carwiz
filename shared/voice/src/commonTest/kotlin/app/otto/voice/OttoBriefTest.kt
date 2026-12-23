@@ -42,6 +42,7 @@ class OttoBriefTest {
             - Odometer: 41200 miles told by the user on 2026-12-01, 10 days ago.
             - Last scan: 2026-12-11, today.
             - Trouble codes: P0420 (Catalyst efficiency below threshold, bank 1).
+            - Smog check: the readiness monitors were not read in the last scan, so you cannot tell whether the car is ready. Never say it is.
             - OBD adapter: OBDLink CX is connected now.
             - Recalls and owner reports: not looked up in this test.
             """.trimIndent(),
@@ -540,7 +541,9 @@ class OttoBriefTest {
     fun theInstructionsOfferTheAdapterGuideOnlyWhenNoAdapterHasEverConnected() {
         assertTrue("If the car facts say no OBD adapter has ever connected, offer once to help" in instructions)
         assertTrue("first ask whether they already have one" in instructions)
-        assertTrue("Without an adapter, still help from what the user describes" in instructions)
+        assertTrue(
+            "Without an adapter, still help from what the user describes, and mention what you can't read without it only when they ask for that." in instructions,
+        )
     }
 
     @Test

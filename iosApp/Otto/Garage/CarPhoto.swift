@@ -6,7 +6,6 @@ struct CarPhoto: Hashable {
     let edit: Int
 
     static let fullEdge = 1600
-    static let thumbnailEdge = 168
 
     func image(longEdge: Int) async -> UIImage? {
         let path = path

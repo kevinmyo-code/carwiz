@@ -31,19 +31,12 @@ class FakeTextToSpeech(
         readyAtMs = clock.nowMs
     }
 
-    override fun speak(run: Flow<SpeechPiece>, tone: Tone): Flow<SpeechSound> = flow {
-        val sentence = StringBuilder()
+    override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = flow {
         var heardIn = tone
-        run.collect { piece ->
-            when (piece) {
-                is SpeechPiece.Words -> sentence.append(piece.text)
-                SpeechPiece.SentenceEnd -> {
-                    say(sentence.toString().trim(), heardIn)
-                    heardIn = tone.afterOpening
-                    emit(SpeechSound.SentenceEnd)
-                    sentence.clear()
-                }
-            }
+        sentences.collect { sentence ->
+            say(sentence, heardIn)
+            heardIn = tone.afterOpening
+            emit(SpeechSound.SentenceEnd)
         }
     }
 

@@ -100,7 +100,8 @@ struct LogbookEntryScreen: View {
                     ask(.nothing)
                     onEdit(editStart, edited)
                 },
-                onDismiss: { ask(.nothing) }
+                onDismiss: { ask(.nothing) },
+                problems: car.maintenance.fixProblems
             )
         case .delete:
             ConfirmSheet(

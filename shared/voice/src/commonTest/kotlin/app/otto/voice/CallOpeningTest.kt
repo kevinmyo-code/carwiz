@@ -213,7 +213,7 @@ class CallOpeningTest {
         call.coordinator.call()
         assertTrue(!call.greeting.endsWith("?"), "greeted with ${call.greeting}")
         val followUp = call.coordinator.transcript.value[1].text
-        assertTrue(followUp in SpokenGreetings.followUps(Opening.UserLeads(car = "GTI")), "followed with $followUp")
+        assertTrue(followUp in SpokenGreetings.followUps(Opening.UserLeads(car = "GTI")).map { it.words }, "followed with $followUp")
         assertEquals(listOf(otto(call.greeting), otto(followUp), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf(ModelMessage.OttoSaid(followUp), ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }
@@ -285,7 +285,7 @@ class CallOpeningTest {
         call.coordinator.call()
         val (pickup, followUp) = call.coordinator.transcript.value.untimed().take(2).map { it.text }
         assertEquals(listOf("ring", "pickup", "audio"), call.speaker.played.take(3).map { it.what.substringBefore('_') })
-        assertTrue(followUp in SpokenGreetings.followUps(Opening.UserLeads(car = "GTI")), "followed with $followUp")
+        assertTrue(followUp in SpokenGreetings.followUps(Opening.UserLeads(car = "GTI")).map { it.words }, "followed with $followUp")
         assertTrue("GTI" in followUp && !pickup.endsWith("?"), "$pickup then $followUp")
         assertEquals(listOf(ModelMessage.OttoSaid(followUp), ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
         assertEquals(emptyList(), call.marks.all<TurnMark.FollowUpMissed>())

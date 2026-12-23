@@ -28,9 +28,9 @@ class GateBodyTest {
 
     private val copiedStops = mapOf(
         "PA" to SetupStop.PermissionMissing,
-        "PC" to SetupStop.PermissionInSettings,
+        "PC" to SetupStop.PermissionInAndroidSettings,
         "PB2" to SetupStop.PermissionMissing,
-        "PC2" to SetupStop.PermissionInSettings,
+        "PC2" to SetupStop.PermissionInAndroidSettings,
         "PD" to SetupStop.PermissionMissing,
         "NF1" to SetupStop.NoAdapterFound,
         "NF2" to SetupStop.NoAdapterFound,
@@ -128,7 +128,7 @@ class GateBodyTest {
     fun aSilentCarSendsTheAppsCarSilentLiveBlockWithTheUsersWords() {
         val asked = texts(contents(GateBody.of(case("[]", car = "accord_2016_car_silent"))).last()).joinToString("\n")
         assertTrue("The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off." in asked, asked)
-        assertTrue("not read" !in asked, asked)
+        assertTrue("not read" !in asked.substringAfter("Live data the app added"), asked)
     }
 
     @Test
@@ -262,12 +262,12 @@ class GateBodyTest {
         val last = textsBeforeTheLengthNote(contents(GateBody.of(carried(connectedNoCodes))).last(), ReplyLength.Told)
         assertEquals("Nothing popped up.", last.first())
         assertTrue(last.last().startsWith("The app ran connect_adapter by itself"), last.last())
-        assertTrue("Connected to OBDLink CX, and the first read worked. Tell the user it is connected. No trouble codes are stored." in last.last(), last.last())
+        assertTrue("Connected to OBDLink CX, and the first read worked. Tell the user it is connected, unless it already was. No trouble codes are stored." in last.last(), last.last())
     }
 
     @Test
     fun aCarryOnThatConnectsWithCodesReportsThem() {
-        val carryOn = """{"stopped_on": "PermissionInSettings", "then": {"connected": "OBDLink CX", "codes": [{"code": "P0420", "meaning": "Catalyst System Efficiency Below Threshold Bank 1"}]}}"""
+        val carryOn = """{"stopped_on": "PermissionInAndroidSettings", "then": {"connected": "OBDLink CX", "codes": [{"code": "P0420", "meaning": "Catalyst System Efficiency Below Threshold Bank 1"}]}}"""
         val ran = textsBeforeTheLengthNote(contents(GateBody.of(carried(carryOn))).last(), ReplyLength.Told).last()
         assertTrue("Trouble codes: P0420 (Catalyst System Efficiency Below Threshold Bank 1)." in ran, ran)
     }

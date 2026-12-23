@@ -103,7 +103,9 @@ internal object BriefSections {
             "fuel trims, or battery voltage, call ${OttoTool.ReadDriveHistory.toolName}. Never say you can't see past data or " +
             "ask the user to connect the adapter before you have called it."
 
-    private const val NO_LIVE_DATA = "If the live values say live data is not available, say so in a few words and work from the codes."
+    private const val NO_LIVE_DATA =
+        "When live data is not available, work from the codes and from what the user tells you. Mention that it is missing only when " +
+            "they ask for something that needs it, and then in a few words."
 
     private const val DRIVING =
         "The user " +
@@ -156,10 +158,20 @@ internal object BriefSections {
 
     private val CLEAR_CODES = "When the user asks to clear the codes, call ${OttoTool.ClearCodes.toolName} at once and say nothing first."
 
+    private val CONTROL_APP =
+        "When the user asks you to work the app or this call, such as to open a screen, mute, or hang up, call ${OttoTool.ControlApp.toolName} at once and say nothing first."
+
+    private val FORGET =
+        "When the user asks you to forget something from earlier calls or to delete past calls, call ${OttoTool.Forget.toolName} at once and say nothing first."
+
     private val GUEST_CAR =
         "When the user says the call is about a car that is not theirs, such as a friend's car or a car they may buy, call " +
             "${OttoTool.UseAnotherCar.toolName} at once with what they said about it. A general question about another model, " +
             "such as whether to buy one, is not that: answer it from general knowledge."
+
+    private val MANAGE_CARS =
+        "When the user asks to switch to another car of theirs, or to add, rename, or delete one, call ${OttoTool.ManageCar.toolName}. Add a " +
+            "new car of theirs before you save its details."
 
     private val GARAGE_CAR = "When they want their own car again, call ${OttoTool.UseGarageCar.toolName}."
 
@@ -195,7 +207,8 @@ internal object BriefSections {
             "Never say it is connected otherwise. " +
             "If it stops, give the next step it names. If it says it is still trying, say so in a few words and call it " +
             "again. Do the setup only while the car is parked: if the user is driving, offer to do it once they have " +
-            "stopped. Without an adapter, still help from what the user describes, and say what you cannot see without it."
+            "stopped. Without an adapter, still help from what the user describes, and mention what you can't read without it only " +
+            "when they ask for that."
 
     private fun detailsMissing(car: CarSnapshot): Boolean = when (car) {
         CarSnapshot.NoCar -> true
@@ -258,11 +271,15 @@ internal object BriefSections {
         BriefSection("fix-links", { MaintenanceFacts.fixLinkable(it.car) }) { MaintenanceFacts.FIX_LINKS },
         BriefSection.always("consult", CONSULT),
         BriefSection.always("feedback", FEEDBACK),
+        BriefSection("app-trouble", { true }, AppTroubleGuide::text),
         BriefSection.always("clear-codes", CLEAR_CODES),
         BriefSection.always("guest-car", GUEST_CAR),
+        BriefSection.always("manage-cars", MANAGE_CARS),
         BriefSection("garage-car", { it.car is CarSnapshot.Guest }) { GARAGE_CAR },
         BriefSection("adapter-buying", ::adapterNeverSeen) { ADAPTER_BUYING },
         BriefSection("adapter-picks", { !adapterNeverSeen(it) }) { ADAPTER_PICKS },
         BriefSection("adapter-setup", { !connectedNow(it) }) { ADAPTER_SETUP },
+        BriefSection.always("control-app", CONTROL_APP),
+        BriefSection.always("forget", FORGET),
     )
 }

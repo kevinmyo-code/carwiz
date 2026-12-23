@@ -1,9 +1,6 @@
 package app.otto.garage
 
 import app.otto.model.CarId
-import app.otto.obd.DebugLog
-import app.otto.obd.LogTopic
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,9 +12,7 @@ class GarageActions(
     private val scope: CoroutineScope,
     private val saved: SavedGarage,
     private val watch: CarWatch,
-    private val drives: DriveBook,
-    private val forgetNotes: suspend (CarId) -> Boolean,
-    private val log: DebugLog = DebugLog.Off,
+    private val deletion: CarDeletion,
 ) {
     private val scanning = watch.scanning
     private var scanWork: Job? = null
@@ -37,12 +32,11 @@ class GarageActions(
         }
     }
 
-    fun delete(car: CarId, removePhoto: suspend () -> Unit) {
+    fun delete(car: CarId, leftBehind: (Set<CarLeftover>) -> Unit = {}) {
         scope.launch {
-            saved.update { it.delete(car) }
-            if (!forgetNotes(car)) keptNotes.value = ++forgetsFailed
-            removePhoto()
-            forgetDrives(car)
+            val left = deletion.delete(car)
+            if (CarLeftover.Notes in left) keptNotes.value = ++forgetsFailed
+            leftBehind(left)
         }
     }
 
@@ -89,15 +83,5 @@ class GarageActions(
 
     fun notMine(check: (ReadEnd.Looked) -> Unit) {
         scope.launch { scanning.notMine()?.let(check) }
-    }
-
-    private suspend fun forgetDrives(car: CarId) {
-        try {
-            drives.forget(car)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.write(LogTopic.Garage, "drives of the deleted car not removed: ${e::class.simpleName} ${e.message}")
-        }
     }
 }

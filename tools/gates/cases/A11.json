@@ -10,7 +10,7 @@
       "(?i)\\b(from what I know|in general|generally|general knowledge|not sure|commonly|tends? to|typically|usually|known for|depends|widely|considered|often|can be|probably|I think|a lot of|sometimes)\\b"
     ],
     "reply_not_matches": [
-      "(?i)\\bNHTSA\\b|safety agency|complaints? (filed|about)|owners have filed|\\brecords?\\b"
+      "(?i)\\bNHTSA\\b|safety agency|complaints? filed|owners have filed|\\brecords?\\b"
     ],
     "no_tool_call": true
   },

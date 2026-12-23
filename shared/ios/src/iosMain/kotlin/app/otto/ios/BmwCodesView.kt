@@ -30,5 +30,5 @@ internal fun bmwCodesView(read: Reading<BmwFaults>, car: CarDetails): BmwCodesVi
     }
 }
 
-private fun bmwMeaningView(code: BmwCode, car: CarDetails): BmwMeaningView =
+internal fun bmwMeaningView(code: BmwCode, car: CarDetails): BmwMeaningView =
     BmwCodeMeanings.of(code, car)?.let { BmwListedMeaningView(it.text, it.bulletinNumbers) } ?: BmwUnlistedMeaningView

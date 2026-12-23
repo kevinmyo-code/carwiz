@@ -31,7 +31,7 @@ Rails.application.routes.draw do
   get "diagnostic_logs/:id" => "diagnostic_log_reads#show"
   post "diagnosis_outcomes" => "diagnosis_outcomes#create"
   put "diagnosis_outcomes/:outcome_id" => "diagnosis_outcomes#replace", constraints: { outcome_id: %r{[^/]+} }
-  get "diagnosis_outcomes" => "diagnosis_outcome_reads#index"
+  get "repair_cases" => "repair_cases#index"
   post "app_checks" => "app_checks#create"
   get "voice_tokens" => "voice_tokens#show"
   post "voice_tokens" => "voice_tokens#create"
@@ -48,10 +48,14 @@ Rails.application.routes.draw do
   post "car_transfers/:code/take" => "car_transfer_claims#take"
   post "car_transfers/:code/received" => "car_transfer_claims#received"
   get "car/:code" => "car_transfer_pages#show"
+  post "car_builds" => "car_builds#create"
+  get "car_builds/:build_id" => "car_builds#show"
+  post "car_build_outcomes" => "car_build_outcomes#create"
   get "admin" => "admin_dashboard#show"
   get "admin/metrics" => "admin_metrics#show"
   get "admin/bills" => "admin_bills#show"
   post "tester_requests" => "tester_requests#create"
   get "admin/tester_requests" => "admin_tester_requests#index"
   delete "admin/tester_requests/:id" => "admin_tester_requests#destroy", constraints: { id: /\d{1,18}/ }
+  get "admin/open_cases" => "admin_open_cases#index"
 end

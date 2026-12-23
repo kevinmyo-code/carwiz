@@ -1,14 +1,11 @@
 package app.otto.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.CodesStart
@@ -30,6 +26,7 @@ import app.otto.garage.TakeStep
 import app.otto.garage.TypedVin
 import app.otto.garage.VinSource
 import app.otto.garage.buildFacts
+import app.otto.garage.criticalGaps
 import app.otto.garage.guide.checkedRepairGuides
 import app.otto.garage.healthTimeline
 import app.otto.garage.ottosTake
@@ -39,12 +36,26 @@ import app.otto.garage.vinSource
 import app.otto.model.CarId
 import app.otto.model.RepairWorked
 import app.otto.model.Units
-import app.otto.obd.DtcCode
 import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
+
+class CarActions(
+    val photo: CarPhotoActions,
+    val scan: ScanActions,
+    val vin: VinActions,
+    val sheet: BuildSheetActions,
+    val onRename: (String) -> Unit,
+    val onAsk: (TakeStep) -> Unit,
+    val onRepairAnswer: (RepairTap, RepairWorked) -> Unit,
+    val onCodes: (CodesStart) -> Unit,
+    val onNotMine: () -> Unit,
+    val onDelete: () -> Unit,
+)
+
+private enum class CarSheet { Rename, Vin, Delete }
 
 @Composable
 fun CarDashboard(
@@ -52,133 +63,113 @@ fun CarDashboard(
     picked: Boolean,
     openIssues: List<String>,
     photo: CarPhoto?,
-    photoActions: CarPhotoActions,
     units: Units,
     scan: ScanState,
-    scanActions: ScanActions,
     callLive: Boolean,
-    onBack: () -> Unit,
-    onSwitch: () -> Unit,
-    onRename: (String) -> Unit,
-    vinActions: VinActions,
-    sheetActions: BuildSheetActions,
-    onMaintenance: () -> Unit,
-    onCall: () -> Unit,
-    onAsk: (TakeStep) -> Unit,
-    onRepairAnswer: (RepairTap, RepairWorked) -> Unit,
-    onHealthHistory: () -> Unit,
-    onLiveData: () -> Unit,
-    onDriveHistory: () -> Unit,
-    onGuides: () -> Unit,
-    onOpenCode: (DtcCode) -> Unit,
-    onCodes: (CodesStart) -> Unit,
-    onShareScan: () -> Unit,
+    synced: Boolean,
+    opens3d: Boolean,
+    actions: CarActions,
+    onGo: (Route) -> Unit,
     modifier: Modifier = Modifier,
-    onOpen3d: (() -> Unit)? = null,
+    asks: (@Composable () -> Unit)? = null,
 ) {
-    var renaming by rememberSaveable { mutableStateOf(false) }
-    var typingVin by rememberSaveable { mutableStateOf(false) }
+    var sheet by rememberSaveable { mutableStateOf<CarSheet?>(null) }
     var optionsSheet by rememberSaveable { mutableStateOf<OptionsSheet?>(null) }
-    val facts = remember(car, units) { car.carFacts(units, Clock.System.now()) }
+    val gaps = remember(car) { car.criticalGaps(Clock.System.now()) }
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
     val take = remember(car, openIssues) { car.ottosTake(Clock.System.now(), openIssues) }
     val tap = remember(car) { car.repairToTap(Clock.System.now()) }
     val built = remember(car) { car.buildFacts() }
     val health = remember(car) { car.healthTimeline(Clock.System.now(), TimeZone.currentSystemDefault()) }
-    val last = car.scans.lastOrNull()
-    val guides = remember(car.details) { checkedRepairGuides.forCar(car.details).size }
+    val reads = car.scans.lastOrNull()?.reads
     val below = Modifier.padding(top = OttoSpace.apart)
-    Column(modifier) {
-        TopBar(onBack) {
-            CarTitle(car, Modifier.weight(1f))
-            SecondButton(stringResource(R.string.switch_car), onSwitch, Modifier.padding(start = OttoSpace.near))
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.section),
+    ) {
+        item { CarStage(car.name, photo, actions.photo, onOpen3d = { onGo(Route.Car3d(car.id)) }.takeIf { opens3d }) }
+        item { CarHealth(car, units, below) }
+        item { MissingDetailsMarker(gaps, onOpen = { onGo(Route.EditDetails(car.id)) }, below) }
+        asks?.let { item { Box(below) { it() } } }
+        item { CarTiles(car, onGo, below) }
+        item {
+            CodesButtons(
+                onScan = { actions.onCodes(CodesStart.Scan) },
+                onClear = { actions.onCodes(CodesStart.AskToClear) }.takeIf { picked && reads?.storesCodes() == true },
+                below,
+            )
         }
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.near, bottom = OttoSpace.section),
-        ) {
-            item {
-                CarStatusBlock(facts) {
-                    CodesButtons(
-                        onScan = { onCodes(CodesStart.Scan) },
-                        onClear = { onCodes(CodesStart.AskToClear) }.takeIf { picked && last?.reads?.storesCodes() == true },
-                    )
-                }
-            }
-            item { MissingDetailsMarker(facts.gaps, below) }
-            tap?.let { item { RepairCard(it, onAnswer = { worked -> onRepairAnswer(it, worked) }, below) } }
-            item { OttosTakeSection(take, units, onAsk.takeUnless { callLive }, below) }
-            item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
-            if (last != null) item { ListBlock(below) { ShareScanRow(onShareScan) } }
-            last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, car.details, below) } }
-            health?.takeIf { it.fillsABlock }?.let { item { HealthHistoryBlock(it, car.details.make, onHealthHistory, below) } }
-            item { MaintenanceSection(car, due, units, onMaintenance, below) }
-            item { LiveDataEntry(onLiveData, below) }
-            item { DriveHistoryRow(onDriveHistory, below) }
-            item { RepairGuidesRow(guides, onGuides, below) }
-            onOpen3d?.let { item { Car3dRow(it, below) } }
-            last?.let { item { ReadingsSection(it.reads, below) } }
-            built?.let { item { BuildSection(it, below) } }
-            item { FactoryOptionsSection(car.buildSheet, onOpen = { optionsSheet = it }, below) }
-            item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, onTypeVin = { typingVin = true }, below) }
-            item { ScanPanel(scan, scanActions, below) }
+        tap?.let { item { RepairCard(it, onAnswer = { worked -> actions.onRepairAnswer(it, worked) }, below) } }
+        item { OttosTakeSection(take, units, actions.onAsk.takeUnless { callLive }, below) }
+        if (reads != null && reads.codeCount() != 0) item { CodesSection(reads, car.details.make, onOpen = { onGo(Route.TroubleCode(car.id, it)) }, below) }
+        reads?.bmwEngine?.let { item { BmwCodesSection(it, car.details, below) } }
+        health?.takeIf { it.fillsABlock }?.let { item { HealthHistoryBlock(it, car.details.make, onOpen = { onGo(Route.HealthHistory(car.id)) }, below) } }
+        item { CheckCarBlock(onOpen = { onGo(it.route(car.id)) }, below) }
+        if (due.any { it.needsWork() }) item { MaintenanceSection(car, due, units, onOpen = { onGo(Route.Maintenance(car.id)) }, below) }
+        item { CarPapers(car, scanned = reads != null, onGo, below) }
+        reads?.let { item { ReadingsSection(it, below) } }
+        built?.let { item { BuildSection(it, below) } }
+        item { FactoryOptionsSection(car.buildSheet, onOpen = { optionsSheet = it }, below) }
+        item {
+            CarDetailsSection(
+                car,
+                units,
+                onRename = { sheet = CarSheet.Rename },
+                onTypeVin = { sheet = CarSheet.Vin },
+                onEditDetails = { onGo(Route.EditDetails(car.id)) },
+                onDelete = { sheet = CarSheet.Delete }.takeUnless { callLive },
+                below,
+            )
         }
-        CarCallFoot(car.name, callLive, onCall)
+        item { ScanPanel(scan, actions.scan, below) }
+        if (!callLive) item { OtherCars(onAddCar = { onGo(Route.AddCar) }, actions.onNotMine, below) }
     }
-    if (renaming) RenameSheet(car.name, onRename = { onRename(it); renaming = false }, onDismiss = { renaming = false })
-    if (typingVin && car.vinSource != VinSource.Car) VinSheet(car.vin, vinActions, onDismiss = { typingVin = false })
-    FactoryOptionsSheets(optionsSheet, car.buildSheet, sheetActions, onOpen = { optionsSheet = it })
+    CarSheets(car, sheet, synced, actions, onClose = { sheet = null })
+    FactoryOptionsSheets(optionsSheet, car.buildSheet, actions.sheet, onOpen = { optionsSheet = it })
 }
 
 @Composable
-private fun CarTitle(car: SavedCar, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
-        Text(car.name, style = OttoTheme.type.title, color = OttoTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            car.vin?.value ?: stringResource(R.string.vin_unknown),
-            style = OttoTheme.type.small,
-            color = OttoTheme.colors.muted,
-        )
-    }
-}
-
-@Composable
-private fun LiveDataEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    ListBlock(modifier) {
-        ListRow(onOpen) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
-                Text(stringResource(R.string.live_data), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-                Muted(stringResource(R.string.live_data_about))
-            }
-            Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
-        }
-    }
-}
-
-@Composable
-private fun DriveHistoryRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    ListBlock(modifier) {
-        ListRow(onOpen) {
-            Text(stringResource(R.string.drive_history), Modifier.weight(1f), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-            Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
-        }
-    }
-}
-
-@Composable
-private fun RepairGuidesRow(guides: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+private fun CarPapers(car: SavedCar, scanned: Boolean, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
+    val guides = remember(car.details) { checkedRepairGuides.forCar(car.details).size }
     ListBlock(modifier) {
         OpenRow(
             stringResource(R.string.repair_guides),
             if (guides == 0) stringResource(R.string.repair_guides_none) else pluralStringResource(R.plurals.repair_guides_count, guides, guides),
-            onOpen,
+            onOpen = { onGo(Route.RepairGuides(car.id)) },
         )
+        if (scanned) {
+            Rule()
+            ShareScanRow(onOpen = { onGo(Route.ShareScan(Route.Car(car.id))) })
+        }
     }
 }
 
 @Composable
-private fun Car3dRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    ListBlock(modifier) { OpenRow(stringResource(R.string.car_3d), stringResource(R.string.car_3d_about), onOpen) }
+private fun OtherCars(onAddCar: () -> Unit, onNotMine: () -> Unit, modifier: Modifier = Modifier) {
+    ListBlock(modifier) {
+        OpenRow(stringResource(R.string.add_car_title), stringResource(R.string.add_car_line), onAddCar)
+        Rule()
+        OpenRow(stringResource(R.string.another_car), stringResource(R.string.another_car_line), onNotMine)
+    }
+}
+
+@Composable
+private fun CarSheets(car: SavedCar, open: CarSheet?, synced: Boolean, actions: CarActions, onClose: () -> Unit) {
+    when (open) {
+        CarSheet.Rename -> RenameSheet(car.name, onRename = { actions.onRename(it); onClose() }, onDismiss = onClose)
+        CarSheet.Vin -> if (car.vinSource != VinSource.Car) VinSheet(car.vin, actions.vin, onDismiss = onClose)
+        CarSheet.Delete -> DeleteSheet(
+            title = stringResource(R.string.delete_car_title, car.name),
+            body = stringResource(R.string.delete_car_body),
+            onDelete = {
+                onClose()
+                actions.onDelete()
+            },
+            onDismiss = onClose,
+            secondBody = stringResource(R.string.delete_on_all_phones).takeIf { synced },
+        )
+        null -> Unit
+    }
 }
 
 @PreviewLightDark
@@ -190,27 +181,19 @@ private fun CarPreview() {
             picked = true,
             openIssues = emptyList(),
             photo = null,
-            photoActions = CarPhotoActions({}, {}, {}, {}),
             units = Units.UsCustomary,
             scan = ScanState.Idle,
-            scanActions = ScanActions({}, {}, {}, {}, {}),
             callLive = false,
-            onBack = {},
-            onSwitch = {},
-            onRename = {},
-            vinActions = VinActions({ TypedVin.Empty }, {}),
-            sheetActions = BuildSheetActions(synced = false, check = { SheetCheck.NoOptions }, onSave = {}, onRemove = {}),
-            onMaintenance = {},
-            onCall = {},
-            onAsk = {},
-            onRepairAnswer = { _, _ -> },
-            onHealthHistory = {},
-            onLiveData = {},
-            onDriveHistory = {},
-            onGuides = {},
-            onOpenCode = {},
-            onCodes = {},
-            onShareScan = {},
+            synced = false,
+            opens3d = false,
+            actions = CarActions(
+                CarPhotoActions({}, {}, {}, {}),
+                ScanActions({}, {}, {}, {}, {}),
+                VinActions({ TypedVin.Empty }, {}),
+                BuildSheetActions(synced = false, check = { SheetCheck.NoOptions }, onSave = {}, onRemove = {}),
+                {}, {}, { _, _ -> }, {}, {}, {},
+            ),
+            onGo = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )
     }

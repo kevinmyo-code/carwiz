@@ -1,5 +1,8 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoAppControl
+import app.otto.voice.demo.NoForgetDesk
+import app.otto.voice.demo.NoLineControl
 import app.otto.voice.demo.NoNameBook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -24,17 +27,18 @@ class ModelAndTools(
     watch: DriveCallWatch = DriveCallWatch(),
     private val cards: CallCards = CallCards(),
     names: NameBook = NoNameBook,
+    private val control: AppControlTool = AppControlTool(NoAppControl, NoLineControl, CallHangUp(), tools, log),
+    forget: ForgetDesk = NoForgetDesk,
     private val voice: () -> OttoVoice = { OttoVoice.Standard },
 ) : Answerer {
     private val name = CallName(names, log)
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
     private val clearCodes = ClearCodesTool(tools, log)
-    private val deleteService = DeleteServiceTool(tools, zone, log)
-    private val setInterval = SetIntervalTool(tools, log)
+    private val asking = AskingTools(clearCodes, DeleteServiceTool(tools, zone, log), SetIntervalTool(tools, log), ManageCarTool(tools, log), control, ForgetTool(forget, zone, log))
     private val background = BackgroundTools(log)
     private val playbooks = PlaybookLookUps(tools, issues, timer, cards)
-    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, clearCodes, deleteService, setInterval)
+    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, asking)
     private val conversation = mutableListOf<ModelMessage>()
     private val heardTurn = HeardThisTurn()
     private var answering: ModelMessage.FromUser? = null
@@ -103,6 +107,7 @@ class ModelAndTools(
         userSaid = (turn as? ModelMessage.UserSaid)?.text
         userSaid?.let { cards.userSaid(it, tools.onCall(), tools.units(), tools::leakMap) }
         if (fromUser) {
+            control.userTurn()
             val yes = feedback.answered(userTurns, userSaid) ?: clearCodes.answered(userTurns, userSaid)
             UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> ConversationTidy.settle(asked, result, conversation) }
             if (yes != null) return@flow afterYes(yes)
@@ -262,14 +267,15 @@ class ModelAndTools(
 
     private fun userLines(): List<String> = conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
 
-    override fun interrupted() = voidQuestions()
+    override fun interrupted() {
+        voidQuestions()
+        control.userTurn()
+    }
 
     private fun voidQuestions() {
         consult.interrupted()
         feedback.interrupted()
-        clearCodes.interrupted()
-        deleteService.interrupted()
-        setInterval.interrupted()
+        asking.interrupted()
     }
 
     private suspend fun FlowCollector<ReplyText>.afterYes(yes: AnsweredYes) = coroutineScope {
@@ -287,7 +293,7 @@ class ModelAndTools(
             return coroutineScope {
                 val switchesFirst = calls.withIndex().sortedBy { !it.value.switchesCar }.map { (at, call) ->
                     at to background.answering(this, call, userSaid, carBefore.name) { scope -> toolAnswers.start(scope, call, ottoSpokeThisTurn, userTurns, userSaid, userLines(), photoInTurn = conversation.any { it is ModelMessage.UserShowed }) }
-                        .also { if (call.switchesCar) it.outcome.await() }
+                        .also { if (call.switchesCar) awaitSwitch(it) }
                 }
                 sayOutcomes(calls, switchesFirst.sortedBy { it.first }.mapTo(answers) { it.second }, carBefore)
             }
@@ -298,8 +304,14 @@ class ModelAndTools(
         }
     }
 
+    private suspend fun FlowCollector<ReplyText>.awaitSwitch(switch: ToolAnswers.Answering) {
+        if (mayCheckIn) checkInIfSlow({ switch.outcome.await() }) { checkIn(confirmations.checkingTheCar()) }
+        switch.outcome.await()
+    }
+
+    private val mayCheckIn: Boolean get() = !spokeThisRound && !checkedInThisTurn
+
     private suspend fun FlowCollector<ReplyText>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<ToolAnswers.Answering>, carBefore: CarSnapshot): Boolean {
-        val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
             mayCheckIn -> checkInIfSlow({ answers.map { it.outcome }.awaitAll() }) { checkIn(confirmations.checkingTheCar()) }
@@ -319,6 +331,7 @@ class ModelAndTools(
             if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
             if (spoken is ToolOutcome.ReadBack) feedback.readBack(userTurns, spoken.feedback)
             if (spoken is ToolOutcome.ClearAsk) clearCodes.asked(userTurns)
+            if (spoken is ToolOutcome.HangUp) control.goodbyeSaid()
             return true
         }
         lastSaveAt?.let { tellBeside(outcomes.filterIsInstance<ToolOutcome.Saved>().map { it.save }, carBefore, it) }

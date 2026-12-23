@@ -60,7 +60,7 @@ internal object MonitorTestsReport {
     private fun TestResult.amount(number: Double): String = listOf(plain(number), unit.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
 }
 
-internal fun plain(value: Double): String {
+fun plain(value: Double): String {
     val decimals = when {
         abs(value) >= 100 -> 0
         abs(value) >= 10 -> 1

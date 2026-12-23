@@ -15,6 +15,7 @@ class DiagnosticLogReadsController < ActionController::API
   def show
     log = DiagnosticLog.find_by(id: Integer(params[:id], 10, exception: false))
     return head :not_found unless log
+    opened(DiagnosticLog.table_name, rows: 1)
     render json: log.slice(*LISTED, :lines).merge(device: log.install.device)
   end
 end

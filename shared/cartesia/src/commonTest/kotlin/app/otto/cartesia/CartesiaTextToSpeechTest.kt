@@ -4,7 +4,6 @@ import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
 import app.otto.voice.OttoVoice
 import app.otto.voice.ReplyAudio
-import app.otto.voice.SpeechPiece
 import app.otto.voice.SpeechSound
 import app.otto.voice.Tone
 import app.otto.voice.VoiceLog
@@ -52,10 +51,8 @@ class CartesiaTextToSpeechTest {
 
     private fun flushed(context: String, id: Int) = """{"type":"flush_done","done":false,"flush_done":true,"flush_id":$id,"status_code":206,"context_id":"$context"}"""
 
-    private fun words(text: String) = SpeechPiece.Words(text)
-
     private fun CartesiaTextToSpeech.speak(sentence: String, tone: Tone): Flow<ReplyAudio> =
-        speak(flowOf(words(sentence), SpeechPiece.SentenceEnd), tone).filterIsInstance<SpeechSound.Audio>().map { it.audio }
+        speak(flowOf(sentence), tone).filterIsInstance<SpeechSound.Audio>().map { it.audio }
 
     private fun List<SpeechSound>.heard(): List<List<Short>?> = map { (it as? SpeechSound.Audio)?.audio?.pcm?.toList() }
 
@@ -128,12 +125,11 @@ class CartesiaTextToSpeechTest {
     }
 
     @Test
-    fun aLaughingRunLaughsOnlyBeforeItsFirstPiece() = runTest {
-        val run = flowOf(words("It can "), words("wait."), SpeechPiece.SentenceEnd, words(" Drive safe."), SpeechPiece.SentenceEnd)
-        val speaking = launch { tts.speak(run, Tone.Laughing).toList() }
+    fun aLaughingRunLaughsOnlyBeforeItsFirstSentence() = runTest {
+        val speaking = launch { tts.speak(flowOf("Oh, yeah, easy one.", "It's the gas cap."), Tone.Laughing).toList() }
         runCurrent()
 
-        assertEquals(listOf("[laughter] It can ", "wait.", "", " Drive safe.", "", ""), sentTo("otto-0").map { it.text("transcript") })
+        assertEquals(listOf("[laughter] Oh, yeah, easy one.", "", " It's the gas cap.", "", ""), sentTo("otto-0").map { it.text("transcript") })
         speaking.cancel()
     }
 
@@ -288,9 +284,8 @@ class CartesiaTextToSpeechTest {
     }
 
     @Test
-    fun aRunIsOneContextWithTheFirstPieceUnbufferedAFlushAfterEachSentenceAndAnEmptyLastPiece() = runTest {
-        val run = flowOf(words("Your car has "), words("one code."), SpeechPiece.SentenceEnd, words(" It is P0420."), SpeechPiece.SentenceEnd, words(" Want more?"), SpeechPiece.SentenceEnd)
-        val audio = async { tts.speak(run, Tone.Advisor).toList() }
+    fun aRunIsOneContextWithTheFirstSentenceUnbufferedAFlushAfterEachSentenceAndAnEmptyEnd() = runTest {
+        val audio = async { tts.speak(flowOf("Your car has one code.", "It is P0420.", "Want more?"), Tone.Advisor).toList() }
         runCurrent()
 
         val first = "${SonicWire.FIRST_PIECE_BUFFER_MS}"
@@ -299,8 +294,7 @@ class CartesiaTextToSpeechTest {
         assertEquals(sockets.opened.single().texts.size, sent.size)
         assertEquals(
             listOf(
-                listOf("Your car has ", "true", null, first),
-                listOf("one code.", "true", null, later),
+                listOf("Your car has one code.", "true", null, first),
                 listOf("", "true", "true", later),
                 listOf(" It is P0420.", "true", null, later),
                 listOf("", "true", "true", later),
@@ -333,14 +327,13 @@ class CartesiaTextToSpeechTest {
 
     @Test
     fun aVoiceChosenWhileARunIsWrittenWaitsForTheNextOne() = runTest {
-        val pieces = Channel<SpeechPiece>(Channel.UNLIMITED)
-        val audio = async { tts.speak(pieces.consumeAsFlow(), Tone.Advisor).toList() }
-        pieces.send(words("Your car "))
+        val sentences = Channel<String>(Channel.UNLIMITED)
+        val audio = async { tts.speak(sentences.consumeAsFlow(), Tone.Advisor).toList() }
+        sentences.send("Your car has one code.")
         runCurrent()
         speaker = another
-        pieces.send(words("has one code."))
-        pieces.send(SpeechPiece.SentenceEnd)
-        pieces.close()
+        sentences.send("It is P0420.")
+        sentences.close()
         runCurrent()
         val next = async { tts.speak("Clear it?", Tone.Advisor).toList() }
         runCurrent()
@@ -351,29 +344,28 @@ class CartesiaTextToSpeechTest {
     }
 
     @Test
-    fun aPieceIsSentAsItComesAndItsAudioIsHeardWhileTheRunIsStillWritten() = runTest {
-        val pieces = Channel<SpeechPiece>(Channel.UNLIMITED)
+    fun aSentenceIsSentAsItComesAndItsAudioIsHeardWhileTheRunIsStillWritten() = runTest {
+        val sentences = Channel<String>(Channel.UNLIMITED)
         val heard = mutableListOf<SpeechSound>()
-        val speaking = launch { tts.speak(pieces.consumeAsFlow(), Tone.Advisor).toList(heard) }
-        pieces.send(words("Your car has one "))
+        val speaking = launch { tts.speak(sentences.consumeAsFlow(), Tone.Advisor).toList(heard) }
+        sentences.send("Your car has one code.")
         runCurrent()
         val listener = sockets.opened.single().listener
         listener.heard(chunk("otto-0", 1, 0))
         runCurrent()
         assertEquals(listOf<List<Short>?>(listOf(1)), heard.heard())
 
-        pieces.send(words("code."))
-        pieces.close()
+        sentences.send("It is P0420.")
+        sentences.close()
         runCurrent()
-        assertEquals(listOf("Your car has one ", "code.", ""), sentTo("otto-0").map { it.text("transcript") })
+        assertEquals(listOf("Your car has one code.", "", " It is P0420.", "", ""), sentTo("otto-0").map { it.text("transcript") })
         listener.heard(done("otto-0"))
         speaking.join()
     }
 
     @Test
     fun aFlushThatIsDoneEndsTheSentenceBetweenItsAudioAndTheNext() = runTest {
-        val run = flowOf(words("One."), SpeechPiece.SentenceEnd, words(" Two."), SpeechPiece.SentenceEnd)
-        val sounds = async { tts.speak(run, Tone.Advisor).toList() }
+        val sounds = async { tts.speak(flowOf("One.", "Two."), Tone.Advisor).toList() }
         runCurrent()
         val listener = sockets.opened.single().listener
 
@@ -388,9 +380,24 @@ class CartesiaTextToSpeechTest {
     }
 
     @Test
+    fun aSecondFlushThatIsDoneWithNoSoundSinceTheFirstEndsNoOtherSentence() = runTest {
+        val sounds = async { tts.speak(flowOf("Oh, yeah, easy one.", "It's the gas cap."), Tone.Laughing).toList() }
+        runCurrent()
+        val listener = sockets.opened.single().listener
+
+        listener.heard(chunk("otto-0", 1, 0))
+        listener.heard(flushed("otto-0", 0))
+        listener.heard(flushed("otto-0", 1))
+        listener.heard(chunk("otto-0", 2, 0))
+        listener.heard(flushed("otto-0", 2))
+        listener.heard(done("otto-0"))
+
+        assertEquals(listOf(listOf<Short>(1), null, listOf<Short>(2), null), sounds.await().heard())
+    }
+
+    @Test
     fun aContextThatIsDoneBeforeItsLastFlushEndsTheRun() = runTest {
-        val run = flowOf(words("One."), SpeechPiece.SentenceEnd, words(" Two."), SpeechPiece.SentenceEnd)
-        val sounds = async { tts.speak(run, Tone.Advisor).toList() }
+        val sounds = async { tts.speak(flowOf("One.", "Two."), Tone.Advisor).toList() }
         runCurrent()
         val listener = sockets.opened.single().listener
 
@@ -403,9 +410,9 @@ class CartesiaTextToSpeechTest {
 
     @Test
     fun aContextThatIsDoneWhileWordsAreStillToComeIsLogged() = runTest {
-        val pieces = Channel<SpeechPiece>(Channel.UNLIMITED)
-        val sounds = async { tts.speak(pieces.consumeAsFlow(), Tone.Advisor).toList() }
-        pieces.send(words("One."))
+        val sentences = Channel<String>(Channel.UNLIMITED)
+        val sounds = async { tts.speak(sentences.consumeAsFlow(), Tone.Advisor).toList() }
+        sentences.send("One.")
         runCurrent()
         val listener = sockets.opened.single().listener
 
@@ -418,9 +425,8 @@ class CartesiaTextToSpeechTest {
 
     @Test
     fun anErrorAfterTheFirstSentenceFailsTheRun() = runTest {
-        val run = flowOf(words("One."), SpeechPiece.SentenceEnd, words(" Two."), SpeechPiece.SentenceEnd)
         val heard = mutableListOf<SpeechSound>()
-        val failure = async { runCatching { tts.speak(run, Tone.Advisor).toList(heard) }.exceptionOrNull() }
+        val failure = async { runCatching { tts.speak(flowOf("One.", "Two."), Tone.Advisor).toList(heard) }.exceptionOrNull() }
         runCurrent()
         val listener = sockets.opened.single().listener
 

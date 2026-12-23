@@ -3,56 +3,106 @@ import SwiftUI
 
 struct HomeScreen: View {
     let garage: GarageShown
+    let home: GarageShown.Home
+    let check: CheckShown
+    let checkActions: CarCheckActions
     let callLive: Bool
+    let synced: Bool
     let rateAsk: PastCallsShown.RateAsk?
     let onRate: (PastCallsShown.RateAsk, CallRating) -> Void
     let onBuildOfferClosed: (GarageShown.Car) -> Void
+    let carActions: (GarageShown.Car) -> CarActions
     let onCall: () -> Void
-    let onPick: (GarageShown.Car) -> Void
-    let onAnotherCar: () -> Void
     let onGo: (AppScreen) -> Void
-    @State private var menuOpen = false
+    let place: ScrollPlace
+    var startsWith: CarSheet? = nil
+    @State private var sheet: CarSheet?
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
-                topBar
-                ViewThatFits(in: .vertical) {
-                    blocks
-                    ScrollView {
-                        blocks
-                    }
-                }
+                HomeTopBar(garage: garage, home: home, notMine: notMine, callLive: callLive, onGo: onGo)
+                page
+                CallPill(callLive: callLive, about: about, action: onCall)
             }
-            if menuOpen {
-                menu
+            if let sheet, let ownCar {
+                CarSheets(car: ownCar, open: sheet, synced: synced, actions: carActions(ownCar), onOpen: { self.sheet = $0 })
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
-        .dynamicTypeSize(...TextSizeLimit.home)
+        .onAppear { sheet = startsWith }
+        .onChange(of: ownCar?.id) { sheet = nil }
     }
 
-    private var blocks: some View {
-        VStack(spacing: OttoSpace.apart) {
-            HomeCarBlocks(home: garage.home, onGo: onGo)
-            if !callLive {
-                if let rateAsk {
-                    CallRatingBlock(question: rateAsk.question, onRate: { onRate(rateAsk, $0) })
-                } else if case let .own(car) = garage.home, let offer = car.buildOffer {
-                    BuildOfferBlock(offer: offer, onClose: { onBuildOfferClosed(car) })
+    @ViewBuilder private var page: some View {
+        if let ownCar {
+            KeepsPlace(page: ownCar.id, place: place) {
+                CarDashboard(car: ownCar, scan: garage.scan, callLive: callLive, actions: carActions(ownCar), onSheet: { sheet = $0 }, onGo: onGo) {
+                    asks
                 }
             }
-            HomeCallBlock(callLive: callLive, about: about, onCall: onCall)
+            .id(ownCar.id)
+        } else {
+            KeepsPlace(page: HomeScreen.notOwnPage, place: place) {
+                VStack(spacing: OttoSpace.apart) {
+                    NotOwnCarBlocks(home: home, check: check, scan: garage.scan, checkActions: checkActions)
+                    asks
+                }
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.top, OttoSpace.tight)
+                .padding(.bottom, OttoSpace.edge)
+            }
+            .scrollDismissesKeyboard(.interactively)
         }
-        .padding(OttoSpace.edge)
     }
 
-    private var topBar: some View {
+    @ViewBuilder private var asks: some View {
+        if !callLive {
+            if let rateAsk {
+                CallRatingBlock(question: rateAsk.question, onRate: { onRate(rateAsk, $0) })
+            } else if let ownCar, let offer = ownCar.buildOffer {
+                BuildOfferBlock(offer: offer, onClose: { onBuildOfferClosed(ownCar) })
+            }
+        }
+    }
+
+    private var ownCar: GarageShown.Car? {
+        guard case let .own(car) = home else { return nil }
+        return car
+    }
+
+    private var notMine: String? {
+        guard case .another = garage.home else { return nil }
+        return check.found?.shortName ?? GarageWords.anotherCar
+    }
+
+    private var about: String? {
+        switch home {
+        case let .own(car):
+            return CallWords.about(car.name)
+        case .another:
+            return check.found?.name.map(CallWords.about) ?? CallWords.aboutAnother
+        case .none:
+            return nil
+        }
+    }
+
+    private static let notOwnPage = "not own"
+}
+
+private struct HomeTopBar: View {
+    let garage: GarageShown
+    let home: GarageShown.Home
+    let notMine: String?
+    let callLive: Bool
+    let onGo: (AppScreen) -> Void
+
+    var body: some View {
         HStack(spacing: 0) {
-            CarPicker(home: garage.home, open: menuOpen) { menuOpen.toggle() }
-            Spacer(minLength: OttoSpace.near)
-            AdapterLampKey(lamp: garage.lamp) { onGo(.adapter) }
-            IconKey(icon: .garage, label: GarageWords.title) { onGo(.garage) }
+            names
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.trailing, OttoSpace.near)
+            AdapterLampKey(lamp: garage.lamp, connecting: garage.link?.connecting ?? false) { onGo(.adapter) }
             IconKey(icon: .settings, label: Words.settings) { onGo(.settings) }
         }
         .padding(.leading, OttoSpace.edge)
@@ -60,39 +110,20 @@ struct HomeScreen: View {
         .frame(minHeight: OttoSize.topBar)
     }
 
-    private var menu: some View {
-        ZStack(alignment: .topLeading) {
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture { menuOpen = false }
-                .accessibilityLabel("Close menu")
-                .accessibilityAddTraits(.isButton)
-                .accessibilitySortPriority(-1)
-            CarMenu(
-                garage: garage,
-                locked: callLive,
-                onPick: { car in close { onPick(car) } },
-                onAnotherCar: { close(onAnotherCar) },
-                onAddCar: { close { onGo(.addCar(back: .home)) } }
-            )
-            .padding(.leading, OttoSpace.edge)
-            .padding(.top, OttoSize.topBar)
+    @ViewBuilder private var names: some View {
+        if let onlyCar {
+            OttoText(onlyCar, .title)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.leading, OttoSpace.near)
+        } else {
+            CarNames(cars: garage.cars, home: home, notMine: notMine, onGo: onGo, onAddCar: callLive ? nil : { onGo(.addCar) })
         }
     }
 
-    private func close(_ then: () -> Void) {
-        menuOpen = false
-        then()
-    }
-
-    private var about: String? {
-        switch garage.home {
-        case let .own(car):
-            return CallWords.about(car.name)
-        case .another:
-            return CallWords.aboutAnother
-        case .none:
-            return nil
-        }
+    private var onlyCar: String? {
+        guard case let .own(car) = home, garage.cars.count == 1, notMine == nil else { return nil }
+        return car.name
     }
 }

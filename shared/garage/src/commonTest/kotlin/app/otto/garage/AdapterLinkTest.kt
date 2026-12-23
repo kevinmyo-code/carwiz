@@ -51,7 +51,7 @@ class AdapterLinkTest {
         assertEquals(LinkState.Connected(obdLink), link.state.value)
         assertEquals(2, radio.links.size)
         assertEquals(listOf(5L), gapsInSeconds(radio))
-        assertTrue("Otto/Ble link 00:11 dropped" in lines, lines.joinToString("\n"))
+        assertTrue("Otto/Ble link 00:11 dropped: BluetoothBroke" in lines, lines.joinToString("\n"))
         assertTrue("Otto/Ble link 00:11 attempt 1 in 5s after LinkLost" in lines, lines.joinToString("\n"))
         assertTrue(lines.count { it == "Otto/Ble link 00:11 connected" } == 2, lines.joinToString("\n"))
     }
@@ -291,7 +291,7 @@ class AdapterLinkTest {
     @Test
     fun leavingClosesTheLink() = runTest {
         val radio = FakeRadio()
-        val link = AdapterLink(radio, testScheduler.timeSource, log)
+        val link = AdapterLink(radio, testScheduler.timeSource, LinkDrops { at(0) }, log)
         val running = launch { link.run() }
         link.scan(obdLink, known = null)
         running.cancel()
@@ -312,7 +312,7 @@ class AdapterLinkTest {
 
     @Test
     fun aRestoredAdapterIsHeldBeforeTheLinkStartsAndNotAfterARelease() = runTest {
-        val link = AdapterLink(FakeRadio(), testScheduler.timeSource, log)
+        val link = AdapterLink(FakeRadio(), testScheduler.timeSource, LinkDrops { at(0) }, log)
         link.restore(obdLink, known = null)
         assertEquals(LinkState.Idle, link.state.value)
         assertEquals(obdLink, link.held.first())
