@@ -1,0 +1,91 @@
+# The 3D car builder
+
+`car_builder` turns the photos from a walk around a car into the 3D car that the app shows. A folder of photos goes in, and one zip comes out. The package has no web server, no storage, and no cloud provider in it.
+
+It has not run on a graphics card yet, and Brush has never run behind it. See [what is not proven](#what-is-not-proven).
+
+## Run it
+
+You need Python 3.12 or later, an NVIDIA card, and the [Brush 0.3.0](https://github.com/ArthurBrussee/brush/releases/tag/v0.3.0) program.
+
+```
+python -m pip install -r car_builder/requirements.txt
+python -m car_builder <photos> <car.zip> --brush <brush program>
+```
+
+- `<photos>` holds `walk.json` and its photos, as [the walk around the car](../docs/architecture.md#the-walk-around-the-car) describes.
+- `<car.zip>` holds `car.json` and `car.bin`, as [the 3D car trial](../docs/architecture.md#the-3d-car-trial) describes.
+
+The first run downloads the model weights. `CAR_BUILDER_WEIGHTS` names the folder for the two ONNX files, and `HF_HOME` names the one for the Hugging Face models. Each file or model is pinned by its hash or its commit in `weights.py`.
+
+## Stages
+
+| Stage | What it does | File |
+| --- | --- | --- |
+| `photos` | Reads `walk.json` and checks that each photo is there. | `walk.py` |
+| `cameras` | Turns the photos upright, matches the ones of the same side, and works out where each was taken. | `cameras.py` |
+| `masks` | Cuts out the car that the walk circles. | `masks.py` |
+| `train` | Runs Brush on the placed photos. | `brush.py` |
+| `crop` | Keeps the splats inside the masks, above the ground, in the biggest connected piece. | `crop.py` |
+| `frame` | Finds up, the front, and the scale. | `frame.py` |
+| `parts` | Finds the tires, lights, windshield, and hood. | `parts.py` |
+| `pack` | Writes the zip. | `pack.py` |
+
+`masks` runs before `train`, so a walk with no car in it costs no training.
+
+- The front comes from the slots of the walk, then turns by up to 45 degrees to line up with the body. A walk that began at a side of the car stops with `front_not_known`.
+- Photos hold no real size, so every car comes out 4.6 metres long. The constant is `ASSUMED_CAR_LENGTH_METRES`.
+- A part needs three photos that agree on its place. A part with fewer is left out of the zip.
+
+## When a build fails
+
+`Builder.build` raises `BuildFailed`, which holds a `stage` and a `reason`. The command prints both as JSON and exits with 1. No zip is written.
+
+| Reason | What the user can do |
+| --- | --- |
+| `photos_unreadable` | Send the photos again. |
+| `too_few_photos_placed` | Walk again, slower or in better light. |
+| `no_car_found` | Walk again with the car in the middle of each photo. |
+| `car_not_separated` | Walk again with more space around the car. |
+| `front_not_known` | Walk again and start in front of the car. |
+| `training_failed` | Nothing. Try the build again. |
+| `builder_broke` | Nothing. Read `detail`, which names the error type. |
+
+The builder deletes its working files when it ends, also after a failure or a `SIGTERM`. A `SIGKILL` leaves them in the temporary folder, so give each build a disk that goes away with it. The builder never deletes `<photos>`, which belongs to the caller. It logs no photo and no path.
+
+## Tools and licences
+
+Otto is a paid app, so every tool and every set of weights here must allow commercial use.
+
+| Tool | Used for | Licence |
+| --- | --- | --- |
+| [pycolmap 4.2.1](https://github.com/colmap/colmap) | Camera positions | BSD 3-Clause |
+| [ALIKED](https://github.com/Shiaoming/ALIKED), code and weights | Points to match in each photo | BSD 3-Clause |
+| [LightGlue](https://github.com/cvg/LightGlue#license), code and ALIKED weights | Matches between photos | Apache 2.0 |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Runs ALIKED and LightGlue | MIT |
+| [Brush 0.3.0](https://github.com/ArthurBrussee/brush) | Training | Apache 2.0 |
+| [OWLv2](https://huggingface.co/google/owlv2-base-patch16-ensemble), code and weights | Boxes around cars, people, and parts | Apache 2.0 |
+| [SAM 2.1](https://github.com/facebookresearch/sam2#license), code and weights | The outline of the car | Apache 2.0 |
+
+Two common choices are not allowed:
+
+- SIFT in COLMAP. Its graphics card version is SiftGPU, whose licence covers only educational, research, and non-profit use. The pycolmap packages on PyPI are built without ONNX, so they cannot run ALIKED. `features.py` runs COLMAP's own ALIKED and LightGlue files with ONNX Runtime, and pycolmap gets the matches.
+- Mask2Former. Its code is MIT, but [its weights](https://github.com/facebookresearch/Mask2Former/blob/main/MODEL_ZOO.md) are CC BY-NC 4.0, which forbids commercial use.
+
+`selftests/licence_selftest.py` fails when the package names either one.
+
+## Test it
+
+```
+python -m pip install numpy==2.5.5
+python -m unittest discover --start-directory car_builder --top-level-directory . --pattern "*_selftest.py"
+```
+
+The tests build a made-up car from made-up photos. They need only numpy, so they do not run COLMAP, Brush, or the vision models.
+
+## What is not proven
+
+- Brush has not run from this package. The flags and the axes come from its 0.3.0 source.
+- No stage has run on a graphics card.
+- No walk from the app has gone through. The practice photos came from another camera, at one height, of one truck.
+- The limits in `crop.py` and `spots.py` were tried on that truck only.
