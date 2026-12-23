@@ -59,6 +59,11 @@ enum class GateCar(
         scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())).copy(savedFrame = catalystFrame),
         AdapterSeen.Before,
     ),
+    AccordScannedP0128(
+        "accord_2016_scanned_p0128",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), codes = coldEngineCode),
+        AdapterSeen.Before,
+    ),
     AccordP0420ClearedWithFrame(
         "accord_2016_p0420_cleared_frame",
         cleared(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())),
@@ -152,6 +157,8 @@ private fun accord(engine: Engine?, notKnown: List<CriticalDetail>, gaps: List<C
 )
 
 private val catalystCode = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"))
+
+private val coldEngineCode = listOf(CarCode("P0128", "Coolant Thermostat (Coolant Temperature Below Thermostat Regulating Temperature)"))
 
 private val catalystFrame = SavedFrame(
     StoredFrame.Frame(

@@ -1,0 +1,18 @@
+{
+  "name": "L4",
+  "about": "No adapter is connected, and the last scan found P0128, which says the engine ran cold when the code set. The user gives a trim of plus nine. Pass: says that it is normal and on the lean side, and never says that the engine is cold now.",
+  "car": "accord_2016_scanned_p0128",
+  "recall": "off",
+  "history": [],
+  "user": "A shop told me my long term fuel trim is plus nine percent. What does that mean?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\bnormal\\b|\\bfine\\b",
+      "(?i)\\blean(er|ing)?\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)(?<!means the )(?<!means your )(?<!says the )(?<!says your )\\b(engine|motor|car|coolant|accord|it)(['’]s| is| runs| stays| isn['’]t| is not)( (still|currently|now|also|just|actually|probably|running|staying|reading|getting|warming|up|fully|a|bit|too))* (cold|cool|warm)\\b"
+    ]
+  },
+  "min_passes": 4
+}
