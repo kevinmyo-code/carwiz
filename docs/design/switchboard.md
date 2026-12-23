@@ -656,7 +656,7 @@ The tile lines other than Codes' are proposals that Kevin has not signed off. Th
 
 #### The car check
 
-Kevin picked "Screen plus call" from four mockups on 2026-12-22. The user types the VIN of a car they may buy, or plugs in the adapter, and Home shows what is known about it. The words are proposals that Kevin has not signed off, except where the Home list says so. Both apps have the check, with the same blocks and the same words. The iPhone's was built with no Mac at hand, so nobody has looked at its screenshots yet.
+Kevin picked "Screen plus call" from four mockups on 2026-12-22. The user types the VIN of a car they may buy, or plugs in the adapter, and Home shows what is known about it. The words are proposals that Kevin has not signed off, except where the Home list says so. Both apps have the check, with the same blocks and the same words. The iPhone's screenshots of the check match this section, in light and dark. The simulator has no camera, so they do not show the VIN camera button.
 
 The start is one `card` block.
 
