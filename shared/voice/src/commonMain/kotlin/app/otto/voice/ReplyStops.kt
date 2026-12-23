@@ -51,9 +51,9 @@ internal class ReplyStops(
         unheard(talk)?.let { it.cutAt(CutReason.HangUp, it.spokenChars, it.count.heardChars) }
     }
 
-    private fun unheard(talk: OttoTalk?): OttoTalk? = talk?.takeIf { it.resumable && heardChars(it) < it.count.text.trimEnd().length }
-
     fun talking(talk: OttoTalk?): Boolean = talk?.active == true || talk?.paused == true || speechOut.playing
+
+    private fun unheard(talk: OttoTalk?): OttoTalk? = talk?.takeIf { it.resumable && heardChars(it) < it.count.text.trimEnd().length }
 
     private fun drop(talk: OttoTalk?, reason: CutReason) {
         talk?.cancel(reason)
