@@ -12,6 +12,7 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 | Wrong guesses: each first guess that a repair proved wrong, what the repair was, the version of Otto that guessed, and a button that opens the text of the call | `GET /admin/wrong_guesses`, from the same cases, and `GET /call_transcripts/<id>` for a call | Once, when the page opens |
 | Tester requests: who asked on the website to join the test, with a button that deletes one and a button that copies the Android emails for Play Console | `GET /admin/tester_requests` | Once, when the page opens |
 | Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
+| Anthropic, for calls and consults | A link to the cost page of the Claude Console. The tile says "not set up", because [the cost API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) needs an Admin API key, and the backend has none. The estimated cost below counts Anthropic's part. | Not read |
 | Gemini | A link to the AI Studio spend page. Google has no spend API for AI Studio. | Not read |
 | Users, calls, talk minutes, consults, estimated cost per day and per user, caps hit, feedback, diagnostic log batches today | `GET /admin/metrics`, from the backend's own tables | Every minute |
 | [App check](app-check.md): which platforms are set up, the switch, how many active phones passed, how many look like robots, and the commonest reasons why phones did not pass | `GET /admin/metrics` | Every minute |
@@ -49,6 +50,7 @@ AWS usage is the cost before credits and refunds, because the request to Cost Ex
 | Vendor | Ceiling | Set |
 | --- | --- | --- |
 | Gemini, AI Studio project Otto | $35 a month, a hard stop that resets on the 1st | Kevin's pick, set in AI Studio on 2026-12-19 |
+| Anthropic | Each workspace, [one for calls](direct-voice.md#claude-haiku-55-on-anthropic) and [one for consults](direct-voice.md#the-deeper-look-on-anthropic), stops at its own monthly limit | In the Console, under [spend limits](https://platform.claude.com/spending/spend-limits). The amounts are not recorded here. |
 | Cartesia | Overages are off, so calls stop at the plan's credits | Read on 2026-12-19 |
 | AWS | The Free plan charges nothing past its credits | Read on 2026-12-19 |
 | Each install | $3 of estimated spend a month | [The monthly spend cap](../backend/README.md#the-monthly-spend-cap) |
