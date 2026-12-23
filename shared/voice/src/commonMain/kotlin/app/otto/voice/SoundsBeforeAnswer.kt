@@ -10,8 +10,8 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
     private val answerSoFar = StringBuilder()
     private var textCame = false
     private var fillerDue = true
-    var opener: DoubledOpener? = null
-        private set
+    private var fillerPlayed = false
+    private var opener: DoubledOpener? = null
 
     suspend fun play(heard: Deferred<String>?) {
         val started = timer.stopwatch()
@@ -39,12 +39,20 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
         textCame = answerSoFar.isNotBlank() && opener?.mayBeAllOf(answerSoFar.toString()) != true
     }
 
+    fun answerEnded() {
+        textCame = true
+    }
+
     fun answerAudioCame() {
         if (fillerDue) skipFiller(FillerSkip.FirstAudio)
     }
 
+    fun leftToSay(sentence: String): String =
+        if (fillerPlayed && sentence in OttoBrief.CHECKING_THE_CAR) "" else opener?.cutFrom(sentence) ?: sentence
+
     private fun playFiller(started: TimeMark) {
         fillerDue = false
+        fillerPlayed = true
         speaker.play(clips.next(ClipKind.Filler))
         timer.fillerPlayed(started)
     }

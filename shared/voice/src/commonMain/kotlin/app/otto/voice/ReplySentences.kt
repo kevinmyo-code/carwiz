@@ -19,13 +19,13 @@ import kotlinx.coroutines.selects.select
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReplySentences(
     private val guard: ToneGuard,
-    private val opener: () -> DoubledOpener? = { null },
+    private val leftToSay: (String) -> String = { it },
     private val toneGuarded: (Tone, Tone) -> Unit,
 ) {
     private val splitter = SentenceSplitter()
     private val text = StringBuilder()
     private val toneFrom = mutableListOf<Pair<Int, Tone>>()
-    private val heldOpeners = mutableListOf<SplitSentence>()
+    private val heldBack = mutableListOf<SplitSentence>()
     private var splitTo = 0
     private var opened = false
     private var run: SpeechRun? = null
@@ -46,7 +46,7 @@ internal class ReplySentences(
             take(next.getOrThrow())
         }
         splitter.flush()?.let { handOver(it) }
-        heldOpeners.forEach { write(it, it.words) }
+        heldBack.forEach { write(it, it.words) }
         closeRun()
     }
 
@@ -65,12 +65,12 @@ internal class ReplySentences(
         val start = text.indexOf(sentence, splitTo)
         splitTo = start + sentence.length
         val split = SplitSentence(sentence, start, splitTo)
-        val words = opener().takeUnless { opened }?.cutFrom(sentence) ?: sentence
+        val words = if (opened) sentence else leftToSay(sentence)
         if (words.isEmpty()) {
-            heldOpeners += split
+            heldBack += split
             return
         }
-        heldOpeners.clear()
+        heldBack.clear()
         write(split, words)
     }
 

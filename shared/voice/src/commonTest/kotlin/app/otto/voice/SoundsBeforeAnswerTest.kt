@@ -18,7 +18,7 @@ class SoundsBeforeAnswerTest {
 
     private data class Heard(val atMs: Long, val kind: ClipKind?)
 
-    private suspend fun TestScope.heardWhen(said: String?, textAtMs: Long, saidAtMs: Long = 0, firstAudioMs: Long = 250, asker: TurnAsker = TurnAsker.User): List<Heard> {
+    private suspend fun TestScope.heardWhen(said: String?, textAtMs: Long, saidAtMs: Long = 0, firstAudioMs: Long = 250, asker: TurnAsker = TurnAsker.User, answer: String = "One."): List<Heard> {
         val clock = TestClock(testScheduler.timeSource)
         val speaker = FakeSpeaker(clock)
         val speech = SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(firstAudioMs)), speaker, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
@@ -29,7 +29,7 @@ class SoundsBeforeAnswerTest {
                 heard.complete(said)
             }
         }
-        speech.speak(flow { delay(textAtMs); emit(ReplyText("One.", Tone.Advisor)) }, asker = asker, heard = heard) {}
+        speech.speak(flow { delay(textAtMs); emit(ReplyText(answer, Tone.Advisor)) }, asker = asker, heard = heard) {}
         assertEquals(emptyList(), speaker.stoppedAtMs)
         return speaker.played.map { played -> Heard(played.heardAtMs, ClipKind.entries.find { kind -> FakeClipLibrary.recorded.getValue(kind).any { it.id == played.what } }) }
     }
@@ -60,6 +60,13 @@ class SoundsBeforeAnswerTest {
         val heard = heardWhen("Why is the car shaking at idle?", textAtMs = 100)
         assertEquals(listOf(Heard(0, ClipKind.QuestionAck), Heard(quickSoundEndsAtMs, null)), heard)
         assertEquals(listOf(TurnMark.FillerSkipped(FillerSkip.FirstAudio)), marks.all<TurnMark.FillerSkipped>())
+    }
+
+    @Test
+    fun anAnswerOfOnlyAnOpenerGetsNoFillerBeforeItOnceItIsWhole() = runTest {
+        val heard = heardWhen("Why is the car shaking at idle?", textAtMs = 100, firstAudioMs = fillerAtMs, answer = "Well.")
+        assertEquals(listOf(Heard(0, ClipKind.QuestionAck), Heard(100 + fillerAtMs, null)), heard)
+        assertEquals(listOf(TurnMark.FillerSkipped(FillerSkip.FirstText)), marks.all<TurnMark.FillerSkipped>())
     }
 
     @Test
@@ -125,6 +132,23 @@ class SoundsBeforeAnswerTest {
         val said = sayTo(okayAndOneSec, 100L to "Got", 20L to " it", 20L to ".", 5_000L to " The scan is clean.")
         assertEquals(listOf("The scan is clean."), said.words)
         assertEquals(listOf(0L, fillerAtMs, 5_390L), said.playedAtMs)
+    }
+
+    @Test
+    fun afterTheFillerTheLineThatSaysHeIsCheckingIsNotSaidButCountsAsSaid() = runTest {
+        OttoBrief.CHECKING_THE_CAR.forEach { checking ->
+            val said = sayTo(okayAndOneSec, 2_000L to checking, 0L to "\n", 3_000L to "Okay, the scan is clean.")
+            assertEquals(listOf("the scan is clean."), said.words)
+            assertEquals("$checking\nOkay, the scan is clean.".length, said.chars)
+            assertEquals(3, said.playedAtMs.size)
+        }
+    }
+
+    @Test
+    fun withNoFillerBeforeItTheLineThatSaysHeIsCheckingIsSaid() = runTest {
+        val said = sayTo(okayAndOneSec, 1_000L to OttoBrief.CHECKING_THE_CAR.first(), 0L to "\n", 3_000L to "The scan is clean.")
+        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR.first(), "The scan is clean."), said.words)
+        assertEquals(emptyList(), marks.all<TurnMark.FillerPlayed>())
     }
 
     @Test

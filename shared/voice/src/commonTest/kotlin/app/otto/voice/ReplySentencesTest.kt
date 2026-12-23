@@ -19,7 +19,7 @@ class ReplySentencesTest {
     private fun run(vararg sentences: String, tone: Tone = Tone.Advisor) = Run(tone, sentences.toList())
 
     private suspend fun runs(reply: Flow<ReplyText>, opener: DoubledOpener? = null): List<Run> = coroutineScope {
-        ReplySentences(ToneGuard(), { opener }) { _, _ -> }.of(this, reply).consumeAsFlow().toList().map { Run(it.tone, it.sentences.toList()) }
+        ReplySentences(ToneGuard(), { opener?.cutFrom(it) ?: it }) { _, _ -> }.of(this, reply).consumeAsFlow().toList().map { Run(it.tone, it.sentences.toList()) }
     }
 
     @Test
@@ -198,7 +198,7 @@ class ReplySentencesTest {
 
     @Test
     fun aSentenceEndsWhereItEndsInTheFullTextThoughItsOpenerIsLeftOut() = runTest {
-        val run = ReplySentences(ToneGuard(), { afterOkay }) { _, _ -> }.of(this, replyOf("Got it. ", "Okay, one code. ", "Two.")).receive()
+        val run = ReplySentences(ToneGuard(), afterOkay::cutFrom) { _, _ -> }.of(this, replyOf("Got it. ", "Okay, one code. ", "Two.")).receive()
         assertEquals(listOf("one code.", "Two."), run.sentences.toList())
         assertEquals(listOf("Got it. Okay, one code.".length, "Got it. Okay, one code. Two.".length), listOf(run.endOf(0), run.endOf(1)))
     }

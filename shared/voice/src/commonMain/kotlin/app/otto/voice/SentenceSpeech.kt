@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -55,9 +56,9 @@ class SentenceSpeech(
     ): Unit = coroutineScope {
         val sounds = if (asker.filler) SoundsBeforeAnswer(speaker, clips, timer) else null
         val soundsDue = launch { sounds?.play(heard) }
-        val answer = reply.onEach { sounds?.answerWritten(it.words) }
+        val answer = reply.onEach { sounds?.answerWritten(it.words) }.onCompletion { sounds?.answerEnded() }
         try {
-            spokenAudio(answer, guard, onSpoken, opener = { sounds?.opener }, onText = timer::answerTextHanded).collectIndexed { index, audio ->
+            spokenAudio(answer, guard, onSpoken, leftToSay = { sounds?.leftToSay(it) ?: it }, onText = timer::answerTextHanded).collectIndexed { index, audio ->
                 if (index == 0) {
                     soundsDue.cancel()
                     sounds?.answerAudioCame()
@@ -102,12 +103,12 @@ class SentenceSpeech(
         reply: Flow<ReplyText>,
         guard: ToneGuard,
         onSpoken: (SpokenSentence) -> Unit,
-        opener: () -> DoubledOpener? = { null },
+        leftToSay: (String) -> String = { it },
         onText: () -> Unit = {},
     ): Flow<ReplyAudio> = flow {
         coroutineScope {
             var countedTo = 0
-            for (run in ReplySentences(guard, opener, timer::toneGuarded).of(this, reply)) countedTo = speakRun(run, countedTo, onSpoken, onText)
+            for (run in ReplySentences(guard, leftToSay, timer::toneGuarded).of(this, reply)) countedTo = speakRun(run, countedTo, onSpoken, onText)
         }
     }
 
