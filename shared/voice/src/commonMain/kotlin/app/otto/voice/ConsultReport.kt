@@ -1,9 +1,11 @@
 package app.otto.voice
 
 internal object ConsultReport {
+    private const val ANSWERED = "Deeper look answer."
+
     fun of(reply: ConsultReply): ToolOutcome = when (reply) {
         is ConsultReply.Answered -> ToolOutcome.Told(
-            "Deeper look answer. Tell the user what it says in two to four short spoken sentences, as your own view, in the first person, " +
+            "$ANSWERED Tell the user what it says in two to four short spoken sentences, as your own view, in the first person, " +
                 "and keep its hedges and how sure it is: ${reply.answer}",
         )
         ConsultReply.DailyCapReached -> ToolOutcome.Told(
@@ -13,6 +15,12 @@ internal object ConsultReport {
             "Not done: a deeper look at these same codes is still running from earlier in the call. Tell the user it should be ready if they ask again in a minute, and answer from the car facts you have.",
         )
         is ConsultReply.Failed -> ToolOutcome.Apology(OttoBrief.DEEPER_LOOK_FAILED)
+    }
+
+    fun answeredIn(message: ModelMessage): Boolean = when (message) {
+        is ModelMessage.ToolAnswered -> ANSWERED in message.result
+        is ModelMessage.AppRan -> ANSWERED in message.text
+        else -> false
     }
 
     fun outcome(reply: ConsultReply): String = when (reply) {

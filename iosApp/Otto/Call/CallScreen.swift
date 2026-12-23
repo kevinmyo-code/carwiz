@@ -121,16 +121,15 @@ private struct CallTitle: View {
             VStack(alignment: .leading, spacing: 0) {
                 OttoText(Words.callTitle, .subtitle, color: OttoColors.onCall)
                     .accessibilityAddTraits(.isHeader)
-                if let car {
-                    OttoText(car, .small, color: OttoColors.onCall)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
+                OttoText([Words.callRole, car].compactMap { $0 }.joined(separator: " · "), .small, color: OttoColors.onCall)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             CallClock(fixed: time, startedAt: startedAt) { clock in
                 if let clock {
                     OttoText(clock, .subtitle, color: OttoColors.onCall)
+                        .fixedSize()
                 }
             }
         }

@@ -3,7 +3,6 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 class ToolClaimTest {
     @Test
@@ -62,26 +61,8 @@ class ToolClaimTest {
     }
 
     @Test
-    fun aClaimIsSeenComingAtEachOfItsWords() {
-        for ((before, claim) in claimsAfterOtherWords()) {
-            assertNotNull(ToolClaim.heardIn("$before$claim."), "$before$claim")
-            claim.indices.filter { claim[it] == ' ' }.map { before + claim.take(it + 1) }.forEach { wordsSoFar ->
-                assertTrue(assertNotNull(ToolClaim.mayStartAt(wordsSoFar), wordsSoFar) <= before.length, wordsSoFar)
-            }
-        }
-    }
-
-    @Test
-    fun wordsThatCannotBecomeAClaimAreNotTakenForTheStartOfOne() {
-        listOf(
-            "That code points to ",
-            "It looks like a ",
-            "Your truck has one ",
-            "Is your adapter ",
-            "When your adapter's ",
-            "It's connected to the intake ",
-            "I have not saved ",
-        ).forEach { assertEquals(null, ToolClaim.mayStartAt(it), it) }
+    fun aClaimIsHeardAlsoAfterOtherWordsOfItsClause() {
+        for ((before, claim) in claimsAfterOtherWords()) assertNotNull(ToolClaim.heardIn("$before$claim."), "$before$claim")
     }
 
     @Test

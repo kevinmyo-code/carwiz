@@ -3,6 +3,7 @@ package app.otto.cartesia
 import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
 import app.otto.voice.ReplyAudio
+import app.otto.voice.SpeechSound
 import app.otto.voice.Tone
 import app.otto.voice.VoiceLog
 import kotlin.io.encoding.Base64
@@ -14,9 +15,15 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -27,11 +34,24 @@ import kotlinx.serialization.json.jsonPrimitive
 @OptIn(ExperimentalCoroutinesApi::class)
 class CartesiaTextToSpeechTest {
     private val sockets = FakeCartesiaSockets()
-    private val tts = CartesiaTextToSpeech(sockets, { "tts-token" }, VoiceLog {})
+    private val log = mutableListOf<String>()
+    private val tts = CartesiaTextToSpeech(sockets, { "tts-token" }, VoiceLog { log += it })
 
     private fun chunk(context: String, vararg bytes: Byte) = """{"type":"chunk","data":"${Base64.encode(bytes)}","done":false,"status_code":206,"step_time":1,"context_id":"$context"}"""
 
     private fun done(context: String) = """{"type":"done","done":true,"status_code":206,"context_id":"$context"}"""
+
+    private fun flushed(context: String, id: Int) = """{"type":"flush_done","done":false,"flush_done":true,"flush_id":$id,"status_code":206,"context_id":"$context"}"""
+
+    private fun CartesiaTextToSpeech.speak(sentence: String, tone: Tone): Flow<ReplyAudio> =
+        speak(flowOf(sentence), tone).filterIsInstance<SpeechSound.Audio>().map { it.audio }
+
+    private fun List<SpeechSound>.heard(): List<List<Short>?> = map { (it as? SpeechSound.Audio)?.audio?.pcm?.toList() }
+
+    private fun JsonObject.text(field: String): String? = get(field)?.jsonPrimitive?.content
+
+    private fun sentTo(context: String): List<JsonObject> =
+        sockets.opened.single().texts.map { Json.parseToJsonElement(it).jsonObject }.filter { it.text("context_id") == context }
 
     private fun sent(n: Int = 0): JsonObject = Json.parseToJsonElement(sockets.opened.single().texts[n]).jsonObject
 
@@ -47,7 +67,7 @@ class CartesiaTextToSpeechTest {
         assertEquals("One code.", asked.getValue("transcript").jsonPrimitive.content)
         assertEquals(SonicVoice.VOICE, asked.getValue("voice").jsonObject.getValue("id").jsonPrimitive.content)
         assertEquals("""{"container":"raw","encoding":"pcm_s16le","sample_rate":${ReplyAudio.SAMPLE_RATE_HZ}}""", asked.getValue("output_format").toString())
-        assertEquals("false", asked.getValue("continue").jsonPrimitive.content)
+        assertEquals("true", asked.getValue("continue").jsonPrimitive.content)
         assertEquals("""{"emotion":"confident","speed":1.5}""", asked.getValue("generation_config").toString())
         socket.listener.heard(done("otto-0"))
         audio.cancel()
@@ -68,19 +88,54 @@ class CartesiaTextToSpeechTest {
 
     @Test
     fun aToneSetsSonicsEmotionOrSpeed() = runTest {
-        val first = async { tts.speak("Pull over.", Tone.Steady).toList() }
-        runCurrent()
-        val second = async { tts.speak("Once more.", Tone.Slower).toList() }
-        runCurrent()
+        val settings = mapOf(
+            Tone.Advisor to """{"emotion":"confident","speed":1.5}""",
+            Tone.Concerned to """{"emotion":"sympathetic","speed":1.5}""",
+            Tone.Steady to """{"emotion":"calm","speed":1.5}""",
+            Tone.Relaxed to """{"emotion":"happy","speed":1.5}""",
+            Tone.Glad to """{"emotion":"enthusiastic","speed":1.5}""",
+            Tone.Laughing to """{"emotion":"happy","speed":1.5}""",
+            Tone.Guessing to """{"speed":1.5}""",
+            Tone.Sorry to """{"emotion":"apologetic","speed":1.5}""",
+            Tone.Slower to """{"speed":1.0}""",
+        )
+        assertEquals(Tone.entries.toSet(), settings.keys)
+        val speaking = settings.keys.map { tone -> launch { tts.speak("Once more.", tone).toList() }.also { runCurrent() } }
 
-        assertEquals("""{"emotion":"calm","speed":1.5}""", sent(0).getValue("generation_config").toString())
-        assertEquals("""{"speed":1.0}""", sent(1).getValue("generation_config").toString())
-        first.cancel()
-        second.cancel()
+        assertEquals(settings.values.toList(), settings.values.indices.map { sentTo("otto-$it").first().getValue("generation_config").toString() })
+        speaking.forEach { it.cancel() }
     }
 
     @Test
-    fun twoSentencesShareOneSocketInTheirOwnContexts() = runTest {
+    fun onlyALaughingSentenceOpensWithSonicsLaugh() = runTest {
+        val speaking = Tone.entries.map { tone -> launch { tts.speak("It can wait.", tone).toList() }.also { runCurrent() } }
+
+        val transcripts = Tone.entries.associateWith { sentTo("otto-${it.ordinal}").first().getValue("transcript").jsonPrimitive.content }
+        assertEquals("[laughter] It can wait.", transcripts[Tone.Laughing])
+        assertEquals(setOf("It can wait."), transcripts.filterKeys { it != Tone.Laughing }.values.toSet())
+        speaking.forEach { it.cancel() }
+    }
+
+    @Test
+    fun aLaughingRunLaughsOnlyBeforeItsFirstSentence() = runTest {
+        val speaking = launch { tts.speak(flowOf("Oh, yeah, easy one.", "It's the gas cap."), Tone.Laughing).toList() }
+        runCurrent()
+
+        assertEquals(listOf("[laughter] Oh, yeah, easy one.", "", " It's the gas cap.", "", ""), sentTo("otto-0").map { it.text("transcript") })
+        speaking.cancel()
+    }
+
+    @Test
+    fun aLaughingRunThatNeverGotAWordAsksForNoLaugh() = runTest {
+        val speaking = launch { tts.speak(emptyFlow(), Tone.Laughing).toList() }
+        runCurrent()
+
+        assertEquals("", sent().getValue("transcript").jsonPrimitive.content)
+        speaking.cancel()
+    }
+
+    @Test
+    fun twoRunsShareOneSocketInTheirOwnContexts() = runTest {
         val first = async { tts.speak("One.", Tone.Advisor).toList() }
         val second = async { tts.speak("Two.", Tone.Advisor).toList() }
         runCurrent()
@@ -221,37 +276,123 @@ class CartesiaTextToSpeechTest {
     }
 
     @Test
-    fun writtenPiecesGoToOneContextTheFirstUnbufferedAndAnEmptyLastPieceClosesIt() = runTest {
-        val pieces = Channel<String>(Channel.UNLIMITED)
-        val writer = checkNotNull(tts.writing)
-        val audio = async { writer.speak(pieces.consumeAsFlow(), Tone.Advisor).toList() }
-        pieces.send("Your car ")
-        runCurrent()
-        val listener = sockets.opened.single().listener
-        listener.heard(chunk("otto-0", 1, 0))
-        pieces.send("has one code.")
-        pieces.close()
+    fun aRunIsOneContextWithTheFirstSentenceUnbufferedAFlushAfterEachSentenceAndAnEmptyEnd() = runTest {
+        val audio = async { tts.speak(flowOf("Your car has one code.", "It is P0420.", "Want more?"), Tone.Advisor).toList() }
         runCurrent()
 
-        val sentTexts = sockets.opened.single().texts.map { Json.parseToJsonElement(it).jsonObject }
-        assertEquals(listOf("Your car ", "has one code.", ""), sentTexts.map { it.getValue("transcript").jsonPrimitive.content })
-        assertEquals(listOf("true", "true", "false"), sentTexts.map { it.getValue("continue").jsonPrimitive.content })
-        assertEquals(setOf("otto-0"), sentTexts.map { it.getValue("context_id").jsonPrimitive.content }.toSet())
+        val first = "${SonicWire.FIRST_PIECE_BUFFER_MS}"
+        val later = "${SonicWire.WRITING_BUFFER_MS}"
+        val sent = sentTo("otto-0")
+        assertEquals(sockets.opened.single().texts.size, sent.size)
         assertEquals(
-            listOf("${SonicWire.FIRST_PIECE_BUFFER_MS}", "${SonicWire.WRITING_BUFFER_MS}", "${SonicWire.WRITING_BUFFER_MS}"),
-            sentTexts.map { it.getValue("max_buffer_delay_ms").jsonPrimitive.content },
+            listOf(
+                listOf("Your car has one code.", "true", null, first),
+                listOf("", "true", "true", later),
+                listOf(" It is P0420.", "true", null, later),
+                listOf("", "true", "true", later),
+                listOf(" Want more?", "true", null, later),
+                listOf("", "true", "true", later),
+                listOf("", "false", null, later),
+            ),
+            sent.map { listOf(it.text("transcript"), it.text("continue"), it.text("flush"), it.text("max_buffer_delay_ms")) },
         )
-        listener.heard(chunk("otto-0", 2, 0))
-        listener.heard(done("otto-0"))
-        assertEquals(listOf(listOf<Short>(1), listOf<Short>(2)), audio.await().map { it.pcm.toList() })
+        val changing = setOf("transcript", "continue", "flush", "max_buffer_delay_ms")
+        assertEquals(1, sent.map { it - changing }.toSet().size)
+        audio.cancel()
     }
 
     @Test
-    fun aWholeSentenceAsksForNoBuffering() = runTest {
-        val audio = async { tts.speak("One code.", Tone.Advisor).toList() }
+    fun aSentenceIsSentAsItComesAndItsAudioIsHeardWhileTheRunIsStillWritten() = runTest {
+        val sentences = Channel<String>(Channel.UNLIMITED)
+        val heard = mutableListOf<SpeechSound>()
+        val speaking = launch { tts.speak(sentences.consumeAsFlow(), Tone.Advisor).toList(heard) }
+        sentences.send("Your car has one code.")
         runCurrent()
-        assertFalse("max_buffer_delay_ms" in sent())
-        sockets.opened.single().listener.heard(done("otto-0"))
-        audio.cancel()
+        val listener = sockets.opened.single().listener
+        listener.heard(chunk("otto-0", 1, 0))
+        runCurrent()
+        assertEquals(listOf<List<Short>?>(listOf(1)), heard.heard())
+
+        sentences.send("It is P0420.")
+        sentences.close()
+        runCurrent()
+        assertEquals(listOf("Your car has one code.", "", " It is P0420.", "", ""), sentTo("otto-0").map { it.text("transcript") })
+        listener.heard(done("otto-0"))
+        speaking.join()
+    }
+
+    @Test
+    fun aFlushThatIsDoneEndsTheSentenceBetweenItsAudioAndTheNext() = runTest {
+        val sounds = async { tts.speak(flowOf("One.", "Two."), Tone.Advisor).toList() }
+        runCurrent()
+        val listener = sockets.opened.single().listener
+
+        listener.heard(chunk("otto-0", 1, 0))
+        listener.heard(chunk("otto-0", 2, 0))
+        listener.heard(flushed("otto-0", 0))
+        listener.heard(chunk("otto-0", 3, 0))
+        listener.heard(flushed("otto-0", 1))
+        listener.heard(done("otto-0"))
+
+        assertEquals(listOf(listOf<Short>(1), listOf<Short>(2), null, listOf<Short>(3), null), sounds.await().heard())
+    }
+
+    @Test
+    fun aSecondFlushThatIsDoneWithNoSoundSinceTheFirstEndsNoOtherSentence() = runTest {
+        val sounds = async { tts.speak(flowOf("Oh, yeah, easy one.", "It's the gas cap."), Tone.Laughing).toList() }
+        runCurrent()
+        val listener = sockets.opened.single().listener
+
+        listener.heard(chunk("otto-0", 1, 0))
+        listener.heard(flushed("otto-0", 0))
+        listener.heard(flushed("otto-0", 1))
+        listener.heard(chunk("otto-0", 2, 0))
+        listener.heard(flushed("otto-0", 2))
+        listener.heard(done("otto-0"))
+
+        assertEquals(listOf(listOf<Short>(1), null, listOf<Short>(2), null), sounds.await().heard())
+    }
+
+    @Test
+    fun aContextThatIsDoneBeforeItsLastFlushEndsTheRun() = runTest {
+        val sounds = async { tts.speak(flowOf("One.", "Two."), Tone.Advisor).toList() }
+        runCurrent()
+        val listener = sockets.opened.single().listener
+
+        listener.heard(chunk("otto-0", 1, 0))
+        listener.heard(done("otto-0"))
+
+        assertEquals(listOf<List<Short>?>(listOf(1)), sounds.await().heard())
+        assertEquals(emptyList(), log)
+    }
+
+    @Test
+    fun aContextThatIsDoneWhileWordsAreStillToComeIsLogged() = runTest {
+        val sentences = Channel<String>(Channel.UNLIMITED)
+        val sounds = async { tts.speak(sentences.consumeAsFlow(), Tone.Advisor).toList() }
+        sentences.send("One.")
+        runCurrent()
+        val listener = sockets.opened.single().listener
+
+        listener.heard(chunk("otto-0", 1, 0))
+        listener.heard(done("otto-0"))
+
+        assertEquals(listOf<List<Short>?>(listOf(1)), sounds.await().heard())
+        assertEquals(listOf("tts_context ended_early"), log)
+    }
+
+    @Test
+    fun anErrorAfterTheFirstSentenceFailsTheRun() = runTest {
+        val heard = mutableListOf<SpeechSound>()
+        val failure = async { runCatching { tts.speak(flowOf("One.", "Two."), Tone.Advisor).toList(heard) }.exceptionOrNull() }
+        runCurrent()
+        val listener = sockets.opened.single().listener
+
+        listener.heard(chunk("otto-0", 1, 0))
+        listener.heard(flushed("otto-0", 0))
+        listener.heard("""{"type":"error","status_code":500,"message":"internal error","context_id":"otto-0"}""")
+
+        assertTrue(failure.await() is CartesiaFailed)
+        assertEquals(listOf(listOf<Short>(1), null), heard.heard())
     }
 }

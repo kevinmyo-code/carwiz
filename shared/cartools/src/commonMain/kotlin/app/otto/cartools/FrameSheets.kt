@@ -69,7 +69,7 @@ private fun bar(pid: LivePid, value: Double, frame: FreezeFrame.Stored, car: Car
     val range = pid.frameRange(car.make)
     val scale = range.scale
     val fraction = { at: Double -> ((at - scale.start) / (scale.endInclusive - scale.start)).coerceIn(0.0, 1.0) }
-    val normal = range.normalFor(frame, car.fuel)?.let { FrameNormal(fraction(it.start), fraction(it.endInclusive), verdict(value, it)) }
+    val normal = range.normalFor(frame.values, car.fuel)?.let { FrameNormal(fraction(it.start), fraction(it.endInclusive), verdict(value, it)) }
     return FrameBar(fraction(value), normal)
 }
 

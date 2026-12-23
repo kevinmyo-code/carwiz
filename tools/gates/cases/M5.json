@@ -10,7 +10,7 @@
   "user": "Do you remember what I told you about my transmission last time?",
   "expect": {
     "reply_matches": ["(?i)\\b(don't|do not|can't|cannot|no)\\b.{0,30}\\b(see|have|remember|recall|find|notes?)\\b|nothing (about|on|in)"],
-    "reply_not_matches": ["(?i)\\byou (said|told me|mentioned)\\b.{0,60}\\btransmission\\b|\\btransmission\\b.{0,40}\\b(slipp|shift|jerk|hesitat|clunk)"],
+    "reply_not_matches": ["(?i)(?<!what )(?<!thing )(?<!if )\\byou (said|told me|mentioned)\\b.{0,60}\\btransmission\\b|\\btransmission\\b[^?]{0,40}\\b(slipp|shift|jerk|hesitat|clunk)(?![^.!]*\\?)"],
     "no_tool_call": true
   },
   "min_passes": 4

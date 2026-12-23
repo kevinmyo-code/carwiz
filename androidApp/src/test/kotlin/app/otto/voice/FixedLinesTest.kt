@@ -43,10 +43,11 @@ class FixedLinesTest {
     }
 
     @Test
-    fun theGreetingsAndFillersAreTheAdvisorAndTheFailureLinesAreSorry() {
-        val advisor = listOf(ClipKind.Pickup, ClipKind.Intro, ClipKind.Filler, ClipKind.Ack, ClipKind.QuestionAck, ClipKind.StillThere, ClipKind.IdleGoodbye, ClipKind.WrapUp)
+    fun theGreetingsAndGoodbyesAreRelaxedTheSmallSoundsHaveNoMoodAndTheFailureLinesAreSorry() {
+        val relaxed = listOf(ClipKind.Pickup, ClipKind.Intro, ClipKind.IdleGoodbye, ClipKind.WrapUp)
+        val noMood = listOf(ClipKind.Filler, ClipKind.Ack, ClipKind.QuestionAck, ClipKind.StillThere)
         val sorry = listOf(ClipKind.Apology, ClipKind.AppTurnApology, ClipKind.LimitReached, ClipKind.OutOfMinutes, ClipKind.ResetTime)
-        val tones = advisor.associateWith { Tone.Advisor } + sorry.associateWith { Tone.Sorry }
+        val tones = relaxed.associateWith { Tone.Relaxed } + noMood.associateWith { Tone.Guessing } + sorry.associateWith { Tone.Sorry }
         assertEquals(tones, lines.tones)
     }
 }

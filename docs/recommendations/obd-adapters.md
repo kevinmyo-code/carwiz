@@ -195,7 +195,7 @@ The connector shape comes from the SAE J1962 standard. SAE J1962 was not read fo
 	- `PermissionMissing`: tap Allow on the call screen. `PermissionInAndroidSettings` or `PermissionInIphoneSettings`: allow it in the app settings.
 	- `CouldNotConnect`: replug the adapter, then try within a few minutes, and tap **Pair** if the phone asks.
 
-Without an adapter, Otto still diagnoses from what the user describes, and says what it cannot see (#137).
+Without an adapter, Otto still diagnoses from what the user describes, and mentions what it cannot read only when the user asks for that (#137).
 
 ### What Otto says about cost and where to buy
 

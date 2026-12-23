@@ -20,6 +20,7 @@ class VendorFailureTest {
         val warmUp: Boolean = false,
         val speechToText: Boolean = false,
         val model: Boolean = false,
+        val modelMidSentence: Boolean = false,
         val modelKeepsCallingTools: Boolean = false,
         val textToSpeech: Boolean = false,
         val speaker: Boolean = false,
@@ -40,7 +41,7 @@ class VendorFailureTest {
         private var warmUps = 0
         val model = FakeLanguageModel(clock, breaks.modelRounds ?: listOf(listOf(ModelEvent.Text("Your car looks fine."))))
         private val toolCaller = FakeLanguageModel(clock, listOf(listOf(readFrame)))
-        private val voice = FakeTextToSpeech(clock)
+        val voice = FakeTextToSpeech(clock)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(30_000)),
             ScriptedTurns(4_000L to TurnEvent.UserStarted(), 5_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
@@ -59,6 +60,11 @@ class VendorFailureTest {
                 object : LanguageModel by model {
                     override fun stream(request: ModelRequest): Flow<ModelEvent> = when {
                         breaks.model -> refusing()
+                        breaks.modelMidSentence -> flow {
+                            emit(ModelEvent.Text("Your car has one code, and "))
+                            delay(ReplySentences.WRITING_STALL * 2)
+                            throw Refused()
+                        }
                         breaks.modelKeepsCallingTools -> toolCaller.stream(request)
                         else -> model.stream(request)
                     }
@@ -75,7 +81,7 @@ class VendorFailureTest {
             ),
             SentenceSpeech(
                 object : TextToSpeech by voice {
-                    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = if (breaks.textToSpeech) refusing() else voice.speak(sentence, tone)
+                    override fun speak(sentences: Flow<String>, tone: Tone): Flow<SpeechSound> = if (breaks.textToSpeech) refusing() else voice.speak(sentences, tone)
                 },
                 object : Speaker by speaker {
                     override fun play(audio: ReplyAudio) = if (breaks.speaker) throw IllegalStateException("the speaker failed") else speaker.play(audio)
@@ -128,8 +134,16 @@ class VendorFailureTest {
     }
 
     @Test
+    fun aModelThatFailsInTheMiddleOfItsFirstSentenceGetsAnApologyAndNoneOfItIsSpoken() = runTest {
+        val call = BrokenCall(this, Breaks(modelMidSentence = true))
+        call.coordinator.call()
+        assertEquals(emptyList(), call.voice.spoken.filter { it.startsWith("Your car has") })
+        assertEquals(1, call.apologies())
+    }
+
+    @Test
     fun aModelThatKeepsCallingToolsGetsAnApologyAndTheCallGoesOn() = runTest {
-        assertApologisesAndKeepsListening(Breaks(modelKeepsCallingTools = true), VendorWait.ModelFirstToken)
+        assertApologisesAndKeepsListening(Breaks(modelKeepsCallingTools = true), VendorWait.ModelNextToken)
     }
 
     @Test

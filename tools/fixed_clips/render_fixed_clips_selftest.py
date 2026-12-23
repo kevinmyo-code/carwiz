@@ -23,25 +23,28 @@ FAKE_KEY = "fake-cartesia-key-for-the-self-test"
 RATE = 24_000
 
 
-def tone(ms: int, silence_ms: int = 300) -> bytes:
+def tone(ms: int, silence_ms: int = 300, hz: int = 440) -> bytes:
     quiet = [0] * (RATE * silence_ms // 1000)
-    loud = [int(8000 * math.sin(2 * math.pi * 440 * i / RATE)) for i in range(RATE * ms // 1000)]
+    loud = [int(8000 * math.sin(2 * math.pi * hz * i / RATE)) for i in range(RATE * ms // 1000)]
     s = quiet + loud + quiet
     return struct.pack(f"<{len(s)}h", *s)
 
 
 class Voice:
-    """A fake Sonic: a tone as long as the words, or as ms_by_try says for a line's nth try."""
+    """A fake Sonic: a tone as long as the words, or as ms_by_try says for a line's nth try. Each line has its own pitch,
+    because write_manifest knows a clip by its bytes."""
 
     def __init__(self, ms_by_try=None):
         self.calls = []
         self.ms_by_try = ms_by_try or {}
+        self.pitches = {}
 
     def __call__(self, key, version, request):
         self.calls.append((key, version, request))
         words = request["transcript"]
         tries = sum(1 for _, _, r in self.calls if r["transcript"] == words)
-        return tone(self.ms_by_try.get((words, tries), 60 * len(words)))
+        hz = self.pitches.setdefault(words, 300 + 5 * len(self.pitches))
+        return tone(self.ms_by_try.get((words, tries), 60 * len(words)), hz=hz)
 
     def words(self) -> list[str]:
         return [r["transcript"] for _, _, r in self.calls]
@@ -245,16 +248,32 @@ def check_a_style_change_marks_only_its_clips_stale(fail):
 def check_sonic_settings_are_read_from_the_kotlin_table(fail):
     table = Path(tempfile.mkdtemp()) / "SonicVoice.kt"
     table.write_text(
-        "private const val PACE = 1.25\n\nenum class SonicVoice(val tone: Tone, val emotion: String?, val speed: Double) {\n"
-        "    Advisor(Tone.Advisor, null, PACE),\n    Sorry(Tone.Sorry, \"apologetic\", PACE),\n    Slower(Tone.Slower, null, 1.0),\n    ;\n"
+        "private const val PACE = 1.25\n\nenum class SonicVoice(val tone: Tone, val emotion: String?, val speed: Double, val opensWith: String = \"\") {\n"
+        "    Advisor(Tone.Advisor, null, PACE),\n    Sorry(Tone.Sorry, \"apologetic\", PACE),\n    Slower(Tone.Slower, null, 1.0),\n"
+        "    Laughing(Tone.Laughing, \"happy\", PACE, \"[laughter] \"),\n    ;\n"
         "    companion object {\n        const val VOICE = \"voice-id\"\n    }\n}\n", encoding="utf-8")
-    want = {"Advisor": {"speed": 1.25}, "Sorry": {"emotion": "apologetic", "speed": 1.25}, "Slower": {"speed": 1.0}}
+    want = {"Advisor": {"speed": 1.25}, "Sorry": {"emotion": "apologetic", "speed": 1.25}, "Slower": {"speed": 1.0},
+            "Laughing": {"emotion": "happy", "speed": 1.25}}
     if sonic_speech.tone_settings(table) != want or sonic_speech.constant(table, "VOICE") != "voice-id":
         fail(f"the table read as {sonic_speech.tone_settings(table)}")
     lines = json.loads((render.CLIPS / "lines.json").read_text(encoding="utf-8"))
     missing = set(lines["tones"].values()) - set(tones())
     if missing:
         fail(f"SonicVoice.kt has no setting for the tones {sorted(missing)}")
+    known = {"Advisor", "Concerned", "Steady", "Relaxed", "Glad", "Laughing", "Guessing", "Sorry", "Slower"}
+    if set(tones()) != known:
+        fail(f"SonicVoice.kt read as the tones {sorted(tones())}")
+
+
+def check_a_tone_row_that_cannot_be_read_fails(fail):
+    table = Path(tempfile.mkdtemp()) / "SonicVoice.kt"
+    for row in ("Glad(Tone.Glad, HAPPY, 1.0),", "Glad(\n        Tone.Glad, null, 1.0),", "Glad(Tone.Glad, null, 1.0, 2.0),"):
+        table.write_text(f"enum class SonicVoice {{\n    Slower(Tone.Slower, null, 1.0),\n    {row}\n    ;\n}}\n", encoding="utf-8")
+        try:
+            fail(f"a row it cannot read was left out: {sonic_speech.tone_settings(table)}")
+        except ValueError as unread:
+            if "Glad" not in str(unread):
+                fail(f"the failure does not name the tone: {unread}")
 
 
 def check_the_environments_key_comes_first_and_is_never_printed(fail):
@@ -318,6 +337,7 @@ def main() -> int:
               check_cap_stops_before_any_request, check_no_request_without_the_spend_flag,
               check_render_writes_clips_and_manifest, check_a_failed_clip_fails_the_run,
               check_a_style_change_marks_only_its_clips_stale, check_sonic_settings_are_read_from_the_kotlin_table,
+              check_a_tone_row_that_cannot_be_read_fails,
               check_the_environments_key_comes_first_and_is_never_printed, check_each_request_is_the_phones,
               check_a_voice_change_marks_every_clip_stale, check_an_unrendered_set_gets_an_empty_manifest]
     for check in checks:

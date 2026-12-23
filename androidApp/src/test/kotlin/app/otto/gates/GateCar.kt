@@ -30,6 +30,7 @@ import app.otto.voice.Measured
 import app.otto.voice.OdometerFacts
 import app.otto.voice.SavedFrame
 import app.otto.voice.StoredFrame
+import app.otto.voice.details
 import app.otto.voice.id
 import app.otto.voice.name
 import kotlin.time.ComparableTimeMark
@@ -100,7 +101,7 @@ enum class GateCar(
     ),
     ;
 
-    fun live(at: ComparableTimeMark): LiveWindow = liveWindow(callLive(at), at, Units.UsCustomary)
+    fun live(at: ComparableTimeMark): LiveWindow = liveWindow(callLive(at), at, Units.UsCustomary, snapshot.details)
 
     fun scannedOnTheCall(codes: List<CarCode>): CarSnapshot {
         val setup = when (snapshot) {

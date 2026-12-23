@@ -5,15 +5,15 @@ import app.otto.model.CriticalGap
 
 internal object GapQuestion {
     private val missing = mapOf(
-        CriticalDetail.Make to "what make and model is your car?",
-        CriticalDetail.Model to "what model is your car?",
-        CriticalDetail.Year to "what year is your car?",
-        CriticalDetail.Engine to "what engine does your car have?",
-        CriticalDetail.Fuel to "what fuel does your car take?",
-        CriticalDetail.Odometer to "what does your odometer read?",
+        CriticalDetail.Make to "what make and model is the car?",
+        CriticalDetail.Model to "what model is it?",
+        CriticalDetail.Year to "what year is the car?",
+        CriticalDetail.Engine to "do you know which engine it has?",
+        CriticalDetail.Fuel to "what does it run on, gas, diesel, or something else?",
+        CriticalDetail.Odometer to "what's the odometer at?",
     )
 
-    private const val STALE_ODOMETER = "what does your odometer read now?"
+    private const val STALE_ODOMETER = "what's the odometer at now?"
     private const val READ_FIRST = "is your adapter plugged in? I can read the rest from your car."
 
     fun of(gap: CriticalGap): String = when (gap) {

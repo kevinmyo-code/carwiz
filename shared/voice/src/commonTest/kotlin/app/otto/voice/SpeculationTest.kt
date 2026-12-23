@@ -96,8 +96,8 @@ class SpeculationTest {
     @Test
     fun aGuessAskedWithOlderLiveValuesStillMatchesSoChangingValuesNeverDiscardIt() = runTest {
         val model = model(listOf(ModelEvent.Text("You have one code.")))
-        val idle = LiveBlock.of(LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(9 to 790.0))))
-        val revving = LiveBlock.of(LiveWindow(secondsIn(11), LiveState.Sampling(emptyList()), listOf(engineSpeed(11 to 3100.0))))
+        val idle = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(9 to 790.0))).note("What are the revs?")
+        val revving = LiveWindow(secondsIn(11), LiveState.Sampling(emptyList()), listOf(engineSpeed(11 to 3100.0))).note("What are the revs?")
         val state = BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)
         val asked = ModelRequest(CarSnapshot.NoCar, OttoBrief.compose(state), issuesNotLookedUp, Units.UsCustomary, listOf(final), idle, ToolOffer.of(state, listOf(final)))
         val speculation = Speculation.start(this, model, final, idle, timer()) { asked }

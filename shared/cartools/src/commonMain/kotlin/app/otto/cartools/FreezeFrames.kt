@@ -26,7 +26,7 @@ fun storedFrame(frame: FreezeFrame.Stored, units: Units, make: String?) = Stored
         is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> null
     },
     values = frame.values.entries.sortedBy { it.key.saidOrder }.map { (pid, reading) -> frameValue(frame, pid, reading, units) },
-    notInFrame = LivePid.entries.filter { it !in frame.values }.map { it.labelIn(frame.oxygenSensors) },
+    notInFrame = labelsMissingFrom(frame.values.keys, frame.oxygenSensors),
 )
 
 internal fun frameValue(frame: FreezeFrame.Stored, pid: LivePid, reading: Reading<Double>, units: Units): FrameValue {

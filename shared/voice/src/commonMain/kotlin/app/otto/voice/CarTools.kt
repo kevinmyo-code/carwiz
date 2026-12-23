@@ -15,6 +15,8 @@ interface CarTools {
 
     fun live(): LiveWindow
 
+    fun guestLive(guest: CarDetails): LiveWindow = live()
+
     fun cardOwner(): CardOwner = CardOwner.of(car())
 
     fun onCall(): CarOnCall = car().let { CarOnCall(it, CardOwner.of(it)) }

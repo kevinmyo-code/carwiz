@@ -93,7 +93,11 @@ class GarageCarTools(
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
         OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, fluidLeaks, history, checkup, snapshot), units(), now(), zone())
 
-    override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units()).unlessHeldBack(adapterReads())
+    override fun live(): LiveWindow = liveOf(snapshot().details)
+
+    override fun guestLive(guest: CarDetails): LiveWindow = liveOf(guest)
+
+    private fun liveOf(car: CarDetails): LiveWindow = liveWindow(live.value, time.markNow(), units(), car).unlessHeldBack(adapterReads())
 
     override suspend fun quickCheckOffered() {
         maintenance.quickCheckOffered()
