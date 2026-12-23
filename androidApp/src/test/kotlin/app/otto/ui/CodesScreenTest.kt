@@ -72,7 +72,7 @@ class CodesScreenTest {
     @Test
     fun aCarThatIsNotSelectedHasNoClearButtonAndSaysWhy() {
         show(picked = false)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Otto clears codes only on the selected car. Select GTI in your garage to clear its codes."))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Otto clears codes only on the car you picked. Pick GTI on the home screen to clear its codes."))
         compose.onNodeWithText("Clear codes").assertDoesNotExist()
     }
 
@@ -118,6 +118,6 @@ class CodesScreenTest {
         show()
         compose.onNodeWithText("The car is moving, so nothing was cleared. Try again once you're parked.").assertExists()
         step = CodesStep.ScanFailed(ScanMiss.NoAdapter)
-        compose.onNodeWithText("No adapter is connected. Connect it in the garage with the ignition on, then scan.").assertExists()
+        compose.onNodeWithText("No adapter is connected. Connect it on the OBD adapter page with the ignition on, then scan.").assertExists()
     }
 }

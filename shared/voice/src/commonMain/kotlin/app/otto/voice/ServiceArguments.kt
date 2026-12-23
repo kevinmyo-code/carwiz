@@ -1,6 +1,10 @@
 package app.otto.voice
 
+import app.otto.model.DoneBy
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
+import app.otto.model.EntryNote
+import app.otto.model.Money
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
@@ -9,7 +13,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 internal sealed interface HeardService {
-    data class Done(val work: ServiceWork, val done: DoneWhen, val mileage: SaidDistance?, val confirmed: Boolean) : HeardService
+    data class Done(val work: ServiceWork, val done: DoneWhen, val mileage: SaidDistance?, val details: EntryDetails, val confirmed: Boolean) : HeardService
 
     data class NotKnown(val item: ServiceItem) : HeardService
 
@@ -19,7 +23,7 @@ internal sealed interface HeardService {
 }
 
 internal sealed interface HeardEdit {
-    data class Change(val number: Int, val work: ServiceWork?, val done: DoneWhen?, val mileage: SaidDistance?) : HeardEdit
+    data class Change(val number: Int, val work: ServiceWork?, val done: DoneWhen?, val mileage: SaidDistance?, val details: EntryDetails) : HeardEdit
 
     data class NotUnderstood(val parts: List<String>) : HeardEdit
 }
@@ -43,6 +47,9 @@ internal object ServiceArguments {
     const val DONE_ON = "done_on"
     const val MONTHS_AGO = "months_ago"
     private const val MILEAGE_PREFIX = "mileage_"
+    private const val COST = "cost"
+    private const val DONE_BY = "done_by"
+    private const val NOTE = "note"
     const val NOT_KNOWN = "not_known"
     const val CONFIRMED = "confirmed"
     private const val ENTRY = "entry"
@@ -67,6 +74,7 @@ internal object ServiceArguments {
         ToolParameter(DONE_ON, ParameterType.Text, "The day the work was done, as YYYY-MM-DD, when the user gave a date.", required = false),
         ToolParameter(MONTHS_AGO, ParameterType.Integer, "About how many months ago the work was done, when the user gave no date. Send 0 for this month.", required = false),
         ToolParameter(mileage(units), ParameterType.Integer, "What the odometer showed when the work was done, in ${units.distance.spoken}, if the user knows.", required = false),
+        *detailParameters("if the user said"),
         ToolParameter(NOT_KNOWN, ParameterType.YesNo, "True when the user does not know when it was last done, or wants to skip it.", required = false),
         ToolParameter(CONFIRMED, ParameterType.YesNo, "True only when this tool asked you to read the entry back and the user said it is right.", required = false),
     )
@@ -78,6 +86,13 @@ internal object ServiceArguments {
         ToolParameter(DONE_ON, ParameterType.Text, "The day the work was done, as YYYY-MM-DD, only when the user corrects the date.", required = false),
         ToolParameter(MONTHS_AGO, ParameterType.Integer, "About how many months ago the work was done, when the user corrects the time but gives no date.", required = false),
         ToolParameter(mileage(units), ParameterType.Integer, "What the odometer showed, in ${units.distance.spoken}, only when the user corrects the mileage.", required = false),
+        *detailParameters("only when the user adds or corrects it"),
+    )
+
+    private fun detailParameters(whenToSend: String) = arrayOf(
+        ToolParameter(COST, ParameterType.Number, "What it cost, as a plain number such as 89.50, $whenToSend.", required = false),
+        ToolParameter(DONE_BY, ParameterType.Text, "Who did the work, such as a shop's name, $whenToSend.", required = false),
+        ToolParameter(NOTE, ParameterType.Text, "A short note to keep with the entry, $whenToSend.", required = false),
     )
 
     fun intervalParameters(units: Units) = listOf(
@@ -96,9 +111,10 @@ internal object ServiceArguments {
         val notKnown = given.read(NOT_KNOWN, "send true or false") { it.toBooleanStrictOrNull() } ?: false
         val done = given.done(now, zone)
         val said = given.distance(units)
+        val details = given.details()
         val confirmed = given.read(CONFIRMED, "send true or false") { it.toBooleanStrictOrNull() } ?: false
         if (given.notUnderstood.isNotEmpty() || work == null) return HeardService.NotUnderstood(given.notUnderstood)
-        return done?.let { HeardService.Done(work, it, said, confirmed) } ?: notTimed(work, notKnown)
+        return done?.let { HeardService.Done(work, it, said, details, confirmed) } ?: notTimed(work, notKnown)
     }
 
     fun edited(arguments: Map<String, String>, units: Units, now: Instant, zone: TimeZone): HeardEdit {
@@ -108,11 +124,12 @@ internal object ServiceArguments {
         if (WORK in given && ITEM !in given) given.notUnderstood += "$WORK with no $ITEM (send $ITEM $OTHER with it)"
         val done = given.done(now, zone)
         val said = given.distance(units)
+        val details = given.details()
         if (given.notUnderstood.isNotEmpty() || number == null) return HeardEdit.NotUnderstood(given.notUnderstood)
-        if (work == null && done == null && said == null) {
-            return HeardEdit.NotUnderstood(listOf("nothing to change (send $ITEM, $DONE_ON, $MONTHS_AGO, or ${mileage(units)})"))
+        if (work == null && done == null && said == null && details == EntryDetails()) {
+            return HeardEdit.NotUnderstood(listOf("nothing to change (send $ITEM, $DONE_ON, $MONTHS_AGO, ${mileage(units)}, $COST, $DONE_BY, or $NOTE)"))
         }
-        return HeardEdit.Change(number, work, done, said)
+        return HeardEdit.Change(number, work, done, said, details)
     }
 
     fun interval(arguments: Map<String, String>, units: Units): HeardInterval {
@@ -161,6 +178,12 @@ internal object ServiceArguments {
     private fun Given.distance(units: Units): SaidDistance? =
         read(mileage(units), "send a whole number of ${units.distance.spoken}") { text -> wholeNumber(text)?.takeIf { it >= 0 } }
             ?.let { SaidDistance(it, units.distance) }
+
+    private fun Given.details() = EntryDetails(
+        cost = read(COST, "send a plain number, such as 89.50", Money::typed),
+        doneBy = read(DONE_BY, "send at most ${DoneBy.MOST_CHARS} characters", DoneBy::of),
+        note = read(NOTE, "send at most ${EntryNote.MOST_CHARS} characters", EntryNote::of),
+    )
 
     private fun Given.entry(): Int? {
         val hint = "send the entry's number from the maintenance log in the car facts"

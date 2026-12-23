@@ -4,11 +4,12 @@ struct PageStack: View {
     let page: PageVisit
     let onGo: (AppScreen) -> Void
     @State private var onScreen = false
+    @State private var homePlace = ScrollPlace()
 
     var body: some View {
         ZStack {
             ForEach([page]) { page in
-                AppPage(screen: page.screen, onGo: onGo, onBack: { goBack(from: page.screen) })
+                AppPage(screen: page.screen, homePlace: homePlace, onGo: onGo, onBack: { goBack(from: page.screen) })
                     .modifier(PageMotion(turn: page.turn, arrives: onScreen))
             }
         }

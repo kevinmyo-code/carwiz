@@ -23,9 +23,9 @@ class AudioModeSwitch(
     private val out: Speaker,
     private val log: VoiceLog,
     bluetoothAtStart: Boolean = false,
-) {
+) : LineControl {
     private val current = MutableStateFlow(first)
-    val mode: StateFlow<AudioMode> = current.asStateFlow()
+    override val mode: StateFlow<AudioMode> = current.asStateFlow()
     private val held = MutableStateFlow<HoldCause?>(null)
     val onHold: StateFlow<HoldCause?> = held.asStateFlow()
     private val micOff = MutableStateFlow(false)
@@ -78,7 +78,7 @@ class AudioModeSwitch(
         current.value = AudioMode.ChatOnly
     }
 
-    fun switchTo(mode: AudioMode) {
+    override fun switchTo(mode: AudioMode) {
         if (ended) return
         if (!routing.route(mode)) {
             routing.route(current.value)
@@ -88,7 +88,7 @@ class AudioModeSwitch(
         if (!mode.spoken) out.stop()
     }
 
-    fun mute(on: Boolean) {
+    override fun mute(on: Boolean) {
         if (ended || micOff.value == on) return
         micOff.value = on
         log.write(if (on) "mute_on" else "mute_off")

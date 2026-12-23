@@ -4,7 +4,7 @@ struct FirstRunScreen: View {
     let callLive: Bool
     let onCall: () -> Void
     let onChat: () -> Void
-    let onGarage: () -> Void
+    let onAddCar: () -> Void
     let onSettings: () -> Void
 
     var body: some View {
@@ -46,7 +46,7 @@ struct FirstRunScreen: View {
             TonalButton(text: Words.firstRunChat, action: onChat)
                 .environment(\.footButtons, true)
                 .padding(.horizontal, OttoSpace.edge)
-            TextButton(text: Words.firstRunGarage, action: onGarage)
+            TextButton(text: Words.firstRunAddCar, action: onAddCar)
                 .frame(maxWidth: .infinity)
         }
         .padding(.bottom, OttoSpace.near)

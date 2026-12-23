@@ -41,7 +41,6 @@ class RepairCardWiringTest {
         val gti = CarId("gti")
         runBlocking { app.graph.garage.update { garage -> garage.add(gti, "GTI").let { it.copy(cars = it.cars.map { car -> car.copy(diagnoses = listOf(case)) }) } } }
         Robolectric.buildActivity(MainActivity::class.java).setup()
-        compose.onNodeWithText("Codes").performClick()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(key))
         compose.onNodeWithText(key).performClick()
         compose.waitUntil(SAVED_WITHIN) { compose.onAllNodesWithText(toast).fetchSemanticsNodes().size == 1 }

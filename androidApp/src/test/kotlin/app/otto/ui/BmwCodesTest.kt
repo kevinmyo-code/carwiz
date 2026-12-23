@@ -29,33 +29,7 @@ class BmwCodesTest {
 
     private fun show(bmwEngine: Reading<BmwFaults>?) = compose.setContent {
         OttoTheme {
-            CarDashboard(
-                car = car("E90", reads().copy(bmwEngine = bmwEngine)),
-                picked = true,
-                openIssues = emptyList(),
-                photo = null,
-                photoActions = CarPhotoActions({}, {}, {}, {}),
-                units = Units.UsCustomary,
-                scan = ScanState.Idle,
-                scanActions = ScanActions({}, {}, {}, {}, {}),
-                callLive = false,
-                onBack = {},
-                onSwitch = {},
-                onRename = {},
-                vinActions = noVinTyped,
-                sheetActions = noSheetGiven,
-                onMaintenance = {},
-                onCall = {},
-                onAsk = {},
-                onRepairAnswer = { _, _ -> },
-                onLiveData = {},
-                onCodes = {},
-                onHealthHistory = {},
-                onShareScan = {},
-                onDriveHistory = {},
-                onGuides = {},
-                onOpenCode = {},
-            )
+            OwnCarShown(car = car("E90", reads().copy(bmwEngine = bmwEngine)))
         }
     }
 

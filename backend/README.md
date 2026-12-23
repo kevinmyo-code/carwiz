@@ -35,7 +35,7 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `PUT /diagnosis_outcomes/<outcome_id>` with one diagnosis case | `201` when the case is new, `200` when it replaces the install's stored copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing changes. `429` with `outcomes_today` and `daily_outcome_limit` for a new case after 20 new ones in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
 | `POST /diagnosis_outcomes` with one judged outcome | The route of app versions before the `PUT`. `201` when it is stored, `200` when that `outcome_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `outcomes_today` and `daily_outcome_limit` after 20 new outcomes in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
 | `GET /repair_cases?use=<use>&since=<time>` with `X-Otto-Admin-Key` | `200` with a page of clean repair cases that allow the use. `400` for an unknown use or a bad `since`. `404` without the key. See [read the repair cases](#read-the-repair-cases). |
-| `GET /voice_tokens` | `200` with `bedrock.region`, where the next voice key works, and `app_check` with a `challenge` and its `nonce` when the backend wants an [app check](#app-check). It mints no key and counts nothing. The phone asks it when the home screen opens. `403` with `why: test_device` for a [test device](#test-devices). |
+| `GET /voice_tokens` | `200` with `bedrock.region`, where the next voice key works, and `app_check` with a `challenge` and its `nonce` when the backend wants an [app check](#app-check). It mints no key and counts nothing. The phone asks it when the home screen opens. `403` with `why: test_device` for an install that [says it is a test device](#robots). |
 | `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Bedrock short-term key in `bedrock.key` with its `bedrock.region`, `voice_keys_today`, `daily_voice_key_limit`, `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. A minted answer also holds `spend_cents_this_month` and `monthly_spend_cap_cents`, and `app_check` with a `challenge` and its `nonce` when the backend wants an [app check](#app-check). `403` with `why: app_check` and the same `app_check` when the app check refuses the install. `429` with `why` once this month's estimated spend reaches the cap (`spend_limit`), today's talk reaches the daily minutes (`talk_limit`), after 48 keys in a UTC day (`daily_limit`), after 500 keys for all installs together in a UTC day (`all_installs_limit`), or after 120 requests from one address in a clock hour (`address_limit`), each with `resets_at`. `502` when Cartesia refuses or does not answer. `503` naming the missing secrets when the deploy lacks `CARTESIA_API_KEY` or the Bedrock secrets. See [direct voice keys](#direct-voice-keys). |
 | `POST /app_checks` with `platform`, `challenge`, and a proof | `200` with `outcome`, `passed`, `failed`, or `undecided`. `400` with `error` when the body is not valid, or when the challenge is another install's or more than 10 minutes old. `429` with `error: too_many_app_checks` after 20 in an hour from the install or 60 from one address. See [app check](#app-check). |
 | `POST /voice_talk` with `call_id` and `seconds` | `200` with `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. The phone reports how long a direct voice call has talked so far. See [direct voice keys](#direct-voice-keys). |
@@ -202,6 +202,22 @@ A seller can hand a car's history to its new owner with a link. The seller's pho
 - A link works for 6 days. `DailyExpiry` then deletes the row, so a sealed car is gone within 7 days. **Delete my data** on the seller's phone deletes it at once.
 - The request logs filter `claim` and `sealed`.
 
+## Build a 3D car
+
+The phone sends photos of a car straight to [the builder](../car_builder/README.md#how-the-app-reaches-it), never to this backend. The backend decides who may build, signs the passes that the builder checks, and counts the finished cars. `CarBuild` holds the rules.
+
+| Request | Who | What it does |
+| --- | --- | --- |
+| `POST /car_builds` with `build_id` and `photos` | Phone | `201` with the build and `upload`, which holds the builder's `url`, a `pass`, and `expires_at`, 2 hours later. `build_id` is 22 base64url characters that the phone makes up. `photos` is how many photos will come, 20 to 108. The same `build_id` again renews the pass while the build runs. |
+| `GET /car_builds/:build_id` | Phone | `200` with `state`, `reason`, and `finished_builds`. A `ready` build adds `car`, a `url` and a `pass` for 1 hour. `404` for a build of another install. |
+| `POST /car_build_outcomes` | Builder | `204` when the outcome is stored, or was before. `410` when the build is gone, so the builder deletes the car. |
+
+- `POST /car_builds` refuses with an `error`: `app_check` (`403`), `one_at_a_time` or `build_is_over` (`409`), `daily_limit` after 3 builds of an install in a UTC day, `all_installs_limit` after 20 of all installs together (`429`), and `builder_not_configured` (`503`).
+- A build costs money when it starts, so the daily limits count every start. `finished_builds` counts only `ready` builds, over all phones of the account when the install is signed in. Nothing limits it yet, because Kevin has not picked plans.
+- A build that the builder says nothing about for 4 hours shows as `failed` with `builder_silent`.
+- The builder signs an outcome with HMAC-SHA256 under `CAR_BUILDER_SECRET`, over its time and its body. The backend refuses one that is more than 5 minutes old.
+- The row holds no photo and nothing about the car.
+
 ## The monthly spend cap
 
 Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each UTC month, 300 cents when the variable is unset. Rails cannot read the vendors' bills per install, so it estimates the spend from what it counts. `SpendRates` holds the rates.
@@ -227,10 +243,12 @@ Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each U
 - An open case is one whose `result` is `open` or `fixed`. `diagnoses.waiting` counts them, and `GET /admin/open_cases` lists them, oldest first. Each holds `car`, `codes`, `symptom`, `first_guess`, `result`, `fixed`, `driver_says_fixed`, `grade`, `opened_on`, and `days_open`, and no install id. A case leaves the count and the list 90 days after its last upload, `DiagnosisScoreboard::OPEN_FOR`.
 - `repair_data` comes from `RepairDataSummary`, over every case of a real phone, whatever the case allows. It holds only counts: `cases`, `grades`, `waiting`, `readings_before_and_after` for the cases with engine readings from both times, and `uses`, with the plain `words` and the number of `cases` for each use. Its `waiting` has no 90-day limit, so it can be higher than `diagnoses.waiting`.
 - `diagnoses.quotable_at` is 30. Until that many first guesses are decided, the page says that the rate is too early to quote.
-- Google Play test devices stay out of users, calls, charts, top users, diagnoses, repair data, open cases, signals, and caps, and show only as the `test_devices` count. See [test devices](#test-devices).
-- `app_check` holds which platforms are set up, the switch's date, the phones active in the last 7 days by outcome, and their five commonest reasons. With a date set, it also counts the phones registered since then, how many of them passed, and the five commonest reasons why the others did not.
+- [Robots](#robots) stay out of users, calls, charts, top users, diagnoses, repair data, open cases, signals, and caps. `users.robots` counts them.
+- `app_check` holds which platforms are set up, the switch's date, and the phones active in the last 7 days. `active_7d` counts people by outcome and the phones that the check marked as `robots`. `top_reasons_7d` holds the five commonest reasons over both. If the check broke for everybody, every new phone would look like a robot, so this block shows robots instead of leaving them out. With a date set, it also counts the phones registered since then, robots included, how many of them passed, and the five commonest reasons why the others did not.
 - `data_reads` holds `dataset`, `reads`, `rows`, and `last_at` for each table that was opened in the last 30 days, the most recently opened first. See [who opened the data](#who-opened-the-data).
-- `money` holds this month's revenue, estimated cost, and estimated profit. Otto charges nothing yet, so `charging` is `false` and `revenue_cents` is `0`. The cost counts every install, test devices included, because their calls were paid for.
+- `money` holds this month's revenue, estimated cost, and estimated profit. Otto charges nothing yet, so `charging` is `false` and `revenue_cents` is `0`. The cost counts every install, robots included, because their calls were paid for.
+- `GET /admin/bills` asks Cartesia's `GET /usage/credits` with `CARTESIA_ADMIN_API_KEY` and keeps the answer 10 minutes, and asks AWS Cost Explorer's `GetCostAndUsage` with the `otto-cost-reader` key, `AWS_COST_ACCESS_KEY_ID` and `AWS_COST_SECRET_ACCESS_KEY`, and keeps the answer 6 hours, because each Cost Explorer request costs $0.01. `VendorBills` holds the times. A failure is not kept, so the next read asks again.
+- An install shows as the first 8 characters of its id. The open cases and the scores by car show a car's year, make, and model, with no install. The page shows no token, transcript, or VIN.
 
 ## Who opened the data
 
@@ -332,15 +350,21 @@ Kevin chose on 2026-12-22 to keep the website's sign-ups on this server. [The we
 - The log holds the phone's kind and the reason for a refusal, and none of the answers.
 - A request is kept for 1 year, `TesterRequest::KEPT_FOR`, or until Kevin deletes it. It hangs off no install, so **Delete my data** does not reach it.
 
-## Test devices
+## Robots
 
-Google Play runs each new build on Firebase Test Lab devices for its pre-launch report. Each one registers an install and often taps the call button. `installs.device` tells them apart from people.
+Google Play opens each new build on machines of its own. Each run registers a new install and often starts a call. The app tells the backend when Android says that it runs on a Google test device, but these machines do not say so. Between 2026-12-22 22:08 and 2026-12-23 00:31 UTC, 20 installs registered while 11 builds went to Google Play, and none of them named itself a test device. So the [app check](#app-check) marks robots too.
 
-- `phone` is the default. The Android app sends `test_lab` when the system setting `firebase.test.lab` is `true`. The iPhone app always sends `phone`, because Apple's review devices carry no such mark.
-- A `test_lab` install gets `403` with `why: test_device` from `POST /voice_tokens` and `GET /voice_tokens`, so it never spends Cartesia or Bedrock.
-- `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261222000003` set it once. It is a guess, so these installs still get voice keys. The first request that such an install sends more than a day after it registered, `Install::TEST_DEVICE_GONE_AFTER`, turns it into a `phone`, because a test device registers a new install on each run. A person who used Otto on a single day stays counted among the test devices.
-- `GET /admin/bills` asks Cartesia's `GET /usage/credits` with `CARTESIA_ADMIN_API_KEY` and keeps the answer 10 minutes, and asks AWS Cost Explorer's `GetCostAndUsage` with the `otto-cost-reader` key, `AWS_COST_ACCESS_KEY_ID` and `AWS_COST_SECRET_ACCESS_KEY`, and keeps the answer 6 hours, because each Cost Explorer request costs $0.01. `VendorBills` holds the times. A failure is not kept, so the next read asks again.
-- An install shows as the first 8 characters of its id. The open cases and the scores by car show a car's year, make, and model, with no install. The page shows no token, transcript, or VIN.
+`Install.people` and `Install.robots` split the installs in two. An install is a robot when either of these is true:
+
+- Its `installs.device` is not `phone`.
+- Its app check has a reason in `AppCheck::ROBOT_SIGNS`, and that check was made less than a day after the install registered. Each sign means that Google does not vouch for the device, or that the device has no working Google Play with an account. Otto comes only from Google Play, so a person's phone normally has both.
+
+A robot registers a new install on each run. So an install that was only guessed to be a robot becomes a person when it comes back a day after it registered, `Install::ROBOT_GONE_AFTER`. Until then the guess can be wrong.
+
+- The backend works the split out on each read and stores nothing. A person whose phone shows a sign counts from the first check that is made a day or more after they registered, or at once when the phone passes. A person who never comes back after the first day stays a robot.
+- `phone` is the default `device`. The Android app sends `test_lab` when the system setting `firebase.test.lab` is `true`. The iPhone app always sends `phone`, because Apple's review devices carry no such mark.
+- A `test_lab` install gets `403` with `why: test_device` from `POST /voice_tokens` and `GET /voice_tokens`, so it never spends Cartesia or Bedrock. The other robots are guesses, so they still get voice keys, unless [the app check refuses them](../docs/app-check.md#refuse-phones-that-have-not-passed).
+- `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261222000003` set it once. The first request that such an install sends more than a day after it registered turns it into a `phone`.
 
 ## Vehicle knowledge
 
@@ -576,7 +600,7 @@ The phone uploads its own log of the adapter and the car outside calls, so the t
 - A line that holds a VIN, by [the VIN check](#the-vin-check), is withheld and counted in `lines_withheld`. A VIN in `app_version` refuses the batch. `batch_id` is not checked, because a random id can look like a VIN by chance.
 - The row in `diagnostic_logs` keeps the install id, the fields above, `lines_withheld`, `first_at` and `last_at`, the earliest and latest `at` of the batch, withheld lines included, `crashed`, true when a line has the `crash` topic, and `uploaded_at`. `(install_id, batch_id)` is unique, so a retried upload stores nothing new.
 - Under the install's lock, a new batch counts the install's batches uploaded today. At 60, `DiagnosticLog::DAILY_LIMIT`, it gets `429`. All installs together may store 20,000 new batches and 50 MB of them in a UTC day, `DiagnosticLog::ALL_INSTALLS_DAILY_LIMIT` and `DiagnosticLog::ALL_INSTALLS_DAILY_BYTES`. A repeat still answers `200`. A full batch of 1,500 lines of 300 characters is under 1 MB, inside the body cap.
-- A Google Play test device's batch is stored like any other. The admin read names each install's device, so a reader can leave test devices out.
+- A [robot's](#robots) batch is stored like any other. The admin read names each install's `device`, which tells a reader only about the robots that `device` marks.
 - Each upload logs `diagnostic_log stored`, `diagnostic_log repeated`, `diagnostic_log refused`, or `diagnostic_log all_installs_refused`, and each delete logs `diagnostic_logs deleted=<count>`. The log filter hides the lines.
 - A batch is kept for 90 days after it was uploaded, `DiagnosticLog::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it, and `DELETE /install` deletes it with the install.
 
@@ -685,9 +709,10 @@ The top three count confirmed gold and silver cases only, without those where th
 
 ### What a case may be used for
 
-A case may be used only as [the privacy policy](../docs/privacy-policy.md) said when the phone sent it. [`SharingTerms`](app/repair_data/sharing_terms.rb) lists each wording of that sentence, the time it was published, and the uses it allows. It also names four uses that no wording allows yet, so asking for one answers no case.
+A case may be used only as [the privacy policy](../docs/privacy-policy.md) said when the phone sent it. [`SharingTerms`](app/repair_data/sharing_terms.rb) lists each wording of that sentence, the time from which it counts, and the uses it allows. It also names three uses that no wording allows yet, so asking for one answers no case.
 
 - A use is allowed for a case only if the policy allowed it both times: when the server first got the case from any phone, and when it last did. So neither a phone that sends an old case again nor a new phone that sends an old phone's case widens what its owner agreed to, and a stricter wording narrows it. A case from before the first wording allows nothing.
+- Kevin ruled on 2026-12-22 that Otto may use the repairs in his answers to other owners, only as counts, and only from at least 5 owners of similar cars. The use is `answer_owners`. No code gives those counts yet. The code that does must refuse a count from fewer than 5 owners. The server knows installs and not people, so the policy says that each copy of the app counts as one owner.
 - The rule guards `GET /repair_cases`, `GET /admin/open_cases`, and the scores of `GET /admin/metrics`. It does not guard the database. Somebody who connects to it can read every row.
 
 When the sentence in the policy changes, `test/repair_data/sharing_terms_test.rb` fails until the new wording is in the list:
@@ -708,7 +733,7 @@ When the sentence in the policy changes, `test/repair_data/sharing_terms_test.rb
 | `next` | Where the next page starts, as in [the feedback](#read-the-feedback), or `null`. Send the same `use` with it. |
 
 - A missing or unknown `use` gets `400` with the known ones. A use that no wording allows gets `200` with no cases.
-- [Test devices](#test-devices) stay out.
+- [Robots](#robots) stay out.
 - Two phones can send one diagnosis, such as two phones of one account or a restored phone. `RepairCases` answers it as one case. The first and the last send count over all its copies. The rest comes from one copy, a judged one before a waiting one, because a restored phone can hold an older state. Of two such copies the last sent wins.
 - A case that a phone sends again moves to its new time, so a reader can see it on two pages. The copy with the newest `last_sent_at` is the right one.
 
@@ -786,6 +811,7 @@ The test cannot tell whether a label is right. It also takes the catalog's word 
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car and its codes a new hash, so a consult after the change does not reuse an answer saved before it. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key of the consult fallback to `gemini-4-neon`. Production fails to boot without it. |
 | `FEEDBACK_READ_KEY` | The admin key for every request that takes `X-Otto-Admin-Key`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, they all answer `404`. See [read the feedback](#read-the-feedback). |
+| `CAR_BUILDER_URL`, `CAR_BUILDER_SECRET` | The address of [the 3D car builder](#build-a-3d-car), and the 64 hex characters that it shares with this backend, from `openssl rand -hex 32`. Optional. Without both, `POST /car_builds` answers `503`. The server refuses to boot with only one of the two. |
 | `FEEDBACK_ISSUES_TOKEN`, `FEEDBACK_ISSUES_REPO` | A GitHub token with **Issues** and **Administration** read and write, and the repository as `owner/name`, for [feedback issues](#feedback-issues). Optional. Without both, feedback is stored and not filed. Only one of the two, or a repository that is not `owner/name`, refuses to boot. Set them with `gh secret set FEEDBACK_ISSUES_TOKEN --repo kevinmyo-code/carwiz` and `gh variable set FEEDBACK_ISSUES_REPO --repo kevinmyo-code/carwiz --body <owner>/<name>`, then run **Deploy backend**. GitHub refuses secret and variable names that start with `GITHUB_`. |
 | `CARTESIA_API_KEY` | The Cartesia API key for voice keys. Optional. Without it, `POST /voice_tokens` answers `503`. See [direct voice](../docs/direct-voice.md#set-it-up). |
 | `BEDROCK_TOKEN_ACCESS_KEY_ID`, `BEDROCK_TOKEN_SECRET_ACCESS_KEY` | The access key of the IAM user that signs Bedrock keys. Optional. Without both, `POST /voice_tokens` answers `503`. |

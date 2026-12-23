@@ -40,9 +40,9 @@ class CarCheckShotsTest {
                     HomeScreen(
                         cars = listOf(builtTruck()),
                         car = HomeCar.Another(check),
+                        notMine = null,
                         units = Units.UsCustomary,
                         callLive = false,
-                        picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
                         adapter = AdapterLamp.Connected,
                         scan = ScanState.Idle,
                         checkActions = noCheckActions,
@@ -53,6 +53,7 @@ class CarCheckShotsTest {
                         onGo = {},
                         onShown = {},
                         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+                        ownCar = ownCarShown,
                     )
                 }
             }

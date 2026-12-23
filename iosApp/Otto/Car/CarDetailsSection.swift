@@ -2,26 +2,25 @@ import SwiftUI
 
 struct CarDetailsSection: View {
     let car: GarageShown.Car
-    let onPhoto: (PhotoPick) -> Void
-    let onRemovePhoto: () -> Void
+    let onEditDetails: () -> Void
     let onRename: () -> Void
     let onTypeVin: () -> Void
+    let onDelete: (() -> Void)?
     @Environment(\.moves) private var moves
     @State private var settled: Set<String>
     @State private var onScreen = false
 
-    init(car: GarageShown.Car, onPhoto: @escaping (PhotoPick) -> Void, onRemovePhoto: @escaping () -> Void, onRename: @escaping () -> Void, onTypeVin: @escaping () -> Void) {
+    init(car: GarageShown.Car, onEditDetails: @escaping () -> Void, onRename: @escaping () -> Void, onTypeVin: @escaping () -> Void, onDelete: (() -> Void)?) {
         self.car = car
-        self.onPhoto = onPhoto
-        self.onRemovePhoto = onRemovePhoto
+        self.onEditDetails = onEditDetails
         self.onRename = onRename
         self.onTypeVin = onTypeVin
+        self.onDelete = onDelete
         _settled = State(initialValue: Set(AboutCarWords.known(car.about.details).map(\.id)))
     }
 
     var body: some View {
         Block(head: AboutCarWords.title, note: decoded ? AboutCarWords.notAsked : nil) {
-            CarPhotoControls(photo: car.photo, onPick: onPhoto, onRemove: onRemovePhoto)
             lookup
             if let vin = car.vin {
                 FoundRow(label: AboutCarWords.vinLabel, value: vin, source: AboutCarWords.vinSource(fromCar: car.vinFromCar), ruled: false, face: CarDetailsSection.vinFace)
@@ -54,9 +53,13 @@ struct CarDetailsSection: View {
     }
 
     @ViewBuilder private var buttons: some View {
+        TextButton(text: Words.editDetails, action: onEditDetails)
         TextButton(text: AboutCarWords.rename, action: onRename)
         if car.vinChangeable {
             TextButton(text: car.vin == nil ? AboutCarWords.typeVin : AboutCarWords.changeVin, action: onTypeVin)
+        }
+        if let onDelete {
+            TextButton(text: Words.deleteThisCar, action: onDelete)
         }
     }
 

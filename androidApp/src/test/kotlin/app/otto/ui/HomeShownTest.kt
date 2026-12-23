@@ -72,9 +72,9 @@ class HomeShownTest {
     private fun Home(callLive: Boolean, onShown: () -> Unit) = HomeScreen(
         cars = emptyList(),
         car = HomeCar.Own(car("Daily driver", reads())),
+        notMine = null,
         units = Units.UsCustomary,
         callLive = callLive,
-        picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.NoAdapter,
         scan = ScanState.Idle,
         checkActions = noCheckActions,
@@ -84,5 +84,6 @@ class HomeShownTest {
         onCall = {},
         onGo = {},
         onShown = onShown,
+        ownCar = ownCarShown,
     )
 }

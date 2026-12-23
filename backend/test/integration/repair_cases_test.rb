@@ -32,7 +32,7 @@ class RepairCasesReadTest < ActionDispatch::IntegrationTest
     assert_equal [ "learn_repairs", 1, nil ], answer.values_at("use", "without_permission", "next")
     assert_equal [ sooner.outcome_id, later.outcome_id ], case_ids(answer)
     assert_equal RepairCase.new(RepairCases.kept.find(sooner.id)).to_h.as_json, answer.fetch("cases").first
-    assert_equal [ 1, 2, 3 ], answer.fetch("wordings").pluck("number")
+    assert_equal [ 1, 2, 3, 4 ], answer.fetch("wordings").pluck("number")
     assert_equal %w[number from text uses], answer.dig("wordings", 0).keys
     assert_equal "2026-12-19T22:29:18Z", answer.dig("wordings", 0, "from")
     refute_includes response.body, @phone.id
@@ -41,7 +41,7 @@ class RepairCasesReadTest < ActionDispatch::IntegrationTest
   test "a use that no wording allows gets no case, and every case is counted as without permission" do
     2.times { keep_case }
 
-    %w[answer_owners train_model share_outside keep_long_term].each do |use|
+    %w[train_model share_outside keep_long_term].each do |use|
       answer = ask(use:)
 
       assert_response :ok, use

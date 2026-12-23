@@ -5,6 +5,8 @@ struct ScanActions {
     let onPick: (GarageShown.Adapter) -> Void
     let onOpenAppSettings: () -> Void
     let onDismiss: () -> Void
+
+    static let ignored = ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {})
 }
 
 struct ScanPanel: View {

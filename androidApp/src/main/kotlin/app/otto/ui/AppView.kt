@@ -28,14 +28,16 @@ class AppModels(
     val driveHistory: DriveHistoryViewModel,
     val handover: HandoverViewModel,
     val car3d: Car3dTrial,
+    val checks: OwnCarCheckPages,
 )
 
-data class AppChoices(val units: Units, val appearance: Appearance, val helpImprove: Boolean, val recallAlerts: Boolean, val remembers: Boolean)
+data class AppChoices(val units: Units, val appearance: Appearance, val helpImprove: Boolean, val recallAlerts: Boolean, val carAlerts: Boolean, val remembers: Boolean)
 
 class AppChoose(
     val appearance: (Appearance) -> Unit,
     val helpImprove: (Boolean) -> Unit,
     val recallAlerts: (Boolean) -> Unit,
+    val carAlerts: (Boolean) -> Unit,
     val remembers: (Boolean) -> Unit,
 )
 
@@ -43,6 +45,7 @@ data class AppView(
     val route: Route,
     val garage: Garage,
     val home: HomeCar,
+    val notMine: HomeCar.Another?,
     val choices: AppChoices,
     val callLive: Boolean,
     val scan: ScanState,
@@ -70,6 +73,7 @@ class AppActions(
     val onAskAbout: (CarId, CallAsk?) -> Unit,
     val onCodes: (CarId, CodesStart) -> Unit,
     val onCodesStarted: () -> Unit,
+    val onNotMine: () -> Unit,
     val onHomeShown: () -> Unit,
     val onShareLog: () -> Unit,
     val onTrialCode: (String) -> Boolean,

@@ -78,6 +78,10 @@ def checks_for(changed):
 	return {name for name, job in finish(jobs, {"changes": ended("success", outputs)}).items() if job["result"] == "success"} - ON_EVERY_CHANGE
 
 
+def iphone_build(trial):
+	return finish(read_jobs("checks.yml"), {"changes": ended("success", {"ios": "true"}), "trial-build": trial})["ios"]["result"]
+
+
 def cancels_the_older_run(event):
 	rule = str(read_workflow("checks.yml")["concurrency"]["cancel-in-progress"])
 	return holds(rule.replace("github.event_name", repr(event)), {})
@@ -108,8 +112,11 @@ CASES = [
 	("a change to the docs builds nothing", checks_for("docs/release.md"), set()),
 	("a change to the server tests the server", checks_for("backend/app/models/install.rb"), {"backend"}),
 	("a change to the Android app tests Android", checks_for("androidApp/src/main/AndroidManifest.xml"), {"gradle-build"}),
-	("a change to the iPhone app tests the iPhone", checks_for("iosApp/Otto/HomeView.swift"), {"ios"}),
-	("a change to shared code tests both apps", checks_for("shared/voice/src/x.kt"), {"gradle-build", "ios"}),
+	("a change to the iPhone app tests the iPhone", checks_for("iosApp/Otto/HomeView.swift"), {"trial-build", "ios"}),
+	("a change to shared code tests both apps", checks_for("shared/voice/src/x.kt"), {"gradle-build", "trial-build", "ios"}),
+	("a trial that built the app stands in for the iPhone build", iphone_build(ended("success", {"built": "true"})), "skipped"),
+	("without such a trial the iPhone build runs", iphone_build(ended("success", {"built": "false"})), "success"),
+	("the iPhone build also runs when the look for a trial fails", iphone_build(ended("failure")), "success"),
 	("a merge lets the run on dev before it finish", cancels_the_older_run("push"), False),
 	("a push to a pull request cancels the older run", cancels_the_older_run("pull_request"), True),
 	*((f"all-checks is red when {job} fails", all_checks(job, "failure"), "red") for job in CHECKS),

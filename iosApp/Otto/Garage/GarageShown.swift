@@ -21,7 +21,7 @@ struct GarageShown {
         var build: CarBuild? = nil
         var buildOffer: BuildOffer? = nil
         var options: [SheetOption] = []
-        let photo: CarPhoto?
+        var photo: CarPhoto?
         let source: GarageCarView?
 
         var vinChangeable: Bool {
@@ -116,7 +116,6 @@ struct GarageShown {
     let loaded: Bool
     let cars: [Car]
     let home: Home
-    let callLive: Bool
     let link: Link?
     let lamp: Lamp
     let heldKey: String?
@@ -127,7 +126,7 @@ struct GarageShown {
     let notesNotCleared: Int64?
     var notSaved: Int64? = nil
 
-    static let loading = GarageShown(loaded: false, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)
+    static let loading = GarageShown(loaded: false, cars: [], home: .none, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)
 
     var held: Bool {
         heldKey != nil
@@ -143,7 +142,6 @@ extension GarageShown {
         loaded = true
         cars = page.cars.map { GarageShown.car($0, photo: photo) }
         home = GarageShown.home(page.home, photo: photo)
-        callLive = page.callLive
         link = page.link.map(GarageShown.link)
         lamp = GarageShown.lamp(page.lamp)
         heldKey = page.heldKey

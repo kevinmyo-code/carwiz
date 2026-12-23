@@ -16,7 +16,6 @@ enum OttoStroke {
     static let rule: CGFloat = 1
     static let control: CGFloat = 1.5
     static let ring: CGFloat = 2
-    static let selectedRing: CGFloat = 2.5
     static let ringOn: CGFloat = 7
     static let trace: CGFloat = 2.5
     static let sparkline: CGFloat = 2
@@ -26,7 +25,6 @@ enum OttoRadius {
     static let block: CGFloat = 28
     static let tile: CGFloat = 24
     static let field: CGFloat = 16
-    static let thumbnail: CGFloat = 12
     static let paperPanel: CGFloat = 16
     static let paper: CGFloat = 12
 }
@@ -51,7 +49,6 @@ enum OttoSize {
     static let radio: CGFloat = 24
     static let tickBox: CGFloat = 28
     static let marker: CGFloat = 56
-    static let thumbnail: CGFloat = 56
     static let foundRow: CGFloat = 56
     static let lamp: CGFloat = 10
     static let liveChart: CGFloat = 150
@@ -64,9 +61,10 @@ enum OttoSize {
     static let pickerLeading: CGFloat = 18
     static let pickerTrailing: CGFloat = 14
     static let pickerChevron: CGFloat = 18
-    static let menuWidth: CGFloat = 220
-    static let menuRow: CGFloat = 52
-    static let menuPadding: CGFloat = 18
+    static let carName: CGFloat = 48
+    static let carNameSides: CGFloat = 18
+    static let carStage: CGFloat = 250
+    static let carOutline: CGFloat = 128
     static let callKey: CGFloat = 58
     static let callKeyIcon: CGFloat = 26
     static let photoWidth: CGFloat = 168
@@ -84,9 +82,6 @@ enum OttoSize {
     static let callPillFoot: CGFloat = 14
     static let callBar: CGFloat = 52
     static let callBarSides: CGFloat = 18
-    static let callBlock: CGFloat = 168
-    static let callBlockPadding: CGFloat = 24
-    static let dialMark: CGFloat = 248
     static let segment: CGFloat = 8
     static let gaugeSegment: CGFloat = 10
 }

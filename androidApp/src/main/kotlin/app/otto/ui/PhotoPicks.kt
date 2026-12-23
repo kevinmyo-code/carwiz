@@ -18,7 +18,11 @@ import app.otto.photo.CameraShot
 import app.otto.photo.cameraShot
 import app.otto.voice.Photo
 
-class PhotoPicks(val onCamera: (() -> Unit)?, val onGallery: () -> Unit)
+class PhotoPicks(val openCamera: (() -> Boolean)?, val openGallery: () -> Boolean) {
+    val onCamera: (() -> Unit)? = openCamera?.let { open -> { open() } }
+
+    val onGallery: () -> Unit = { openGallery() }
+}
 
 @Composable
 fun rememberPhotoPicks(onChosen: (suspend () -> Photo) -> Unit, onNoPhotoApp: () -> Unit, onCameraRefused: () -> Unit): PhotoPicks {
@@ -51,16 +55,25 @@ fun rememberPhotoSources(
     val leaveFor = { open: () -> Unit ->
         try {
             open()
+            true
         } catch (e: ActivityNotFoundException) {
             onNoPhotoApp()
+            false
         }
     }
     val openCamera = { leaveFor { takePicture.launch(shot.prepare()) } }
     val askForCamera = rememberLauncherForActivityResult(RequestPermission()) { granted -> if (granted) openCamera() else onCameraRefused() }
-    val onCamera = { if (activity.cameraAllowed()) openCamera() else askForCamera.launch(Manifest.permission.CAMERA) }
+    val askOrOpen = {
+        if (activity.cameraAllowed()) {
+            openCamera()
+        } else {
+            askForCamera.launch(Manifest.permission.CAMERA)
+            true
+        }
+    }
     return PhotoPicks(
-        onCamera = onCamera.takeIf { hasCamera },
-        onGallery = { leaveFor { pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) } },
+        openCamera = askOrOpen.takeIf { hasCamera },
+        openGallery = { leaveFor { pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) } },
     )
 }
 

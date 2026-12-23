@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.garage.FixProblem
+import app.otto.garage.LogbookFormRead
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
@@ -42,10 +44,11 @@ fun LogbookEntryScreen(
     units: Units,
     synced: Boolean,
     onEditing: (Boolean) -> Unit,
-    onEdit: (ServiceEntry) -> Unit,
+    onEdit: (LogbookFormRead.Ready) -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    problems: List<FixProblem> = emptyList(),
 ) {
     var sheet by rememberSaveable { mutableStateOf<EntrySheet?>(null) }
     LaunchedEffect(sheet) { onEditing(sheet == EntrySheet.Edit) }
@@ -69,8 +72,9 @@ fun LogbookEntryScreen(
             LogbookStart.Edit(entry),
             Clock.System.todayIn(TimeZone.currentSystemDefault()),
             units,
-            onSave = { onEdit(it.entry); sheet = null },
+            onSave = { onEdit(it); sheet = null },
             onDismiss = { sheet = null },
+            problems = problems,
         )
         EntrySheet.Delete -> DeleteSheet(
             title = stringResource(R.string.entry_delete_title),

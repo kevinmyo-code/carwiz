@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
 import kotlin.random.Random
 import kotlinx.datetime.LocalDate
 
@@ -45,7 +46,16 @@ class SaveConfirmations(private val random: Random) {
     private fun readBack(values: List<String>): String? = values.joinToString(", ").ifEmpty { null }
 
     private fun serviceWords(save: CleanSave.ServiceLogged): String =
-        ServiceWords.words(ServiceWords.spoken(save.work), spokenWhen(save.done, save.today), save.mileage?.spoken)
+        ServiceWords.words(ServiceWords.spoken(save.work), spokenWhen(save.done, save.today), save.mileage?.spoken) + detailsSaved(save.details)
+
+    private fun detailsSaved(details: EntryDetails): String {
+        val saved = listOfNotNull(details.cost?.let { "the cost" }, details.doneBy?.let { "who did it" }, details.note?.let { "the note" })
+        return when (saved.size) {
+            0 -> ""
+            1, 2 -> saved.joinToString(" and ", ", with ")
+            else -> ", with ${saved.dropLast(1).joinToString(", ")}, and ${saved.last()}"
+        }
+    }
 
     private fun spokenWhen(done: DoneWhen, today: LocalDate): String = when (done) {
         is DoneWhen.On -> "on ${SpokenDay.of(done.day, today)}"

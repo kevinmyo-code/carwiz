@@ -1,5 +1,8 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoAppControl
+import app.otto.voice.demo.NoForgetDesk
+import app.otto.voice.demo.NoLineControl
 import app.otto.voice.demo.NoNameBook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -24,16 +27,17 @@ class ModelAndTools(
     watch: DriveCallWatch = DriveCallWatch(),
     private val cards: CallCards = CallCards(),
     names: NameBook = NoNameBook,
+    private val control: AppControlTool = AppControlTool(NoAppControl, NoLineControl, CallHangUp(), tools, log),
+    forget: ForgetDesk = NoForgetDesk,
 ) : Answerer {
     private val name = CallName(names, log)
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
     private val clearCodes = ClearCodesTool(tools, log)
-    private val deleteService = DeleteServiceTool(tools, zone, log)
-    private val setInterval = SetIntervalTool(tools, log)
+    private val asking = AskingTools(clearCodes, DeleteServiceTool(tools, zone, log), SetIntervalTool(tools, log), ManageCarTool(tools, log), control, ForgetTool(forget, zone, log))
     private val background = BackgroundTools(log)
     private val playbooks = PlaybookLookUps(tools, issues, timer, cards)
-    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, clearCodes, deleteService, setInterval)
+    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, asking)
     private val conversation = mutableListOf<ModelMessage>()
     private val heardTurn = HeardThisTurn()
     private var answering: ModelMessage.FromUser? = null
@@ -102,6 +106,7 @@ class ModelAndTools(
         userSaid = (turn as? ModelMessage.UserSaid)?.text
         userSaid?.let { cards.userSaid(it, tools.onCall(), tools.units(), tools::leakMap) }
         if (fromUser) {
+            control.userTurn()
             val yes = feedback.answered(userTurns, userSaid) ?: clearCodes.answered(userTurns, userSaid)
             UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> ConversationTidy.settle(asked, result, conversation) }
             if (yes != null) return@flow afterYes(yes)
@@ -261,14 +266,15 @@ class ModelAndTools(
 
     private fun userLines(): List<String> = conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
 
-    override fun interrupted() = voidQuestions()
+    override fun interrupted() {
+        voidQuestions()
+        control.userTurn()
+    }
 
     private fun voidQuestions() {
         consult.interrupted()
         feedback.interrupted()
-        clearCodes.interrupted()
-        deleteService.interrupted()
-        setInterval.interrupted()
+        asking.interrupted()
     }
 
     private suspend fun FlowCollector<ReplyText>.afterYes(yes: AnsweredYes) = coroutineScope {
@@ -324,6 +330,7 @@ class ModelAndTools(
             if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
             if (spoken is ToolOutcome.ReadBack) feedback.readBack(userTurns, spoken.feedback)
             if (spoken is ToolOutcome.ClearAsk) clearCodes.asked(userTurns)
+            if (spoken is ToolOutcome.HangUp) control.goodbyeSaid()
             return true
         }
         lastSaveAt?.let { tellBeside(outcomes.filterIsInstance<ToolOutcome.Saved>().map { it.save }, carBefore, it) }

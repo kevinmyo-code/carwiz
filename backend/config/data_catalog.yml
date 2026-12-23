@@ -40,6 +40,12 @@ tables:
       car: [year, make, model, engine_liters, fuel, codes]
       tools: plain
 
+  car_builds:
+    gone: { with: installs }
+    fields:
+      usage: [state, reason, photos, seconds, finished_at]
+      link: [install_id, build_id]
+
   car_transfers:
     gone: { with: installs, step: car_transfer_expiry, days: 6 }
     fields:

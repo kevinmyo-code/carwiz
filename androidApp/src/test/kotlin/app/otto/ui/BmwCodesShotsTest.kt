@@ -53,34 +53,7 @@ class BmwCodesShotsTest {
         compose.setContent {
             OttoTheme(dark) {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
-                    CarDashboard(
-                        car = f30,
-                        picked = true,
-                        openIssues = emptyList(),
-                        photo = null,
-                        photoActions = CarPhotoActions({}, {}, {}, {}),
-                        units = Units.UsCustomary,
-                        scan = ScanState.Idle,
-                        scanActions = ScanActions({}, {}, {}, {}, {}),
-                        callLive = false,
-                        onBack = {},
-                        onSwitch = {},
-                        onRename = {},
-                        vinActions = noVinTyped,
-                        sheetActions = noSheetGiven,
-                        onMaintenance = {},
-                        onCall = {},
-                        onAsk = {},
-                        onRepairAnswer = { _, _ -> },
-                        onLiveData = {},
-                        onCodes = {},
-                        onHealthHistory = {},
-                        onShareScan = {},
-                        onDriveHistory = {},
-                        onGuides = {},
-                        onOpenCode = {},
-                        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
-                    )
+                    OwnCarShown(car = f30, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
                 }
             }
         }

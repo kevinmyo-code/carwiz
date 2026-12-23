@@ -45,7 +45,15 @@ struct RunningApp: View {
     }
 
     private func go(to next: AppScreen, from shown: AppScreen) {
-        visit.go(to: next, from: shown)
+        visit.go(to: landing(on: next), from: shown)
+    }
+
+    private func landing(on next: AppScreen) -> AppScreen {
+        guard case let .car(id) = next, !call.live else { return next }
+        if let car = garage.shown.car(id) {
+            garage.select(car)
+        }
+        return .home
     }
 
     private func opened() {
@@ -78,7 +86,7 @@ struct RunningApp: View {
                 .ignoresSafeArea(.keyboard, edges: cover == .none ? [] : .bottom)
                 .onChange(of: push.tappedCar) { _, car in
                     guard let car else { return }
-                    go(to: .car(car), from: page.screen)
+                    go(to: .check(car, .recalls), from: page.screen)
                     push.tapOpened()
                 }
                 .onChange(of: garage.added) { _, added in
@@ -100,6 +108,7 @@ struct RunningApp: View {
                     }
                 }
                 .modifier(PageModels(onShow: cover == .full ? nil : page))
+                .modifier(AnswersVoice(screens: { voiceScreens }))
             if cover != .full {
                 sheets
             }
@@ -116,6 +125,33 @@ struct RunningApp: View {
         if let ask = update.ask {
             UpdateSheet(onUpdate: { openStore(ask) }, onNotNow: update.notNow)
         }
+    }
+
+    private var voiceScreens: VoiceScreens {
+        VoiceScreens(
+            call: call,
+            garage: garage,
+            hasCamera: CameraPicker.available,
+            isCovered: { waitsForTheUser },
+            show: showByVoice,
+            returnToCall: {
+                if !call.onCallScreen {
+                    returnByBar()
+                }
+            }
+        )
+    }
+
+    private var waitsForTheUser: Bool {
+        handover.taking != nil || call.photoAsked != nil || call.heldStart != nil || reportIssue.state != .closed || update.ask != nil
+            || !garage.shown.problems.isEmpty || garage.shown.newCar != nil
+    }
+
+    private func showByVoice(_ screen: AppScreen) -> Bool {
+        guard screen.orFallback(garage: garage.shown, pastCalls: pastCalls.shown).key == screen.key else { return false }
+        call.leave()
+        go(to: screen, from: page.screen)
+        return true
     }
 
     private var showsCallBar: Bool {

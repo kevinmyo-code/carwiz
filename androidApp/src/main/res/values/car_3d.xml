@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="car_3d">3D car</string>
-    <string name="car_3d_about">Private trial</string>
     <string name="car_3d_none">This car has no 3D model yet.</string>
     <string name="car_3d_choose">Choose a 3D car file</string>
     <string name="car_3d_replace">Replace file</string>
@@ -30,6 +29,8 @@
     <string name="car_3d_headlight_right">Right headlight</string>
     <string name="car_3d_tail_left">Left tail light</string>
     <string name="car_3d_tail_right">Right tail light</string>
+    <string name="car_3d_from_photo">Turn it into a 3D car</string>
+    <string name="car_3d_instead">Or make it a 3D car</string>
     <string name="car_3d_photograph">Photograph your car</string>
     <string name="car_3d_photos">Photos</string>
     <string name="walk_title">Photograph your car</string>

@@ -90,6 +90,7 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
         PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
         BackendPorts(reachable = false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, { KnowledgeLookup.NotMatched }),
         appShown = appShown,
+        removeCarPhoto = photosRemoved::add,
     )
     private val token = InstallToken(SavedToken(), test.backgroundScope) { "install" }
     val account = AccountLink(
@@ -100,7 +101,7 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
         token,
         VoiceLog {},
     )
-    val sync = graph.phoneSync(build = 1, account, SyncPorts(install, OpenCipher, photosRemoved::add))
+    val sync = graph.phoneSync(build = 1, account, SyncPorts(install, OpenCipher))
     val drives = graph.drives
 
     init {

@@ -58,8 +58,10 @@ class RepairCasesTest < ActiveSupport::TestCase
     assert_equal [ 1, 0, 2 ], %w[learn_repairs score_by_code train_model].map { RepairCases.without_permission(it) }
   end
 
-  test "test devices are in no count" do
-    %i[test_lab likely_test_lab].each { keep_case(Install.register(device: it).first) }
+  test "robots are in no count" do
+    marked = Install.register.first
+    marked.create_app_check!(platform: "android", outcome: :undecided, reasons: %w[phone_api_not_available], evidence: {}, checked_at: Time.current)
+    [ marked, *%i[test_lab likely_test_lab].map { Install.register(device: it).first } ].each { keep_case(it) }
 
     assert_equal [ 0, 0, 0 ], [ RepairCases.kept.count, RepairCases.allowing("score_by_code").count, RepairCases.without_permission("score_by_code") ]
   end

@@ -96,7 +96,7 @@ all         3/7  43%     5/6  83%
 - Only `gold` and `silver` results count. See [the grades](../../backend/README.md#the-grades).
 - Open and fixed cases are left out, because nothing has proved their repair yet. The heading counts them, and the `bronze` and `set_aside` results.
 - A case whose codes span two families, such as P0301 and P0171, counts in both rows and once in `all`.
-- Google Play's test devices are left out, and a diagnosis that two phones sent counts once.
+- [Robots](../../backend/README.md#robots) are left out, and a diagnosis that two phones sent counts once.
 - The table above is the self-test's invented data. The friends beta logs few fixes, so expect months before a problem's counts mean anything.
 
 `score_cases.json` lists invented cases with their expected verdicts. The self-test and the backend's tests both run it, so a change to the rule in one language fails the other.

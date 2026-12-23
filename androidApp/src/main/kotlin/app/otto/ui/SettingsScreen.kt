@@ -1,15 +1,11 @@
 package app.otto.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -23,15 +19,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.backend.AccountState
 import app.otto.model.PrivacyPolicy
 import app.otto.settings.Appearance
-import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
-import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 import app.otto.voice.PastCalls
 
@@ -43,6 +36,8 @@ fun SettingsScreen(
     onHelpImprove: (Boolean) -> Unit,
     recallAlerts: Boolean,
     onRecallAlerts: (Boolean) -> Unit,
+    carAlerts: Boolean,
+    onCarAlerts: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
     onOpenMemory: () -> Unit,
@@ -81,6 +76,8 @@ fun SettingsScreen(
             }
             ListBlock(head = stringResource(R.string.settings_notifications)) {
                 SwitchRow(stringResource(R.string.recall_alerts), stringResource(R.string.recall_alerts_about), recallAlerts, onRecallAlerts)
+                Rule()
+                SwitchRow(stringResource(R.string.car_alerts), stringResource(R.string.car_alerts_about), carAlerts, onCarAlerts)
             }
             ListBlock(head = stringResource(R.string.settings_data)) {
                 SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
@@ -130,22 +127,6 @@ private fun AppearanceRow(option: Appearance, selected: Boolean, onClick: () -> 
     ChoiceRow(stringResource(name), stringResource(about), selected, onClick)
 }
 
-@Composable
-private fun ChoiceRow(name: String, about: String, selected: Boolean, onClick: () -> Unit) {
-    BlockRow(Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick), tallest = OttoSize.settingRow) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
-            Text(name, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-            Muted(about)
-        }
-        RadioRing(selected)
-    }
-}
-
-@Composable
-private fun RadioRing(on: Boolean) {
-    Box(Modifier.size(OttoSize.radio).border(if (on) OttoSize.radioOn else OttoStroke.ring, OttoTheme.colors.ink, OttoTheme.shapes.key))
-}
-
 private fun appearanceText(option: Appearance): Pair<Int, Int> = when (option) {
     Appearance.FollowSystem -> R.string.appearance_follow_system to R.string.appearance_follow_system_about
     Appearance.Dark -> R.string.appearance_dark to R.string.appearance_dark_about
@@ -163,6 +144,8 @@ private fun SettingsPreview() {
             onHelpImprove = {},
             recallAlerts = true,
             onRecallAlerts = {},
+            carAlerts = true,
+            onCarAlerts = {},
             remembers = true,
             onRemembers = {},
             onOpenMemory = {},

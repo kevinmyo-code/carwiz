@@ -6,12 +6,12 @@ enum FixedScreen {
             return AnyView(GarageShotView(shot: fixed))
         }
         if let fixed = CheckShots.all[name] {
-            return AnyView(HomeScreen(garage: CheckShots.garage, check: fixed, checkActions: .ignored, callLive: false, rateAsk: nil, onRate: { _, _ in }, onBuildOfferClosed: { _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in }))
+            return AnyView(GarageShotView(shot: .home(CheckShots.garage), check: fixed))
         }
         if let fixed = ScanShots.named(name) ?? HistoryShots.named(name) ?? HandoverShots.named(name) {
             return fixed
         }
-        if let fixed = CarEntryShots.named(name) {
+        if let fixed = CarEntryShots.named(name) ?? CarCheckShots.named(name) ?? TroubleCodeShots.named(name) ?? MemoryShots.named(name) {
             return fixed
         }
         if let fixed = CallShown.screenshots[name] {
@@ -22,9 +22,6 @@ enum FixedScreen {
         }
         if let fixed = LiveShots.all[name] {
             return AnyView(LiveDataScreen(shown: fixed, paused: false, onFocus: { _ in }, onPause: {}, onBack: {}))
-        }
-        if let fixed = MemoryShown.screenshots[name] {
-            return AnyView(MemoryScreen(shown: fixed, synced: false, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
         }
         if let account = AccountShots.all[name == "delete-data" ? "settings" : name] {
             return AnyView(
@@ -39,6 +36,8 @@ enum FixedScreen {
                     onHelpImprove: { _ in },
                     recallAlerts: true,
                     onRecallAlerts: { _ in },
+                    carAlerts: true,
+                    onCarAlerts: { _ in },
                     remembers: true,
                     onRemembers: { _ in },
                     onOpenMemory: {},

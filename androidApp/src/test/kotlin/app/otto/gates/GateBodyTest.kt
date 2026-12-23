@@ -128,7 +128,7 @@ class GateBodyTest {
     fun aSilentCarSendsTheAppsCarSilentLiveBlockWithTheUsersWords() {
         val asked = texts(contents(GateBody.of(case("[]", car = "accord_2016_car_silent"))).last()).joinToString("\n")
         assertTrue("The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off." in asked, asked)
-        assertTrue("not read" !in asked, asked)
+        assertTrue("not read" !in asked.substringAfter("Live data the app added"), asked)
     }
 
     @Test
@@ -262,7 +262,7 @@ class GateBodyTest {
         val last = textsBeforeTheLengthNote(contents(GateBody.of(carried(connectedNoCodes))).last(), ReplyLength.Told)
         assertEquals("Nothing popped up.", last.first())
         assertTrue(last.last().startsWith("The app ran connect_adapter by itself"), last.last())
-        assertTrue("Connected to OBDLink CX, and the first read worked. Tell the user it is connected. No trouble codes are stored." in last.last(), last.last())
+        assertTrue("Connected to OBDLink CX, and the first read worked. Tell the user it is connected, unless it already was. No trouble codes are stored." in last.last(), last.last())
     }
 
     @Test

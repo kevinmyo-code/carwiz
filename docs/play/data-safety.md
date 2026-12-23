@@ -5,6 +5,7 @@ This page holds the answers that Otto gives in the Data safety form of Play Cons
 Google's definitions decide each answer:
 
 - Data is **collected** when it leaves the phone, even when no server keeps it. Data that only goes to a service provider that works for Otto, such as Gemini, Cartesia, or Amazon Bedrock, is **not shared**.
+- Data that no longer points to anybody is **not shared** either, by [Play's guide to the form](https://support.google.com/googleplay/android-developer/answer/10787469). So the counts that Otto may give other owners from [repair cases](../privacy-policy.md#repair-cases) change no answer.
 - Data is **processed ephemerally** when it is kept only in memory and only for as long as one request needs it.
 
 ## Overview
@@ -24,7 +25,7 @@ Google's definitions decide each answer:
 | Personal info: Name | Yes | No | No | Optional | App functionality, Account management | The name the user asks Otto to use. It goes to the language model during a call. If the user signs in, Otto's server keeps it with the account until **Delete my account**. |
 | Personal info: User IDs | Yes | No | No | Optional | App functionality, Account management | If the user signs in, Otto's server keeps Google's id for the user with the account until **Delete my account**. |
 | Personal info: Email address | Yes | No | Yes | Optional | Account management | Google's sign-in answer carries it to Otto's server, which does not read it and keeps none of it. Play counts data that leaves the phone, even when no server keeps it. |
-| Financial info: Purchase history | Yes | No | No | Optional | Analytics | What a repair cost, if the user logged it. When **Help improve Otto** is on, it goes to Otto's server with [the repair case](../privacy-policy.md#repair-cases), which keeps it for 1 year. |
+| Financial info: Purchase history | Yes | No | No | Optional | App functionality, Analytics | What a repair cost, if the user logged it. During a call it goes to the language model with the maintenance log, so that Otto can answer about it. When **Help improve Otto** is on, it goes to Otto's server with [the repair case](../privacy-policy.md#repair-cases), which keeps it for 1 year. |
 | Messages: Other in-app messages | Yes | No | No | Optional | App functionality, Analytics | The call's words go to the language model during a call. When **Help improve Otto** is on, the call's text, with each tool call and its arguments, goes to Otto's server, which keeps it for 1 year. If the user rates the call, the rating is kept with it. An issue report that the user sends, in a call or typed, is kept for 180 days, and a copy goes to a private GitHub issue tracker. |
 | Photos and videos: Photos | Yes | No | Yes | Optional | App functionality | A photo that the user sends in a call. |
 | Audio: Voice or sound recordings | Yes | No | Yes | Required | App functionality | The microphone during a call, sent to speech-to-text. Otto keeps no recording. |
@@ -37,7 +38,7 @@ A car that the user [gives to its new owner](../privacy-policy.md#when-you-give-
 
 Otto collects no location, contacts, calendar, files, health, or web-browsing data, no financial data except what a repair cost, and no advertising ID.
 
-On 2026-12-22 Kevin approved the answers for purchase history, crash logs, diagnostics, and kept car data, and the form went to Google for review that day. With the photo reader's answers, submitted later that day, it matches the table except for the accounts answers below.
+On 2026-12-22 Kevin approved the answers for purchase history, crash logs, diagnostics, and kept car data, and the form went to Google for review that day. With the photo reader's answers, submitted later that day, it matches the table except for the accounts answers below. On 2026-12-23, at Kevin's request, purchase history also got the purpose App functionality, because a call sends logged costs to the language model. That change went to Google for review the same day. Before the release that first sends them, check in Play Console that Google published it.
 
 ## The photo reader's answers
 

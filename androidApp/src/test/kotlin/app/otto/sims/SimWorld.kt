@@ -9,9 +9,11 @@ import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageMaintenanceBook
 import app.otto.cartools.GarageNameBook
+import app.otto.cartools.GarageOwnCars
 import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
+import app.otto.garage.CarDeletion
 import app.otto.garage.CarWatch
 import app.otto.garage.DriveBook
 import app.otto.garage.GarageStore
@@ -101,6 +103,7 @@ class SimWorld(private val scenario: SimScenario) {
         ownCar = { saved.garage.value?.ownCar },
         clearing = watch.clearing,
         history = GarageDriveHistory(drives, { saved.garage.value?.ownCar }, { UNITS }, Clock.System::now) { ZONE },
+        ownCars = GarageOwnCars(saved, CarDeletion(saved, drives, forgetNotes = { true }, appFiles = emptyMap()), watch.scanning, { CarId("sim-new-car") }, { UNITS }),
         checkup = checkup(),
     )
 

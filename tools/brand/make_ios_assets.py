@@ -29,7 +29,7 @@ ART = {
 	"mark/notification-24.svg": "ic_otto_dial",
 	"wordmark.svg": "otto_wordmark",
 }
-ICONS = ["app", "back", "car", "chat", "check", "close", "delete", "down", "engine", "gauge", "hang-up", "history", "garage", "link", "mute", "next", "photo", "plus", "send", "settings", "speaker", "thumbs-down", "thumbs-up"]
+ICONS = ["app", "back", "car", "chat", "check", "close", "delete", "down", "engine", "gauge", "hang-up", "history", "link", "mute", "next", "photo", "plus", "send", "settings", "speaker", "thumbs-down", "thumbs-up"]
 PARTS = {
 	"icons/link.svg": {"ic_link_box": range(0, 5), "ic_link_inner_arc": range(5, 6), "ic_link_outer_arc": range(6, 7)},
 }
