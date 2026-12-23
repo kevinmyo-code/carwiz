@@ -89,7 +89,7 @@ class DailyExpiryTest < ActiveSupport::TestCase
   end
 
   test "the counts that all installs share are deleted after a year and younger ones are kept" do
-    { "voice_key_day_expiry" => VoiceKeyDay, "consult_day_expiry" => ConsultDay }.each do |name, days|
+    { "voice_key_day_expiry" => VoiceKeyDay, "consult_day_expiry" => ConsultDay, "car_build_day_expiry" => CarBuildDay }.each do |name, days|
       [ 364, 366 ].each { days.take(it.days.ago.to_date) }
 
       DailyExpiry.delete_expired(name)

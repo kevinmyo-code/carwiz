@@ -64,7 +64,9 @@ struct PageModels: ViewModifier {
         case .settings: account.refresh()
         case .memory: memory.show()
         case let .car3d(id): cars3d.show(id)
-        case let .carWalk(id): carWalk.show(id)
+        case let .carWalk(id):
+            cars3d.show(id)
+            carWalk.show(id)
         case let .codes(id):
             cars3d.show(id)
             if let car = garage.shown.car(id) {

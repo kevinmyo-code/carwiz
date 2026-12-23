@@ -26,14 +26,15 @@ class CarBuildFolder(files: Path, private val disk: FileSystem, private val walk
         null
     }
 
-    override suspend fun keep(car: CarId, fetch: suspend (into: String) -> Boolean): KeptCar {
-        var fetched = false
+    override suspend fun keep(car: CarId, fetch: suspend (into: String) -> FetchAnswer): KeptCar {
+        var answer = FetchAnswer.NoAnswer
         val kept = models.import(car) { into ->
-            fetched = fetch(into.toString())
-            if (!fetched) throw IOException("the car did not arrive")
+            answer = fetch(into.toString())
+            if (answer != FetchAnswer.Fetched) throw IOException("the car did not arrive")
         }
         return when {
-            !fetched -> KeptCar.NotFetched
+            answer == FetchAnswer.Gone -> KeptCar.Gone
+            answer == FetchAnswer.NoAnswer -> KeptCar.NotFetched
             kept is Car3dFile.Kept -> KeptCar.Kept
             else -> KeptCar.NotSaved
         }

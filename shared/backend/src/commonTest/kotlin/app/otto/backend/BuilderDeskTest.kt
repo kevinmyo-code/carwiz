@@ -2,13 +2,12 @@ package app.otto.backend
 
 import app.otto.garage.model3d.BuildFile
 import app.otto.garage.model3d.BuildPass
+import app.otto.garage.model3d.FetchAnswer
 import app.otto.garage.model3d.SendAnswer
 import app.otto.garage.model3d.StartAnswer
 import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
 class BuilderDeskTest {
@@ -52,10 +51,10 @@ class BuilderDeskTest {
 
     @Test
     fun theCarIsFetchedIntoItsFileAndThenDeleted() = runTest {
-        transfers.status = 200
-        assertTrue(desk.fetch(build, "/car.zip"))
-        transfers.status = 404
-        assertFalse(desk.fetch(build, "/car.zip"))
+        listOf(200 to FetchAnswer.Fetched, 404 to FetchAnswer.Gone, 500 to FetchAnswer.NoAnswer).forEach { (status, meaning) ->
+            transfers.status = status
+            assertEquals(meaning, desk.fetch(build, "/car.zip"), "$status")
+        }
         assertEquals("/car.zip", transfers.fetched.first())
 
         http.answer(204)

@@ -15,6 +15,7 @@ struct CarStage: View {
     @State private var shooting = false
     @State private var choosing = false
     @State private var chosen: PhotosPickerItem?
+    @State private var stopped: Car3dFiles?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -62,7 +63,7 @@ struct CarStage: View {
                     .background(OttoColors.sunk)
             }
             if let in3d, let files = in3d.shown.files {
-                CarTurntable(car: car, files: files, due: in3d.shown.due, onOpen: in3d.onOpen)
+                CarTurntable(car: car, files: files, due: in3d.shown.due, onOpen: in3d.onOpen, onStop: { stopped = files })
                     .frame(height: OttoSize.carStage)
                     .id(files)
             }
@@ -74,7 +75,10 @@ struct CarStage: View {
         if let build = shown.build {
             return Car3dWords.title(build)
         }
-        guard !shown.loading, shown.files == nil else { return nil }
+        if let files = shown.files {
+            return files == stopped ? Words.car3dOpen : nil
+        }
+        guard !shown.loading else { return nil }
         return photo == nil ? Words.car3dInstead : Words.car3dFromPhoto
     }
 
