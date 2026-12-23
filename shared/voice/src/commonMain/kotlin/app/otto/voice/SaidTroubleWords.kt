@@ -1,7 +1,6 @@
 package app.otto.voice
 
 internal object SaidTroubleWords {
-    private const val WORDS = "( [a-z0-9']+)"
     private const val STARTS_SOMETHING_ELSE = "(until|till|unless|right (away|off)|[a-z]+ing|the|that|a|an|my|any)"
     private const val DEAD_ONLY_IN_NAME = "(pedal|stop|quiet|silent|center|simple|on|cold|easy|slow|last|weight|spot|end|serious|set|of)"
     private const val STUCK = "stuck(?! (behind|with|on (a |the )?(step|screen|page|part|this|that|it|first|second|last))$WORD_END)"
@@ -25,10 +24,20 @@ internal object SaidTroubleWords {
     )
     val BAD_NEWS = saysAnyPhrase(TROUBLES)
 
+    val A_PROBLEM = saysAnyPhrase(
+        "not", "no(?! (more|complaints?|problems?|issues?|trouble|point|rush|hurry|worries)$WORD_END)", "never", "none", "nothing", "nobody", "cannot", "ain't", "[a-z]+n't",
+        "but", "still(?! (here|with|got|kicking)$WORD_END)", "different", "else", "instead", "suddenly", "(doing|does|did|happen(ed|s|ing)?)( (it|that))? again", "same( [a-z]+)? (noise|sound|problem|issue|codes?|thing|light|as before)",
+        "(a|the|this|that|another|big) (problem|issue)", "trouble", "wrong", "worse", "worst", "bad", "weird", "strange", "fault", "mistake", "mess(ed)?", "screwed", "pain", "junk", "crap", "lemon", "damn", "luck",
+        "broke", "broken", "busted", "cracked", "snapped", "stripped", "ripped", "scratched", "bent", "torn", "worn", "rust(ed|y)?", "quit", "stopped working", "failed", "lost", "missing", "loose", "stuck", "burn(s|t|ed|ing)?", "forgot", "lied",
+        "paid", "charged", "cost(s|ing)?", "expensive", "bucks", "dollars", "wast(e|ed|ing)", "killing (me|my)", "driving me", "tired", "nervous", "worried", "scared",
+        "lights?('s)?( [a-z]+){0,3} on", "(shut|shuts|cut|cuts|cutting) (off|out)", "keeps [a-z]+ing", "[a-z]+'s out", "dies", "hard to", "blow(s|ing) (hot|cold)", "noises?", "puddle", "rough", "stiff", "slow", "smells?",
+        "(leak|shak|rattl|squeal|squeak|click|grind|misfir|overheat|stall|smok|vibrat|clunk|hesitat|knock|tick|whin|hiss|chirp|drip|jerk|flash|blink|surg|sputter|wobbl|slipp)(e|s|es|y|ed|ing)?",
+    )
+
     private const val NOTHING_DENIED = "(it|it's|its|the|my|that|that's|this|there|i|i'm|i've|we|we're|she|she's|he|he's|they|idea|clue)"
     private const val SAYS_WHAT_IS = "(have|see|look|seem|find|think|feel|sound|get|want|wanna|need|let|be|mean)"
     val BAD_NEWS_DENIED = saysAnyPhrase(
-        "(never|hasn't|haven't|hadn't|wasn't|weren't|aren't|(isn't|not)(?! (starting|sure)$WORD_END)|without|neither|nobody|nothing|if|in case)$WORDS{0,3} $TROUBLES",
+        "(never|hasn't|haven't|hadn't|wasn't|weren't|aren't|(isn't|not)(?! (starting|sure)$WORD_END)|without|neither|nobody|nothing(?! happen(s|ed)$WORD_END)|if|in case)$WORDS{0,3} $TROUBLES",
         "none$WORDS{0,4} $TROUBLES", "no(?! $NOTHING_DENIED$WORD_END)$WORDS{0,3} $TROUBLES",
         "(don't|doesn't|didn't|can't|couldn't|won't)(?= $SAYS_WHAT_IS$WORD_END)$WORDS{0,6} $TROUBLES", "(check|look|test)(ed|ing)? for$WORDS{0,3} $TROUBLES",
         "(i|we|you) (won't|didn't) start", "(i'm|we're) not starting", "(when|whenever|time) (i|we|you) $HIT_SOMETHING", "(fixed|replaced|changed|swapped|repaired|patched)$WORDS{0,2} $TROUBLES",
