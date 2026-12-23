@@ -909,7 +909,7 @@ Checks on a phone, which unit tests cannot cover:
 
 Home shows some cars as a 3D model that the user turns, zooms, and taps. A tap on a part, such as a tire, shows the services due on that part and its logbook entries. Kevin ruled two things on 2026-12-23: everything happens on Home, with no screen of its own, and Otto ships ready-made models of real cars instead of building one from the user's photos. A car with no model shows the user's photo.
 
-- `ReadyCars.kt` in `shared/garage` is the table of models. A row names one file and the make, model, and years that it fits, so a car needs its year before its model shows.
+- `ReadyCars.kt` in `shared/garage` is the table of models. A row names one file and the make, model, and years that it fits, so a car needs its year before its model shows. A row can also name a body style or a cab. The model then hides only when the car's details name another one.
 - `CarPaint` is the list of paint colors. The car is black until the user picks one. `SavedCar` keeps the pick, and whether the user wants the photo in the place of the 3D car. Both stay on the phone and do not sync.
 - `CarPart` is the table of parts. Each part lists its `ServiceItem`s and the words that place a typed logbook entry on it. The longest phrase wins, so "brake light" is a tail light and "cabin air filter" is on no part. `SavedCar.partHistory` reads one part's due services and entries.
 - `Car3dStage` shows the model in a `WebView` with the WebGL viewer in `androidApp/src/main/assets/car3d/`. `Car3dSite` answers every request from the app's assets and blocks every other address, so the page never reaches the network. On the iPhone, the Swift `Car3dStage` and `Car3dSite` do the same with a `WKWebView`, the same page, and a URL scheme of their own.
@@ -929,8 +929,8 @@ Put the file in `androidApp/src/main/assets/car3d/cars/`, and add its row to `Re
 | --- | --- |
 | Format | Binary glTF with `EXT_meshopt_compression` and `KHR_mesh_quantization`, at most 1.5 MB, with no textures and no badges. |
 | Space | Metres. The nose points to +X, up is +Y, and the car's left is -Z. The ground is at Y = 0, and the front axle is at X = 0. |
-| Node names | The part's id, a vertical bar, and the material, such as `hood` and `paint`. The part is an id from `CarSpot`, or `body`. Each of the ten ids needs at least one node. |
-| Materials | The bodywork is named `paint`, and the app colors it. `glass` is see-through. |
+| Node names | The part's id, a vertical bar, and the material, such as `hood` and `paint`. The part is an id from `CarSpot`, or `body`. Each of the ten ids needs at least one node. A part's dot sits at its middle, so a fog lamp is `body` and not a headlight. |
+| Materials | The bodywork is named `paint`, and the app colors it. `glass` is see-through, and so is a material whose `alphaMode` is `BLEND`. |
 
 ## Screen design
 
