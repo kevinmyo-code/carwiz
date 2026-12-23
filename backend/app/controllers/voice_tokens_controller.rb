@@ -10,7 +10,7 @@ class VoiceTokensController < ApplicationController
   def show
     return refuse_test_device if install.test_lab?
 
-    render json: { bedrock: { region: Rails.configuration.x.bedrock_region }, **AppCheckPolicy.for(install).offer }
+    render json: { bedrock: { region: Rails.configuration.x.bedrock_region }, **anthropic_offer, **AppCheckPolicy.for(install).offer }
   end
 
   def create
@@ -48,6 +48,8 @@ class VoiceTokensController < ApplicationController
   end
 
   private
+
+  def anthropic_offer = Rails.configuration.x.anthropic_phone_sign_in ? { anthropic: { ready: true } } : {}
 
   def this_hour = Time.current.beginning_of_hour
 

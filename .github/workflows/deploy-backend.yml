@@ -45,6 +45,7 @@ jobs:
           APP_CHECK_ENFORCED_FROM: ${{ vars.APP_CHECK_ENFORCED_FROM }}
           CAR_BUILDER_URL: ${{ vars.CAR_BUILDER_URL }}
           CAR_BUILDER_SECRET: ${{ secrets.CAR_BUILDER_SECRET }}
+          ANTHROPIC_PHONE_SIGN_IN: ${{ secrets.ANTHROPIC_PHONE_SIGN_IN }}
         run: |
           if [ "$GITHUB_REF" != refs/heads/master ]; then
             echo "::error::Run this workflow on master. The AWS deploy role trusts only refs/heads/master, and this run is on $GITHUB_REF."
@@ -128,6 +129,13 @@ jobs:
             echo "::error::Variable CAR_BUILDER_URL must be an https address with nothing after the host, and it needs the secret CAR_BUILDER_SECRET, 64 hex characters. The backend refuses to boot with anything else. See car_builder/README.md, Put it online."
             missing=1
           fi
+          if [ -n "$ANTHROPIC_PHONE_SIGN_IN" ] && ! {
+            jq --slurp --exit-status 'length == 1 and (.[0] | type == "object" and ([.organization_id, .federation_rule_id, .private_key] | all(type == "string")) and (.organization_id | test("\\A[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\\z")) and (.federation_rule_id | test("\\Afdrl_[^[:space:]]+\\z")))' <<< "$ANTHROPIC_PHONE_SIGN_IN" &&
+              jq --raw-output .private_key <<< "$ANTHROPIC_PHONE_SIGN_IN" | openssl ec -noout -text -passin pass: | grep "ASN1 OID: prime256v1"
+          } > /dev/null 2>&1; then
+            echo "::error::Secret ANTHROPIC_PHONE_SIGN_IN must be the JSON that tools/setup/anthropic_sign_in.py saves, with organization_id, federation_rule_id, and a P-256 private_key. The backend refuses to boot with anything else. See docs/direct-voice.md, Claude Haiku 5.5 on Anthropic."
+            missing=1
+          fi
           exit "$missing"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -187,6 +195,7 @@ jobs:
           BEDROCK_TOKEN_ACCESS_KEY_ID: ${{ secrets.BEDROCK_TOKEN_ACCESS_KEY_ID }}
           BEDROCK_TOKEN_SECRET_ACCESS_KEY: ${{ secrets.BEDROCK_TOKEN_SECRET_ACCESS_KEY }}
           ANTHROPIC_CONSULT_API_KEY: ${{ secrets.ANTHROPIC_CONSULT_API_KEY }}
+          ANTHROPIC_PHONE_SIGN_IN: ${{ secrets.ANTHROPIC_PHONE_SIGN_IN }}
           DAILY_TALK_MINUTES: ${{ vars.DAILY_TALK_MINUTES }}
           MONTHLY_SPEND_CAP_CENTS: ${{ vars.MONTHLY_SPEND_CAP_CENTS }}
           ANDROID_MINIMUM_BUILD: ${{ vars.ANDROID_MINIMUM_BUILD }}
@@ -214,7 +223,7 @@ jobs:
               VIN_HASH_KEY: env.VIN_HASH_KEY,
               GEMINI_API_KEY: env.GEMINI_API_KEY,
               RAILS_MAX_THREADS: "16"
-            } + ([env | to_entries[] | select(.key | IN("FEEDBACK_READ_KEY", "SYNC_KEY_SECRET", "CARTESIA_API_KEY", "CARTESIA_ADMIN_API_KEY", "FEEDBACK_ISSUES_TOKEN", "FEEDBACK_ISSUES_REPO", "AWS_COST_ACCESS_KEY_ID", "AWS_COST_SECRET_ACCESS_KEY", "BEDROCK_TOKEN_ACCESS_KEY_ID", "BEDROCK_TOKEN_SECRET_ACCESS_KEY", "ANTHROPIC_CONSULT_API_KEY", "DAILY_TALK_MINUTES", "MONTHLY_SPEND_CAP_CENTS", "GOOGLE_CLIENT_IDS", "APPLE_CLIENT_IDS", "ANDROID_MINIMUM_BUILD", "ANDROID_RECOMMENDED_BUILD", "IOS_MINIMUM_BUILD", "IOS_RECOMMENDED_BUILD", "IOS_STORE_URL", "PLAY_INTEGRITY_SERVICE_ACCOUNT", "APPLE_TEAM_ID", "APPLE_SIGN_IN_KEY_ID", "APPLE_SIGN_IN_KEY", "APP_CHECK_ENFORCED_FROM", "CAR_BUILDER_URL", "CAR_BUILDER_SECRET", "FCM_SERVICE_ACCOUNT_JSON")) | select(.value != "")] | from_entries)),
+            } + ([env | to_entries[] | select(.key | IN("FEEDBACK_READ_KEY", "SYNC_KEY_SECRET", "CARTESIA_API_KEY", "CARTESIA_ADMIN_API_KEY", "FEEDBACK_ISSUES_TOKEN", "FEEDBACK_ISSUES_REPO", "AWS_COST_ACCESS_KEY_ID", "AWS_COST_SECRET_ACCESS_KEY", "BEDROCK_TOKEN_ACCESS_KEY_ID", "BEDROCK_TOKEN_SECRET_ACCESS_KEY", "ANTHROPIC_CONSULT_API_KEY", "ANTHROPIC_PHONE_SIGN_IN", "DAILY_TALK_MINUTES", "MONTHLY_SPEND_CAP_CENTS", "GOOGLE_CLIENT_IDS", "APPLE_CLIENT_IDS", "ANDROID_MINIMUM_BUILD", "ANDROID_RECOMMENDED_BUILD", "IOS_MINIMUM_BUILD", "IOS_RECOMMENDED_BUILD", "IOS_STORE_URL", "PLAY_INTEGRITY_SERVICE_ACCOUNT", "APPLE_TEAM_ID", "APPLE_SIGN_IN_KEY_ID", "APPLE_SIGN_IN_KEY", "APP_CHECK_ENFORCED_FROM", "CAR_BUILDER_URL", "CAR_BUILDER_SECRET", "FCM_SERVICE_ACCOUNT_JSON")) | select(.value != "")] | from_entries)),
             ports: {"3000": "HTTP"}
           }}' > "$RUNNER_TEMP/containers.json"
           started=$(date +%s)

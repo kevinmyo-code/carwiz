@@ -1,4 +1,4 @@
-require "openssl"
+require_relative "p256_private_key"
 
 AppleSignInKey = Data.define(:team_id, :key_id, :private_key) do
   def self.parse(key_id:, pem:, team_id:)
@@ -10,9 +10,7 @@ AppleSignInKey = Data.define(:team_id, :key_id, :private_key) do
   end
 
   def self.p256(pem)
-    key = OpenSSL::PKey::EC.new(pem.to_s, "")
-    raise OpenSSL::PKey::ECError unless key.private? && key.group.curve_name == "prime256v1"
-    key
+    P256PrivateKey.read(pem)
   rescue OpenSSL::PKey::PKeyError
     raise ArgumentError, "APPLE_SIGN_IN_KEY must be the whole .p8 file of a Sign in with Apple key, a P-256 private key, when APPLE_SIGN_IN_KEY_ID is set", cause: nil
   end
