@@ -786,6 +786,7 @@ The backend sends recall alerts through Firebase Cloud Messaging (FCM HTTP v1). 
 - `PushWindow` holds the limits. It sends only from 8 AM to 9 PM in the phone's time zone, at most once in the phone's day, and at most 3 times in 7 days. Recalls skip the 7-day cap but not the daily one. A recall that a limit holds back stays new, and the next hour tries again.
 - Two new recalls for one car make one push. The push carries `kind: recall` with the car's make, model, and model year, so a tap opens that car.
 - FCM's `UNREGISTERED` or `INVALID_ARGUMENT` for a token deletes the registration and its cars. Any other failure leaves the recall new for the next hour.
+- An error in one car or one phone logs `recall_watch failed error=<class>`, and the run goes on with the others. An error in a whole run logs the same line, and the next hour runs again.
 - Without `FCM_SERVICE_ACCOUNT_JSON`, the server logs `push off` at boot and sends nothing. Registrations are still kept.
 
 ## What each field is
