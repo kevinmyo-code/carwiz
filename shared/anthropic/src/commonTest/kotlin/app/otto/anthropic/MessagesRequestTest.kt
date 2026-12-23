@@ -64,7 +64,7 @@ class MessagesRequestTest {
 
         val sent = link.asked.single()
         assertEquals("https://api.anthropic.com/v1/messages", sent.url)
-        assertEquals(mapOf("Authorization" to "Bearer sk-ant-oat-abc", "anthropic-version" to "2026-10-21", "Content-Type" to "application/json"), sent.headers)
+        assertEquals(mapOf("Authorization" to "Bearer sk-ant-oat-abc", "anthropic-version" to "2026-10-21", "Content-Type" to "application/json", "Accept-Encoding" to "identity"), sent.headers)
     }
 
     @Test

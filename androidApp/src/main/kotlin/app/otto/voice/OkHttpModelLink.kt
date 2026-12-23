@@ -22,6 +22,9 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.Buffer
+import okio.ByteString
+import okio.GzipSink
+import okio.buffer
 
 class OkHttpModelLink(private val client: OkHttpClient) : ModelLink {
     override suspend fun preconnect(url: String) {
@@ -38,8 +41,8 @@ class OkHttpModelLink(private val client: OkHttpClient) : ModelLink {
         }
     }
 
-    override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = flow {
-        val request = Request.Builder().url(url).apply { headers.forEach { (name, value) -> header(name, value) } }.post(body.toRequestBody(JSON)).build()
+    override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> = flow {
+        val request = Request.Builder().url(url).apply { headers.forEach { (name, value) -> header(name, value) } }.carrying(body, packing).build()
         val call = client.newCall(request)
         coroutineScope {
             val cancelOnStop = launch(start = CoroutineStart.UNDISPATCHED) {
@@ -64,6 +67,17 @@ class OkHttpModelLink(private val client: OkHttpClient) : ModelLink {
             }
         }
     }.flowOn(Dispatchers.IO)
+
+    private fun Request.Builder.carrying(body: String, packing: BodyPacking): Request.Builder = when (packing) {
+        BodyPacking.Plain -> post(body.toRequestBody(JSON))
+        BodyPacking.Gzip -> header("Content-Encoding", "gzip").post(gzipped(body).toRequestBody(JSON))
+    }
+
+    private fun gzipped(text: String): ByteString {
+        val packed = Buffer()
+        GzipSink(packed).buffer().use { it.writeUtf8(text) }
+        return packed.readByteString()
+    }
 
     private companion object {
         const val READ_BYTES = 8_192L

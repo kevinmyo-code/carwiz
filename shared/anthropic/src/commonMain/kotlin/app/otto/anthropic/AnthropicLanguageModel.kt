@@ -1,5 +1,6 @@
 package app.otto.anthropic
 
+import app.otto.voice.BodyPacking
 import app.otto.voice.LanguageModel
 import app.otto.voice.LoggedModelCall
 import app.otto.voice.ModelAway
@@ -68,7 +69,7 @@ class AnthropicLanguageModel(
 
     private fun wholeEvents(token: String, body: JsonObject): Flow<ByteArray> = flow {
         val events = ServerSentEvents()
-        link.chunks(AnthropicRoute.MESSAGES_URL, AnthropicRoute.headers(token), body.toString()).collect { bytes ->
+        link.chunks(AnthropicRoute.MESSAGES_URL, AnthropicRoute.headers(token), body.toString(), BodyPacking.Gzip).collect { bytes ->
             events.feed(bytes).forEach { event -> emit(event) }
         }
     }
