@@ -448,7 +448,8 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | Deploy role ARN | 7 | Secret `AWS_DEPLOY_ROLE_ARN`. |
 | Rails secret key base, from `openssl rand -hex 64` | Backend | Secret `SECRET_KEY_BASE`. Production has no encrypted credentials file. Keep it, because [the second lock](../backend/README.md#the-second-lock) opens only with it. |
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
-| Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The consult falls back to it when Bedrock refuses Opus. See [consults](../backend/README.md#consults). |
+| Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The consult falls back to it when Anthropic refuses the request or the deploy has no Anthropic key. See [consults](../backend/README.md#consults). |
+| Anthropic API key for the consult, from a workspace of its own with a spend limit | [Direct voice](direct-voice.md#the-deeper-look-on-anthropic) | Secret `ANTHROPIC_CONSULT_API_KEY`. Optional for the deploy. Without it, every consult goes to `gemini-4-neon`. |
 | Feedback read key, from `openssl rand -hex 32` | Backend | Secret `FEEDBACK_READ_KEY`, and `local.properties` on Kevin's laptop. Optional. |
 | A fine-grained GitHub token with Issues and Administration read and write on the feedback repository only, and that repository as `owner/name` | [Feedback issues](../backend/README.md#feedback-issues) | Secret `FEEDBACK_ISSUES_TOKEN` and variable `FEEDBACK_ISSUES_REPO`. Optional. Set both or neither. |
 | Sync key secret, from `openssl rand -hex 32` | Backend | Secret `SYNC_KEY_SECRET`. Optional for the deploy, but [account sync](account-sync.md#set-it-up) needs it. |

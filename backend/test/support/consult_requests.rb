@@ -1,16 +1,16 @@
 module ConsultRequests
   extend ActiveSupport::Concern
 
-  OPUS_PATH = "/model/us.anthropic.claude-opus-5-5/converse".freeze
+  OPUS_PATH = "/v1/messages".freeze
   ANSWER = "It is most likely the cylinder 1 injector. Check the injector connector first.".freeze
 
   included do
     setup do
-      @kept_runtime_url = Rails.configuration.x.bedrock_runtime_url
-      Rails.configuration.x.bedrock_runtime_url = @gemini.url
+      @kept_anthropic_url = Rails.configuration.x.anthropic_url
+      Rails.configuration.x.anthropic_url = @gemini.url
     end
 
-    teardown { Rails.configuration.x.bedrock_runtime_url = @kept_runtime_url }
+    teardown { Rails.configuration.x.anthropic_url = @kept_anthropic_url }
   end
 
   def consult(token, codes: %w[P0301 P0171], car: "Civic", **fields)
@@ -18,12 +18,12 @@ module ConsultRequests
     send_request(Net::HTTP::Post, "/consults", { "Authorization" => token && "Bearer #{token}", "Content-Type" => "application/json" }.compact, body.to_json)
   end
 
-  def opus_answers(text = ANSWER, stop: "end_turn", status: 200, usage: nil)
-    content = [ { reasoningContent: { reasoningText: { text: "Weighing the trims against the misfire.", signature: "c2lnbmVk" } } }, *([ { text: } ] if text) ]
-    bedrock_replies({ output: { message: { role: "assistant", content: } }, stopReason: stop, usage: }.compact.to_json, status:)
+  def opus_answers(text = ANSWER, stop: "end_turn", status: 200, usage: nil, model: "claude-opus-5-6")
+    content = [ { type: "thinking", thinking: "Weighing the trims against the misfire.", signature: "c2lnbmVk" }, *([ { type: "text", text: } ] if text) ]
+    vendor_replies({ type: "message", role: "assistant", model:, content:, stop_reason: stop, usage: }.compact.to_json, status:)
   end
 
-  def bedrock_replies(body, status: 200)
+  def vendor_replies(body, status: 200)
     @gemini.reply do |out|
       out.head(status, "application/json")
       out.chunk(body)
@@ -37,18 +37,12 @@ module ConsultRequests
     requests
   end
 
-  def signed_again(request)
-    signer = Aws::Sigv4::Signer.new(service: "bedrock", region: "us-east-2", access_key_id: "AKIDCONSULTEXAMPLE", secret_access_key: "test-bedrock-consult-secret")
-    headers = request.headers.slice("content-type", "x-amz-date", "x-amz-content-sha256")
-    signer.sign_request(http_method: request.method, url: "#{@gemini.url}#{request.target}", headers:, body: request.body).headers["authorization"]
-  end
-
-  def without_bedrock_secret
-    kept = Rails.configuration.x.bedrock_consult_secret_access_key
-    Rails.configuration.x.bedrock_consult_secret_access_key = nil
+  def without_anthropic_key
+    kept = Rails.configuration.x.anthropic_consult_api_key
+    Rails.configuration.x.anthropic_consult_api_key = nil
     yield
   ensure
-    Rails.configuration.x.bedrock_consult_secret_access_key = kept
+    Rails.configuration.x.anthropic_consult_api_key = kept
   end
 
   def json(response) = JSON.parse(response.body)
