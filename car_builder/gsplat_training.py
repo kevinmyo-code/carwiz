@@ -14,8 +14,7 @@ from gsplat.strategy.ops import reset_opa
 from PIL import Image
 
 COLOUR_PER_FIRST_HARMONIC = 0.28209479177387814
-MOST_HARMONICS = 3
-STEPS_PER_HARMONIC = 1000
+COLOUR_WITHOUT_SHINE = 0
 START_OPACITY = 0.1
 RESET_OPACITY_EVERY = 3000
 RESET_OPACITY_TO = 0.01
@@ -87,29 +86,28 @@ def first_splats(model: pycolmap.Reconstruction, device: str) -> torch.nn.Parame
         "quats": turns,
         "opacities": torch.full((len(points),), START_OPACITY, device=device).logit(),
         "sh0": ((colour - 0.5) / COLOUR_PER_FIRST_HARMONIC)[:, None],
-        "shN": torch.zeros(len(points), (MOST_HARMONICS + 1) ** 2 - 1, 3, device=device),
     }
     return torch.nn.ParameterDict({name: torch.nn.Parameter(value) for name, value in values.items()})
 
 
 def optimizers_of(splats: torch.nn.ParameterDict, reach: float) -> dict[str, torch.optim.Optimizer]:
-    rates = {"means": 1.6e-4 * reach, "scales": 5e-3, "quats": 1e-3, "opacities": 5e-2, "sh0": 2.5e-3, "shN": 2.5e-3 / 20}
+    rates = {"means": 1.6e-4 * reach, "scales": 5e-3, "quats": 1e-3, "opacities": 5e-2, "sh0": 2.5e-3}
     return {name: torch.optim.Adam([{"params": splats[name], "lr": rate, "name": name}], eps=1e-15) for name, rate in rates.items()}
 
 
-def drawn(splats: torch.nn.ParameterDict, photo: Photo, harmonics: int) -> tuple[torch.Tensor, dict]:
+def drawn(splats: torch.nn.ParameterDict, photo: Photo) -> tuple[torch.Tensor, dict]:
     height, width, _ = photo.pixels.shape
     picture, _, info = rasterization(
         means=splats["means"],
         quats=splats["quats"],
         scales=splats["scales"].exp(),
         opacities=splats["opacities"].sigmoid(),
-        colors=torch.cat([splats["sh0"], splats["shN"]], dim=1),
+        colors=splats["sh0"],
         viewmats=photo.world_to_camera,
         Ks=photo.lens,
         width=width,
         height=height,
-        sh_degree=harmonics,
+        sh_degree=COLOUR_WITHOUT_SHINE,
         packed=False,
     )
     return picture, info
@@ -148,7 +146,7 @@ def train(photos: list[Photo], splats: torch.nn.ParameterDict, steps: int, most_
     for step in range(steps):
         waiting = waiting or random.sample(photos, len(photos))
         photo = waiting.pop()
-        picture, info = drawn(splats, photo, min(step // STEPS_PER_HARMONIC, MOST_HARMONICS))
+        picture, info = drawn(splats, photo)
         strategy.step_pre_backward(splats, optimizers, state, step, info)
         seen = photo.seen()
         loss = (1 - SHARE_OF_SSIM) * F.l1_loss(picture, seen) + SHARE_OF_SSIM * (1 - ssim(picture, seen, window))
@@ -169,8 +167,8 @@ def train(photos: list[Photo], splats: torch.nn.ParameterDict, steps: int, most_
 
 
 @torch.no_grad()
-def likeness(splats: torch.nn.ParameterDict, photos: list[Photo], harmonics: int) -> float:
-    misses = [F.mse_loss(drawn(splats, photo, harmonics)[0].clamp(0, 1), photo.seen()) for photo in photos]
+def likeness(splats: torch.nn.ParameterDict, photos: list[Photo]) -> float:
+    misses = [F.mse_loss(drawn(splats, photo)[0].clamp(0, 1), photo.seen()) for photo in photos]
     return float(torch.stack([-10 * miss.log10() for miss in misses]).mean())
 
 
@@ -191,9 +189,10 @@ def main() -> int:
         splats = first_splats(model, asked.device)
         train(photos, splats, asked.steps, asked.most_splats)
         some = photos[::MEASURE_EVERY_NTH_PHOTO]
-        print(f"splats={len(splats['means'])} psnr={likeness(splats, some, MOST_HARMONICS):.2f} plain_psnr={likeness(splats, some, 0):.2f}")
+        print(f"splats={len(splats['means'])} psnr={likeness(splats, some):.2f}")
         with torch.no_grad():
-            export_splats(**splats, save_to=str(asked.splats))
+            no_shine = torch.zeros(len(splats["means"]), 1, 3)
+            export_splats(**splats, shN=no_shine.to(asked.device), save_to=str(asked.splats))
     except Exception as error:
         traceback.print_tb(error.__traceback__)
         print(type(error).__name__, "" if isinstance(error, OSError) else error, file=sys.stderr)
