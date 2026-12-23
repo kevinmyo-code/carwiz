@@ -11,11 +11,11 @@ class DiagnosisScoreboard
 
   def to_h
     {
-      first_guess: score(by_code.map(&:first_guess_verdict)),
-      top_three: score(by_code.map(&:top_three_verdict)),
+      first_guess: score(scorable_by_code.map(&:first_guess_verdict)),
+      top_three: score(scorable_by_code.map(&:top_three_verdict)),
       left_out:,
-      by_car: scores_by(by_car) { [ car_name(it) ] },
-      by_problem: scores_by(by_code) { problems(it) },
+      by_car: scores_by(scorable_by_car) { [ car_name(it) ] },
+      by_problem: scores_by(scorable_by_code) { problems(it) },
       waiting: waiting.size,
       quotable_at: QUOTABLE_AT
     }
@@ -43,13 +43,13 @@ class DiagnosisScoreboard
 
   attr_reader :today
 
-  def by_code = @by_code ||= cases_allowing("score_by_code")
+  def scorable_by_code = @scorable_by_code ||= cases_allowing("score_by_code")
 
-  def by_car = @by_car ||= cases_allowing("score_by_car")
+  def scorable_by_car = @scorable_by_car ||= cases_allowing("score_by_car")
 
   def cases_allowing(use) = RepairCases.allowing(use).order(:first_sent_at, :id).map { RepairCase.new(it) }
 
-  def waiting = by_car.select { it.waiting? && it.last_sent_at >= OPEN_FOR.ago }
+  def waiting = scorable_by_car.select { it.waiting? && it.last_sent_at >= OPEN_FOR.ago }
 
   def score(verdicts)
     right = verdicts.count(:right)
@@ -57,7 +57,7 @@ class DiagnosisScoreboard
   end
 
   def left_out
-    grades = by_code.reject(&:waiting?).map(&:earned_grade)
+    grades = scorable_by_code.reject(&:waiting?).map(&:earned_grade)
     DiagnosisOutcome::LEFT_OUT_GRADES.to_h { [ it, grades.count(it) ] }
   end
 

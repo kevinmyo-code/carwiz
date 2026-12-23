@@ -71,7 +71,7 @@ class ModelMatcherTest < ActiveSupport::TestCase
 
   test "a make has one name whatever its spaces, hyphens, and case" do
     [ "Mercedes-Benz", "Mercedes Benz", "mercedes-benz", "MERCEDESBENZ", "Mercedes - Benz" ].each { assert_equal "MERCEDES-BENZ", VehicleAliases.make(it), it }
-    VehicleAliases::NHTSA_MAKES.each do |listed|
+    VehicleAliases::TWO_WORD_MAKES.each do |listed|
       [ " ", "-", "" ].each { |gap| assert_equal listed, VehicleAliases.make(listed.downcase.gsub(/[ -]/, gap)), gap.inspect }
     end
   end

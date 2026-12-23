@@ -631,7 +631,7 @@ When the sentence in the policy changes, `test/repair_data/sharing_terms_test.rb
 
 - A missing or unknown `use` gets `400` with the known ones. A use that no wording allows gets `200` with no cases.
 - [Test devices](#test-devices) stay out.
-- Two phones can send one diagnosis, such as two phones of one account or a restored phone. `RepairCases` answers it as one case. The first and the last send count over all its copies. The rest comes from one copy, a judged one before a waiting one, then the last sent.
+- Two phones can send one diagnosis, such as two phones of one account or a restored phone. `RepairCases` answers it as one case. The first and the last send count over all its copies. The rest comes from one copy, a judged one before a waiting one, because a restored phone can hold an older state. Of two such copies the last sent wins.
 - A case that a phone sends again moves to its new time, so a reader can see it on two pages. The copy with the newest `last_sent_at` is the right one.
 
 `RepairCase` cleans a case, and nothing after it cleans one again. [The fields of a case](#diagnosis-outcomes) say what most values mean. These differ:

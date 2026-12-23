@@ -1,9 +1,9 @@
 module VehicleAliases
   ModelAlias = Data.define(:make, :spoken, :listed)
 
-  NHTSA_MAKES = [ "ALFA ROMEO", "AM GENERAL", "ASTON MARTIN", "LAND ROVER", "MERCEDES-BENZ", "MERCEDES-MAYBACH", "ROLLS-ROYCE" ].freeze
+  TWO_WORD_MAKES = [ "ALFA ROMEO", "AM GENERAL", "ASTON MARTIN", "LAND ROVER", "MERCEDES-BENZ", "MERCEDES-MAYBACH", "ROLLS-ROYCE" ].freeze
 
-  MAKES = NHTSA_MAKES.index_by { ModelName.key(it) }.merge(
+  MAKES = TWO_WORD_MAKES.index_by { ModelName.key(it) }.merge(
     "CHEVY" => "CHEVROLET",
     "VW" => "VOLKSWAGEN",
     "MERCEDES" => "MERCEDES-BENZ",
