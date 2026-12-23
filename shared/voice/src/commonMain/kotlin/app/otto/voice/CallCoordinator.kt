@@ -127,14 +127,11 @@ class CallCoordinator(
         holds.merged(heard, sent.receiveAsFlow()).collect { event ->
             holds.handled(event)
             when (event) {
-                TurnEvent.BargeIn -> {
-                    val held = reply?.takeIf { it.resumable }
-                    if (held == null) answerer.interrupted() else held.pause(timer.stopwatch())
-                    speechOut.stop()
-                    reply?.let { it.tellHeard(it.spokenChars, it.count.heardChars) }
-                }
+                TurnEvent.BargeIn -> stopTalking()
                 is TurnEvent.UserStarted -> {
-                    turnStarted(event, last)
+                    val overOtto = event.via == TurnStartVia.Gate && speechOut.playing
+                    if (overOtto) stopTalking()
+                    turnStarted(event, if (overOtto) TurnEvent.BargeIn else last)
                     rewarm.turnStarted(this)
                     feed.userStarted(event.preRollWindows)
                 }
@@ -321,6 +318,13 @@ class CallCoordinator(
         }
         turn = UserTurn.Talking(paused = false, overOtto = overOtto)
         question.resumed(stillUnasked = overOtto != null || answering || settling != null)
+    }
+
+    private fun stopTalking() {
+        val held = reply?.takeIf { it.resumable }
+        if (held == null) answerer.interrupted() else held.pause(timer.stopwatch())
+        speechOut.stop()
+        reply?.let { it.tellHeard(it.spokenChars, it.count.heardChars) }
     }
 
     private fun holdSilentReply() {

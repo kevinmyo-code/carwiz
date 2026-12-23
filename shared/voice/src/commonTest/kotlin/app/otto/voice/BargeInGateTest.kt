@@ -14,21 +14,26 @@ class BargeInGateTest {
 
     private fun gateTurnedOff() = gate().apply {
         repeat(2) {
-            assertEquals(1, fires(this, sustain, 0.95f, loud))
+            stop(this)
             onReplyResumed()
         }
         assertTrue(disabled)
     }
 
-    private fun fires(gate: BargeInGate, windows: Int, prob: Float, level: Int, playing: Boolean = true): Int =
-        (1..windows).count { gate.firesOn(prob, level, playing) }
+    private fun stop(gate: BargeInGate) {
+        assertEquals(1, fires(gate, sustain, 0.95f, loud))
+        assertEquals(1, fires(gate, sustain, 0.95f, loud, turnOpen = true))
+    }
+
+    private fun fires(gate: BargeInGate, windows: Int, prob: Float, level: Int, playing: Boolean = true, turnOpen: Boolean = false): Int =
+        (1..windows).count { gate.firesOn(prob, level, playing, turnOpen) }
 
     @Test
     fun windowsHeardInOttosEchoTailAreNotLearnedIntoTheEchoFloor() {
         val gate = gate()
-        repeat(20) { gate.firesOn(0.1f, echo, playing = true) }
-        repeat(20) { gate.firesOn(0.6f, loud, playing = false, inEchoTail = true) }
-        repeat(20) { gate.firesOn(0.05f, 200, playing = false, inEchoTail = true) }
+        repeat(20) { gate.firesOn(0.1f, echo, playing = true, turnOpen = false) }
+        repeat(20) { gate.firesOn(0.6f, loud, playing = false, turnOpen = false, inEchoTail = true) }
+        repeat(20) { gate.firesOn(0.05f, 200, playing = false, turnOpen = false, inEchoTail = true) }
         assertEquals(echo, gate.echoFloor())
     }
 
@@ -36,7 +41,7 @@ class BargeInGateTest {
     fun sustainedLoudSpeechOverTheReplyFires() {
         val gate = gate()
         assertEquals(0, fires(gate, sustain - 1, 0.95f, loud))
-        assertTrue(gate.firesOn(0.95f, loud, true))
+        assertTrue(gate.firesOn(0.95f, loud, playing = true, turnOpen = false))
     }
 
     @Test
@@ -75,7 +80,7 @@ class BargeInGateTest {
         assertEquals(BargeInGate.MIN_LEVEL, gate.threshold())
         assertEquals(0, fires(gate, 7, 1.0f, 30_560))
         assertEquals(0, fires(gate, 2, 0.6f, 9_000))
-        assertTrue(gate.firesOn(1.0f, 30_560, true))
+        assertTrue(gate.firesOn(1.0f, 30_560, playing = true, turnOpen = false))
     }
 
     @Test
@@ -142,7 +147,7 @@ class BargeInGateTest {
         val gate = BargeInGate { userSpoke }.apply { onReplyStart() }
         repeat(2) {
             userSpoke++
-            assertEquals(1, fires(gate, sustain, 0.95f, loud))
+            stop(gate)
             gate.onReplyResumed()
         }
         assertEquals(0, fires(gate, sustain, 0.95f, loud))
@@ -153,17 +158,76 @@ class BargeInGateTest {
         val gate = gate()
         repeat(3) {
             assertEquals(1, fires(gate, sustain, 0.95f, loud))
-            fires(gate, 60, 0.9f, 20_000)
+            assertEquals(1, fires(gate, 60, 0.9f, 20_000, turnOpen = true))
             gate.onReplyStart()
         }
     }
 
     @Test
-    fun oneFirePerReply() {
+    fun afterAFireItFiresOnceMoreWhileTheUserTalksOnThenStaysQuietUntilOttoNextTalks() {
         val gate = gate()
         assertEquals(1, fires(gate, sustain, 0.95f, loud))
-        fires(gate, 60, 0.9f, 20_000)
-        assertFalse(gate.firesOn(0.99f, loud, true))
+        assertEquals(0, fires(gate, sustain - 1, 0.95f, loud, turnOpen = true))
+        assertTrue(gate.firesOn(0.95f, loud, playing = true, turnOpen = true))
+        assertEquals(0, fires(gate, 60, 0.95f, loud, turnOpen = true))
+        gate.onReplyResumed()
+        assertEquals(1, fires(gate, sustain, 0.95f, loud))
+    }
+
+    @Test
+    fun aSecondFireNeedsTheTurnOpenAndOttoPlaying() {
+        val gate = gate()
+        assertEquals(1, fires(gate, sustain, 0.95f, loud))
+        val inHisEchoTail = (1..sustain * 2).count { gate.firesOn(0.95f, loud, playing = false, turnOpen = true, inEchoTail = true) }
+        assertEquals(0, inHisEchoTail)
+        assertEquals(1, fires(gate, sustain, 0.95f, loud, turnOpen = true))
+    }
+
+    @Test
+    fun soundsNobodyMadeTurnBargeInOffEvenWhenOttoTalksOnThroughThem() {
+        val gate = gate()
+        val fired = List(5) {
+            fires(gate, sustain, 0.95f, loud).also { fires(gate, 60, 0.3f, echo) }
+        }
+        assertEquals(listOf(1, 1, 0, 0, 0), fired)
+        assertTrue(gate.disabled)
+    }
+
+    @Test
+    fun nodsWithWordsThatOttoTalksOnThroughKeepBargeInOn() {
+        var userSpoke = 0
+        val gate = BargeInGate { userSpoke }.apply { onReplyStart() }
+        val fired = List(5) {
+            fires(gate, sustain, 0.95f, loud).also {
+                fires(gate, 60, 0.3f, echo)
+                userSpoke++
+            }
+        }
+        assertEquals(List(5) { 1 }, fired)
+    }
+
+    @Test
+    fun ottosEchoAfterAFireThatHeTalksOnThroughIsNotTheUserTalkingOn() {
+        val gate = gate()
+        repeat(2) {
+            assertEquals(1, fires(gate, sustain, 0.95f, loud))
+            fires(gate, 60, 0.9f, echo)
+        }
+        gate.onReplyStart()
+        assertTrue(gate.disabled)
+    }
+
+    @Test
+    fun aShortGapBetweenOttosSentencesDoesNotJudgeAFireWhoseWordsAreStillOnTheirWay() {
+        var userSpoke = 0
+        val gate = BargeInGate { userSpoke }.apply { onReplyStart() }
+        repeat(3) {
+            assertEquals(1, fires(gate, sustain, 0.95f, loud))
+            gate.onReplyResumed()
+            userSpoke++
+        }
+        gate.onReplyStart()
+        assertFalse(gate.disabled)
     }
 
     @Test
@@ -180,8 +244,8 @@ class BargeInGateTest {
     fun ottosOwnVoiceAfterHePlaysAgainIsNotTheUserTalkingOn() {
         val gate = gate()
         repeat(2) {
-            assertEquals(1, fires(gate, sustain, 0.95f, loud))
-            fires(gate, 10, 0.05f, 300)
+            stop(gate)
+            fires(gate, 10, 0.05f, 300, playing = false)
             gate.onReplyResumed()
             fires(gate, 40, 0.9f, echo)
         }
@@ -192,7 +256,7 @@ class BargeInGateTest {
     fun twoSelfInterruptsTurnBargeInOffEvenWhenOttoPlaysAgainInsideHisEchoTail() {
         val gate = gate()
         repeat(2) {
-            assertEquals(1, fires(gate, sustain, 0.95f, loud))
+            stop(gate)
             gate.onReplyResumed()
         }
         assertTrue(gate.disabled)

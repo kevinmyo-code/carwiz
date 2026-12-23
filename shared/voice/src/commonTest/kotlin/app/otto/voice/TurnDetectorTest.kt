@@ -93,9 +93,38 @@ class TurnDetectorTest {
     }
 
     @Test
-    fun theUserTalkingOverOttoAfterTheEchoWarmUpBargesIn() = runTest {
-        val events = heard(ScriptedVoice(echo(3_200), speech(320, level = 25_000)), FakeTurnEndModel(), playing = { true })
-        assertEquals(listOf(TurnEvent.BargeIn, TurnEvent.UserStarted(via = TurnStartVia.Gate, quiet = 0.milliseconds)), events)
+    fun aShortSoundOverOttoStartsATurnWithNoBargeIn() = runTest {
+        val events = heard(ScriptedVoice(echo(3_200), speech(480, level = 25_000), echo(1_000)), FakeTurnEndModel(), playing = { true })
+        assertEquals(
+            listOf(TurnEvent.UserStarted(via = TurnStartVia.Gate, quiet = 0.milliseconds), TurnEvent.UserPaused, TurnEvent.UserFinished(TurnEndReason.Early)),
+            events,
+        )
+    }
+
+    @Test
+    fun theUserTalkingOnOverOttoBargesInAFourthOfASecondAfterTheTurnStarts() = runTest {
+        val voice = ScriptedVoice(echo(3_200), speech(1_000, level = 25_000))
+        val detector = TurnDetector(voice, FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks))
+        val events = detector.events(voice.windows()) { true }.map { it to testScheduler.currentTime }.toList()
+        assertEquals(listOf(TurnEvent.UserStarted(via = TurnStartVia.Gate, quiet = 0.milliseconds), TurnEvent.BargeIn), events.map { it.first })
+        assertEquals(listOf(3_200L + 256, 3_200L + 512), events.map { it.second })
+    }
+
+    @Test
+    fun ottosEchoDoesNotKeepTheUsersTurnOpenWhileHeTalksOn() = runTest {
+        val loudEcho = Heard(3_000, 0.9f, 4_000)
+        val voice = ScriptedVoice(echo(3_200), speech(320, level = 25_000), loudEcho)
+        val detector = TurnDetector(voice, FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks))
+        val ended = detector.events(voice.windows()) { true }.map { it to testScheduler.currentTime }.toList().single { it.first is TurnEvent.UserFinished }
+        assertTrue(ended.second - (3_200 + 320) <= 500, "the turn ended ${ended.second - (3_200 + 320)} ms after the user's last word")
+    }
+
+    @Test
+    fun aDipInTheUsersVoiceOverOttoIsNotTheEndOfTheirTurn() = runTest {
+        val dip = Heard(2 * AudioWindow.MS, 0.9f, 4_000)
+        val voice = ScriptedVoice(echo(3_200), speech(320, level = 25_000), dip, speech(160, level = 25_000), dip, speech(160, level = 25_000))
+        val events = heard(voice, FakeTurnEndModel(), playing = { true })
+        assertEquals(listOf(TurnEvent.UserStarted(via = TurnStartVia.Gate, quiet = 0.milliseconds), TurnEvent.BargeIn), events)
     }
 
     @Test
@@ -115,7 +144,7 @@ class TurnDetectorTest {
         }
         val playing = { interruptedAtMs.firstOrNull()?.let { testScheduler.currentTime >= it + quietMs } ?: true }
         TurnDetector(ScriptedVoice(), FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks)).events(windows, playing).collect {
-            if (it == TurnEvent.BargeIn) interruptedAtMs += testScheduler.currentTime
+            if (it is TurnEvent.UserStarted || it == TurnEvent.BargeIn) interruptedAtMs += testScheduler.currentTime
         }
         return interruptedAtMs.getOrNull(1)?.let { it - userTalksAtMs }
     }
