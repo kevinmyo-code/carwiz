@@ -14,7 +14,7 @@ python -m car_builder <photos> <car.zip> --brush <brush program>
 ```
 
 - `<photos>` holds `walk.json` and its photos, as [the walk around the car](../docs/architecture.md#the-walk-around-the-car) describes.
-- `<car.zip>` holds `car.json` and `car.bin`, as [the 3D car trial](../docs/architecture.md#the-3d-car-trial) describes.
+- `<car.zip>` holds `car.json` and `car.bin`, as [the 3D car](../docs/architecture.md#the-3d-car) describes.
 
 The first run downloads the model weights. `CAR_BUILDER_WEIGHTS` names the folder for the two ONNX files, and `HF_HOME` names the one for the Hugging Face models. Each file or model is pinned by its hash or its commit in `weights.py`.
 

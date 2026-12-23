@@ -49,7 +49,7 @@ class CarPageRouteTest {
         compose.setContent {
             OttoTheme {
                 (route as? Route.CarPage)?.let { page ->
-                    CarPageRoute(page, gti, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }, onOdometer = {}), noGiving, onGo = { route = it })
+                    CarPageRoute(page, gti, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }, onOdometer = {}), noGiving, someCar3dKit(), onGo = { route = it })
                 }
             }
         }
@@ -104,20 +104,6 @@ class CarPageRouteTest {
     }
 
     @Test
-    fun a3dPageRestoredOnALockedPhoneGoesBackToTheCar() {
-        show(Route.Car3d(gti.id))
-        compose.waitForIdle()
-        assertEquals(Route.Car(gti.id), route)
-    }
-
-    @Test
-    fun aWalkRestoredOnALockedPhoneGoesBackToTheCar() {
-        show(Route.CarWalk(gti.id))
-        compose.waitForIdle()
-        assertEquals(Route.Car(gti.id), route)
-    }
-
-    @Test
     fun shareLogbookFromMaintenanceGoesBackToMaintenance() {
         show(Route.Maintenance(gti.id))
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Share car history"))
@@ -144,7 +130,7 @@ class CarPageRouteTest {
         compose.setContent {
             OttoTheme {
                 (route as? Route.CarPage)?.let { page ->
-                    CarPageRoute(page, xj, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = {}, onIntervals = {}, onOdometer = {}), noGiving, onGo = { route = it })
+                    CarPageRoute(page, xj, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = {}, onIntervals = {}, onOdometer = {}), noGiving, someCar3dKit(), onGo = { route = it })
                 }
             }
         }

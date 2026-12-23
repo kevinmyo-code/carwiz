@@ -11,11 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -51,16 +46,13 @@ fun SettingsScreen(
     deleteUploadsActions: DeleteDataActions,
     onReportIssue: () -> Unit,
     onNotices: () -> Unit,
-    onTrialCode: (String) -> Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val links = LocalUriHandler.current
-    var enteringCode by rememberSaveable { mutableStateOf(false) }
-    val askForCode = remember { { enteringCode = true } }
     Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = OttoSpace.section)) {
         TopBar(onBack)
-        ScreenTitle(stringResource(R.string.settings), Modifier.onSevenTaps(askForCode))
+        ScreenTitle(stringResource(R.string.settings))
         Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
             AccountBlock(account, accountActions)
             ListBlock { PastCallsRow(pastCalls, onPastCalls) }
@@ -102,7 +94,6 @@ fun SettingsScreen(
     DeleteAccountSheet(account.delete, accountActions.delete)
     DeleteDataSheet(deleteData, deleteDataActions)
     DeleteUploadsSheet(deleteUploads, deleteUploadsActions)
-    if (enteringCode) TrialCodeSheet(onTrialCode, onDismiss = { enteringCode = false })
 }
 
 @Composable
@@ -159,7 +150,6 @@ private fun SettingsPreview() {
             deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
             onReportIssue = {},
             onNotices = {},
-            onTrialCode = { false },
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

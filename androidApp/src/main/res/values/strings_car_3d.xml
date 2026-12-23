@@ -2,18 +2,11 @@
 <resources>
     <string name="car_3d">3D car</string>
     <string name="car_3d_none">This car has no 3D model yet.</string>
-    <string name="car_3d_choose">Choose a 3D car file</string>
-    <string name="car_3d_replace">Replace file</string>
-    <string name="car_3d_copying">Copying the file</string>
     <string name="car_3d_loading">Loading the 3D car</string>
     <string name="car_3d_failed">Couldn\'t show the 3D car.</string>
     <string name="car_3d_viewer_stopped">The viewer stopped.</string>
     <string name="car_3d_hint">Tap a tire or the hood.</string>
-    <string name="car_3d_not_a_car">That file is not a 3D car.</string>
-    <string name="car_3d_too_big">That file is too big for a 3D car.</string>
-    <string name="car_3d_damaged">That 3D car file is damaged. Get a new copy and try again.</string>
-    <string name="car_3d_not_copied">Couldn\'t copy that file. Try again.</string>
-    <string name="car_3d_no_app">No app on this phone can open files.</string>
+    <string name="car_3d_damaged">The 3D car on this phone is damaged. Make it again.</string>
     <string name="car_3d_not_removed">Couldn\'t remove the car\'s 3D model.</string>
     <string name="car_3d_view_front">Front</string>
     <string name="car_3d_view_driver">Driver</string>
@@ -83,10 +76,6 @@
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
-    <string name="trial_code_title">Enter your code</string>
-    <string name="trial_code">Code</string>
-    <string name="trial_code_open">Open</string>
-    <string name="trial_code_wrong">That code didn\'t work.</string>
     <string name="car_3d_of">3D car of %1$s</string>
     <string name="car_3d_open">Open the 3D car</string>
     <string name="walk_build">Make the 3D car</string>
