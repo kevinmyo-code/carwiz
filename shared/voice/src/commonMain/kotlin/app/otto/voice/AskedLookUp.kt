@@ -38,7 +38,7 @@ internal enum class AskedLookUp(
         OttoTool.CheckFluidLeak,
         leaking(LeakingFluid.BrakeFluid),
         fits = { _, _ -> true },
-        isAsked = { tellsOfALeak && says(LookUpWords.BRAKES) && says(LookUpWords.WET) },
+        isAsked = { tellsOfALeak && says(LookUpWords.BRAKE_LEAK) && !says(LookUpWords.WET_FOR_ANOTHER_REASON) },
     ),
     Port(
         OttoTool.FindObdPort,

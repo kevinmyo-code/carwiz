@@ -31,7 +31,7 @@ class AskedLookUpTest {
         assertLookedUp(
             listOf(recalls),
             "Are there any open recalls on my car?", "Has my GTI been recalled?", "What usually breaks on these?", "Do other owners have this problem?",
-            "Tell me the common issues with this engine.",
+            "Tell me the common issues with this engine.", "What's a common problem with this car?",
         )
         assertLookedUp(
             emptyList(),
@@ -84,6 +84,7 @@ class AskedLookUpTest {
         assertLookedUp(
             emptyList(),
             "I stopped at the gas station.", "There's no gas smell.", "I smell gas in the kitchen.", "How much fuel is left?",
+            "I'm running out of gas, where's the leak?",
         )
     }
 
@@ -92,10 +93,15 @@ class AskedLookUpTest {
         assertLookedUp(
             listOf(brakeLeak),
             "My brake fluid is leaking.", "The caliper is wet.", "I keep topping off the brake fluid.",
+            "My brakes are leaking.", "There's fluid leaking from my rear brakes.", "Brake fluid keeps going down, is it leaking?",
         )
         assertLookedUp(
             emptyList(),
             "My brakes squeal.", "The brakes got fixed after that leak.", "My brake light is out.", "The road was wet.",
+            "My brakes squeal when it's wet.", "The brakes feel weak in wet weather.", "My brakes grind and there's coolant leaking.",
+            "The brake fluid is fine but my oil is leaking.", "How often should I top off the brake fluid?",
+            "Oil is leaking from near the front brakes.", "The brake lines look wet after the rain.", "Should the caliper pins be greasy?",
+            "How much brake fluid do I have to add?", "What does a brake fluid leak look like?",
         )
     }
 

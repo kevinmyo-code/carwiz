@@ -9,8 +9,9 @@ internal object LookUpWords {
     val REQUEST = saysAnyPhrase("(give|walk|talk|take|teach|show|tell|help|read) (me|us)", "(any|list|compare|check|pull up|look up)")
     val LOST = saysAnyPhrase("(no idea|don't know|not sure|can't find|cannot find|couldn't find|can't figure out)")
     val DECLINED = saysAnyPhrase(
-        "(don't|do not|no) (need|want)", "(don't|do not) (give|walk|show|tell|teach|check|look)", "never mind", "forget (it|that)", "what('s| is) an?",
-        "what does an?$WORDS{1,3} (even )?mean",
+        "(don't|do not|no) (need|want)", "(don't|do not) (give|walk|show|tell|teach|check|look)", "never mind", "forget (it|that)",
+        "what('s| is) an?( recall| freeze frame| snapshot| misfire)", "what does an?$WORDS{1,3} (even )?mean",
+        "what('s| is| does) an?$WORDS{1,4} look like",
     )
 
     private const val THINGS = "(issue|problem|fault|failure|complaint|trouble|weak (point|spot))s?"
@@ -85,18 +86,22 @@ internal object LookUpWords {
     private const val FUEL = "(gas|gasoline|fuel|petrol|petroleum|unleaded)(?! (station|mileage|cap|pedal|prices?|gauge|light|money|card|filter))"
     private const val SMELLS = "(smell|smells|smelled|smelling|stinks?|stinking|stunk|reeks?|reeking|odou?r|stench|whiff|fumes)"
     private const val LEAKS = "(leak|leaks|leaking|leaky|dripping|drips?|pouring|spraying|squirting|trickling|gushing|running down|coming out|pooling|puddles?|escap(e|ing))"
-    val FUEL_LEAK = saysAnyPhrase("$FUEL${upTo(4)}($SMELLS|$LEAKS)", "($SMELLS|$LEAKS|losing)${upTo(5)}$FUEL")
-    val BRAKES = saysAnyPhrase("(brakes?|braking)(?! (cleaner|lights?|dust|check|checked))", "calipers?", "master cylinder", "dot [345]", "brake pedal")
-    val WET = saysAnyPhrase(
-        LEAKS, "wet", "wetness", "slick", "greasy", "spurt(s|ing)?", "burst", "(fluid|dot [345]) all over", "(nearly|almost) empty",
-        "(losing|low on|out of|adding|topping|top) (off |up )?(the )?(brake )?fluid", "fluid( is)? going",
+    val FUEL_LEAK = saysAnyPhrase("$FUEL${upToInOneClause(4)}($SMELLS|$LEAKS)", "($SMELLS|$LEAKS|losing)${upToInOneClause(5)}$FUEL")
+    private const val HOLDS_BRAKE_FLUID = "(brake (fluid|lines?|hoses?)|calipers?|master cylinder|dot [345]|braking system)"
+    private const val GETS_OUT = "($LEAKS|losing|wet|spurt(s|ing)?|burst|all over|(going|goes)( down)?$|(keeps|keep) (going down|dropping|disappearing)|empty|" +
+        "(keep|kept|always|(having|had) to) (add|adding|top|topping|fill|filling|refill|refilling))"
+    val BRAKE_LEAK = saysAnyPhrase(
+        "$HOLDS_BRAKE_FLUID${upToInOneClause(4)}$GETS_OUT", "$GETS_OUT${upToInOneClause(4)}$HOLDS_BRAKE_FLUID",
+        "brakes?( (is|are))?( (still|also|definitely|probably))? $LEAKS", "$LEAKS (from|out of)$WORDS{0,3} brakes?(?! (light|pedal|dust))",
     )
+    val WET_FOR_ANOTHER_REASON = saysAnyPhrase("oil", "coolant", "antifreeze", "water", "rain(ing|y)?", "transmission", "power steering", "bleed(ing)?")
     val NO_LEAK = saysAnyPhrase(
-        "(no|not|isn't|doesn't|don't|never|without|nothing|nothing's|if it ever)$WORDS{0,3} ($SMELLS|$LEAKS|fluid)", "(fixed|patched|repaired|replaced|used to|spilled|spilling)",
+        "(no|not|isn't|doesn't|don't|never|without|nothing|nothing's|if it ever)${upToInOneClause(3)}($SMELLS|$LEAKS|fluid)",
+        "(fixed|patched|repaired|replaced|used to|spilled|spilling)", "(out of|low on|enough) (gas|fuel|petrol)",
     )
     val NOT_THE_CAR = saysAnyPhrase(
         "stove", "kitchen", "house", "boat", "bike", "bike's", "motorcycle", "trailer", "mower", "furnace", "water heater", "neighborhood", "coffee", "washer fluid",
-        "exhaust gas", "exhaust gases",
+        "exhaust gas", "exhaust gases", "hands?", "fingers?", "clothes", "jeans", "shirt",
     )
 
     private const val DIAGNOSTIC = "(obd|obd ?2|obd ?ii|diagnostic|data link|dlc|scanner|scan tool)"
@@ -113,4 +118,6 @@ internal object LookUpWords {
     )
 
     private fun upTo(words: Int) = "$WORDS{0,$words} "
+
+    private fun upToInOneClause(words: Int) = "( (?!(and|but|so|or|though|while|when|because|if|then) )[a-z0-9']+){0,$words} "
 }
