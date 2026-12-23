@@ -30,7 +30,7 @@ enum Words {
     static let carNameOptional = "Name (optional)"
     static let carNameHelp = "A nickname for calls."
     static let vinOptional = "VIN (optional)"
-    static let vinHelp = "17 characters, on the door jamb or under the windshield. Fills in the details below."
+    static let vinHelp = "17 characters, on the door jamb or under the windshield. Fills in the car details."
     static let vinInvalid = "17 letters and digits. No I, O, or Q."
     static let vinInGarage = "Already in your garage."
     static let vinType = "Add VIN"
