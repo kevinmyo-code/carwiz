@@ -2,19 +2,21 @@
 
 `car_builder` turns the photos from a walk around a car into the 3D car that the app shows. A folder of photos goes in, and one zip comes out. `machine.py`, `on_modal.py`, and `service.py` are the only files that know the cloud provider.
 
-It has not run on a graphics card yet, and Brush has never run behind it. See [what is not proven](#what-is-not-proven).
+It builds the practice truck on Modal in 6 minutes for $0.13. It has not seen a walk from the app yet. See [what is not proven](#what-is-not-proven).
 
 ## Run it
 
-You need Python 3.12 or later, an NVIDIA card, and the [Brush 0.3.0](https://github.com/ArthurBrussee/brush/releases/tag/v0.3.0) program.
+You need Python 3.12 or later, an NVIDIA card, and [uv](https://docs.astral.sh/uv/). The trainer lives in a Python of its own, because gsplat publishes ready-made files only for Python 3.10 and PyTorch 2.4.
 
 ```
 python -m pip install -r car_builder/requirements.txt
-python -m car_builder <photos> <car.zip> --brush <brush program>
+uv venv --python 3.10 trainer
+uv pip install --python trainer/bin/python -r car_builder/requirements-trainer.txt
+python -m car_builder <photos> <car.zip> --trainer-python trainer/bin/python
 ```
 
 - `<photos>` holds `walk.json` and its photos, as [the walk around the car](../docs/architecture.md#the-walk-around-the-car) describes.
-- `<car.zip>` holds `car.json` and `car.bin`, as [the 3D car trial](../docs/architecture.md#the-3d-car-trial) describes.
+- `<car.zip>` holds `car.json` and `car.bin`, as [the 3D car](../docs/architecture.md#the-3d-car) describes.
 
 The first run downloads the model weights. `CAR_BUILDER_WEIGHTS` names the folder for the two ONNX files, and `HF_HOME` names the one for the Hugging Face models. Each file or model is pinned by its hash or its commit in `weights.py`.
 
@@ -22,7 +24,7 @@ The first run downloads the model weights. `CAR_BUILDER_WEIGHTS` names the folde
 
 Kevin picked [Modal](https://modal.com) on 2026-12-23 to run the builder. Modal rents graphics cards by the second, and nothing runs between two cars. `machine.py` holds the machine image with the weights in it, the card, and the limits of one build.
 
-The `car-builder-practice` workflow builds one car from public photos of a truck, so it needs no user's photos. It checks that Brush reaches the graphics card, builds the truck, prints the seconds of each stage and the estimated cost, and keeps the zip for 7 days. It costs up to $1.06 of Kevin's Modal credit, so it stops unless `confirm_spend` is on. See [ask before any paid run](../docs/cloud-agents.md#ask-before-any-paid-run).
+The `car-builder-practice` workflow builds one car from public photos of a truck, so it needs no user's photos. It gives up when Modal has no graphics card free for 10 minutes. It checks that the trainer draws on the graphics card, builds the truck, prints the seconds of each stage and the estimated cost, and keeps the zip for 7 days. It costs up to $1.54 of Kevin's Modal credit, so it stops unless `confirm_spend` is on. See [ask before any paid run](../docs/cloud-agents.md#ask-before-any-paid-run).
 
 ```
 gh api -X POST repos/kevinmyo-code/carwiz/actions/workflows/car-builder-practice.yml/dispatches -f ref=dev -f "inputs[confirm_spend]=true"
@@ -67,8 +69,8 @@ After a change to this package, run `deploy-car-builder` again. Nothing deploys 
 | `photos` | Reads `walk.json` and checks that each photo is there. | `walk.py` |
 | `cameras` | Turns the photos upright, matches the ones of the same side, and works out where each was taken. | `cameras.py` |
 | `masks` | Cuts out the car that the walk circles. | `masks.py` |
-| `train` | Runs Brush on the placed photos. | `brush.py` |
-| `crop` | Keeps the splats inside the masks, above the ground, in the biggest connected piece. | `crop.py` |
+| `train` | Trains the splats on the placed photos, in the trainer's own Python. | `gsplat_trainer.py`, `gsplat_training.py` |
+| `crop` | Keeps the splats inside the masks, above the ground, without loose specks and without splats that reach far into the ground. A piece that hangs loose stays when it holds 1% of the car, such as a wheel in a dark arch. | `crop.py` |
 | `frame` | Finds up, the front, and the scale. | `frame.py` |
 | `parts` | Finds the tires, lights, windshield, and hood. | `parts.py` |
 | `pack` | Writes the zip. | `pack.py` |
@@ -76,7 +78,7 @@ After a change to this package, run `deploy-car-builder` again. Nothing deploys 
 `masks` runs before `train`, so a walk with no car in it costs no training.
 
 - The front comes from the slots of the walk, then turns by up to 45 degrees to line up with the body. A walk that began at a side of the car stops with `front_not_known`.
-- Photos hold no real size, so every car comes out 4.6 metres long. The constant is `ASSUMED_CAR_LENGTH_METRES`.
+- Photos hold no real size, so every car comes out 5.4 metres long, the length that the app's viewer frames. The constant is `DRAWN_CAR_LENGTH_METRES`.
 - A part needs three photos that agree on its place. A part with fewer is left out of the zip.
 
 ## When a build fails
@@ -105,9 +107,11 @@ Otto is a paid app, so every tool and every set of weights here must allow comme
 | [ALIKED](https://github.com/Shiaoming/ALIKED), code and weights | Points to match in each photo | BSD 3-Clause |
 | [LightGlue](https://github.com/cvg/LightGlue#license), code and ALIKED weights | Matches between photos | Apache 2.0 |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Runs ALIKED and LightGlue | MIT |
-| [Brush 0.3.0](https://github.com/ArthurBrussee/brush) | Training | Apache 2.0 |
+| [gsplat 1.5.3](https://github.com/nerfstudio-project/gsplat) | Training | Apache 2.0 |
 | [OWLv2](https://huggingface.co/google/owlv2-base-patch16-ensemble), code and weights | Boxes around cars, people, and parts | Apache 2.0 |
 | [SAM 2.1](https://github.com/facebookresearch/sam2#license), code and weights | The outline of the car | Apache 2.0 |
+
+[Brush](https://github.com/ArthurBrussee/brush), the first trainer, draws through Vulkan. Modal's containers do not hand the card's Vulkan driver over, so Brush cannot run there.
 
 Two common choices are not allowed:
 
@@ -123,11 +127,23 @@ python -m pip install numpy==2.5.5
 python -m unittest discover --start-directory car_builder --top-level-directory . --pattern "*_selftest.py"
 ```
 
-The tests build a made-up car from made-up photos. They need only numpy, so they do not run COLMAP, Brush, or the vision models.
+The tests build a made-up car from made-up photos. They need only numpy, so they do not run COLMAP, the training, or the vision models.
+
+## Practice runs
+
+All ran on 2026-12-23 on an A10, with the same 84 photos of the truck. The score compares every eighth training photo with what the app draws, in decibels, and higher is better. The cost is an estimate from the seconds and Modal's prices.
+
+| Steps | Colours | Seconds | Cost | Splats of the truck | Score |
+| --- | --- | --- | --- | --- | --- |
+| 7,000 | With shine | 227 | $0.08 | 68,601 | 23.45 |
+| 30,000 | With shine | 1,484 | $0.54 | 267,497 | 24.18 |
+| 7,000 | Plain | 181 | $0.07 | 68,239 | 24.41 |
+| 15,000 | Plain | 362 | $0.13 | 151,988 | 26.67 |
+
+Otto uses the last row. The app draws no shine, so colours that change with the angle are lost on it. Of the 362 seconds, the cameras took 64, the masks 13, and the training 276.
 
 ## What is not proven
 
-- Brush has not run from this package. The flags and the axes come from its 0.3.0 source.
-- No stage has run on a graphics card.
+- Nobody has compared photos larger than 1,024 pixels, the size that the training shrinks them to.
 - No walk from the app has gone through. The practice photos came from another camera, at one height, of one truck.
 - The limits in `crop.py` and `spots.py` were tried on that truck only.

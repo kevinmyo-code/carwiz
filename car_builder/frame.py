@@ -3,7 +3,7 @@ import numpy as np
 from car_builder.failures import Reason, StageStopped
 from car_builder.scene import CarFrame, Ground, Splats, View
 
-ASSUMED_CAR_LENGTH_METRES = 4.6
+DRAWN_CAR_LENGTH_METRES = 5.4
 STRAY_PERCENT = 0.5
 LEAST_AGREEMENT_ON_FRONT = 0.8
 MOST_TURN_FROM_WALK_FRONT = np.radians(45)
@@ -19,7 +19,7 @@ def find_frame(car: Splats, ground: Ground, views: tuple[View, ...]) -> CarFrame
         raise StageStopped(Reason.FRONT_NOT_KNOWN, "the walk began at a side of the car")
     middle = (low + high) / 2
     origin = axes.T @ np.array([middle[0], ground.level, middle[2]])
-    return CarFrame(axes, origin, ASSUMED_CAR_LENGTH_METRES / length)
+    return CarFrame(axes, origin, DRAWN_CAR_LENGTH_METRES / length)
 
 
 def front_from_slots(views: tuple[View, ...], up: np.ndarray) -> np.ndarray:

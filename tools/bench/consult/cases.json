@@ -1,0 +1,76 @@
+[
+  {
+    "name": "f150_cold_misfire",
+    "question": "P0300 with misfires on cylinders 4 and 5 only on cold starts on a 2016 F-150 3.5 EcoBoost. What is most likely?",
+    "facts": [
+      "Car: 2016 Ford F-150.",
+      "- Details: 2016 FORD F-150, 3.5 L engine with 6 cylinders, turbocharged, gasoline.",
+      "- The exact engine variant is not known. If you mention a weak point, say you are not sure it applies to this car's engine.",
+      "- Odometer: 97182 miles read from the car on 2026-12-22.",
+      "Trouble codes from the scan on 2026-12-22, today: P0300 (Random/Multiple Cylinder Misfire Detected).",
+      "OBD adapter: connected now, so the readings below are from this call.",
+      "When the call started, the car had no freeze frame stored. A car saves one only when a trouble code sets, and clearing the codes erases it.",
+      "Monitor test results, read when the call started:",
+      "Misfire count this drive cycle: cylinder 4 37, cylinder 5 29, cylinder 6 1, the others 0.",
+      "Average misfire count over the last ten drive cycles: cylinder 4 22, cylinder 5 18, the others 0.",
+      "All cylinders together: 67 misfires this drive cycle, an average of 40 over the last ten.",
+      "A test near or past its limit shows where to look. It does not prove that a part has failed.",
+      "Live values over the last 60 s:",
+      "- engine load: lowest 21.2 % 0 s ago, highest 21.2 % 0 s ago, newest 21.2 % 0 s ago, 1 readings",
+      "- coolant temperature: lowest 190 °F 0 s ago, highest 190 °F 0 s ago, newest 190 °F 0 s ago, 1 readings",
+      "- short term fuel trim bank 1: lowest +0.8 % 0 s ago, highest +0.8 % 0 s ago, newest +0.8 % 0 s ago, 1 readings",
+      "- long term fuel trim bank 1: lowest +2.3 % 0 s ago, highest +2.3 % 0 s ago, newest +2.3 % 0 s ago, 1 readings",
+      "- engine speed: lowest 650 rpm 0 s ago, highest 650 rpm 0 s ago, newest 650 rpm 0 s ago, 1 readings",
+      "- vehicle speed: lowest 0 mph 0 s ago, highest 0 mph 0 s ago, newest 0 mph 0 s ago, 1 readings",
+      "- control module voltage: lowest 14.20 V 0 s ago, highest 14.20 V 0 s ago, newest 14.20 V 0 s ago, 1 readings",
+      "Not supported by this car: short term fuel trim bank 2, long term fuel trim bank 2, timing advance, intake air temperature, mass air flow, throttle position, oxygen sensor 1, oxygen sensor 2, oxygen sensor 3, oxygen sensor 4, oxygen sensor 5, oxygen sensor 6, oxygen sensor 7, oxygen sensor 8, oxygen sensor 1 lambda, oxygen sensor 2 lambda, oxygen sensor 3 lambda, oxygen sensor 4 lambda, oxygen sensor 5 lambda, oxygen sensor 6 lambda, oxygen sensor 7 lambda, oxygen sensor 8 lambda, fuel level, oxygen sensor 1 lambda, oxygen sensor 2 lambda, oxygen sensor 3 lambda, oxygen sensor 4 lambda, oxygen sensor 5 lambda, oxygen sensor 6 lambda, oxygen sensor 7 lambda, oxygen sensor 8 lambda.",
+      "Values are read one at a time, about a second apart, so they are not simultaneous."
+    ]
+  },
+  {
+    "name": "civic_lean_misfire",
+    "question": "Why does it shake at idle?",
+    "facts": [
+      "Car: Civic.",
+      "- Details: 2014 HONDA Civic, 1.8 L engine with 4 cylinders, gasoline.",
+      "- Odometer: 118400 miles read from the car on 2026-12-22.",
+      "Trouble codes from the scan on 2026-12-22, today: P0301 (Cylinder 1 Misfire Detected); P0171 (System Too Lean Bank 1).",
+      "OBD adapter: connected now, so the readings below are from this call.",
+      "Freeze frame for P0301, saved when the code set: engine load 24.7 %, coolant temperature 97 °F, short term fuel trim bank 1 +14.8 %, long term fuel trim bank 1 +17.2 %, engine speed 740 rpm, vehicle speed 0 mph.",
+      "Monitor test results, read when the call started:",
+      "Misfire count this drive cycle: cylinder 1 212, the others 0.",
+      "Average misfire count over the last ten drive cycles: cylinder 1 148, the others 0.",
+      "Live values over the last 60 s:",
+      "- engine load: lowest 22.0 % 41 s ago, highest 27.8 % 6 s ago, newest 24.3 % 1 s ago, 9 readings",
+      "- coolant temperature: lowest 176 °F 58 s ago, highest 181 °F 2 s ago, newest 181 °F 2 s ago, 9 readings",
+      "- short term fuel trim bank 1: lowest +7.0 % 33 s ago, highest +12.5 % 12 s ago, newest +10.2 % 1 s ago, 9 readings",
+      "- long term fuel trim bank 1: lowest +17.2 % 55 s ago, highest +17.2 % 2 s ago, newest +17.2 % 2 s ago, 9 readings",
+      "- engine speed: lowest 640 rpm 20 s ago, highest 810 rpm 9 s ago, newest 710 rpm 1 s ago, 9 readings",
+      "- mass air flow: lowest 2.1 g/s 41 s ago, highest 2.6 g/s 9 s ago, newest 2.3 g/s 1 s ago, 9 readings",
+      "Values are read one at a time, about a second apart, so they are not simultaneous."
+    ]
+  },
+  {
+    "name": "camry_catalyst",
+    "question": "Are you sure it's the catalytic converter?",
+    "facts": [
+      "Car: Camry.",
+      "- Details: 2011 TOYOTA Camry, 2.5 L engine with 4 cylinders, gasoline.",
+      "- Odometer: 164900 miles read from the car on 2026-12-22.",
+      "Trouble codes from the scan on 2026-12-22, today: P0420 (Catalyst System Efficiency Below Threshold Bank 1).",
+      "OBD adapter: connected now, so the readings below are from this call.",
+      "Freeze frame for P0420, saved when the code set: engine load 38.8 %, coolant temperature 194 °F, short term fuel trim bank 1 +1.6 %, long term fuel trim bank 1 +2.3 %, engine speed 1850 rpm, vehicle speed 52 mph.",
+      "Monitor test results, read when the call started:",
+      "Catalyst monitor bank 1: value 0.31, limit at most 0.25, failed.",
+      "Misfire count this drive cycle: all cylinders 0.",
+      "A test near or past its limit shows where to look. It does not prove that a part has failed.",
+      "Live values over the last 60 s:",
+      "- engine load: lowest 19.6 % 52 s ago, highest 23.1 % 14 s ago, newest 20.8 % 1 s ago, 9 readings",
+      "- coolant temperature: lowest 192 °F 57 s ago, highest 194 °F 3 s ago, newest 194 °F 3 s ago, 9 readings",
+      "- short term fuel trim bank 1: lowest -1.6 % 30 s ago, highest +2.3 % 11 s ago, newest +0.8 % 2 s ago, 9 readings",
+      "- long term fuel trim bank 1: lowest +2.3 % 55 s ago, highest +2.3 % 2 s ago, newest +2.3 % 2 s ago, 9 readings",
+      "- oxygen sensor 2: lowest 0.110 V 44 s ago, highest 0.790 V 8 s ago, newest 0.640 V 1 s ago, 9 readings",
+      "Values are read one at a time, about a second apart, so they are not simultaneous."
+    ]
+  }
+]

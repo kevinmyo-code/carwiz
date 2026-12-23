@@ -12,14 +12,14 @@ from car_builder.failures import BuildFailed, Reason, Stage, StageStopped
 from car_builder.selftests.pretend_car import FULL_WALK, HALF_LENGTH, TRUE_SPOTS, PretendCameras, PretendEyes, PretendTrainer
 from car_builder.walk import WALK_JSON
 
-CAR_LENGTH_METRES = 4.6
+CAR_LENGTH_METRES = 5.4
 
 
 class BrokenTrainer:
     def train(self, dataset: Path, into: Path) -> Path:
         into.mkdir()
         (into / "half.ply").write_bytes(b"ply")
-        raise StageStopped(Reason.TRAINING_FAILED, "Brush exited with 1")
+        raise StageStopped(Reason.TRAINING_FAILED, "training exited with 1")
 
 
 class CrashingTrainer:
@@ -72,9 +72,9 @@ class BuildSelftest(unittest.TestCase):
         self.assertGreater(np.count_nonzero(red), 100)
         np.testing.assert_allclose(at[red, 0], CAR_LENGTH_METRES / 2, atol=0.1)
         self.assertAlmostEqual(np.ptp(at[:, 0]), CAR_LENGTH_METRES, delta=0.1)
-        self.assertLess(np.abs(at[:, 2]).max(), 1.0)
+        self.assertLess(np.abs(at[:, 2]).max(), 1.1)
         self.assertGreater(at[:, 1].min(), 0)
-        self.assertAlmostEqual(at[:, 1].max(), 1.5, delta=0.1)
+        self.assertAlmostEqual(at[:, 1].max(), 1.76, delta=0.1)
 
     def test_each_part_is_where_the_photos_show_it(self) -> None:
         car = self.build()
