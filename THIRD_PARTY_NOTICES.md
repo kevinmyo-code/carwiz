@@ -39,16 +39,6 @@ The app bundles three ONNX models in `androidApp/src/main/assets/turn/`. Their l
 - ONNX Runtime runs the models. It comes from Maven Central as `com.microsoft.onnxruntime:onnxruntime-android` 1.31.0 on Android, and from the Swift package github.com/microsoft/onnxruntime-swift-package-manager on the iPhone, under the MIT license, Copyright (c) Microsoft Corporation.
 - The test vectors in `androidApp/src/test/resources/turn/` are synthetic tones, not recorded voices. LEGION's `tools/turn/make_turn_golden.py` wrote them at LEGION commit `d5d0cd88624362a5f477b20ce9f568bd6b8531d3`. The `turn_one` scores in `golden.json` came later, from running turn-1-mini on the same tones with the Python example in its readme.
 
-## three.js
-
-The app bundles one script, `androidApp/src/main/assets/car3d/three.js`, which draws the 3D cars. The iPhone app bundles the same folder.
-
-| File | Bytes | SHA-256 | Source | License |
-| --- | --- | --- | --- | --- |
-| `three.js` | 586,650 | `ce0e8e632ebe47e46d8baed26f4819a00c59636333e6251cc6017343ccf2e54a` | three.js 0.170.0 and the decoder of meshoptimizer 0.18 that it ships, from npm | MIT, Copyright 2010-2024 three.js authors, and MIT, Copyright (c) 2016-2022 Arseny Kapoulkine |
-
-- `tools/vendor/vendor_three.py` builds the file with esbuild. It keeps only the parts that the viewer uses, and it puts both license texts at the top of the file.
-
 ## Red Hat fonts
 
 The app bundles seven font files of Red Hat Display, Red Hat Text, and Red Hat Mono, as font resources in `androidApp/src/main/res/font/`. The Switchboard design spec in `docs/design/switchboard.md` lists the weights. The website in `site/fonts/` carries four of them, cut down to Latin letters and saved as WOFF2, with the license text beside them in `OFL.txt`.

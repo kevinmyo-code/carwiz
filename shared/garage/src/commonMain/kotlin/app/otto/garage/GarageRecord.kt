@@ -1,6 +1,5 @@
 package app.otto.garage
 
-import app.otto.garage.model3d.CarPaint
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CountedDistance
@@ -169,8 +168,6 @@ internal data class CarRecord(
     val buildSheet: JsonElement? = null,
     val receivedAt: Long? = null,
     val sent: JsonElement? = null,
-    val paint: String? = null,
-    val photoInstead: Boolean = false,
 ) {
     fun car() = SavedCar(
         CarId(id),
@@ -189,8 +186,6 @@ internal data class CarRecord(
         buildSheet = buildSheet(),
         receivedAt = receivedAt?.let(Instant::fromEpochMilliseconds),
         sent = sent.readOrNull(SentCarRecord.serializer())?.sent(),
-        paint = paint?.let(CarPaint::named),
-        photoInstead = photoInstead,
     ).let { it.named(name, byOtto = nameByOtto ?: it.nameFitsDetails) }
 
     fun problems(): List<GarageProblem> =
@@ -201,12 +196,11 @@ internal data class CarRecord(
         counted?.takeIf { counted() == null }?.let { DroppedPart("counted distance of car $id") },
         driven?.takeIf { driven() == null }?.let { DroppedPart("driven distance of car $id") },
         sent?.takeIf { it.readOrNull(SentCarRecord.serializer())?.sent() == null }?.let { DroppedPart("transfer link of car $id") },
-        paint?.takeIf { CarPaint.named(it) == null }?.let { DroppedPart("paint of car $id") },
     )
 
     fun losesSyncedParts(): Boolean = of(car()).synced() != synced()
 
-    private fun synced() = copy(decode = null, nameByOtto = null, counted = null, driven = null, sent = null, paint = null, photoInstead = false)
+    private fun synced() = copy(decode = null, nameByOtto = null, counted = null, driven = null, sent = null)
 
     private fun toldOdometer(): ToldOdometerRecord? = odometer.readOrNull(ToldOdometerRecord.serializer())
 
@@ -275,8 +269,6 @@ internal data class CarRecord(
             car.buildSheet?.let { recordJson.encodeToJsonElement(BuildSheetRecord.serializer(), BuildSheetRecord.of(it)) },
             car.receivedAt?.toEpochMilliseconds(),
             car.sent?.let { recordJson.encodeToJsonElement(SentCarRecord.serializer(), SentCarRecord.of(it)) },
-            car.paint?.name,
-            car.photoInstead,
         )
     }
 }

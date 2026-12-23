@@ -249,16 +249,6 @@ final class GarageModel: ObservableObject {
         }
     }
 
-    func in3d(_ car: GarageShown.Car) -> CarIn3d? {
-        guard let source = car.source, let shown = car.in3d else { return nil }
-        return CarIn3d(
-            shown: shown,
-            history: { [garage] in garage.partHistory(car: source, spot: $0).map(SpotHistory.init(view:)) },
-            onPaint: { [garage] in garage.paint(car: source, paint: $0.source) },
-            onPhotoInstead: { [garage] in garage.showPhotoInstead(car: source, instead: $0) }
-        )
-    }
-
     func savePhoto(_ pick: PhotoPick, for car: GarageShown.Car) {
         guard let source = car.source else { return }
         let garage = garage
