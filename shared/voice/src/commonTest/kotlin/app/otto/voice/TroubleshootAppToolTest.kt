@@ -117,6 +117,23 @@ class TroubleshootAppToolTest {
     }
 
     @Test
+    fun theHelpNamesTheStepsOttoCanDoHimself() = runTest {
+        val steps = mapOf(
+            "adapter_drops" to "control_app with action find_adapter",
+            "no_car_data" to "control_app with action open_screen and screen codes",
+            "notifications" to "control_app with action set_setting, value on, and setting car_alerts, or recall_alerts",
+            "call_audio" to "control_app with action speaker_on",
+            "saved_data" to "control_app with action open_screen and screen home or logbook or past_calls or memory",
+            "account_sync" to "control_app with action open_screen and screen settings",
+        )
+        for (kind in PhoneKind.entries) for ((trouble, step) in steps) {
+            val told = told(trouble, checkup(FakePhoneSetup(kind)))
+            assertTrue(step in told, "$kind $told")
+            assertTrue("offer to do that step" in told, "$kind $told")
+        }
+    }
+
+    @Test
     fun aGuestCarGetsTheSameAnswer() = runTest {
         val garage = FakeCarTools(results = mapOf("troubleshoot_app" to "the app's own answer"))
         val tools = CallCarTools(garage, noGuestReads, { TimeZone.UTC }, start = CallCar.Guest(GuestCar(CarDetails.None, GuestReason.Friend)))
