@@ -1,6 +1,8 @@
 require "test_helper"
 
 class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
+  include RepairCaseRows
+
   KEY = "test-admin-key-0123456789abcdef".freeze
   SCORE_CASES = JSON.parse(Rails.root.join("../tools/evals/score_cases.json").read).freeze
   BMW = { "year" => 2006, "make" => "BMW", "model" => "330i", "engine_liters" => 3.0, "fuel" => "Gasoline" }.freeze
@@ -39,6 +41,11 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
     response.parsed_body.fetch("open_cases")
   end
 
+  def wrong_guesses
+    get "/admin/wrong_guesses", headers: { "X-Otto-Admin-Key" => KEY }
+    response.parsed_body.fetch("wrong_guesses")
+  end
+
   SCORE_CASES.each do |score_case|
     test "scores the shared case: #{score_case["name"]}" do
       keep(**score_case.slice("codes", "symptom", "ranked", "result", "fixed", "proof", "grade").symbolize_keys)
@@ -54,7 +61,7 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
   test "no outcomes yet is nothing decided, and a rate is quotable from 30" do
     none = { "right" => 0, "decided" => 0 }
 
-    assert_equal({ "first_guess" => none, "top_three" => none, "left_out" => { "bronze" => 0, "set_aside" => 0 }, "by_car" => [], "by_problem" => [], "waiting" => 0, "quotable_at" => 30 }, diagnoses)
+    assert_equal({ "first_guess" => none, "top_three" => none, "left_out" => { "bronze" => 0, "set_aside" => 0 }, "by_car" => [], "by_problem" => [], "by_version" => [], "waiting" => 0, "quotable_at" => 30 }, diagnoses)
   end
 
   test "only gold and silver count, and the results left out are counted by grade" do
@@ -110,6 +117,52 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
     assert_equal [ { "right" => 1, "decided" => 1 }, 1 ], diagnoses.values_at("first_guess", "waiting")
   end
 
+  test "scores show by the version of Otto that guessed, the newest version first, and leave out a case that names none" do
+    keep(guess_version: "0.1.9")
+    keep(guess_version: "0.1.10", fixed: "spark_plugs")
+    2.times { keep(guess_version: "0.1.10") }
+    keep(guess_version: "0.1.11", proof: "driver")
+    keep
+
+    assert_equal [ [ "0.1.10", 2, 3 ], [ "0.1.9", 1, 1 ] ], diagnoses["by_version"].map { it.values_at("name", "right", "decided") }
+  end
+
+  test "wrong guesses list the newest first with the version and the text of the call, and record the read" do
+    text = keep_text
+    keep(uploaded_at: 1.day.ago, fixed: "spark_plugs", guess_version: "0.1.166", call_transcript_id: text.id)
+    keep(codes: [], symptom: "leak", ranked: [ "valve_cover_gasket" ], fixed: "valve_cover_gasket", result: "failed")
+    keep
+    keep(proof: "driver", fixed: "spark_plugs")
+    keep_open
+
+    assert_equal [
+      { "car" => "2006 BMW 330i", "codes" => [], "symptom" => "leak", "first_guess" => "valve_cover_gasket", "result" => "failed", "fixed" => "valve_cover_gasket", "guess_version" => nil, "transcript_id" => nil },
+      { "car" => "2006 BMW 330i", "codes" => [ "P0301" ], "symptom" => nil, "first_guess" => "ignition_coil", "result" => "confirmed", "fixed" => "spark_plugs", "guess_version" => "0.1.166", "transcript_id" => text.id }
+    ], wrong_guesses
+    assert_equal "no-store", response.headers["Cache-Control"]
+    refute_includes response.body, @phone.id.first(8)
+    assert_equal [ [ "diagnosis_outcomes", 1, 2 ] ], DataRead.pluck(:dataset, :reads, :rows)
+  end
+
+  test "the list of wrong guesses is cut at its limit, and keeps the newest" do
+    oldest = keep(uploaded_at: 2.days.ago, fixed: "spark_plugs", guess_version: "0.0.1")
+    DiagnosisScoreboard::WRONG_GUESSES_LISTED.times { keep(fixed: "spark_plugs") }
+
+    listed = wrong_guesses
+
+    assert_equal DiagnosisScoreboard::WRONG_GUESSES_LISTED, listed.size
+    refute_includes listed.pluck("guess_version"), oldest.guess_version
+  end
+
+  test "a case that was first sent before the policy named the call and the version is in neither list" do
+    text = keep_text
+    [ Time.utc(2026, 12, 23, 23, 59, 59), Time.utc(2026, 12, 24) ].each_with_index do |at, n|
+      keep(at:, uploaded_at: Time.current, fixed: "spark_plugs", guess_version: "0.1.#{n}", call_transcript_id: text.id)
+    end
+
+    assert_equal [ [ "0.1.1" ], [ "0.1.1" ] ], [ wrong_guesses.pluck("guess_version"), diagnoses["by_version"].pluck("name") ]
+  end
+
   test "a make is one car however it is written, and a case with no readable code counts under unknown" do
     keep
     keep(car: BMW.merge("make" => " bmw "), codes: [ "p0301", "P0301" ])
@@ -146,12 +199,13 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
   test "test devices stay out of the scores and the open cases" do
     %i[test_lab likely_test_lab].each do |device|
       robot = Install.register(device:).first
-      keep(robot)
+      keep(robot, fixed: "spark_plugs", guess_version: "0.1.1")
       robot.diagnosis_outcomes.create!(DiagnosisOutcome.last.attributes.except("id").merge("outcome_id" => SecureRandom.uuid, "result" => "open", "fixed" => nil, "proof" => nil))
     end
     keep(fixed: "spark_plugs")
 
-    assert_equal [ { "right" => 0, "decided" => 1 }, 0 ], diagnoses.values_at("first_guess", "waiting")
+    assert_equal [ { "right" => 0, "decided" => 1 }, [], 0 ], diagnoses.values_at("first_guess", "by_version", "waiting")
+    assert_equal 1, wrong_guesses.size
     assert_empty open_cases
   end
 end

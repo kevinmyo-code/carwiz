@@ -6,9 +6,10 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 
 | Section | Source | Fresh |
 | --- | --- | --- |
-| How often Otto is right: his first guess and his top three, by car and by problem, how many results are left out by grade, and how many cases wait | `GET /admin/metrics`, from the diagnosis cases that phones send under **Help improve Otto** | Every minute |
+| How often Otto is right: his first guess and his top three, by car, by problem, and by version of Otto, how many results are left out by grade, and how many cases wait | `GET /admin/metrics`, from the diagnosis cases that phones send under **Help improve Otto** | Every minute |
 | Repair data: how many cases the server holds, by grade, how many wait for a result, how many have engine readings from before and after the repair, and how many allow each use | `GET /admin/metrics`, from the same cases | Every minute |
 | Open cases: each case that waits for a repair or its proof, with its grade | `GET /admin/open_cases`, from the same cases | Once, when the page opens |
+| Wrong guesses: each first guess that a repair proved wrong, what the repair was, the version of Otto that guessed, and a button that opens the text of the call | `GET /admin/wrong_guesses`, from the same cases, and `GET /call_transcripts/<id>` for a call | Once, when the page opens |
 | Tester requests: who asked on the website to join the test, with a button that deletes one and a button that copies the Android emails for Play Console | `GET /admin/tester_requests` | Once, when the page opens |
 | Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
 | Gemini | A link to the AI Studio spend page. Google has no spend API for AI Studio. | Not read |
@@ -31,7 +32,9 @@ An open case waits for something. Its state says what.
 
 A case leaves the list 90 days after the phone last sent it. The page shows the car's year, make, and model, and never whose car it is.
 
-Open cases and Tester requests hold people's data, and the server records each time that somebody opens them. So they load once, when the page opens or after a sign-in, and not every minute. Reload the page to see new ones.
+**Read call** in Wrong guesses opens what the driver and Otto said, what Otto read with his tools, and the driver's rating. **No text** means that the case has no link to a call. Otto did not send the call, its text was deleted, or the app was too old to say which call it was. The link can also be missing because the case came before the call's text, until the phone sends the case again, or because another install sent the case last, such as after a reinstall. A case is on the list only if a phone first sent it on December 24, 2026 (UTC) or later, because the privacy policy did not name this use before. To test a new version of Otto on one of these calls, [start from a wrong guess](../tools/evals/README.md#start-from-a-wrong-guess).
+
+Open cases, Wrong guesses, and Tester requests hold people's data, and the server records each time that somebody opens them. So they load once, when the page opens or after a sign-in, and not every minute. Reload the page to see new ones.
 
 Who opened the data counts the openings. It cannot say who it was, because everybody uses the same key, and it does not see somebody who connects to the database itself. See [who opened the data](../backend/README.md#who-opened-the-data).
 
