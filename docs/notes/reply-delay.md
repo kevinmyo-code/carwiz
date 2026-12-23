@@ -130,4 +130,17 @@ A free replay of 1,198 recorded turns from callers to phone agents (`livekit/eot
 
 turn-1-mini scores many lone answers, such as "no" or "yes", as unfinished. When its score counted on every turn, 15 of 31 such answers that Smart Turn called finished would have waited up to 1.2 s. So turns under 1.5 s of speech end on Smart Turn alone.
 
-Ink has not been checked with the early `finalize` yet. `tools/bench/pause_flush/run.py` now compares it with the 192 ms rule on the same 20 sentences and on 53 short answers, for about $0.10. The rule is set before the run: the early `finalize` stays only if its words match the first run at 192 ms as well as the second run at 192 ms does, for the sentences and for the short answers. Otherwise `finalize` goes back to 192 ms, and only the second job stays.
+On 2026-12-23 `tools/bench/pause_flush/run.py` compared the early `finalize` with the 192 ms rule on the same 20 sentences and on 53 short answers. The run cost about $0.10.
+
+| Clips | Rule | Last word to Ink's words, median | Wrong words | Words that differ from the first run |
+| --- | --- | --- | --- | --- |
+| 20 sentences, 426 words | 192 ms | 323 ms | 25 | |
+| | 192 ms again | 325 ms | 25 | 0 |
+| | turn-1-mini | 206 ms | 23 | 3 |
+| 53 short answers, 82 words | 192 ms | 315 ms | 24 | |
+| | 192 ms again | 318 ms | 24 | 0 |
+| | turn-1-mini | 294 ms | 20 | 5 |
+
+The rule was set before the run: the early `finalize` stays only if its words match the first run as well as the second run at 192 ms does. It did not meet the rule. Three words changed in two sentences. "You know" became "yeah", which is what the speaker said, and "and yeah" became "um, yeah" where the speaker said "then yeah". No "no" became "now".
+
+The five words in the short answers are a fault of the test. In both clips, Otto's turn had ended before a later sound, so the turn-1-mini run sent no `finalize` for that sound. Its last `finalize` came in the same window as one of today's.
