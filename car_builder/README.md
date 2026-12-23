@@ -25,7 +25,7 @@ Kevin picked [Modal](https://modal.com) on 2026-12-23 to run the builder. Modal 
 The `car-builder-practice` workflow builds one car from public photos of a truck, so it needs no user's photos. It checks that Brush reaches the graphics card, builds the truck, prints the seconds of each stage and the estimated cost, and keeps the zip for 7 days. It costs up to $1.06 of Kevin's Modal credit, so it stops unless `confirm_spend` is on. See [ask before any paid run](../docs/cloud-agents.md#ask-before-any-paid-run).
 
 ```
-gh api -X POST repos/kevinmyo-code/carwiz/actions/workflows/car-builder-practice.yml/dispatches -f ref=dev -F inputs[confirm_spend]=true
+gh api -X POST repos/kevinmyo-code/carwiz/actions/workflows/car-builder-practice.yml/dispatches -f ref=dev -f "inputs[confirm_spend]=true"
 ```
 
 It reads the repository secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`. The zip is public, because the repository is, so never run a user's car through this workflow. The photos are from [Tanks and Temples](https://www.tanksandtemples.org/), CC BY 4.0.
