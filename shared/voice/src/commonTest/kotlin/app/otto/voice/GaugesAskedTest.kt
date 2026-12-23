@@ -39,6 +39,62 @@ class GaugesAskedTest {
     }
 
     @Test
+    fun aTemperatureWithNoOtherThingNamedIsTheCoolants() {
+        listOf("How hot is it running?", "What's the temp?", "Is the engine hot?", "Are my temps okay?", "The adapter's plugged in, so what temperature is it at?").forEach {
+            assertEquals(setOf("coolant temperature"), asked(it), it)
+        }
+    }
+
+    @Test
+    fun theTemperatureOfAnotherThingIsNeverTheCoolants() {
+        val said = listOf(
+            "What's my oil temperature?",
+            "What's the oil's temp?",
+            "How hot is my transmission?",
+            "What's the trans temp?",
+            "How hot is the gearbox?",
+            "What's the temperature outside?",
+            "How hot is it outdoors?",
+            "What's the ambient temperature?",
+            "Is the weather too hot for it?",
+            "What temperature is the cabin?",
+            "Why is it so hot inside?",
+            "The seat gets hot.",
+            "Why is the air hot?",
+            "The AC blows hot.",
+            "Is the A/C hot?",
+            "The heater never gets hot.",
+            "Is the exhaust hot?",
+            "How hot is the catalyst?",
+            "What's the catalytic converter temperature?",
+            "Is the cat too hot?",
+            "Are my brakes too hot?",
+            "Is one tire hot?",
+            "The left wheel feels hot.",
+            "Is my battery hot?",
+            "The clutch smells hot.",
+            "How hot is the differential?",
+            "What's the turbo temp?",
+            "What about the oil? How hot is that?",
+        )
+        assertEquals(emptyList(), said.filter { "coolant temperature" in asked(it) })
+    }
+
+    @Test
+    fun theIntakeAirHasATemperatureOfItsOwn() {
+        listOf("What's my intake air temperature?", "What's the intake temperature?", "How hot is the intake air?").forEach {
+            assertEquals(setOf("intake air temperature"), asked(it), it)
+        }
+    }
+
+    @Test
+    fun coolantAndOverheatingCountBesideAnyOtherThing() {
+        listOf("How hot are the coolant and the oil?", "Does it overheat with the AC on?", "Is it overheating, or is that the heater?", "The oil light came on, so has it overheated?").forEach {
+            assertEquals(setOf("coolant temperature"), asked(it), it)
+        }
+    }
+
+    @Test
     fun onlyWholeWordsNameAGauge() {
         listOf("I need a new photo.", "It's an attempt.", "It trimmed the hedge.", "Is it cleaner?", "The car feels rough.").forEach { assertEquals(emptySet(), asked(it), it) }
     }
@@ -57,6 +113,14 @@ class GaugesAskedTest {
         listOf("How high?", "What is it at?", "What’s it now?", "Exactly how many degrees?").forEach {
             assertEquals(setOf("coolant temperature"), asked(it, hotTalk), it)
             assertEquals(setOf("coolant temperature"), asked(it, coolantTalk), it)
+        }
+    }
+
+    @Test
+    fun aNumberAskedForAboutAnotherThingIsNoGaugeOfTheLastExchange() {
+        listOf("How many degrees is the oil?", "What's the oil temperature exactly?", "What's my transmission temperature reading?", "How much oil does it take?").forEach {
+            assertEquals(emptySet(), asked(it, hotTalk), it)
+            assertEquals(emptySet(), asked(it, coolantTalk), it)
         }
     }
 
