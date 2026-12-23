@@ -93,8 +93,6 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun toolRefused(round: Int, tool: String) = marks.mark(TurnMark.ToolRefused(round, tool))
 
-    fun replyStopped(round: Int, droppedWords: Int) = marks.mark(TurnMark.ReplyStopped(round, droppedWords))
-
     fun toolRan(tool: String, since: TimeMark) = toolRan(tool, since.elapsedNow())
 
     fun toolRan(tool: String, took: Duration) = marks.mark(TurnMark.ToolTime(tool, took))

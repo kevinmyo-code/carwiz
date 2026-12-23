@@ -42,12 +42,11 @@ TIMING = frozenset({
     "filler_played", "filler_skipped", "first_audio", "greeting_cut", "greeting_heard", "heard_no_words", "mic off",
     "mic on", "model_first_token", "model_prime", "model_prime failed", "model_request start", "model_rewarm",
     "model_rewarm failed", "model_round_empty", "model_tool_refused", "opening_skipped", "pickup", "playback_end",
-    "reply_cut", "reply_stopped", "resume_resay", "resume_resay dropped", "route", "speaker off", "speaker on",
-    "speculation discarded", "speculation kept", "speculation start", "speculation start on_pause", "still_there",
-    "stt_activity_end sent", "stt_final", "stt_final_from_interim", "stt_final_piece", "stt_interim",
-    "stt_set_up_wait", "stt_warm replaced", "timed_out", "tone", "tone_guard", "tool", "tool_answer", "tts_first_text",
-    "tts_socket replaced", "turn_dropped", "turn_end_check_failed", "turn_let_go", "turn_start", "typed_turn",
-    "user_cue", "vendor_failed",
+    "reply_cut", "resume_resay", "resume_resay dropped", "route", "speaker off", "speaker on", "speculation discarded",
+    "speculation kept", "speculation start", "speculation start on_pause", "still_there", "stt_activity_end sent",
+    "stt_final", "stt_final_from_interim", "stt_final_piece", "stt_interim", "stt_set_up_wait", "stt_warm replaced",
+    "timed_out", "tone", "tone_guard", "tool", "tool_answer", "tts_first_text", "tts_socket replaced", "turn_dropped",
+    "turn_end_check_failed", "turn_let_go", "turn_start", "typed_turn", "user_cue", "vendor_failed",
 })
 
 
