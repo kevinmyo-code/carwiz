@@ -4,11 +4,17 @@ import sys
 import tempfile
 from pathlib import Path
 
-from ci_paths import PATHS, decide
+from ci_paths import PATHS, STEP_FOR_ANOTHER_REF, decide
 
 CI_PATHS = Path(__file__).with_name("ci_paths.py")
+IOS_WORKFLOW = Path(__file__).parents[2] / ".github/workflows/ios.yml"
 GH = """#!/bin/bash
-[[ "$*" == *"/checks.yml/runs?branch=dev&event=push&status=success"* ]] && echo "$LAST_PASSED"
+[[ -z "$GITHUB_FAILS" ]] || { echo '{"message": "Server Error"}'; exit 1; }
+case "$*" in
+  *"/checks.yml/runs?branch=dev&event=push&status=success"*) [[ -z "$LAST_PASSED" ]] || echo "$LAST_PASSED" ;;
+  *"/ios.yml/runs?event=workflow_dispatch&status=success"*) [[ -z "$TRIAL" ]] || printf '7\\t%s\\n' "$TRIAL" ;;
+  *"/actions/runs/7/jobs"*) echo "$STEP_FOR_ANOTHER_REF" ;;
+esac
 """
 PULL_REQUEST = ("pull_request", "refs/pull/1/merge")
 DEV = ("push", "refs/heads/dev")
@@ -19,7 +25,7 @@ def runs(event, ref, changed):
     return {job for job, run in decide(event, ref, changed).items() if run}
 
 
-def runs_after(merges, passed, event="push", ref="refs/heads/dev"):
+def runs_after(merges, passed, event="push", ref="refs/heads/dev", trial=None, trial_of_another_ref=False, github_fails=False):
     with tempfile.TemporaryDirectory() as folder:
         repo, out, gh = (Path(folder) / name for name in ("repo", "out", "gh"))
         gh.write_text(GH)
@@ -33,7 +39,7 @@ def runs_after(merges, passed, event="push", ref="refs/heads/dev"):
         commits = []
         for path in merges:
             (repo / path).parent.mkdir(parents=True, exist_ok=True)
-            (repo / path).write_text("changed")
+            (repo / path).write_text(f"change {len(commits)}")
             git("add", path)
             git("commit", "--quiet", "--message", path)
             commits.append(git("rev-parse", "HEAD"))
@@ -45,12 +51,17 @@ def runs_after(merges, passed, event="push", ref="refs/heads/dev"):
             "REF": ref,
             "PR_BASE": commits[0] if event == "pull_request" else "",
             **({} if passed is None else {"LAST_PASSED": commits[passed]}),
+            **({} if trial is None else {"TRIAL": trial if isinstance(trial, str) else commits[trial]}),
+            "STEP_FOR_ANOTHER_REF": "success" if trial_of_another_ref else "skipped",
+            "GITHUB_FAILS": "yes" if github_fails else "",
         }
         subprocess.run([sys.executable, CI_PATHS], cwd=repo, env=env, capture_output=True, check=True)
         return {line.split("=")[0] for line in out.read_text().splitlines() if line.endswith("=true")}
 
 
 SHARED_THEN_DOCS = ("README.md", "shared/voice/src/x.kt", "docs/release.md")
+IPHONE_THEN_ANDROID = ("README.md", "iosApp/Otto/Home.swift", "androidApp/src/x.kt")
+IPHONE_TWICE = ("README.md", "iosApp/Otto/Home.swift", "iosApp/Otto/Home.swift")
 
 CASES = [
     ("docs only runs nothing", runs(*PULL_REQUEST, ["docs/prd-v1.md"]), set()),
@@ -71,6 +82,14 @@ CASES = [
     ("a docs merge also runs what the cancelled run before it left out", runs_after(SHARED_THEN_DOCS, passed=0), {"gradle", "ios"}),
     ("a docs merge runs nothing when the run before it passed", runs_after(SHARED_THEN_DOCS, passed=1), set()),
     ("a branch that never passed runs everything", runs_after(SHARED_THEN_DOCS, None), set(PATHS)),
+    ("a passed trial of the same iPhone files stands in for the iPhone build", runs_after(IPHONE_THEN_ANDROID, None, *PULL_REQUEST, trial=1), {"gradle"}),
+    ("a trial from before the last iPhone change does not", runs_after(IPHONE_TWICE, None, *PULL_REQUEST, trial=1), {"ios"}),
+    ("a trial that built another ref does not", runs_after(IPHONE_THEN_ANDROID, None, *PULL_REQUEST, trial=1, trial_of_another_ref=True), {"gradle", "ios"}),
+    ("a trial of a commit that git cannot find does not", runs_after(IPHONE_THEN_ANDROID, None, *PULL_REQUEST, trial="0" * 40), {"gradle", "ios"}),
+    ("without an answer from GitHub the iPhone build runs", runs_after(IPHONE_THEN_ANDROID, None, *PULL_REQUEST, trial=1, github_fails=True), {"gradle", "ios"}),
+    ("a trial also counts after the merge into dev", runs_after(IPHONE_THEN_ANDROID, passed=0, trial=1), {"gradle"}),
+    ("master builds the iPhone app in spite of a trial", runs_after(IPHONE_THEN_ANDROID, None, *MASTER, trial=2), set(PATHS)),
+    ("the iPhone workflow has the step that a trial of another ref runs", STEP_FOR_ANOTHER_REF in IOS_WORKFLOW.read_text(), True),
 ]
 
 
