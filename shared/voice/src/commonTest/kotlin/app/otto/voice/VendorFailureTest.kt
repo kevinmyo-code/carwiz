@@ -23,7 +23,7 @@ class VendorFailureTest {
         val modelKeepsCallingTools: Boolean = false,
         val textToSpeech: Boolean = false,
         val speaker: Boolean = false,
-        val firstWarmUp: Boolean = false,
+        val failedWarmUps: Int = 0,
         val retryLosesTheWords: Boolean = false,
         val interimBeforeFailure: Boolean = false,
         val heardText: String? = null,
@@ -45,7 +45,7 @@ class VendorFailureTest {
             ScriptedVoice(quiet(30_000)),
             ScriptedTurns(4_000L to TurnEvent.UserStarted(), 5_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
             object : SpeechToText by heard {
-                override suspend fun warmUp() = if (breaks.warmUp || (breaks.firstWarmUp && warmUps++ == 0)) throw Refused() else heard.warmUp()
+                override suspend fun warmUp() = if (breaks.warmUp || warmUps++ < breaks.failedWarmUps) throw Refused() else heard.warmUp()
 
                 override suspend fun finishTurn(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit): String {
                     turnsEnded++
@@ -163,7 +163,7 @@ class VendorFailureTest {
 
     @Test
     fun aTurnWhoseWordsAWarmUpRetryLostGetsOnlyTheWarmUpApologyAndNoModelCall() = runTest {
-        val call = BrokenCall(this, Breaks(firstWarmUp = true, retryLosesTheWords = true))
+        val call = BrokenCall(this, Breaks(failedWarmUps = 4, retryLosesTheWords = true))
         call.coordinator.call()
         assertEquals(emptyList(), call.model.asked)
         assertEquals(1, call.apologies())
