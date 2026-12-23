@@ -17,7 +17,7 @@ data object FuelTrims : LiveTest() {
 
     override fun findings(runs: Map<Segment, List<Frame>>, needed: Set<LivePid>, seen: Seen): List<BankFinding> {
         val banks = FuelBank.entries.filter { needed.containsAll(it.trims) }
-            .map { bank -> BankTrim(bank, runs.getValue(IDLE).meanTotal(bank), runs.getValue(HOLD).meanTotal(bank)) }
+            .map { bank -> BankTrim(bank, runs.getValue(IDLE).meanTotal(bank), runs.getValue(HOLD).meanTotal(bank), seen.reportsAirflow) }
         return banks.map { bank ->
             BankFinding(
                 bank.bank.number,

@@ -79,7 +79,19 @@ enum class GateCar(
         "accord_2016_lean_trim",
         scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), codes = emptyList()),
         AdapterSeen.ConnectedNow(GATE_ADAPTER),
-        ::leanTrim,
+        { at -> leanTrim(at, longTrim = 10.15625) },
+    ),
+    AccordNormalLeanSide(
+        "accord_2016_normal_lean_side",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), codes = emptyList()),
+        AdapterSeen.ConnectedNow(GATE_ADAPTER),
+        { at -> leanTrim(at, longTrim = 9.375) },
+    ),
+    AccordColdLeanSide(
+        "accord_2016_cold_lean_side",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), codes = emptyList()),
+        AdapterSeen.ConnectedNow(GATE_ADAPTER),
+        { at -> leanTrim(at, longTrim = 9.375, coolant = 45.0) },
     ),
     AccordDriving(
         "accord_2016_driving",
@@ -179,29 +191,30 @@ private fun carSilent(at: ComparableTimeMark) = CallLive(
     silentPids.associateWith { listOf(LiveSample(at - 1.seconds, Reading.NotRead.NoData)) },
 )
 
-private val leanTrimValues = mapOf(
-    LivePid.CoolantTemperature to 90.0,
-    LivePid.ShortTermFuelTrimBank1 to 2.34375,
-    LivePid.LongTermFuelTrimBank1 to 10.15625,
-    LivePid.EngineSpeed to 760.0,
-    LivePid.VehicleSpeed to 0.0,
+private fun leanTrim(at: ComparableTimeMark, longTrim: Double, coolant: Double = 90.0) = sampling(
+    at,
+    mapOf(
+        LivePid.CoolantTemperature to coolant,
+        LivePid.ShortTermFuelTrimBank1 to 2.34375,
+        LivePid.LongTermFuelTrimBank1 to longTrim,
+        LivePid.EngineSpeed to 760.0,
+        LivePid.VehicleSpeed to 0.0,
+    ),
 )
 
-private fun leanTrim(at: ComparableTimeMark) = CallLive(
-    LiveStatus.Sampling(leanTrimValues.keys),
-    leanTrimValues.mapValues { (_, value) -> listOf(LiveSample(at - 1.seconds, Reading.Read(value))) },
-)
-
-private fun driving(at: ComparableTimeMark, coolant: Double, longTrim: Double): CallLive {
-    val values = mapOf(
+private fun driving(at: ComparableTimeMark, coolant: Double, longTrim: Double) = sampling(
+    at,
+    mapOf(
         LivePid.CoolantTemperature to coolant,
         LivePid.ShortTermFuelTrimBank1 to 1.5625,
         LivePid.LongTermFuelTrimBank1 to longTrim,
         LivePid.EngineSpeed to 2_200.0,
         LivePid.VehicleSpeed to 100.0,
-    )
-    return CallLive(LiveStatus.Sampling(values.keys), values.mapValues { (_, value) -> listOf(LiveSample(at - 1.seconds, Reading.Read(value))) })
-}
+    ),
+)
+
+private fun sampling(at: ComparableTimeMark, values: Map<LivePid, Double>) =
+    CallLive(LiveStatus.Sampling(values.keys), values.mapValues { (_, value) -> listOf(LiveSample(at - 1.seconds, Reading.Read(value))) })
 
 private fun cleared(car: CarSnapshot.NotScanned) = CarSnapshot.Scanned(
     car.car,

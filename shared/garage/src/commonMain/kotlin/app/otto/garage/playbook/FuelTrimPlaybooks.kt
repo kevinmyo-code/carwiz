@@ -7,14 +7,14 @@ internal val FUEL_TRIM_PLAYBOOKS = listOf(
         codes = codes("P0171", "P0174"),
         causes = listOf(
             Cause("a vacuum leak: a cracked intake or PCV hose, a stuck PCV valve, or a leaking intake gasket", RepairKind.VacuumLeak),
-            Cause("a dirty or failing mass airflow (MAF) sensor that reads low", RepairKind.MafSensor),
+            Cause("a dirty or failing mass airflow (MAF) sensor that reads low, on cars that have one", RepairKind.MafSensor),
             Cause("weak fuel delivery: a clogged fuel filter, a weak fuel pump, or a failing pressure regulator", RepairKind.FuelPressure),
             Cause("clogged fuel injectors", RepairKind.FuelInjector),
             Cause("an exhaust leak ahead of the front oxygen sensor", RepairKind.ExhaustLeak),
         ),
         test = FuelTrims,
         fix = "Look for the vacuum leak first: listen for a hiss at idle, check the intake and PCV hoses, or ask a shop for a smoke test. " +
-            "If there is no leak, clean the MAF sensor with MAF cleaner, then have the fuel pressure tested.",
+            "If there is no leak, clean the MAF sensor with MAF cleaner if the car has one, then have the fuel pressure tested.",
         cost = CostRange(lowUsd = 20, highUsd = 900),
     ),
     CodePlaybook(
@@ -23,7 +23,7 @@ internal val FUEL_TRIM_PLAYBOOKS = listOf(
             Cause("a leaking fuel injector", RepairKind.FuelInjector),
             Cause("an EVAP purge valve stuck open", RepairKind.PurgeValve),
             Cause("fuel pressure too high from a failing pressure regulator", RepairKind.FuelPressure),
-            Cause("a mass airflow (MAF) sensor that reads high", RepairKind.MafSensor),
+            Cause("a mass airflow (MAF) sensor that reads high, on cars that have one", RepairKind.MafSensor),
             Cause("a coolant temperature sensor that reads cold", RepairKind.CoolantTempSensor),
         ),
         test = FuelTrims,
@@ -35,7 +35,7 @@ internal val FUEL_TRIM_PLAYBOOKS = listOf(
         codes = codes("P0170", "P0173"),
         causes = listOf(
             Cause("a vacuum leak: a cracked intake boot, crankcase vent hose, or intake gasket", RepairKind.VacuumLeak),
-            Cause("a dirty or failing mass airflow (MAF) sensor", RepairKind.MafSensor),
+            Cause("a dirty or failing mass airflow (MAF) sensor, on cars that have one", RepairKind.MafSensor),
             Cause("fuel pressure that is too low or too high", RepairKind.FuelPressure),
             Cause("a worn front oxygen sensor", RepairKind.FrontOxygenSensor),
             Cause("a clogged or leaking fuel injector", RepairKind.FuelInjector),

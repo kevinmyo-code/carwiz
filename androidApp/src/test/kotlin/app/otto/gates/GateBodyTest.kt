@@ -140,6 +140,12 @@ class GateBodyTest {
     }
 
     @Test
+    fun aNormalTrimOnTheLeanSideIsSentAsLeanAndNotOnlyAsNormal() {
+        val asked = texts(contents(GateBody.of(GateCases.all().single { it.name == "L2" })).last()).joinToString("\n")
+        assertTrue("- long term fuel trim bank 1: normal, on the lean side, averaging +9.4 %\n" in asked, asked)
+    }
+
+    @Test
     fun aToolCallInTheHistoryIsReplayedWithItsAnswerUnderTheCallsId() {
         val history = """[
             {"user": "Is my engine OK?"},

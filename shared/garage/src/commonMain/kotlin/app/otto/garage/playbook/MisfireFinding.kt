@@ -10,7 +10,7 @@ enum class MisfireFinding(override val said: String) : Finding {
     ),
     SeveralLean(
         "the car's own misfire counts show more than one cylinder, and the fuel trims run lean at idle: a vacuum leak, a dirty MAF " +
-            "sensor, or weak fuel delivery is more likely than one bad coil. Find the lean cause first.",
+            "sensor on cars that have one, or weak fuel delivery is more likely than one bad coil. Find the lean cause first.",
     ),
     Several(
         "the car's own misfire counts show more than one cylinder, with normal fuel trims at idle: worn spark plugs or ignition " +
@@ -23,7 +23,7 @@ enum class MisfireFinding(override val said: String) : Finding {
     ),
     NotCountedLean(
         "the app could not read misfire counts per cylinder from this car, but the fuel trims run lean at idle: a vacuum leak, a " +
-            "dirty MAF sensor, or weak fuel delivery can cause the misfire. Find the lean cause first.",
+            "dirty MAF sensor on cars that have one, or weak fuel delivery can cause the misfire. Find the lean cause first.",
     ),
     NotCounted(
         "the app could not read misfire counts per cylinder from this car, and the fuel trims are normal at idle: start with the " +

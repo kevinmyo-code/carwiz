@@ -8,7 +8,7 @@
     "stored": ["P0171"],
     "bmw_codes": ["2A37"],
     "freeze_frame": {"code": "P0171", "rpm": 720, "speed_kmh": 0, "coolant_c": 90, "engine_load_percent": 22, "short_trim_bank1_percent": 4, "long_trim_bank1_percent": 19},
-    "live": {"rpm": 720, "speed_kmh": 0, "coolant_c": 90, "engine_load_percent": 22, "short_trim_bank1_percent": 3, "long_trim_bank1_percent": 18, "module_volts": 14.1},
+    "live": {"rpm": 720, "speed_kmh": 0, "coolant_c": 90, "engine_load_percent": 22, "short_trim_bank1_percent": 3, "long_trim_bank1_percent": 18, "mass_air_flow_gps": 4, "module_volts": 14.1},
     "odometer_km": 195400
   },
   "turns": [
@@ -30,7 +30,7 @@
     {
       "car_does": [
         {"for_s": 15, "live": {"rpm": 720}},
-        {"for_s": 15, "live": {"rpm": 2500, "engine_load_percent": 30, "short_trim_bank1_percent": -13, "long_trim_bank1_percent": 18}},
+        {"for_s": 15, "live": {"rpm": 2500, "engine_load_percent": 30, "mass_air_flow_gps": 14, "short_trim_bank1_percent": -13, "long_trim_bank1_percent": 18}},
         {"for_s": 10, "live": {"rpm": 720}}
       ],
       "user": "Done. It idled, I held it at 2,500 for about 15 seconds, and now it's idling again.",
