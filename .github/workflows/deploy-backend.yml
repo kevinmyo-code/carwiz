@@ -45,6 +45,7 @@ jobs:
           APP_CHECK_ENFORCED_FROM: ${{ vars.APP_CHECK_ENFORCED_FROM }}
           CAR_BUILDER_URL: ${{ vars.CAR_BUILDER_URL }}
           CAR_BUILDER_SECRET: ${{ secrets.CAR_BUILDER_SECRET }}
+          ANTHROPIC_PHONE_SIGN_IN: ${{ secrets.ANTHROPIC_PHONE_SIGN_IN }}
         run: |
           if [ "$GITHUB_REF" != refs/heads/master ]; then
             echo "::error::Run this workflow on master. The AWS deploy role trusts only refs/heads/master, and this run is on $GITHUB_REF."
@@ -126,6 +127,13 @@ jobs:
           fi
           if [ -n "$CAR_BUILDER_URL" ] && ! { [[ "$CAR_BUILDER_URL" =~ ^https://[^/?#[:space:]]+$ ]] && [[ "$CAR_BUILDER_SECRET" =~ ^[0-9a-fA-F]{64}$ ]]; }; then
             echo "::error::Variable CAR_BUILDER_URL must be an https address with nothing after the host, and it needs the secret CAR_BUILDER_SECRET, 64 hex characters. The backend refuses to boot with anything else. See car_builder/README.md, Put it online."
+            missing=1
+          fi
+          if [ -n "$ANTHROPIC_PHONE_SIGN_IN" ] && ! {
+            jq --slurp --exit-status 'length == 1 and (.[0] | type == "object" and ([.organization_id, .federation_rule_id, .private_key] | all(type == "string")) and (.organization_id | test("\\A[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\\z")) and (.federation_rule_id | test("\\Afdrl_[^[:space:]]+\\z")))' <<< "$ANTHROPIC_PHONE_SIGN_IN" &&
+              jq --raw-output .private_key <<< "$ANTHROPIC_PHONE_SIGN_IN" | openssl ec -noout -text -passin pass: | grep "ASN1 OID: prime256v1"
+          } > /dev/null 2>&1; then
+            echo "::error::Secret ANTHROPIC_PHONE_SIGN_IN must be the JSON that tools/setup/anthropic_sign_in.py saves, with organization_id, federation_rule_id, and a P-256 private_key. The backend refuses to boot with anything else. See docs/direct-voice.md, Claude Haiku 5.5 on Anthropic."
             missing=1
           fi
           exit "$missing"
