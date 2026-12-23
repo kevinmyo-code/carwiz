@@ -14,6 +14,7 @@ class OttoTalk(
     private val floor: Int = 0,
     val tellHeard: (spokenChars: Int, heardChars: Int) -> Unit = { _, _ -> },
     val answering: () -> ModelMessage.FromUser? = { null },
+    private val silentHold: SilentHold? = null,
 ) {
     private var pausedAt: TimeMark? = null
     var cut = false
@@ -40,6 +41,12 @@ class OttoTalk(
 
     fun handOver() {
         pausedAt = null
+    }
+
+    fun holdSilent(): Boolean = silentHold?.hold() == true
+
+    fun letGo() {
+        silentHold?.letGo()
     }
 
     fun cutAt(reason: CutReason, spokenChars: Int, heardChars: Int) = onCut(reason, count.shownChars, spokenChars, heardChars)

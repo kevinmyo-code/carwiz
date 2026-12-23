@@ -23,6 +23,7 @@ interface SpeechOut {
         guard: ToneGuard = ToneGuard(),
         asker: TurnAsker = TurnAsker.User,
         heard: Deferred<String>? = null,
+        userDone: suspend () -> Unit = {},
         onAudio: () -> Unit,
     )
 

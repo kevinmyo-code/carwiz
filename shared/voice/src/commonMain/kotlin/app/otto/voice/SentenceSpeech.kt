@@ -53,10 +53,11 @@ class SentenceSpeech(
         guard: ToneGuard,
         asker: TurnAsker,
         heard: Deferred<String>?,
+        userDone: suspend () -> Unit,
         onAudio: () -> Unit,
     ): Unit = coroutineScope {
         val sounds = if (asker.filler) SoundsBeforeAnswer(speaker, clips, timer) else null
-        val soundsDue = launch { sounds?.play(heard) }
+        val soundsDue = launch { sounds?.play(heard, userDone) }
         val answer = reply.onEach { sounds?.answerWritten(it.words) }.onCompletion { sounds?.answerEnded() }
         try {
             spokenAudio(answer, guard, onSpoken, leftToSay = { sounds?.leftToSay(it) ?: it }, onText = timer::answerTextHanded).collectIndexed { index, audio ->

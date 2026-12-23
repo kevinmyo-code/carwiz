@@ -11,6 +11,7 @@ class TalkCount(val guard: ToneGuard = ToneGuard()) {
     val spokenChars: Int get() = frozen?.spoken ?: sentences.filter { it.started }.sumOf { it.chars }
     val handedChars: Int get() = sentences.sumOf { it.chars }
     val heardChars: Int get() = frozen?.heard ?: sentences.takeWhile { it.heard }.sumOf { it.chars }
+    val sounding: Boolean get() = sentences.any { it.started && !it.heard }
     val takenIn: String get() = text.take(takenInChars)
     private val takenInChars: Int get() = frozen?.takenIn ?: sentences.takeWhile { it.takenIn }.sumOf { it.chars }
     var written = false

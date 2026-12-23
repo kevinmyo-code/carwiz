@@ -61,7 +61,7 @@ class FakeSpeechOut(
         warmUps++
     }
 
-    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, heard: Deferred<String>?, onAudio: () -> Unit) {
+    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, heard: Deferred<String>?, userDone: suspend () -> Unit, onAudio: () -> Unit) {
         speakStartedAtMs += clock.nowMs
         askers += asker
         heards += heard

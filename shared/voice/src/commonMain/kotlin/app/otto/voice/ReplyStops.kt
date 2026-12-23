@@ -32,7 +32,12 @@ internal class ReplyStops(
     }
 
     fun holdSilent(talk: OttoTalk?) {
-        talk?.takeIf { it.resumable && it.asker != TurnAsker.Drive }?.pause(timer.stopwatch())
+        if (talk == null || !talk.resumable || talk.asker == TurnAsker.Drive || talk.count.sounding) return
+        when {
+            talk.holdSilent() -> Unit
+            speechOut.playing -> stop(talk)
+            else -> talk.pause(timer.stopwatch())
+        }
     }
 
     fun pauseOrCut(talk: OttoTalk?) {

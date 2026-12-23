@@ -13,7 +13,7 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
     private var fillerPlayed = false
     private var opener: DoubledOpener? = null
 
-    suspend fun play(heard: Deferred<String>?) {
+    suspend fun play(heard: Deferred<String>?, userDone: suspend () -> Unit) {
         val started = timer.stopwatch()
         val said = withTimeoutOrNull(FILLER_AFTER_TURN_END) { heard?.await() }
         val choice = said?.let(AckChoice::of)
@@ -30,6 +30,7 @@ internal class SoundsBeforeAnswer(private val speaker: Speaker, private val clip
             timer.ackPlayed(quickSound.kind)
             delay(speaker.untilQuiet + SILENCE_AFTER_QUICK_SOUND)
         }
+        userDone()
         if (textCame) skipFiller(FillerSkip.FirstText) else playFiller(started)
     }
 

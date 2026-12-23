@@ -55,7 +55,7 @@ class CallCoordinator(
     private val stops = ReplyStops(speechOut, answerer, timer, replies::seen) { callState.value = it }
     private val drives = DriveTurnCheck(textOnly) { holds.send(it) }
     private val said = CallLines(speechOut, answerer, lines, timer, recovery, IntroCall(intro, answerer, timer), BuildFactsCall(builds, timer), textOnly) { callState.value = it }
-    private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN) { answer, count, asker, speaking -> replies.replyUntilPaused(answer, count, asker, heard = null, speaking) }
+    private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN) { answer, count, asker, speaking -> replies.replyUntilPaused(answer, count, asker, heard = null, speaking = speaking) }
 
     suspend fun call(ask: CallAsk? = null) {
         var end = CallState.Ended
@@ -306,14 +306,13 @@ class CallCoordinator(
                 stops.talkedOver(reply, over.reason)
                 null
             }
-            answering && !speechOut.playing -> over.also { stops.holdSilent(reply) }
             answering || speechOut.playing || reply?.paused == true -> over
             else -> {
                 stops.cut(reply, over.reason)
                 null
             }
         }
-        if (overOtto == null) timer.bargeInOver()
+        if (overOtto == null) timer.bargeInOver() else stops.holdSilent(reply)
         turn = UserTurn.Talking(paused = false, overOtto = overOtto)
         question.resumed(stillUnasked = overOtto != null || answering || settling != null)
     }
@@ -339,6 +338,7 @@ class CallCoordinator(
 
     private fun settle(scope: CoroutineScope): Job = scope.launch {
         val missing = question.missingWords()
+        reply?.letGo()
         val over = turn.overOtto
         val nod = over?.nod?.takeIf { missing == null && question.isNod }
         when {
