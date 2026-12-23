@@ -17,6 +17,19 @@ class DoubledOpenerTest {
         "All right, clear it first." to "clear it first.",
         "Hmm... it could be the coil." to "it could be the coil.",
         "Well\u2026 it could be the coil." to "it could be the coil.",
+        "Okay \u2014 it could be the coil." to "it could be the coil.",
+        "Okay\u2014it could be the coil." to "it could be the coil.",
+        "Hmm - it could be the coil." to "it could be the coil.",
+        "Uh-oh, it could be the coil." to "Uh-oh, it could be the coil.",
+    )
+
+    @Test
+    fun anOpenerRightBeforeAFreshStartGoesWithoutPunctuationToo() = after(
+        "Okay.",
+        "Okay good, that rules out the pads." to "good, that rules out the pads.",
+        "Alright cool. Plug it in." to "cool. Plug it in.",
+        "Okay let's look at it." to "let's look at it.",
+        "Okay let me see." to "let me see.",
     )
 
     @Test
@@ -79,7 +92,7 @@ class DoubledOpenerTest {
 
     @Test
     fun aReactionStaysAfterASoundThatCarriedNoFeeling() {
-        val kept = listOf("Oh, come on. Does it squeak?", "Oh, that's just the fan.", "Oh no, that's the worst.", "Oh, no, that's the worst.", "Oh man, right before the trip.", "Ugh, that rattle again.", "Oh no.")
+        val kept = listOf("Oh, come on. Does it squeak?", "Oh, that's just the fan.", "Oh no, that's the worst.", "Oh, no, that's the worst.", "Oh man, right before the trip.", "Man, that's rough.", "Ugh, that rattle again.", "Oh no.")
         listOf("Mm-hm.", "Okay.", "Hmm.").forEach { sound -> after(sound, *kept.map { it to it }.toTypedArray()) }
         after("Okay.", "Okay, oh no, that's the worst." to "oh no, that's the worst.", "Okay, oh, not good." to "oh, not good.")
     }
@@ -92,6 +105,10 @@ class DoubledOpenerTest {
             "Oh man, that's rough." to "that's rough.",
             "Ugh, okay, let me look." to "let me look.",
             "Oh, that's rough." to "that's rough.",
+            "Man, that's rough." to "that's rough.",
+            "Aw man, that's rough." to "that's rough.",
+            "Oh, man. That's rough." to "That's rough.",
+            "Ah, man. That's rough." to "That's rough.",
             kind = ClipKind.UpsetAck,
         )
     }
