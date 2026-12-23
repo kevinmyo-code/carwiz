@@ -9,7 +9,7 @@ internal class DoubledOpener(sound: QuickSound) {
     private val doubled = run {
         val anOpener = "($OH[\\s,-]+)?${anyOf(openers)}"
         val saidByTheSound = if (sound.words == SO) "*" else "+"
-        Regex("^\\s*($anOpener($A_PAUSE|\\s+(?=$SO_LEADING_IN|$A_FRESH_START)))$saidByTheSound($SO\\s+(?=$LED_INTO))?", RegexOption.IGNORE_CASE)
+        Regex("^\\s*($anOpener($A_PAUSE|\\s+(?=$A_FRESH_START)))$saidByTheSound($SO\\s+(?=$LED_INTO))?", RegexOption.IGNORE_CASE)
     }
 
     fun cutFrom(answer: String): String = doubled.replaceFirst(answer, "")
@@ -24,8 +24,7 @@ internal class DoubledOpener(sound: QuickSound) {
         const val SO = "so"
         const val A_PAUSE = "([,.!\u2026]+(\\s+|$)|\\s+[-\u2013\u2014]+\\s+|[\u2013\u2014]\\s*)"
         const val LED_INTO = "(the|your?|it|that['\u2019]s|there|here|this|these|they|we|i|my|an?)\\b"
-        const val SO_LEADING_IN = "$SO\\s+$LED_INTO"
-        const val A_FRESH_START = "(good|great|cool|perfect|let['\u2019]s|let me)\\b"
+        const val A_FRESH_START = "($SO|good|great|cool|perfect|nice|yeah|well|wait|let['\u2019]s|let me)\\b"
         val THOUGHTS = listOf("ah", "hmm", "mm", "uh", "um", SO, "well")
         val AGREEMENTS = listOf("okay", "ok", "alright", "all right", "got it", "gotcha")
         val REACTIONS = listOf(OH, "oh no", "oh man", "ugh", "aw", "aw man", "ah man", "man")

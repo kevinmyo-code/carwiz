@@ -30,6 +30,10 @@ class DoubledOpenerTest {
         "Alright cool. Plug it in." to "cool. Plug it in.",
         "Okay let's look at it." to "let's look at it.",
         "Okay let me see." to "let me see.",
+        "Okay nice, that helps." to "nice, that helps.",
+        "Okay yeah, that's the belt." to "yeah, that's the belt.",
+        "Okay wait, which side is it on?" to "wait, which side is it on?",
+        "Well yeah, I'd do it soon." to "yeah, I'd do it soon.",
     )
 
     @Test
@@ -46,6 +50,8 @@ class DoubledOpenerTest {
         "Okay so that\u2019s the catalyst." to "that\u2019s the catalyst.",
         "Okay, so far it holds." to "so far it holds.",
         "Alright, so much for that coil." to "so much for that coil.",
+        "Okay so quick question, does it click?" to "so quick question, does it click?",
+        "Okay so P0171 is a lean code." to "so P0171 is a lean code.",
     )
 
     @Test
