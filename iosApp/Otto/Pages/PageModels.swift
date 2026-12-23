@@ -23,11 +23,18 @@ struct PageModels: ViewModifier {
                 if phase == .background {
                     carWalk.finish()
                 }
-                guard case .liveData = open else { return }
-                if phase == .background {
-                    live.leave()
-                } else {
-                    live.show()
+                switch open {
+                case .home, .car:
+                    if phase == .active {
+                        homeWarmUp.homeShown()
+                    }
+                case .liveData:
+                    if phase == .background {
+                        live.leave()
+                    } else {
+                        live.show()
+                    }
+                default: break
                 }
             }
             .onDisappear { turn(to: nil) }
