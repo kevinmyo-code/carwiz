@@ -264,6 +264,26 @@
       "sha256": "efb1a0b6c7987453f1bf9ca9081e66805c9fb2ab8e3760d55f6f0c8a14dbcfce"
     },
     {
+      "id": "noted_ack_alright_0",
+      "kind": "NotedAck",
+      "words": "Alright.",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "noted_ack_alright_0.m4a",
+      "ms": 522,
+      "sha256": "085ed176a3ad3655d0b7653d2bd963503397393fbf572c9171c497bfea211c98"
+    },
+    {
+      "id": "noted_ack_alright_1",
+      "kind": "NotedAck",
+      "words": "Alright.",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "noted_ack_alright_1.m4a",
+      "ms": 537,
+      "sha256": "0158cac97e9c4dbca63a5a0616416261ab122fe64f98053aaae140ea7b539302"
+    },
+    {
       "id": "question_ack_hmm_0",
       "kind": "QuestionAck",
       "words": "Hmm.",
@@ -282,6 +302,106 @@
       "file": "question_ack_hmm_1.m4a",
       "ms": 540,
       "sha256": "c2dc4dac776ec9f86e664372001ba2f75ca569b1730e002b1605b4870622aa6b"
+    },
+    {
+      "id": "question_ack_so_0",
+      "kind": "QuestionAck",
+      "words": "So,",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_so_0.m4a",
+      "ms": 506,
+      "sha256": "227baa414c72ce8ba305aca95cfaed2c1cbc7048bfb32f7614a2865f0cdc8640"
+    },
+    {
+      "id": "question_ack_so_1",
+      "kind": "QuestionAck",
+      "words": "So,",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_so_1.m4a",
+      "ms": 559,
+      "sha256": "3ef8ce1d8bca29c2dbf818d1bc79237b41918a418a5a71dae7d7096bdccef6f2"
+    },
+    {
+      "id": "question_ack_well_0",
+      "kind": "QuestionAck",
+      "words": "Well,",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_well_0.m4a",
+      "ms": 437,
+      "sha256": "c3f9af4571fe180413770060610b7657927fef6b8a3cffcdbd6db3ffa44e809d"
+    },
+    {
+      "id": "question_ack_well_1",
+      "kind": "QuestionAck",
+      "words": "Well,",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_well_1.m4a",
+      "ms": 451,
+      "sha256": "764b1642c4c0c39353c1875382ef22ca9d9df72fbe1475942d65d58dc3a97790"
+    },
+    {
+      "id": "question_ack_um_0",
+      "kind": "QuestionAck",
+      "words": "Um,",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_um_0.m4a",
+      "ms": 607,
+      "sha256": "0908c0c2ed48be2b98becd71ceda37af2a84b5277639129b339dd6784f6e0f6d"
+    },
+    {
+      "id": "question_ack_um_1",
+      "kind": "QuestionAck",
+      "words": "Um,",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_um_1.m4a",
+      "ms": 555,
+      "sha256": "37ef269dba4d20b7a09476b2fd8fd1417bacd44e53e63ff2d8e15c03384f240a"
+    },
+    {
+      "id": "question_ack_uh_0",
+      "kind": "QuestionAck",
+      "words": "Uh,",
+      "take": 0,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_uh_0.m4a",
+      "ms": 479,
+      "sha256": "8c0ec727769c19888ce4990884a395a95a37c1f8a5fa0b7a9816472a43597389"
+    },
+    {
+      "id": "question_ack_uh_1",
+      "kind": "QuestionAck",
+      "words": "Uh,",
+      "take": 1,
+      "style": "{\"speed\":1.5}",
+      "file": "question_ack_uh_1.m4a",
+      "ms": 609,
+      "sha256": "5bd89b78e712fc37fb614f18375f0e02700f7c2d961677e04ed555a4de1c1351"
+    },
+    {
+      "id": "upset_ack_ugh_0",
+      "kind": "UpsetAck",
+      "words": "Ugh.",
+      "take": 0,
+      "style": "{\"emotion\":\"sympathetic\",\"speed\":1.5}",
+      "file": "upset_ack_ugh_0.m4a",
+      "ms": 510,
+      "sha256": "a9a26a6f5bfdb53596b15b331f00211e09f8707f5b40df9309d9e187478d0006"
+    },
+    {
+      "id": "upset_ack_ugh_1",
+      "kind": "UpsetAck",
+      "words": "Ugh.",
+      "take": 1,
+      "style": "{\"emotion\":\"sympathetic\",\"speed\":1.5}",
+      "file": "upset_ack_ugh_1.m4a",
+      "ms": 538,
+      "sha256": "d9047a86ee0d018c036e1071546aa2ea1909f7935bdc8227a66a56de23e7bdeb"
     },
     {
       "id": "apology_sorry_i_lost_you_there_say_0",
