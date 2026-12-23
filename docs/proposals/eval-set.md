@@ -4,7 +4,7 @@ Kevin agreed on 2026-12-19 to two ideas for Otto. The first idea keeps real call
 
 ## What changes
 
-- Real calls become test cases that a laptop replays against Otto's real brain, Claude Haiku 4.5 on Bedrock, over the simulated car. A change to the brief, a tool, or the model runs on the same cases before and after, and the runner says whether the change is clearly better, clearly worse, or inside the noise.
+- Real calls become test cases that a laptop replays against Otto's real brain, the Claude model that answers his calls, over the simulated car. A change to the brief, a tool, or the model runs on the same cases before and after, and the runner says whether the change is clearly better, clearly worse, or inside the noise.
 - Each diagnosis that Otto gives is saved on the car as a ranked list of repair kinds. When the user logs a fix, Otto links the entry to the open diagnosis. A code that does not come back after the fix confirms it.
 - The server counts how often Otto's top guess and his top three guesses matched the confirmed fix, by code family. That count is Otto's diagnosis score, and it is the data that would make fine-tuning worth it later.
 

@@ -1,6 +1,6 @@
 # Recommendation: speech vendors for Otto's voice
 
-Status: reference only. On 2026-12-12 Kevin ruled to keep the whole voice cascade on Gemini, to keep the vendor count low (see #82). The recommendation below is not adopted. Speed work stays inside Gemini. The page keeps the vendor facts in case the choice comes back. Since 2026-12-20 the apps no longer call Gemini. Every call uses [direct voice](../direct-voice.md): Cartesia Ink and Sonic, and Claude Haiku 4.5 on Amazon Bedrock. Every figure was read on 2026-12-12 unless it says otherwise. Each number carries one of these labels:
+Status: reference only. On 2026-12-12 Kevin ruled to keep the whole voice cascade on Gemini, to keep the vendor count low (see #82). The recommendation below is not adopted. Speed work stays inside Gemini. The page keeps the vendor facts in case the choice comes back. Since 2026-12-20 the apps no longer call Gemini. Every call uses [direct voice](../direct-voice.md): Cartesia Ink and Sonic, and Claude Haiku 5.5 at Anthropic since 2026-12-23. Every figure was read on 2026-12-12 unless it says otherwise. Each number carries one of these labels:
 
 - **measured**: Otto's own logs.
 - **third-party measured**: a benchmark that the vendor did not run.
