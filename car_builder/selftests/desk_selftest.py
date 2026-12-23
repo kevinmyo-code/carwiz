@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from car_builder.desk import Desk
@@ -70,6 +71,21 @@ class DeskSelftest(unittest.TestCase):
         self.shelf.drop(BUILD)
         self.assertEqual(self.ask("PUT", f"/builds/{BUILD}/photos/{WALK_JSON}", WALK, shown)[0], 409)
         self.assertEqual(self.ask("POST", f"/builds/{BUILD}/start", shown=shown)[0], 409)
+        self.assertEqual(self.hired, [BUILD])
+
+    def test_a_start_that_modal_refused_can_be_tried_again(self) -> None:
+        self.send_walk()
+        refusals = [RuntimeError("Modal took no job")]
+
+        def hire(build: str) -> None:
+            if refusals:
+                raise refusals.pop()
+            self.hired.append(build)
+
+        self.desk = replace(self.desk, hire=hire)
+        with self.assertRaises(RuntimeError):
+            self.ask("POST", f"/builds/{BUILD}/start")
+        self.assertEqual(self.ask("POST", f"/builds/{BUILD}/start")[0], 202)
         self.assertEqual(self.hired, [BUILD])
 
     def test_a_start_names_the_photos_that_did_not_arrive(self) -> None:

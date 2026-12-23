@@ -44,7 +44,7 @@ It reads the repository secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`. The z
 | Request to the desk | Pass | What it does |
 | --- | --- | --- |
 | `PUT /builds/:id/photos/:file` | `photos` | Keeps one photo, or `walk.json`, of at most 6 MB. `409` once the build started. |
-| `POST /builds/:id/start` | `photos` | Starts the build and answers `202`. `409` with `photos_missing` names the files to send again. `409` with `already_started` means that a build is running or done. |
+| `POST /builds/:id/start` | `photos` | Starts the build and answers `202`. `409` with `photos_missing` names the files to send again. `409` with `already_started` means that a build is running or done. When Modal takes no job, it answers `500`, and `start` works again. |
 | `GET /builds/:id` | `car` | Answers the zip. |
 | `DELETE /builds/:id` | `car` | Deletes the zip. |
 

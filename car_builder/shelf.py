@@ -56,6 +56,9 @@ class Shelf:
             (self.place(build_id) / "started").touch()
         return missing
 
+    def unstart(self, build_id: str) -> None:
+        (self.place(build_id) / "started").unlink()
+
     def missing(self, build_id: str) -> list[str]:
         photos = self.photos_of(build_id)
         if not (photos / WALK_JSON).is_file():
