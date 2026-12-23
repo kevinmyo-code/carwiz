@@ -324,9 +324,9 @@ class CarDashboardTest {
     @Test
     fun aCarWithNoPictureOffersToAddOne() {
         show(car("Corolla"))
-        compose.onNodeWithText("Add a photo").performClick()
-        compose.onNodeWithText("Choose a photo").assertExists()
-        compose.onNodeWithText("Remove photo").assertDoesNotExist()
+        compose.onNodeWithText("Add photo").performClick()
+        compose.onNodeWithText("Gallery").assertExists()
+        compose.onNodeWithText("Remove").assertDoesNotExist()
     }
 
     @Test
