@@ -255,12 +255,13 @@ class LookUpsAheadTest {
     }
 
     @Test
-    fun aSlowLookUpIsLeftToTheModelAndTheQuickOneBeforeItIsKept() = runTest {
+    fun aSlowLookUpRunsAgainWhenTheModelAsksForItAndTheQuickOneBeforeItIsKept() = runTest {
         val model = model(listOf(monitorTests), reply)
         val tools = gti(bothAnswers, takesMsFor = mapOf(monitorTests.name to 150))
         assertEquals(listOf("Your catalyst is wearing out."), otto(model, tools).answer(recallsAndMisfires).words())
         val first = listOf(recallsAndMisfires) + answered(recalls)
         assertEquals(listOf(first, first + answered(monitorTests)), model.asked.map { it.conversation })
+        assertEquals(listOf(recalls, monitorTests, monitorTests), tools.ran)
     }
 
     @Test
