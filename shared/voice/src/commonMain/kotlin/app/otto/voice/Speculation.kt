@@ -16,6 +16,7 @@ class Speculation private constructor(private val live: LiveBlock, private val p
     private val events = Channel<ModelEvent>(Channel.UNLIMITED)
     private val firstEvent = CompletableDeferred<TimeMark>()
     private val failed = CompletableDeferred<Unit>()
+    private val firstSentence = FirstSentence()
     private val started = timer.stopwatch()
     private var settled = false
     private lateinit var streaming: Job
@@ -40,6 +41,8 @@ class Speculation private constructor(private val live: LiveBlock, private val p
 
     fun guesses(words: ModelMessage.UserSaid): Boolean = wordsOf(guess) == wordsOf(words)
 
+    fun readyFor(words: ModelMessage.UserSaid): Boolean = guesses(words) && firstSentence.isWhole && !failed.isCompleted
+
     fun liveFor(turn: ModelMessage.FromUser): LiveBlock? = live.takeIf { isFor(turn) }
 
     fun playbooksFor(turn: ModelMessage.FromUser): PlaybooksAhead? = playbooks.takeIf { isFor(turn) }
@@ -57,6 +60,7 @@ class Speculation private constructor(private val live: LiveBlock, private val p
         try {
             model.stream(request().also { guessed.complete(it) }).collect {
                 firstEvent.complete(timer.stopwatch())
+                firstSentence.feed(it)
                 events.send(it)
             }
             events.close()

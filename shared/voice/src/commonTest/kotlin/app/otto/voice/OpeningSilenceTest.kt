@@ -33,7 +33,7 @@ class OpeningSilenceTest {
                 delay(TEXT_AFTER_QUICK_SOUND_MS)
                 emit(ReplyText("You have one code.", Tone.Advisor))
             },
-            heard = CompletableDeferred("Why is the car shaking at idle?"),
+            heard = CompletableDeferred(HeardWords("Why is the car shaking at idle?")),
         ) {}
     }
 

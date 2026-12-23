@@ -53,7 +53,7 @@ class SentenceSpeech(
         onSpoken: (SpokenSentence) -> Unit,
         guard: ToneGuard,
         asker: TurnAsker,
-        heard: Deferred<String>?,
+        heard: Deferred<HeardWords>?,
         userDone: suspend () -> Unit,
         onAudio: () -> Unit,
     ): Unit = coroutineScope {

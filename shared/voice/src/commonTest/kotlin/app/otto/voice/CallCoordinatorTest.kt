@@ -256,7 +256,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     fun aSpokenTurnHandsSpeechTheUsersWordsOnceTheyAreFinalSoOttoCanAcknowledgeThem() = runTest {
         val call = CoordinatedCall(this, aTurn)
         call.coordinator.call()
-        assertEquals(listOf("Any codes on my car?"), call.speechOut.heards.map { it?.await() })
+        assertEquals(listOf("Any codes on my car?"), call.speechOut.heards.map { it?.await()?.text })
     }
 
     @Test
@@ -267,7 +267,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
             call.coordinator.type("Is it safe to drive?")
         }
         call.coordinator.call()
-        assertEquals(listOf<Deferred<String>?>(null), call.speechOut.heards)
+        assertEquals(listOf<Deferred<HeardWords>?>(null), call.speechOut.heards)
     }
 
     @Test
