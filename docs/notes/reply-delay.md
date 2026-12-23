@@ -100,14 +100,14 @@ All these times stop when the phone hands the first audio to its speaker. The fi
 
 Sonic starts every take with near silence. In 71 raw takes of Otto's voice, a median 125 ms passed before the first sample over 100, where full scale is 32,767. The shortest time was 35 ms, and the longest 241 ms. The phone played it, so the user waited for it on every answer.
 
-Since 2026-12-23 `OpeningSilence` in `shared/voice` leaves it out, on both apps.
+Since 2026-12-23 `LeadingSilence` in `shared/voice` leaves it out, on both apps.
 
 - It cuts everything up to 10 ms before the first sample over 100. That was a median 115 ms in the 71 takes. The level is low so that a breath or a soft "s", "h", or "f" stays.
 - It never cuts more than the time that nothing has played. So the pause behind a quick sound or an earlier sentence stays as long as Sonic meant it.
 - The sound starts once 200 ms of it are in hand, or its sentence has ended. Until now the silence gave a slow network time to catch up. In three takes on the laptop, 200 ms of sound were in hand 5 to 13 ms after the first piece.
 - A sentence with no sound at all plays whole, so it still counts as said.
 
-The log line `silence_cut` gives the length of each cut, and `first_audio` is now the first word. To compare a call with an older one, add about 0.1 s to the older call. Nobody has timed the cut on a phone yet, or heard it over a car's Bluetooth.
+The log line `silence_cut` gives the length of each cut, and `first_audio` is then the first word. Right behind a quick sound the cut is shorter or missing, and the silence that is left still plays before the word. To compare a call with an older one, add about 0.1 s to the older call. Nobody has timed the cut on a phone yet, or heard it over a car's Bluetooth.
 
 ## A sound on nearly every turn
 
