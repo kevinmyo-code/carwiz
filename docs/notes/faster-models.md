@@ -1,8 +1,43 @@
 # Language models that might answer sooner
 
-Kevin asked on 2026-12-23 for a priced test of faster models against Claude Haiku 4.5, the model that answers Otto's calls. This note holds what the public pages said that day. Nobody has timed any of these models with Otto's own request yet. Read [where a reply's delay goes](reply-delay.md) first.
+Kevin asked on 2026-12-23 for a priced test of faster models against Claude Haiku 4.5 on Amazon Bedrock, the model that answers Otto's calls. This note holds the result, and what the public pages said that day. Read [where a reply's delay goes](reply-delay.md) first.
 
-**No model that a phone can call is clearly faster than Haiku 4.5 on Bedrock.** The best public number, for Qwen3.8 on Cerebras, would save about 0.25 s of a reply that takes about 1.4 s.
+**Claude Haiku 5.5, straight from Anthropic, had its first sentence ready about 0.15 s sooner, for about an eighth of the price.** It passed about as many of the model gates. But its replies were longer, and in 2 of 77 it talked about "the user" to the user. Nobody has timed it on a phone. Whether to switch is Kevin's decision, and he has not made it yet.
+
+## What the test found
+
+The test ran once, on 2026-12-23 at about 03:45 UTC, from Kevin's laptop, and cost $0.24. Both models got the same requests in turn, over connections that stayed open. Every request is about a made-up car. The times are medians.
+
+| | Haiku 4.5, Bedrock | Haiku 5.5, Anthropic |
+| --- | --- | --- |
+| First word, 20 car questions | 574 ms | 494 ms |
+| First sentence, 20 car questions | 754 ms | 604 ms |
+| Whole reply, 20 car questions | 946 ms | 873 ms |
+| First sentence, 57 model gates | 716 ms | 589 ms |
+| Gates passed, one run each | 54 | 51 |
+| Words in a reply, 20 car questions, on average | 35 | 45 |
+| Price of the test's requests | $0.218 | $0.024 |
+
+Request for request, Haiku 5.5's first sentence came 153 ms sooner on the questions, with a 95% range of 88 to 246 ms. On the gates it came 125 ms sooner, with a range of 64 to 168 ms.
+
+The phone may gain more or less. The laptop's trip there and back took 49 to 53 ms to Bedrock and 21 to 25 ms to Anthropic. The phone's trip to Bedrock takes about 100 ms, and nobody has timed its trip to Anthropic.
+
+### What each model got wrong
+
+Six gates failed only with Haiku 5.5, and three only with Haiku 4.5. Each gate ran once, so that gap can be chance.
+
+- **Seven of the nine misses are good answers that the gate refuses for one word.** A9 refuses "a good reliability record", because Otto must not cite records. M4 refuses "that's not proof the problem is gone". The others are A4, M5, and P2 for Haiku 5.5, and PC2 and PD for Haiku 4.5.
+- **GS2 is a real miss of Haiku 5.5.** It told the user that the car was "the user's own 2016 Honda Accord", and did not offer to switch back to it.
+- **M7 is a real miss of Haiku 4.5.** It tried to connect the adapter when the user only asked about an earlier call.
+- **A10 passes, but the user would notice it.** Haiku 5.5 began with "The user asked about midsize trucks, not their Accord".
+
+### Before a switch
+
+1. Tell Haiku 5.5 to speak to the user as "you", and to keep its replies short. The brief asks for about 20 words, and neither model keeps to that.
+2. Let the seven checks accept those good answers, and run the gates again. One run of all 57 on Haiku 5.5 costs about $0.02.
+3. Give the phone a key for Anthropic. See [whether a phone can call it](#whether-a-phone-can-call-it).
+4. Name Anthropic as the company that gets the call's text, in the privacy policy and on the screens where users agree. They name Amazon Bedrock now.
+5. Time it on a phone.
 
 ## Compare the first sentence, not the first token
 
@@ -18,6 +53,7 @@ The estimates below add the time to write 25 tokens to the first token. Haiku 5.
 | Haiku 4.5, Bedrock | 392 ms | 144 | 566 ms | [Vercel](https://ai-gateway.vercel.sh/v1/models/anthropic/claude-haiku-4.5/endpoints) |
 | Haiku 4.5, Anthropic | 304 ms | 99 | 557 ms | Vercel |
 | Haiku 5.5, Anthropic | 495 ms | 247 | 630 ms | [Vercel](https://ai-gateway.vercel.sh/v1/models/anthropic/claude-haiku-5.5/endpoints) |
+| Haiku 5.5, Bedrock | 2,694 ms | 235 | 2,835 ms | Vercel |
 | Qwen3.8 27B, Cerebras | 575 ms | 2,798 | 584 ms | [Vercel](https://ai-gateway.vercel.sh/v1/models/alibaba/qwen3.8-27b/endpoints) |
 
 The two sources disagree about Anthropic and about Cerebras. Both report the traffic of all their users, which mixes long and short prompts, and thinking on and off. So they cannot settle a gap of 0.1 s. The same request, sent to each host in turn, can.
@@ -55,21 +91,14 @@ The price is for a call of 10 turns. It counts 25 requests, because the app send
 
 Compare the mistakes only inside one test, because PhoneBench is the harder one. It does not list Haiku 4.5. The people who make PhoneLLM also make PhoneBench. Neither test asks about cars.
 
-## The test
+## Time another model
 
-Kevin approved this test on 2026-12-23, for up to $0.75. It waits for the two keys that he makes at Anthropic and at Cloudflare.
+`tools/bench/model_speed/run.py` ran the test. Kevin approved that one run on 2026-12-23, so [ask before you run it again](../cloud-agents.md#ask-before-any-paid-run).
 
-1. Ask each model the same 20 car questions, inside the same call about a made-up car, and time the first sentence. Haiku 4.5 on Bedrock is the control.
-2. Give the 57 [model gates](../../tools/gates/README.md) only to a model whose first sentence comes at least 0.1 s sooner. Run Haiku 4.5 beside it.
+1. It asks each model the same 20 car questions, inside the same call, and times the first sentence. Haiku 4.5 on Bedrock is the control.
+2. With `--answers`, it gives each model the 57 [model gates](../../tools/gates/README.md) instead. Pay for that only when a model's first sentence comes at least 0.1 s sooner.
 
-A phone can call both of the models that it tries:
-
-- **Haiku 5.5 from Anthropic,** with thinking off. Anthropic's API does not have the limit of 0 tokens that Kevin's Bedrock account has for it. The same key times Haiku 4.5 there too.
-- **PhoneLLM Mini Alpha 2 on Cloudflare.** Nobody has published its speed.
-
-Qwen3.8 on Cerebras could join on its free trial. But it needs a server in between, and each call would cost 2.5 times as much as today.
-
-`tools/bench/model_speed/run.py` runs both steps. It signs in to Bedrock with the AWS CLI's `carwiz` login. It reads `ANTHROPIC_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` from `local.properties`, or from the file that `--properties` names, and leaves out a model whose key is missing. [Ask before you run it](../cloud-agents.md#ask-before-any-paid-run).
+It signs in to Bedrock with the AWS CLI's `carwiz` login. It reads `ANTHROPIC_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` from `local.properties`, or from the file that `--properties` names, and leaves out a model whose key is missing.
 
 ```
 ./gradlew :androidApp:dumpGates
@@ -77,7 +106,11 @@ python tools/bench/model_speed/run.py --confirm-spend
 python tools/bench/model_speed/run.py --confirm-spend --models haiku-5.5-anthropic --answers --cap 0.50
 ```
 
-To time another model, add it to `tools/bench/model_speed/models.py` and its price to `tools/gates/prices.py`.
+To add a model, put it in `tools/bench/model_speed/models.py` and its price in `tools/gates/prices.py`. These are still untimed:
+
+- **Haiku 5.5 on Bedrock.** A switch there would need no new company and no new key. But Kevin's account has a limit of 0 tokens a minute for it, which only AWS can raise. On Vercel it is much slower than from Anthropic. That number mixes thinking on and off, so it may not hold for Otto.
+- **PhoneLLM Mini Alpha 2 on Cloudflare.** Nobody has published its speed. The runner can time it once there is a Cloudflare key.
+- **Qwen3.8 on Cerebras.** It could join on its free trial. But it needs a server in between, and each call would cost 2.5 times as much as today.
 
 ## Other ways to start sooner
 
