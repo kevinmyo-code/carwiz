@@ -1,40 +1,33 @@
 package app.otto.sims
 
-import app.otto.anthropic.AnthropicLanguageModel
 import app.otto.anthropic.MessagesRequest
 import app.otto.voice.OkHttpModelLink
-import app.otto.voice.VoiceLog
 import java.io.File
-import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import kotlin.time.TimeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import okhttp3.OkHttpClient
 
 class SimulateCalls {
     @Test
     fun runsEveryScenarioAgainstHaikuAtAnthropic() = runBlocking {
-        val key = requireNotNull(System.getenv(KEY_VARIABLE)?.takeIf(String::isNotBlank)) { "set $KEY_VARIABLE in local.properties or the environment, then run ./gradlew :androidApp:simulateCalls" }
+        val key = AnthropicHaiku.key("simulateCalls")
         val runs = System.getProperty(RUNS_PROPERTY)?.toInt() ?: DEFAULT_RUNS
-        val wanted = System.getProperty(SCENARIOS_PROPERTY).orEmpty().split(',').filter(String::isNotBlank)
         val out = File(requireNotNull(System.getProperty(OUT_PROPERTY)) { "run it with ./gradlew :androidApp:simulateCalls" })
-        val scenarios = SimScenarios.all().filter { wanted.isEmpty() || it.name in wanted }
-        require(scenarios.isNotEmpty()) { "no scenario named ${wanted.joinToString()}" }
+        val scenarios = SimScenarios.chosen()
         out.deleteRecursively()
         out.mkdirs()
-        val http = OkHttpClient.Builder().connectTimeout(CONNECT_S, TimeUnit.SECONDS).readTimeout(READ_S, TimeUnit.SECONDS).build()
+        val link = OkHttpModelLink(AnthropicHaiku.http())
         val parallel = Semaphore(System.getProperty(PARALLEL_PROPERTY)?.toInt() ?: DEFAULT_PARALLEL)
         val records = scenarios.flatMap { scenario -> (1..runs).map { run -> scenario to run } }.map { (scenario, run) ->
             async {
                 parallel.withPermit {
                     val record = try {
-                        SimWorld(scenario).call(AnthropicLanguageModel(ApiKeyModelLink(OkHttpModelLink(http)), { key }, TimeSource.Monotonic, VoiceLog {}))
+                        SimWorld(scenario).call(AnthropicHaiku.model(link, key))
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (trouble: Exception) {
@@ -59,15 +52,11 @@ class SimulateCalls {
     }
 
     companion object {
-        const val KEY_VARIABLE = "ANTHROPIC_API_KEY"
         const val RUNS_PROPERTY = "otto.sims.runs"
-        const val SCENARIOS_PROPERTY = "otto.sims.only"
         const val PARALLEL_PROPERTY = "otto.sims.parallel"
         const val OUT_PROPERTY = "otto.sims.out"
         private const val DEFAULT_RUNS = 3
         private const val DEFAULT_PARALLEL = 4
-        private const val CONNECT_S = 10L
-        private const val READ_S = 60L
         private const val REPLY_SHOWN = 100
     }
 }
