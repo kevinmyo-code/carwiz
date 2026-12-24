@@ -46,7 +46,7 @@ internal class CallMarksTest : CoordinatedCallTest() {
         val call = SpokenCall(this, turns)
         call.wordsAt(2_650)
         call.coordinator.call()
-        assertEquals(listOf(TurnMark.TurnStart(CallState.Listening), TurnMark.TurnStart(CallState.Thinking)), call.marks.all<TurnMark.TurnStart>())
+        assertEquals(listOf(TurnMark.TurnStart(CallState.Speaking), TurnMark.TurnStart(CallState.Thinking)), call.marks.all<TurnMark.TurnStart>())
         assertEquals(listOf(TurnMark.ReplyCut(CutReason.TurnStart, shownChars = "You have ".length, spokenChars = 0)), call.marks.all<TurnMark.ReplyCut>())
     }
 
@@ -75,7 +75,7 @@ internal class CallMarksTest : CoordinatedCallTest() {
         assertEquals(emptyList(), call.marks.all<TurnMark.FillerPlayed>())
         assertEquals(emptyList(), call.marks.all<TurnMark.ReplyCut>().filter { it.reason != CutReason.HangUp })
         assertEquals(emptyList(), call.marks.all<TurnMark.GreetingCut>())
-        assertEquals(listOf(TurnMark.TurnStart(CallState.Listening), TurnMark.TurnStart(CallState.Listening)), call.marks.all<TurnMark.TurnStart>())
+        assertEquals(listOf(TurnMark.TurnStart(CallState.Speaking), TurnMark.TurnStart(CallState.Listening)), call.marks.all<TurnMark.TurnStart>())
     }
 
     @Test
