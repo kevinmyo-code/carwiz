@@ -13,7 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class PlaybooksAheadTest {
+class LookUpsAheadTest {
     private val marks = RecordedMarks()
     private val cards = CallCards()
     private val whatsWrong = ModelMessage.UserSaid("What's wrong with my car?")
@@ -22,8 +22,11 @@ class PlaybooksAheadTest {
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
-    private fun TestScope.otto(model: LanguageModel, car: CarSnapshot, playbooks: CodePlaybooks = FakeCodePlaybooks()) = ModelAndTools(
-        model, LiveCarTools(FakeCarReadings(), car, playbooks), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, marks),
+    private fun TestScope.otto(model: LanguageModel, car: CarSnapshot, playbooks: CodePlaybooks = FakeCodePlaybooks()) =
+        otto(model, LiveCarTools(FakeCarReadings(), car, playbooks))
+
+    private fun TestScope.otto(model: LanguageModel, tools: CarTools) = ModelAndTools(
+        model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, marks),
         unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }, cards = cards,
     )
 
@@ -34,6 +37,17 @@ class PlaybooksAheadTest {
 
     private fun lookedUp(vararg codes: String): List<ModelMessage> =
         codes.map { ModelMessage.ToolCalled(lookUp(it)) } + codes.map { ModelMessage.ToolAnswered("code_playbook", told(it)) }
+
+    private val recalls = ModelEvent.ToolCall("look_up_known_issues", emptyMap())
+    private val monitorTests = ModelEvent.ToolCall("read_monitor_tests", emptyMap())
+    private val recallsAndMisfires = ModelMessage.UserSaid("Any recalls on this car, and which cylinder is misfiring?")
+    private val bothAnswers = mapOf(recalls.name to "One open recall.", monitorTests.name to "Cylinder 2 misfired 40 times.")
+
+    private fun gti(answers: Map<String, String>, takesMsFor: Map<String, Long> = emptyMap()) =
+        FakeCarTools(answers, gtiWithACatalystCode, obdLinkConnected, takesMsFor = takesMsFor)
+
+    private fun answered(call: ModelEvent.ToolCall): List<ModelMessage> =
+        listOf(ModelMessage.ToolCalled(call), ModelMessage.ToolAnswered(call.name, bothAnswers.getValue(call.name)))
 
     private fun FakeLanguageModel.firstAsked() = asked.first().conversation
 
@@ -203,5 +217,73 @@ class PlaybooksAheadTest {
         val oil = ModelMessage.UserSaid("When is my oil change due?")
         otto(model, gtiWithACatalystCode).answer(oil).toList()
         assertEquals(listOf<ModelMessage>(oil), model.firstAsked())
+    }
+
+    @Test
+    fun aRecallQuestionIsAnsweredInOneModelRoundWithTheRecallsAlreadyInIt() = runTest {
+        val model = model(reply)
+        val asked = ModelMessage.UserSaid("Are there any open recalls on my car?")
+        otto(model, gti(bothAnswers)).answer(asked).toList()
+        assertEquals(listOf(asked) + answered(recalls), model.asked.single().conversation)
+    }
+
+    @Test
+    fun aCodesPlaybookComesBeforeTheGuidesAskedForInTheSameTurn() = runTest {
+        val tools = gti(mapOf("repair_guide" to "No guides."))
+        val asked = ModelMessage.UserSaid("What's wrong with my car, and how do I replace the catalytic converter?")
+        otto(model(reply), tools).answer(asked).toList()
+        assertEquals(listOf(lookUp("P0420"), ModelEvent.ToolCall("repair_guide", emptyMap())), tools.ran)
+    }
+
+    @Test
+    fun moreCodesThanTheLimitStillLeaveRoomForTheOtherLookUps() = runTest {
+        val tools = gti(mapOf("repair_guide" to "No guides.")).also { it.snapshot = codes("P0301", "P0171", "P0420", "P0128") }
+        otto(model(reply), tools).answer(ModelMessage.UserSaid("What's wrong with my car, and how do I replace the coils?")).toList()
+        assertEquals(listOf("repair_guide"), tools.ran.map { it.name })
+    }
+
+    @Test
+    fun theFreezeFrameCardShowsOnceTheTurnIsAnsweredAndNotForADroppedGuess() = runTest {
+        val asked = ModelMessage.UserSaid("What's in the freeze frame?")
+        val otto = otto(model(reply), LiveCarTools(FakeCarReadings(frame = misfireFrame), gtiWithACatalystCode))
+        val dropped = otto.speculate(this, asked)
+        delay(200)
+        dropped.discard(SpeculationLoss.KeptTalking)
+        assertEquals(emptyList(), cards.deck.value.cards)
+        otto.answer(asked).toList()
+        assertEquals(listOf<CallCard>(CallCard.FreezeFrame(misfireFrame)), cards.deck.value.cards)
+    }
+
+    @Test
+    fun aSlowLookUpRunsAgainWhenTheModelAsksForItAndTheQuickOneBeforeItIsKept() = runTest {
+        val model = model(listOf(monitorTests), reply)
+        val tools = gti(bothAnswers, takesMsFor = mapOf(monitorTests.name to 150))
+        assertEquals(listOf("Your catalyst is wearing out."), otto(model, tools).answer(recallsAndMisfires).words())
+        val first = listOf(recallsAndMisfires) + answered(recalls)
+        assertEquals(listOf(first, first + answered(monitorTests)), model.asked.map { it.conversation })
+        assertEquals(listOf(recalls, monitorTests, monitorTests), tools.ran)
+    }
+
+    @Test
+    fun theLookUpsShareOneTimeLimit() = runTest {
+        val model = model(reply)
+        val tools = gti(bothAnswers, takesMsFor = mapOf(recalls.name to 60, monitorTests.name to 60))
+        otto(model, tools).answer(recallsAndMisfires).toList()
+        assertEquals(listOf(recallsAndMisfires) + answered(recalls), model.firstAsked())
+    }
+
+    @Test
+    fun aFailedLookUpIsLeftOutAndTheOneAfterItIsKept() = runTest {
+        val model = model(reply)
+        otto(model, gti(bothAnswers - recalls.name)).answer(recallsAndMisfires).toList()
+        assertEquals(listOf(recallsAndMisfires) + answered(monitorTests), model.firstAsked())
+        assertEquals(listOf(VendorWait.Tool), marks.all<TurnMark.VendorFailed>().map { it.wait })
+    }
+
+    @Test
+    fun aRecallLookUpDoesNotBackAClaimThatOttoSavedSomething() = runTest {
+        val model = model(listOf(ModelEvent.Text("I've noted that. You have one open recall.")), reply)
+        otto(model, gti(bothAnswers)).answer(ModelMessage.UserSaid("Are there any open recalls on my car?")).toList()
+        assertEquals(ToolClaim.Saved.note, model.asked.last().conversation.last())
     }
 }

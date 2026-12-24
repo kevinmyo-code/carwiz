@@ -158,7 +158,7 @@ class BackgroundToolsTest {
         val model = model(listOf(findPort), onIt, listOf(findPort), listOf(ModelEvent.Text("It's under the dash.")))
         val tools = portTools(takesMs = 5_000)
         val answerer = answerer(model, tools)
-        answerer.answer(whereIsThePort).words()
+        answerer.answer(ModelMessage.UserSaid("I'm ready to plug it in.")).words()
         delay(3_000)
         answerer.answer(ModelMessage.UserSaid("Found it yet?")).words()
         assertEquals(listOf(findPort), tools.ran)

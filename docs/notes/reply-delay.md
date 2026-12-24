@@ -1,6 +1,6 @@
 # Where a reply's delay goes
 
-Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, shows his calls since then, says what the move to Claude Haiku 5.5 and [smaller requests](#requests-that-make-the-trip-once) change, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
+Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, shows his calls since then, says what the move to Claude Haiku 5.5, [smaller requests](#requests-that-make-the-trip-once), and [look-ups before the model asks](#look-ups-before-the-model-asks) change, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
 
 ## The measured delay
 
@@ -210,6 +210,68 @@ A free test in the cloud timed how long the first byte of the answer took over a
 - **Ink's last words should come about 0.03 s sooner on Android.** The phone sends sound on the same socket every 32 ms, so `finalize` had to wait too. In a second test, the answer to it came about 32 ms sooner with Nagle's algorithm off, for trips of 30, 65, and 100 ms. The quick sound waits for those words, so it should gain the same.
 - **Nobody has timed any of this on a phone yet.** The phone's trip to Anthropic is unknown.
 - **The iPhone gets only the smaller size for certain.** Its `NSURLSession` has no switch for Nagle's algorithm, and Apple's pages do not say whether it is on there.
+
+## Look-ups before the model asks
+
+An answer that needs a tool is the slowest kind, because the model is asked twice. Since version 0.1.116 the app looks a trouble code's playbook up by itself. On 2026-12-23 Kevin asked whether a decision model could speed up the other tools. A decision model is a small, fast model that only picks one of a few options, such as which tool to run.
+
+Kevin's 34 calls since 2026-12-16 hold 116 spoken turns with a measured answer. In 17 of them the answer waited for a tool. Its first audio came a median 2,302 ms after the last word, against 1,411 ms for the other turns.
+
+| Tool | Turns that waited for it | Can the app run it first? |
+| --- | --- | --- |
+| `code_playbook` | 7 | Yes, and it does since 0.1.116 |
+| `save_car_details` | 5 | No. The model picks what to save. |
+| `log_service` | 2 | No, for the same reason |
+| `look_up_known_issues` | 1 | Yes |
+| `repair_guide` | 1 | Yes |
+| `read_freeze_frame` with `read_monitor_tests` | 1 | Yes |
+| `read_drive_history` | 1 | Yes |
+
+- **About 1 turn in 30 could gain.** From 0.1.116 on, 1 of 27 turns waited for a tool.
+- **The model takes the time, not the tool.** In the last four rows the tool took 9 to 93 ms. Before it could run, the model spent 646 to 945 ms on a reply that only asked for it, and once 3.3 s. A look-up that the app runs first saves that whole reply.
+
+| Way to decide | One decision, median | Price for 1M input tokens | Key |
+| --- | --- | --- | --- |
+| [Jev](https://flaviocopes.com/jev-api-key/) by TypeSafe AI | 83 to 325 ms | $0.042 | Must stay on a server |
+| [OpenAI Decisions](https://systemonemodels.org/models/openai-decisions-api/) with `gpt-6-luna` | About 130 to 220 ms | $0.10 | Its docs show only a normal API key |
+| Word rules on the phone | Under 1 ms | Free | None |
+
+The times of the first two come from their makers and from other people's tests. Nobody has timed them for Otto.
+
+- **A decision model needs a relay.** A phone must not hold such a key, and Kevin has ruled out a relay in a voice turn. An open model such as [Clef Flash](https://blog.cloudflare.com/clef-decision-models/) would need a server of Otto's own.
+- **The driver's words would go to one more company.** The privacy policy and the agreement on the first call would have to name it.
+- **Word rules cost no time and no money.** They miss about half of the unusual ways to ask. A miss costs the second request, as before.
+
+So the app decides by word rules, in both apps. [The architecture](../architecture.md#look-ups-before-the-model-asks) lists the look-ups and how they run.
+
+### How well the rules find a question
+
+Two AI writers with no view of the rules made up 400 sentences that need one of eight look-ups, and 400 that only sound like it. They were told to vary how people talk, and to name the thing itself in only a few. A third wrote 400 ordinary turns that need no look-up. The rules were written with half of the sentences in view. For the other half, only the totals were read. There is one exception. An earlier version of the rules had 12 false alarms in that half, and those sentences were read and fixed.
+
+| Sentences | In view | Held out |
+| --- | --- | --- |
+| Need a look-up, and get it | 131 of 200 | 91 of 200 |
+| Only sound like it, and set one off | 0 of 200 | 1 of 200 |
+| Ordinary turns that set one off | 0 of 200 | 0 of 200 |
+
+### What the rules do on recorded calls
+
+The rules also ran over the 124 spoken turns of Kevin's 34 calls, on his laptop. Only the counts left it. The test gave every turn a set-up car, with and without an adapter. So it shows what the words ask for, not what the app would have run in that call.
+
+| | Count |
+| --- | --- |
+| Turns whose words set off a look-up | 10 |
+| Of these, turns that did not ask for it | 0 |
+| Of these, turns in which the model had called that tool too | 3 |
+| Of these, turns that the model had answered without it | 7 |
+| Turns in which the model had called one of these tools, and the words set nothing off | 4 |
+
+An AI session read the 10 turns to judge whether the driver asked. No person has checked it.
+
+- **The gain is real and rare.** Of the 4 turns that waited for one of these tools, the rules catch 2. The model's first reply took 646 and 774 ms there, and that wait is gone.
+- **More answers rest on checked facts.** In the 7 turns that the model answered without the tool, its request would now hold the look-up.
+- **The misses are vague.** Two turns asked how to do a job that only an earlier turn had named. One asked Otto to read the car, without saying what. One was half a sentence.
+- The first run caught 8 turns. It missed 2 that asked for "the history", because the rules knew only "drive history" and "past drives". They know it now, so those 2 turns say nothing about new wording.
 
 ## What is left, and needs a test first
 
