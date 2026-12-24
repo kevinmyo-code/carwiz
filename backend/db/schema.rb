@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_000200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_000300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -315,6 +315,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000200) do
     t.string "reason", limit: 20
     t.datetime "asked_at", null: false
     t.string "email_digest", limit: 64
+    t.integer "asked_again", default: 0, null: false
     t.index ["asked_at"], name: "index_tester_requests_on_asked_at"
     t.index ["email"], name: "index_tester_requests_on_email", unique: true
     t.index ["email_digest"], name: "index_tester_requests_on_email_digest", unique: true

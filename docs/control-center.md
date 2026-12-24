@@ -1,6 +1,6 @@
 # Control center
 
-Kevin asked on 2026-12-19 for one dashboard that shows the health of the business and the cost of every vendor. He chose a live page on the backend over the claude.ai cost artifact. The page is `GET /admin` on the backend. It asks for the admin key, `FEEDBACK_READ_KEY`, once and keeps it in the browser.
+Kevin asked on 2026-12-19 for one dashboard that shows the health of the business and the cost of every vendor. He chose a live page on the backend over the claude.ai cost artifact. The page is `GET /admin` on the backend. It asks for the admin key, `FEEDBACK_READ_KEY`, and keeps it in the browser for 12 hours.
 
 ## What it shows
 
@@ -10,7 +10,7 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 | Repair data: how many cases the server holds, by grade, how many wait for a result, how many have engine readings from before and after the repair, and how many allow each use | `GET /admin/metrics`, from the same cases | Every minute |
 | Open cases: each case that waits for a repair or its proof, with its grade | `GET /admin/open_cases`, from the same cases | Once, when the page opens |
 | Wrong guesses: each first guess that a repair proved wrong, what the repair was, the version of Otto that guessed, and a button that opens the text of the call | `GET /admin/wrong_guesses`, from the same cases, and `GET /call_transcripts/<id>` for a call | Once, when the page opens |
-| Tester requests: who asked on the website to join the test, with a button that deletes one and a button that copies the Android emails for Play Console | `GET /admin/tester_requests` | Once, when the page opens |
+| Tester requests: who asked on the website to join the test, how many times each asked again, a button that deletes the picked ones, and a button that copies the Android emails for Play Console | `GET /admin/tester_requests` | Once, when the page opens |
 | Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
 | Anthropic, for calls and consults | A link to the cost page of the Claude Console. The tile says "not set up", because [the cost API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) needs an Admin API key, and the backend has none. The estimated cost below counts Anthropic's part. | Not read |
 | Users, calls, talk minutes, consults, estimated cost per day and per user, caps hit, feedback, diagnostic log batches today | `GET /admin/metrics`, from the backend's own tables | Every minute |

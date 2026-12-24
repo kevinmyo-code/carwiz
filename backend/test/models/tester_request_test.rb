@@ -11,17 +11,17 @@ class TesterRequestTest < ActiveSupport::TestCase
     TesterRequest.keep({ name: "Sam Lee", email:, phone: "iPhone", car_make:, car_year: 2011, reason: nil })
   end
 
-  def rows = TesterRequest.order(:id).map { [ it.email, it.car_make ] }
+  def rows = TesterRequest.order(:id).map { [ it.email, it.car_make, it.asked_again ] }
 
   [ true, false ].each do |on|
     position = "with the switch #{on ? "on" : "off"}"
 
-    test "#{position}, a request that an older server took is found by its email and gets new answers" do
+    test "#{position}, a request that an older server took is found by its email and keeps its answers" do
       OlderServer.takes_tester_request(car_make: "Honda")
 
       with_seal(on) { keep(car_make: "Mazda") }
 
-      assert_equal [ [ EMAIL, "Mazda" ] ], rows
+      assert_equal [ [ EMAIL, "Honda", 1 ] ], rows
       assert_equal TesterRequest.digest(EMAIL), TesterRequest.sole.email_digest
     end
 
@@ -32,7 +32,7 @@ class TesterRequestTest < ActiveSupport::TestCase
 
         with_seal(on) { keep(car_make: "Kia") }
 
-        assert_equal [ [ EMAIL, "Kia" ] ], rows
+        assert_equal [ [ EMAIL, "Mazda", 1 ] ], rows
       end
     end
   end
@@ -42,7 +42,7 @@ class TesterRequestTest < ActiveSupport::TestCase
 
     OlderServer.takes_tester_request(car_make: "Honda")
 
-    assert_equal [ [ EMAIL, "Honda" ] ], rows
+    assert_equal [ [ EMAIL, "Honda", 0 ] ], rows
   end
 
   test "the longest name and email of the form fit when they are sealed" do
@@ -60,7 +60,7 @@ class TesterRequestTest < ActiveSupport::TestCase
 
     keep
 
-    assert_equal [ [ "ana@example.com", "Honda" ], [ EMAIL, "Mazda" ] ], rows
+    assert_equal [ [ "ana@example.com", "Honda", 0 ], [ EMAIL, "Mazda", 0 ] ], rows
   end
 
   test "the limit counts the requests that have no digest" do
