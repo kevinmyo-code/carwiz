@@ -4,7 +4,7 @@ This page holds the answers that Otto gives in the Data safety form of Play Cons
 
 Google's definitions decide each answer:
 
-- Data is **collected** when it leaves the phone, even when no server keeps it. Data that only goes to a service provider that works for Otto, such as Cartesia, Anthropic, Amazon Bedrock, or Gemini, is **not shared**.
+- Data is **collected** when it leaves the phone, even when no server keeps it. Data that only goes to a service provider that works for Otto, such as Cartesia, Anthropic, or Amazon Bedrock, is **not shared**.
 - Data that no longer points to anybody is **not shared** either, by [Play's guide to the form](https://support.google.com/googleplay/android-developer/answer/10787469). So the counts that Otto may give other owners from [repair cases](../privacy-policy.md#repair-cases) change no answer.
 - Data is **processed ephemerally** when it is kept only in memory and only for as long as one request needs it.
 
