@@ -3,10 +3,17 @@ import SwiftUI
 struct VinSaysBlock: View {
     let vin: CheckShown.VinSays
     let buying: Bool
+    let onLookUpAgain: () -> Void
 
     var body: some View {
         Block(head: Words.checkVinSays, spacing: 0) {
             FactRow(name: Words.detailVin, value: vin.vin, face: .code)
+            if let trouble = vin.lookupTrouble {
+                Quiet(text: trouble == .noAnswer ? Words.checkLookupFailed : Words.checkVinUnknown)
+            }
+            if vin.canLookUpAgain {
+                TextButton(text: Words.tryAgain, action: onLookUpAgain)
+            }
             if let decoded = vin.decoded {
                 ForEach(CheckWords.vinLines(decoded)) { line in
                     FactRow(name: line.label, value: line.value)

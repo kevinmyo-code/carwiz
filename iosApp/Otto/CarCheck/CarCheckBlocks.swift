@@ -93,7 +93,7 @@ private struct CheckedCarBlocks: View {
 
     @ViewBuilder private var vinSays: some View {
         if let vin = found.vinSays {
-            VinSaysBlock(vin: vin, buying: check.reason == .buying)
+            VinSaysBlock(vin: vin, buying: check.reason == .buying, onLookUpAgain: actions.onLookUpAgain)
         }
     }
 }

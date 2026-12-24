@@ -73,6 +73,34 @@ private struct FoundCodeRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, OttoSpace.row)
             .accessibilityElement(children: .combine)
+            if let repair = code.repair {
+                CodeRepairLines(repair: repair)
+            }
         }
+    }
+}
+
+private struct CodeRepairLines: View {
+    let repair: CheckShown.CodeRepair
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: OttoSpace.near) {
+            TextButton(text: open ? Words.checkRepairHide : Words.checkRepair) { open.toggle() }
+            if open {
+                OttoText(Words.codeFixCost(repair.costLow, repair.costHigh), .strong)
+                    .fixedSize(horizontal: false, vertical: true)
+                Muted(text: Words.codeCauses)
+                VStack(spacing: 0) {
+                    ForEach(Array(repair.causes.enumerated()), id: \.offset) { index, cause in
+                        NumberedRow(number: index + 1, title: cause, ruled: index > 0)
+                    }
+                }
+                Muted(text: Words.codeFix)
+                Plain(text: repair.fix)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, open ? OttoSpace.row : 0)
     }
 }

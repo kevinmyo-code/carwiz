@@ -11,6 +11,7 @@ extension HealthHistoryShown {
         headline: .codesOn(count: 2, since: day(12, 8)),
         note: Note(at: day(12, 18), finding: .codesFound),
         engineLight: [span(from: (12, 12), to: (12, 18), in: weeks)],
+        engineLightOnNow: true,
         lanes: [
             Lane(
                 code: "P0301",
@@ -45,6 +46,7 @@ extension HealthHistoryShown {
         headline: .noCodes(since: day(11, 21)),
         note: Note(at: day(12, 20), finding: .allClear),
         engineLight: [span(from: (7, 14), to: (7, 25), in: months), span(from: (8, 16), to: (9, 5), in: months)],
+        engineLightOnNow: false,
         lanes: [
             Lane(
                 code: "P0171",

@@ -16,6 +16,7 @@ enum CodesStep {
     struct Told {
         let title: String
         let body: String
+        var needsAdapter = false
     }
 
     case idle
@@ -54,9 +55,9 @@ extension CodesStep {
         case let asking as CodesAskingView:
             self = .asking(asking.stored.map { Stored(code: $0.code, meaning: CarCodes.meaning($0.meaning)) })
         case let failed as CodesScanFailedView:
-            self = .told(Told(title: Words.scanFailedTitle, body: CodesStep.named(CodesStep.misses, failed.why)))
+            self = .told(Told(title: Words.scanFailedTitle, body: CodesStep.named(CodesStep.misses, failed.why), needsAdapter: failed.why == CodesStep.noAdapter))
         case let refused as CodesRefusedView:
-            self = .told(Told(title: Words.notClearedTitle, body: CodesStep.named(CodesStep.refusals, refused.why)))
+            self = .told(Told(title: Words.notClearedTitle, body: CodesStep.named(CodesStep.refusals, refused.why), needsAdapter: refused.why == CodesStep.noAdapter))
         case let ended as CodesEndedView:
             self = .told(CodesStep.named(CodesStep.ends, ended.end))
         default:
@@ -71,8 +72,10 @@ extension CodesStep {
         return value
     }
 
+    private static let noAdapter = "NoAdapter"
+
     private static let misses: [String: String] = [
-        "NoAdapter": Words.scanMissedNoAdapter,
+        noAdapter: Words.scanMissedNoAdapter,
         "NoAnswer": Words.scanMissedNoAnswer,
         "CodesNotRead": Words.scanMissedCodesNotRead,
         "AnotherCar": Words.scanMissedAnotherCar,
@@ -80,7 +83,7 @@ extension CodesStep {
     ]
 
     private static let refusals: [String: String] = [
-        "NoAdapter": Words.clearRefusedNoAdapter,
+        noAdapter: Words.clearRefusedNoAdapter,
         "NoCar": Words.clearRefusedNoCar,
         "AnotherCar": Words.clearRefusedAnotherCar,
         "CarUnknown": Words.clearRefusedCarUnknown,

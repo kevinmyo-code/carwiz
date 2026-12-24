@@ -12,7 +12,7 @@ class NewCodeAlertView internal constructor(val code: String, val pending: Boole
 
 class NewCodesAlertView internal constructor(val codes: List<String>) : DriveAlertView(CODES)
 
-class HotEngineAlertView internal constructor(val coolant: String) : DriveAlertView("car-alert-heat")
+class HotEngineAlertView internal constructor(val coolant: String) : DriveAlertView(HEAT)
 
 class TrimMovedAlertView internal constructor(val bank: Int, val from: String, val to: String) : DriveAlertView(TRIM)
 
@@ -29,5 +29,6 @@ internal fun driveAlertView(alert: DriveAlert, make: String?, units: Units): Dri
     DriveAlert.CarWentSilent -> CarSilentAlertView
 }
 
+internal const val HEAT = "car-alert-heat"
 private const val CODES = "car-alert-codes"
 private const val TRIM = "car-alert-trim"

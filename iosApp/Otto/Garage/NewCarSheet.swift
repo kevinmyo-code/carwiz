@@ -23,6 +23,7 @@ struct NewCarSheet: View {
             Field(label: Words.carNameOptional, text: $name, help: Words.carNameHelp)
             if let onJustCheck {
                 TonalButton(text: Words.newCarJustCheck, action: onJustCheck)
+                Muted(text: Words.newCarJustCheckHelp)
             }
         } buttons: {
             TonalButton(text: Words.notNow, action: onDismiss)
@@ -35,6 +36,9 @@ struct NewCarSheet: View {
     }
 
     private func words(_ addOnly: Bool) -> String {
+        if let vin = offer.vin, let mistyped = offer.couldBe.first(where: { $0.mistyped }) {
+            return Words.newCarMistyped(vin, mistyped.name)
+        }
         switch (addOnly, offer.vin) {
         case let (true, vin?):
             return Words.newCarBody(vin)

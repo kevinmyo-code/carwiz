@@ -1,5 +1,7 @@
 package app.otto.ios
 
+import app.otto.cartools.CodeRepair
+import app.otto.cartools.codeRepair
 import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.BmwCode
@@ -25,7 +27,9 @@ class CarSaysView internal constructor(
     val vinNote: String?,
 )
 
-class FoundCodeView internal constructor(val code: String, val pending: Boolean, val meaning: FoundMeaningView)
+class FoundCodeView internal constructor(val code: String, val pending: Boolean, val meaning: FoundMeaningView, val repair: CodeRepairView?)
+
+class CodeRepairView internal constructor(val causes: List<String>, val fix: String, val costLow: Int, val costHigh: Int)
 
 sealed class FoundMeaningView
 
@@ -56,7 +60,7 @@ class DrivesSinceClearView internal constructor(val drives: Int, val atLeast: Bo
 internal fun carSaysView(guest: GuestCar, units: Units): CarSaysView? {
     val read = guest.scan ?: return null
     return CarSaysView(
-        codes = read.foundCodes?.map { FoundCodeView(it.code, it.pendingOnly, foundMeaning(it, guest.details)) },
+        codes = read.foundCodes?.map { FoundCodeView(it.code, it.pendingOnly, foundMeaning(it, guest.details), codeRepair(it.code, guest.details)?.let(::codeRepairView)) },
         storedNotRead = read.missesStoredCodes,
         bmwNotRead = read.bmwCodes is BmwEngineCodes.NotRead,
         selfChecks = read.prePurchase?.monitors?.let { SelfChecksView(it.incomplete, it.supported) },
@@ -65,6 +69,8 @@ internal fun carSaysView(guest: GuestCar, units: Units): CarSaysView? {
         vinNote = guest.vinNote?.name,
     )
 }
+
+private fun codeRepairView(repair: CodeRepair) = CodeRepairView(repair.causes.map(String::capitalized), repair.fix, repair.costLowUsd, repair.costHighUsd)
 
 private fun foundMeaning(code: CarCode, car: CarDetails): FoundMeaningView {
     val shared = DtcCode.parse(code.code)

@@ -30,10 +30,11 @@ struct CodeLaneRow: View {
 
 struct EngineLightRow: View {
     let spans: [HealthHistoryShown.Span]
+    let onNow: Bool
     let window: HealthHistoryShown.Window
 
     var body: some View {
-        LaneRow(name: Words.healthLight, type: .strong, end: Words.healthLightOn(spans.count), spoken: HealthHistoryWords.spoken(light: spans, in: window)) {
+        LaneRow(name: Words.healthLight, type: .strong, end: onNow ? Words.healthOnNow : Words.healthLightOn(spans.count), spoken: HealthHistoryWords.spoken(light: spans, in: window)) {
             LaneBar(bars: spans.map { LaneBar.Bar(span: $0, mark: .stored) }, repairs: [])
         }
     }

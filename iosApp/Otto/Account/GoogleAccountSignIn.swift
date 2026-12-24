@@ -32,6 +32,10 @@ enum GoogleAccountSignIn {
         }
     }
 
+    static var isSetUp: Bool {
+        clientId != nil
+    }
+
     private static var clientId: String? {
         guard let id = Bundle.main.object(forInfoDictionaryKey: "OttoGoogleClientID") as? String, !id.isEmpty else { return nil }
         return id

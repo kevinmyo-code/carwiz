@@ -219,9 +219,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         Dispatchers.IO,
     )
 
-    private val driveAlerts = graph.driveAlerts { alert, make, silent ->
-        alerts.post(DriveAlertNotice(alert, driveAlertView(alert, make, graph.units()), silent, garageLog))
-    }
+    private val driveAlerts = graph.driveAlerts(PhoneDriveAlerts(alerts, graph.units, garageLog))
 
     private var starting: Job? = null
 

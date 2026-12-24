@@ -38,6 +38,7 @@ struct LogbookEntrySheet: View {
     let purpose: Purpose
     let distanceSymbol: String
     let wrongFields: (LogbookEntry) -> Set<String>
+    let mileageTooHigh: (String) -> Bool
     let onSave: (LogbookEntry) -> Void
     let onDismiss: () -> Void
     let problems: [FixProblem]
@@ -48,6 +49,7 @@ struct LogbookEntrySheet: View {
         purpose: Purpose,
         distanceSymbol: String,
         wrongFields: @escaping (LogbookEntry) -> Set<String>,
+        mileageTooHigh: @escaping (String) -> Bool,
         onSave: @escaping (LogbookEntry) -> Void,
         onDismiss: @escaping () -> Void,
         problems: [FixProblem]
@@ -55,6 +57,7 @@ struct LogbookEntrySheet: View {
         self.purpose = purpose
         self.distanceSymbol = distanceSymbol
         self.wrongFields = wrongFields
+        self.mileageTooHigh = mileageTooHigh
         self.onSave = onSave
         self.onDismiss = onDismiss
         self.problems = problems
@@ -79,7 +82,7 @@ struct LogbookEntrySheet: View {
             if case .written = entry.work {
                 Field(label: Words.logbookWork, text: $entry.words, placeholder: Words.logbookWorkHint, capitals: .sentences)
             }
-            Field(label: Words.logbookMileage, text: $entry.mileage, keyboard: .numberPad, unit: distanceSymbol, wrong: wrong.contains("Mileage") ? Words.logbookMileageWrong : nil)
+            Field(label: Words.logbookMileage, text: $entry.mileage, keyboard: .numberPad, unit: distanceSymbol, help: mileageTooHigh(entry.mileage) ? MaintenanceWords.odometerFarAbove : nil, wrong: wrong.contains("Mileage") ? Words.logbookMileageWrong : nil)
             if purpose.linksFix, !problems.isEmpty {
                 FixChoice(problems: problems, entry: $entry)
             }

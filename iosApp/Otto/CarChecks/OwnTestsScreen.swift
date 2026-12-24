@@ -4,6 +4,7 @@ struct OwnTestsScreen: View {
     let shown: OwnTests
     let canReadAgain: Bool
     let onReadAgain: () -> Void
+    let onAdapter: () -> Void
     let onBack: () -> Void
 
     var body: some View {
@@ -17,7 +18,12 @@ struct OwnTestsScreen: View {
                 case .noneShared:
                     Block { Plain(text: Words.ownTestsNone) }
                 case let .unavailable(why):
-                    Block { Plain(text: why) }
+                    Block {
+                        Plain(text: why)
+                        if !canReadAgain {
+                            TonalButton(text: Words.adapterTitle, action: onAdapter)
+                        }
+                    }
                 case let .reported(report):
                     ReportBlocks(report: report)
                 }

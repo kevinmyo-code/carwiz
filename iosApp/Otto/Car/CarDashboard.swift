@@ -31,6 +31,7 @@ struct CarActions {
 
 struct CarDashboard<Asks: View>: View {
     let car: GarageShown.Car
+    let hotAt: String?
     let scan: GarageShown.Scan
     let callLive: Bool
     let actions: CarActions
@@ -56,6 +57,9 @@ struct CarDashboard<Asks: View>: View {
     }
 
     @ViewBuilder private var glance: some View {
+        if let hotAt {
+            StatusBlock(tone: .alert, icon: nil, word: Words.driveAlertHot, line: Words.driveAlertHotText(hotAt))
+        }
         CarHealth(car: car)
         if !car.missing.isEmpty {
             MissingDetailsMarker(missing: car.missing, onOpen: editDetails)
@@ -71,7 +75,7 @@ struct CarDashboard<Asks: View>: View {
         }
         OttosTakeSection(take: car.take, onAsk: callLive ? nil : actions.onAsk)
         if car.lastScan?.codesCount != 0, let codes = car.codes {
-            CodesSection(codes: codes, onOpen: { onGo(.check(car.id, .troubleCode($0.code))) })
+            CodesSection(codes: codes, onOpen: { onGo(.check(car.id, .troubleCode($0.code, fromCodes: false))) })
         }
         if let bmw = car.codes?.bmw {
             BmwCodesSection(codes: bmw)

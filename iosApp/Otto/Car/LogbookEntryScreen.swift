@@ -13,6 +13,7 @@ struct LogbookEntryScreen: View {
     let distanceSymbol: String
     let synced: Bool
     let wrongFields: (_ start: LogbookEntry, _ entry: LogbookEntry) -> Set<String>
+    let mileageTooHigh: (String) -> Bool
     let onEditing: (Bool) -> Void
     let onEdit: (_ start: LogbookEntry, _ entry: LogbookEntry) -> Void
     let onDelete: () -> Void
@@ -96,6 +97,7 @@ struct LogbookEntryScreen: View {
                 purpose: .edit(editStart),
                 distanceSymbol: distanceSymbol,
                 wrongFields: { wrongFields(editStart, $0) },
+                mileageTooHigh: mileageTooHigh,
                 onSave: { edited in
                     ask(.nothing)
                     onEdit(editStart, edited)

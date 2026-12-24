@@ -54,7 +54,7 @@ private struct ChartBlock: View {
     var body: some View {
         Block(spacing: OttoSpace.gutter) {
             if !shown.engineLight.isEmpty {
-                EngineLightRow(spans: shown.engineLight, window: shown.window)
+                EngineLightRow(spans: shown.engineLight, onNow: shown.engineLightOnNow, window: shown.window)
             }
             ForEach(shown.lanes) { lane in
                 CodeLaneRow(lane: lane, window: shown.window, showsMeaning: true)
