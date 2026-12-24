@@ -37,15 +37,16 @@ class OttoTalksTest {
         out.deleteRecursively()
     }
 
-    private fun scenario(name: String) = SimScenarios.parse(
+    private fun scenario(name: String, turns: String = """[{"user": "It shakes at idle. What is it?"}]""", ownerIsLive: Boolean = true) = SimScenarios.parse(
         name,
         """
         {"name": "$name", "about": "An invented car.", "adapter": "connected",
          "garage": {"name": "2015 Honda Civic", "make": "HONDA", "model": "Civic", "year": 2015, "engine_liters": 1.8, "cylinders": 4, "fuel": "gasoline", "vin_saved": true},
          "car": {"vin": "19XFB2F50FE012345", "stored": ["P0302"], "live": {"rpm": 700, "coolant_c": 90}},
-         "turns": [{"user": "It shakes at idle. What is it?"}]}
+         "turns": $turns}
         """,
         out,
+        ownerIsLive,
     )
 
     private fun talks(meter: SpendMeter = SpendMeter(NanoUsd.ofUsd(0.25)), brain: (TalkBudget) -> Brain) = OttoTalks(out, meter, limits, key) { _, budget -> brain(budget) }
@@ -67,7 +68,7 @@ class OttoTalksTest {
     @Test
     fun twoOwnersTalkAtOnceThroughTheirOwnMailboxes() = runBlocking {
         val names = listOf("shaky_civic", "loud_civic")
-        val run = async { talks { brain(EchoModel) }.all(names.map(::scenario), parallel = 2) }
+        val run = async { talks { brain(EchoModel) }.all(names.map { scenario(it) }, parallel = 2) }
         for (name in names) {
             assertContains(ottoSaid(name, 1), "You said: It shakes at idle. What is it?")
             assertEquals(1, said(record(name), "user").size)
@@ -81,6 +82,12 @@ class OttoTalksTest {
         assertEquals(listOf("It shakes at idle. What is it?", "Only loud_civic, at 38 °C."), said(record("loud_civic"), "user"))
         assertEquals("the talk is over after 2 turns", File(out, "loud_civic/over.txt").readText())
         assertEquals("0.25", Json.parseToJsonElement(File(out, "spend.json").readText()).jsonObject.getValue("cap_usd").jsonPrimitive.content)
+    }
+
+    @Test
+    fun onlyALiveOwnerMayStartACaseThatHasNoTurns() {
+        assertEquals(emptyList(), scenario("shaky_civic", turns = "[]").turns)
+        assertFailsWith<IllegalArgumentException> { scenario("shaky_civic", turns = "[]", ownerIsLive = false) }
     }
 
     @Test
