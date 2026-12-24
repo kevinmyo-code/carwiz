@@ -115,6 +115,7 @@ class OttoTalksTest {
         val consult = record("shaky_civic").getValue("consults").jsonArray.single().jsonObject
         assertEquals("The coil on cylinder 2.", consult.text("answer"))
         assertContains(consult.text("facts"), "P0302")
+        assertEquals("Can you take a deeper look?", consult.getValue("talk").jsonArray.last().jsonObject.text("said"))
     }
 
     @Test

@@ -207,7 +207,7 @@ class PretendPhonesTest {
         assertEquals("The coil on cylinder 2.", look.text("answer"))
         assertEquals(listOf<String?>("install-token-1"), server.tokensOf("POST /consults"))
         assertEquals(setOf(FakeBackend.REGISTER, "POST /voice_tokens", "POST /consults", "DELETE /install"), server.asked())
-        assertEquals(NanoUsd.ofUsd(0.02) + NanoUsd(3 * (1000 * 100L + 100 * 500L)), meter.spent)
+        assertEquals(NanoUsd.ofUsd(0.11) + NanoUsd(3 * (1000 * 100L + 100 * 500L)), meter.spent)
         assertEquals(emptyList(), tokenFiles())
         out.walk().filter(File::isFile).forEach { file -> tokens.forEach { assertFalse(it in file.readText(), file.name) } }
         assertEquals(tokens.map { "[secret]" }, tokens.map(secrets::hide))
