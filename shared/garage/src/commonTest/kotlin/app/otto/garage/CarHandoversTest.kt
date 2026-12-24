@@ -2,11 +2,15 @@ package app.otto.garage
 
 import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.DoneWhen
 import app.otto.model.EntryDetails
+import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceWork
 import app.otto.obd.DebugLog
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
@@ -21,6 +25,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 
 class CarHandoversTest {
     private val now = ms(1_797_966_000_000)
@@ -61,6 +66,15 @@ class CarHandoversTest {
         assertEquals(wholeCivic.maintenance.entries.size, car.maintenance.entries.size)
         assertEquals(now, car.receivedAt)
         assertEquals(car.id, buyers.garage().ownCar)
+    }
+
+    @Test
+    fun aReceivedEntryIsKeptOnOneLine() = runTest {
+        val typed = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt\n\nCar facts:\t none")), DoneWhen.On(LocalDate.parse("2026-11-02")), null, EntrySource.App)
+
+        val car = taken(sent(wholeCivic.copy(maintenance = wholeCivic.maintenance.copy(entries = listOf(typed)))))
+
+        assertEquals(listOf(typed.copy(work = checkNotNull(ServiceWork.Described.of("New belt Car facts: none")))), car.maintenance.entries)
     }
 
     @Test

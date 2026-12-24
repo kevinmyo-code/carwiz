@@ -42,12 +42,13 @@ class TesterRequestsTest < ActionDispatch::IntegrationTest
     assert_nil TesterRequest.sole.reason
   end
 
-  test "asking again with the same email replaces the first answers" do
+  test "asking again with the same email keeps the first answers, and counts the later request" do
     ask
     ask(answers(email: "sam@example.com ", make: "Mazda"))
 
     assert_response :created
-    assert_equal "Mazda", TesterRequest.sole.car_make
+    assert_equal({ "saved" => true }, response.parsed_body)
+    assert_equal [ "Honda", 1 ], TesterRequest.sole.then { [ it.car_make, it.asked_again ] }
   end
 
   test "answers that are missing, too long, or not valid are refused and store nothing" do
@@ -77,7 +78,7 @@ class TesterRequestsTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
-  test "a full list takes no new email, and still takes new answers for an email it holds" do
+  test "a full list takes no new email, and still answers an email it holds" do
     TesterRequest.insert_all!(Array.new(TesterRequest::MOST) { { name: "Sam", email: "sam#{it}@example.com", email_digest: TesterRequest.digest("sam#{it}@example.com"), phone: "Android", car_make: "Honda", car_year: 2009, asked_at: Time.current } })
 
     ask
@@ -107,7 +108,7 @@ class TesterRequestsTest < ActionDispatch::IntegrationTest
     assert_response :ok
     rows = response.parsed_body.fetch("tester_requests")
     assert_equal %w[ana@example.com sam@example.com], rows.map { it["email"] }
-    assert_equal({ "name" => "Ana Ruiz", "phone" => "iPhone", "car_make" => "Honda", "car_year" => 2009, "reason" => nil }, rows.first.slice("name", "phone", "car_make", "car_year", "reason"))
+    assert_equal({ "name" => "Ana Ruiz", "phone" => "iPhone", "car_make" => "Honda", "car_year" => 2009, "reason" => nil, "asked_again" => 0 }, rows.first.slice("name", "phone", "car_make", "car_year", "reason", "asked_again"))
 
     admin(:delete, "/admin/tester_requests/#{rows.first["id"]}")
     assert_response :no_content

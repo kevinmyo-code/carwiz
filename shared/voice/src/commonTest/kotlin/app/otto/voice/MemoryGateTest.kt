@@ -61,8 +61,8 @@ class MemoryGateTest {
 
     @Test
     fun aVinWrittenWithSpacesOrDashesIsRefused() {
-        val vins = listOf("VIN 1HGCM 82633 A004352", "VIN 1HG-CM8-2633A-004352", "VIN 1 H G C M 8 2 6 3 3 A 0 0 4 3 5 2").map { MemoryChange.Learn(MemoryKind.AboutCar, it) }
-        assertEquals(List(3) { "a VIN" }, refused(*vins.toTypedArray()))
+        val vins = listOf("VIN 1HGCM 82633 A004352", "VIN 1HG-CM8-2633A-004352", "VIN 1 H G C M 8 2 6 3 3 A 0 0 4 3 5 2", "VIN 1HGCM  82633\nA004352", "VIN 1HGCM\u00A082633\tA004352").map { MemoryChange.Learn(MemoryKind.AboutCar, it) }
+        assertEquals(List(vins.size) { "a VIN" }, refused(*vins.toTypedArray()))
     }
 
     @Test
