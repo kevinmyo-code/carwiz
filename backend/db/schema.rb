@@ -10,9 +10,16 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_000400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "account_stops", force: :cascade do |t|
+    t.string "service", limit: 20, null: false
+    t.string "reason", limit: 20, null: false
+    t.datetime "filed_at"
+    t.index ["service", "reason"], name: "index_account_stops_on_service_and_reason", unique: true
+  end
 
   create_table "app_checks", force: :cascade do |t|
     t.uuid "install_id", null: false
