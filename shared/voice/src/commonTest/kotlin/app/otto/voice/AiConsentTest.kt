@@ -21,6 +21,11 @@ class AiConsentTest {
     }
 
     @Test
+    fun agreeingBeforeADeeperLookSentTheCallsWordsAsksAgain() {
+        assertFalse(AiConsent.agreed(2))
+    }
+
+    @Test
     fun agreeingToNewerWordsStillCounts() {
         assertTrue(AiConsent.agreed(AiConsent.VERSION + 1))
     }

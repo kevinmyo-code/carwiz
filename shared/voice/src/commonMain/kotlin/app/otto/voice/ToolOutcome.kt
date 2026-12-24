@@ -3,7 +3,7 @@ package app.otto.voice
 sealed interface ToolOutcome {
     val result: String
 
-    data class Told(override val result: String) : ToolOutcome
+    data class Told(override val result: String, val cards: List<CallCard> = emptyList()) : ToolOutcome
 
     data class Saved(override val result: String, val save: CleanSave) : ToolOutcome
 

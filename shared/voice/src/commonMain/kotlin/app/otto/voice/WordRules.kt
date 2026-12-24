@@ -5,6 +5,7 @@ internal object WordRules {
 
     fun build() {
         AckChoice.of(A_PLAIN_FACT)
+        HardCaseClue.heardIn(A_PLAIN_FACT)
         AskedLookUp.due(cue = null, A_PLAIN_FACT, before = emptyList(), CarSnapshot.NoCar, AdapterSeen.Never)
     }
 }

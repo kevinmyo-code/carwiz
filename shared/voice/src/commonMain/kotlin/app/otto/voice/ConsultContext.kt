@@ -8,4 +8,5 @@ data class ConsultContext(
     val consultedThisTurn: Boolean,
     val ottoSpokeThisTurn: Boolean,
     val offeredLastTurn: ConsultWhy?,
+    val hardCase: HardCase? = null,
 )

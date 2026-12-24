@@ -1,6 +1,6 @@
 require "socket"
 
-class FakeGemini
+class FakeAnthropic
   Request = Data.define(:method, :target, :headers, :body)
 
   class Reply

@@ -31,12 +31,12 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
       body = metrics
 
       assert_response :ok
-      assert_equal({ "total" => 3, "robots" => 0, "new_today" => 1, "new_7d" => 1, "new_30d" => 3, "active_today" => 2, "active_7d" => 2, "active_30d" => 2, "estimated_cents_30d" => 95, "returning_7d" => 1 }, body["users"])
-      assert_equal({ "starts_on" => "2026-12-01", "calls" => 2, "talk_minutes" => 30.0, "consults" => 1, "estimated_cents" => 95, "installs_at_spend_cap" => 0 }, body["month"])
+      assert_equal({ "total" => 3, "robots" => 0, "new_today" => 1, "new_7d" => 1, "new_30d" => 3, "active_today" => 2, "active_7d" => 2, "active_30d" => 2, "estimated_cents_30d" => 103, "returning_7d" => 1 }, body["users"])
+      assert_equal({ "starts_on" => "2026-12-01", "calls" => 2, "talk_minutes" => 30.0, "consults" => 1, "estimated_cents" => 103, "installs_at_spend_cap" => 0 }, body["month"])
       today = body["days"].last
       assert_equal 30, body["days"].size
-      assert_equal({ "day" => "2026-12-19", "new_installs" => 1, "active_installs" => 2, "calls" => 1, "talk_minutes" => 10.0, "consults" => 1, "estimated_cents" => 33 }, today)
-      assert_equal [ { "install" => old.id.first(8), "estimated_cents" => 95, "talk_minutes" => 30.0, "consults" => 1 } ], body["top_spenders"]
+      assert_equal({ "day" => "2026-12-19", "new_installs" => 1, "active_installs" => 2, "calls" => 1, "talk_minutes" => 10.0, "consults" => 1, "estimated_cents" => 41 }, today)
+      assert_equal [ { "install" => old.id.first(8), "estimated_cents" => 103, "talk_minutes" => 30.0, "consults" => 1 } ], body["top_spenders"]
       assert_equal({ "problem" => 1 }, body.dig("signals", "feedback_7d"))
       assert_equal 1, body.dig("signals", "diagnostic_logs_today")
       assert_equal 300, body.dig("caps", "monthly_spend_cap_cents")
@@ -68,7 +68,7 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
       assert_equal [ person.id.first(8) ], body["top_spenders"].map { it["install"] }
       assert_equal({ "feedback_7d" => {}, "diagnostic_logs_today" => 0 }, body["signals"])
       assert_equal 0, body.dig("caps", "installs_at_talk_cap_today")
-      assert_equal({ "charging" => false, "revenue_cents" => 0, "estimated_cost_cents" => 967, "estimated_profit_cents" => -967 }, body["money"])
+      assert_equal({ "charging" => false, "revenue_cents" => 0, "estimated_cost_cents" => 991, "estimated_profit_cents" => -991 }, body["money"])
     end
   end
 
@@ -78,7 +78,7 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
       { 29 => 600, 30 => 6_000 }.each { |ago, seconds| install.voice_talks.create!(call_id: "call-#{ago}", day: Date.current - ago, seconds:) }
       install.consults.create!(why: "user_asked", day: Date.current - 5, answer: "Injector.")
 
-      assert_equal [ 1, 33 ], metrics["users"].values_at("active_30d", "estimated_cents_30d")
+      assert_equal [ 1, 41 ], metrics["users"].values_at("active_30d", "estimated_cents_30d")
     end
   end
 

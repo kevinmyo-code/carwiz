@@ -108,12 +108,12 @@ class DailyExpiryTest < ActiveSupport::TestCase
 
   test "a consult's answer and findings are cleared after 7 days, though the install never consults again" do
     old, failed, recent = [ [ 8.days, "The coil." ], [ 8.days, nil ], [ 6.days, "The coil." ] ].map do |age, answer|
-      @install.consults.create!(why: "user_asked", day: age.ago.to_date, answer:, failed: answer.nil?, findings_hmac: "a" * 64, created_at: age.ago)
+      @install.consults.create!(why: "user_asked", day: age.ago.to_date, answer:, sources: answer && [], failed: answer.nil?, findings_hmac: "a" * 64, created_at: age.ago)
     end
 
     log = capture_log { DailyExpiry.run_once }
 
-    [ old, failed ].each { assert_equal [ nil, nil, "user_asked" ], it.reload.values_at(:answer, :findings_hmac, :why) }
+    [ old, failed ].each { assert_equal [ nil, nil, nil, "user_asked" ], it.reload.values_at(:answer, :sources, :findings_hmac, :why) }
     assert_equal [ "The coil.", "a" * 64 ], recent.reload.values_at(:answer, :findings_hmac)
     assert_match(/consult_answer_expiry cleared=2/, log)
   end

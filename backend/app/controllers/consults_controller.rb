@@ -10,7 +10,7 @@ class ConsultsController < ApplicationController
     when :refused then reply(ask, slot, counts(slot))
     when :all_installs_refused then reply(ask, slot, { error: "today's consults for all installs are used", why: :all_installs_limit })
     when :in_progress then reply(ask, slot, { in_progress: true, **counts(slot) })
-    when :reused then reply(ask, slot, { answer: slot.consult.answer, reused: true, **counts(slot) })
+    when :reused then reply(ask, slot, { **answered(ask, slot.consult), reused: true, **counts(slot) })
     when :reserved then consult(ask, slot)
     end
   end
@@ -18,11 +18,13 @@ class ConsultsController < ApplicationController
   private
 
   def consult(ask, slot)
-    answer = slot.consult.settle { ConsultRun.answer(ask.prompt) }
-    reply(ask, slot, { answer:, reused: false, **counts(slot) })
+    slot.consult.settle { ConsultRun.answer(ask) }
+    reply(ask, slot, { **answered(ask, slot.consult), reused: false, **counts(slot) })
   rescue *ConsultRun::FAILED => e
     fail(ask, e)
   end
+
+  def answered(ask, consult) = ask.talk ? { answer: consult.answer, sources: consult.sources } : { answer: consult.answer }
 
   def refuse_unchecked(ask)
     log(ask, :refused, :forbidden, refused_for: :app_check)

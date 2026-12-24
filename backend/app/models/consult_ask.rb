@@ -1,5 +1,5 @@
-class ConsultAsk < Data.define(:why, :question, :car, :codes, :facts)
-  WHY = %w[user_asked offer_after_codes offer_after_pushback].freeze
+class ConsultAsk < Data.define(:why, :question, :car, :codes, :facts, :talk)
+  WHY = %w[user_asked offer_after_codes offer_after_pushback offer_after_hard_case].freeze
   CODE = /\A[PCBU][0-9A-F]{4}\z/
   MOST_CODES = 50
   CAR_CHARACTERS = 100
@@ -16,8 +16,10 @@ class ConsultAsk < Data.define(:why, :question, :car, :codes, :facts)
     ask = new(**body.slice(*members.map(&:to_s)).symbolize_keys.reverse_merge(members.index_with(nil)))
     problem = ask.problem
     raise ActionController::BadRequest, problem if problem
-    ask
+    ask.talk.nil? ? ask : ask.with(talk: ConsultTalk.parse(ask.talk))
   end
+
+  def initialize(talk: nil, **) = super
 
   def problem
     return "why is not one of #{WHY.join(", ")}" unless WHY.include?(why)
@@ -30,12 +32,21 @@ class ConsultAsk < Data.define(:why, :question, :car, :codes, :facts)
 
   def findings_hmac(key)
     return if codes.empty?
-    OpenSSL::HMAC.hexdigest("SHA256", key, [ car, *codes.uniq.sort ].join("\n"))
+    OpenSSL::HMAC.hexdigest("SHA256", key, findings)
   end
 
-  def prompt = "#{facts}\n\nOwner asks: #{question.presence || "What is wrong with my car?"}"
+  def instruction = talk ? ConsultTalk::INSTRUCTION : INSTRUCTION
+
+  def prompt = [ facts, talk&.prompt, asked ].compact.join("\n\n")
 
   private
+
+  def findings
+    found = codes.uniq.sort
+    talk ? [ car, found, question, talk.owner_said ].to_json : [ car, *found ].join("\n")
+  end
+
+  def asked = "Owner asks: #{question.presence || "What is wrong with my car?"}"
 
   def text?(value, lengths) = value.is_a?(String) && !value.include?("\0") && lengths.cover?(value.length)
 end

@@ -71,9 +71,11 @@ tables:
   consults:
     gone: { with: installs, step: consult_expiry, days: 365 }
     fields:
-      words: [answer]
+      words: [answer, sources]
       usage: [why, day, failed]
       link: [install_id, findings_hmac]
+    inside:
+      sources: server
 
   data_reads:
     gone: { step: data_read_expiry, days: 365 }

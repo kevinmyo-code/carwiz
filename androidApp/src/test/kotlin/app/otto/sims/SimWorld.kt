@@ -34,6 +34,7 @@ import app.otto.model.Units
 import app.otto.model.Vin
 import app.otto.storage.DriveFolder
 import app.otto.voice.CallCarTools
+import app.otto.voice.Consultant
 import app.otto.voice.FeedbackTool
 import app.otto.voice.KnownIssues
 import app.otto.voice.LanguageModel
@@ -107,11 +108,17 @@ class SimWorld(private val scenario: SimScenario) {
         checkup = checkup(),
     )
 
-    suspend fun call(model: LanguageModel): SimRecord = try {
+    suspend fun call(
+        model: LanguageModel,
+        owner: Owner = FixedTurns(scenario.turns),
+        consultant: Consultant = SimConsultant(scenario.consult),
+        afterTurn: suspend (SimRecord) -> Unit = {},
+    ): SimRecord = try {
         seed()
         if (scenario.adapter == SimAdapter.Connected) connectBeforeTheCall()
         val recorded = RecordedModel(model)
-        SimTalk(scenario, answerer(recorded), recorded, background, ::play).talk().copy(afterFailures = afterFailures())
+        val consults = RecordedConsultant(consultant)
+        SimTalk(owner, answerer(recorded, consults), recorded, consults, background, ::play).talk(afterTurn).copy(afterFailures = afterFailures())
     } finally {
         background.cancel()
         scope.cancel()
@@ -135,13 +142,13 @@ class SimWorld(private val scenario: SimScenario) {
             ?: error("the app took no live sweep of the simulated car within $CONNECT_WITHIN: ${watch.live.value.status}")
     }
 
-    private fun answerer(model: LanguageModel) = ModelAndTools(
+    private fun answerer(model: LanguageModel, consultant: Consultant) = ModelAndTools(
         model,
         CallCarTools(carTools, guestReads(), { ZONE }, choice = GarageCarChoice(saved)),
         KnownIssues(NoKnowledge),
         { Recall.Off },
         TurnTimer(TimeSource.Monotonic) {},
-        SimConsultant(scenario.consult),
+        consultant,
         {},
         SaveConfirmations(Random(1)),
         FeedbackTool(team, RecentTurnMarks()) {},

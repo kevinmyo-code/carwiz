@@ -10,8 +10,6 @@ class ServerTestCase < ActiveSupport::TestCase
   self.lock_threads = true
 
   setup do
-    @gemini = FakeGemini.new
-    GeminiUpstream.shared = GeminiUpstream.new(rest: @gemini.url, key: "test-gemini-key")
     @puma_log = StringIO.new
     @backend = Puma::Server.new(Rails.application, nil, { **PUMA.slice(:http_content_length_limit), min_threads: 1, max_threads: 8, log_writer: Puma::LogWriter.new(@puma_log, @puma_log) })
     @backend.add_tcp_listener("127.0.0.1", 0)
@@ -19,10 +17,8 @@ class ServerTestCase < ActiveSupport::TestCase
   end
 
   teardown do
-    @gemini&.stop
     @backend&.stop(true)
     $stderr.write(@puma_log.string) if @puma_log
-    GeminiUpstream.shared = nil
   end
 
   def backend_url(path) = "http://127.0.0.1:#{@backend.connected_ports.first}#{path}"

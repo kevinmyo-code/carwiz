@@ -36,6 +36,7 @@ fun CallCardView(card: CallCard, modifier: Modifier = Modifier) {
         is CallCard.GuidedTest -> GuidedTestCard(card, modifier)
         is CallCard.LeakHunt -> LeakHuntCard(card, modifier)
         is CallCard.Misfire -> MisfireCard(card, modifier)
+        is CallCard.WebPages -> WebPagesCard(card, modifier)
         is CallCard.Adapter -> AdapterCard(card.pick, modifier)
     }
 }
@@ -96,6 +97,16 @@ private fun FreezeFrameCard(frame: StoredFrame.Frame, modifier: Modifier) {
         frame.meaning?.let { Text(it, style = OttoTheme.type.heading, color = OttoTheme.colors.ink) }
         Column {
             Ruled(frame.values) { value -> FrameRow(value) }
+        }
+    }
+}
+
+@Composable
+fun WebPagesCard(card: CallCard.WebPages, modifier: Modifier = Modifier) {
+    val links = LocalUriHandler.current
+    CardFrame(stringResource(R.string.card_pages_label), stringResource(R.string.card_from_the_web), modifier) {
+        Column {
+            Ruled(card.pages) { page -> OpenRow(page.title, page.site, onOpen = { links.openUri(page.url) }) }
         }
     }
 }

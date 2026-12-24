@@ -3,6 +3,8 @@ package app.otto.backend
 import app.otto.voice.ConsultReply
 import app.otto.voice.ConsultRequest
 import app.otto.voice.ConsultWhy
+import app.otto.voice.TalkLine
+import app.otto.voice.WebPage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -12,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 class BackendConsultantTest {
@@ -36,16 +39,48 @@ class BackendConsultantTest {
     }
 
     @Test
-    fun aConsultWaitsFortySecondsForTheAnswer() = runTest {
+    fun theTalkIsSentOldestFirstWithWhoSaidEachLine() = runTest {
+        http.answer(201, """{"answer":"A vacuum leak."}""")
+        consultant.consult(request.copy(talk = listOf(TalkLine(TalkLine.Who.Owner, "It shakes."), TalkLine(TalkLine.Who.Otto, "Only at idle?"))))
+        val talk = Json.parseToJsonElement(checkNotNull(http.sent.single().json)).jsonObject["talk"]
+        assertEquals(Json.parseToJsonElement("""[{"who":"owner","said":"It shakes."},{"who":"otto","said":"Only at idle?"}]"""), talk)
+    }
+
+    @Test
+    fun aConsultWaitsFiftyEightSecondsForTheAnswer() = runTest {
         http.answer(201, """{"answer":"A vacuum leak."}""")
         consultant.consult(request)
-        assertEquals(40.seconds, http.sent.single().readTimeout)
+        assertEquals(58.seconds, http.sent.single().readTimeout)
     }
 
     @Test
     fun aSavedAnswerIsMarkedReused() = runTest {
         http.answer(200, """{"answer":"A vacuum leak.","reused":true,"consults_today":1,"daily_consult_limit":3}""")
         assertEquals(ConsultReply.Answered("A vacuum leak.", reused = true), consultant.consult(request))
+    }
+
+    @Test
+    fun thePagesTheAnswerCitesAreReadAndAnythingElseIsLeftOut() = runTest {
+        val sources = listOf(
+            """{"title":"Rough idle when cold","url":"https://www.magazine.example/a"}""",
+            """{"title":"Not safe","url":"http://magazine.example/b"}""",
+            """{"title":"No address"}""",
+            """"https://magazine.example/c"""",
+            """{"url":"https://forum.example.org/d"}""",
+            """{"title":"The same page","url":"https://forum.example.org/d"}""",
+            """{"title":"Third","url":"https://example.net/e"}""",
+            """{"title":"Fourth","url":"https://example.net/f"}""",
+        )
+        http.answer(201, """{"answer":"A vacuum leak.","sources":[${sources.joinToString()}]}""")
+        val pages = listOf(WebPage("Rough idle when cold", "https://www.magazine.example/a"), WebPage("forum.example.org", "https://forum.example.org/d"), WebPage("Third", "https://example.net/e"))
+        assertEquals(ConsultReply.Answered("A vacuum leak.", reused = false, pages), consultant.consult(request))
+    }
+
+    @Test
+    fun anAnswerWithSourcesThatAreNoListStillCounts() = runTest {
+        http.answer(201, """{"answer":"A vacuum leak.","sources":null}""")
+        http.answer(201, """{"answer":"A vacuum leak.","sources":"none"}""")
+        assertEquals(List(2) { ConsultReply.Answered("A vacuum leak.", reused = false) }, List(2) { consultant.consult(request) })
     }
 
     @Test

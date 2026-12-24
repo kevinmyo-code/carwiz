@@ -60,6 +60,7 @@ private fun cardLabel(card: CallCard): String = when (card) {
     is CallCard.GuidedTest -> "${stringResource(R.string.card_test_label)} ${card.code}"
     is CallCard.LeakHunt -> "${stringResource(R.string.card_leak_label)} ${card.map.title}"
     is CallCard.Misfire -> "${stringResource(R.string.card_misfire_label)} ${card.map.code}"
+    is CallCard.WebPages -> stringResource(R.string.card_pages_label)
     is CallCard.Adapter -> "${stringResource(R.string.card_adapter_label)} ${card.pick.name}"
 }
 
@@ -72,5 +73,6 @@ private fun glyph(card: CallCard): ImageVector = when (card) {
     is CallCard.GuidedTest -> OttoIcons.Check
     is CallCard.LeakHunt -> OttoIcons.Engine
     is CallCard.Misfire -> OttoIcons.Engine
+    is CallCard.WebPages -> OttoIcons.Link
     is CallCard.Adapter -> OttoIcons.Link
 }

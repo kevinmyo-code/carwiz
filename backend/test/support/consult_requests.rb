@@ -7,10 +7,14 @@ module ConsultRequests
   included do
     setup do
       @kept_anthropic_url = Rails.configuration.x.anthropic_url
-      Rails.configuration.x.anthropic_url = @gemini.url
+      @anthropic = FakeAnthropic.new
+      Rails.configuration.x.anthropic_url = @anthropic.url
     end
 
-    teardown { Rails.configuration.x.anthropic_url = @kept_anthropic_url }
+    teardown do
+      @anthropic.stop
+      Rails.configuration.x.anthropic_url = @kept_anthropic_url
+    end
   end
 
   def consult(token, codes: %w[P0301 P0171], car: "Civic", **fields)
@@ -19,12 +23,15 @@ module ConsultRequests
   end
 
   def opus_answers(text = ANSWER, stop: "end_turn", status: 200, usage: nil, model: "claude-opus-5-6")
-    content = [ { type: "thinking", thinking: "Weighing the trims against the misfire.", signature: "c2lnbmVk" }, *([ { type: "text", text: } ] if text) ]
+    opus_replies([ { type: "thinking", thinking: "Weighing the trims against the misfire.", signature: "c2lnbmVk" }, *([ { type: "text", text: } ] if text) ], stop:, status:, usage:, model:)
+  end
+
+  def opus_replies(content, stop: "end_turn", status: 200, usage: nil, model: "claude-opus-5-6")
     vendor_replies({ type: "message", role: "assistant", model:, content:, stop_reason: stop, usage: }.compact.to_json, status:)
   end
 
   def vendor_replies(body, status: 200)
-    @gemini.reply do |out|
+    @anthropic.reply do |out|
       out.head(status, "application/json")
       out.chunk(body)
       out.finish
@@ -33,7 +40,7 @@ module ConsultRequests
 
   def opus_requests
     requests = []
-    requests << @gemini.requests.pop until @gemini.requests.empty?
+    requests << @anthropic.requests.pop until @anthropic.requests.empty?
     requests
   end
 

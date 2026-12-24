@@ -16,6 +16,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 object SimScenarios {
     const val JOURNEYS_PROPERTY = "otto.sims.journeys"
+    private const val ONLY_PROPERTY = "otto.sims.only"
 
     private val scenarioKeys = setOf("name", "about", "garage", "adapter", "car", "turns", "after", "min_passes", "guest_car", "drives", "consultant")
     private val garageKeys = setOf("name", "make", "model", "year", "engine_liters", "cylinders", "fuel", "odometer_miles", "vin_saved", "diagnosis")
@@ -27,13 +28,18 @@ object SimScenarios {
 
     fun journeys(): File = File(requireNotNull(System.getProperty(JOURNEYS_PROPERTY)) { "the test task sets $JOURNEYS_PROPERTY to tools/sims/journeys" })
 
-    fun all(folder: File = journeys()): List<SimScenario> {
-        val files = folder.listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
-        require(files.isNotEmpty()) { "no scenario in $folder" }
-        return files.map { parse(it.nameWithoutExtension, it.readText(), folder) }
+    fun chosen(ownerIsLive: Boolean = false): List<SimScenario> {
+        val wanted = System.getProperty(ONLY_PROPERTY).orEmpty().split(',').filter(String::isNotBlank)
+        return all(ownerIsLive = ownerIsLive).filter { wanted.isEmpty() || it.name in wanted }.also { require(it.isNotEmpty()) { "no scenario named ${wanted.joinToString()}" } }
     }
 
-    fun parse(fileName: String, text: String, folder: File): SimScenario {
+    fun all(folder: File = journeys(), ownerIsLive: Boolean = false): List<SimScenario> {
+        val files = folder.listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
+        require(files.isNotEmpty()) { "no scenario in $folder" }
+        return files.map { parse(it.nameWithoutExtension, it.readText(), folder, ownerIsLive) }
+    }
+
+    fun parse(fileName: String, text: String, folder: File, ownerIsLive: Boolean = false): SimScenario {
         val scenario = Json.parseToJsonElement(text).jsonObject
         val name = scenario.text("name")
         require(name == fileName) { "$fileName.json names its scenario $name; name the file after the scenario" }
@@ -41,7 +47,7 @@ object SimScenarios {
             scenario.only(scenarioKeys, "a scenario")
             require("about" in scenario) { "a scenario says what it checks in \"about\"" }
             val turns = scenario.getValue("turns").jsonArray.map { SimTurns.turn(it.jsonObject, folder) }
-            require(turns.isNotEmpty()) { "a scenario has at least one turn" }
+            require(ownerIsLive || turns.isNotEmpty()) { "a scenario has at least one turn" }
             val car = car(scenario.getValue("car").jsonObject)
             val guest = scenario["guest_car"]?.jsonObject?.let(::car)
             requirePlayable(car, turns.flatMap { it.carDoes }, "car_does")

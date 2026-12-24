@@ -68,6 +68,70 @@ A paid run ignores `scripted`, because the model writes its own turns.
 
 The task prints one line for each run, with PASS or FAIL and the reasons, the tools that each turn called, and the start of Otto's last reply. At the end it prints the model's ID and a table of passes per journey, and writes both to `build/sims/report.md`. Each run's transcript, with every reply, tool call, tool answer, and failure, is in `build/sims/<journey>-<run>.json`. The task fails when a journey passes fewer runs than it needs.
 
+## Let a live owner answer
+
+`talkToOtto` plays the same calls, but the owner's next words are not fixed. A person or a Claude reads each reply from Otto and then writes what the owner says next.
+
+A paid run talks to Otto's live backend, as a phone does. It registers pretend phones there, gets its Anthropic token from `POST /voice_tokens`, and takes each deeper look from `POST /consults`. It needs no Anthropic key.
+
+**A paid run changes the live server.** Each pretend phone counts as a user in `/admin` until the run deletes it. The run also bills the owner's vendor accounts. So the owner must approve both the pretend phones and the cost before every run. See [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run).
+
+The free run touches no network. In it, a fixed model repeats the owner's words, which shows that the files work on your computer.
+
+```
+./gradlew :androidApp:talkToOtto "-Potto.talk.scripted" "-Potto.sims.only=light_on_bmw"
+./gradlew :androidApp:talkToOtto "-Potto.confirmSpend" "-Potto.sims.dir=../otto-evals/cases" "-Potto.talk.capUsd=1.00"
+```
+
+For a paid run, set `OTTO_BACKEND_URL` in `local.properties` or the environment, as a build of the app does. Never write the address in this repository.
+
+Keep the quotes in PowerShell, which otherwise splits each setting at its dot.
+
+Each call has a mailbox, the folder `build/talks/<name>`.
+
+| File | Who writes it | What it holds |
+| --- | --- | --- |
+| `otto-N.txt` | the runner | Otto's reply to turn N. `otto-0.txt` holds the question that he opens with, if he has one. |
+| `owner-N.txt` | the owner | The owner's words for turn N, in UTF-8. |
+| `end.txt` | the owner | Nothing. It ends the call. |
+| `over.txt` | the runner | Why the call is over. Stop waiting for replies when you see it. |
+
+- The first turn of the case is turn 1, so the owner starts with `owner-2.txt`. The runner ignores the case's later turns. When `turns` is `[]`, the owner starts with `owner-1.txt`.
+- Write each file under another name, and then rename it. The runner could otherwise read half of it.
+- Otto takes a deeper look only when the owner asks for one in words that the app knows, such as "Can you take a deeper look?". It does not know "think deeper".
+- `otto-N.txt` waits for a deeper look that the turn started, and ends with what Otto says about it. In a real call he says it when the look comes back and the user is quiet.
+
+`build/talks/<name>.json` is the call's record. The runner writes it again after every turn, so a stopped run keeps what it paid for. Its `consults` list each deeper look, with the question, the car facts, the answer, and whether the answer was `reused`. `build/talks/spend.json` holds the money spent so far. The runner refuses a folder that holds an earlier run.
+
+- `otto.talk.capUsd` is the most that a run may spend by its own count, $0.25 by default. A request starts only when it fits under the cap. A call that the cap stops says so in its record.
+- `otto.talk.turns` is the most turns in a call, 12 by default.
+- `otto.talk.waitMinutes` is how long the runner waits for the owner's next words, 30 by default.
+- `otto.talk.parallel` sets how many calls run at once. By default all of them do.
+- `otto.talk.out` names another folder instead of `build/talks`.
+- `otto.sims.dir` and `otto.sims.only` pick the cases, as they do for `simulateCalls`.
+
+The task fails when a call stops early, such as at the cap, or when a pretend phone is left on the server. A missed `expect` or `after` check is only noted in the record.
+
+### What a run spends
+
+Haiku is counted from the usage in each reply. The backend reports no usage for a deeper look, so the runner holds $0.03 for one and then charges $0.02, the backend's own estimate, `SpendRates::CONSULT_CENTS`. A look that fails is charged $0.03, and a reused answer is free. The $0.03 is not a hard limit. Opus may write 8,192 tokens, `OpusConsult::MAX_TOKENS`, which cost about $0.16. When Opus refuses, the backend asks Gemini instead, and the record cannot show which model answered.
+
+### Pretend phones
+
+- Calls share a phone when their file names match up to `--`. So `civic--words.json` and `civic--adapter.json` share the phone `civic`. A case with no `--` gets a phone of its own.
+- A run registers at most 6 phones, `PretendPhones.MOST_PHONES`. It refuses to start when its cases need more.
+- One phone gets 3 new deeper looks a day, for all its calls together. When two of its calls find the same codes on the same car, the second gets the first one's saved answer.
+- The keys and the looks also count toward the backend's daily limits for all installs, which real users share. Deleting the phones does not give them back.
+- A pretend phone is not the app, so it answers no [app check](../../docs/app-check.md). While the switch for the app check is on, the backend refuses its keys and the run stops.
+- When the backend refuses a key, the calls of that phone stop, and `over.txt` gives the reason. The runner never asks again and never registers another phone instead.
+- It sends no usage, transcript, talk time, feedback, or diagnosis outcome.
+
+The run deletes its phones when it ends, also after a failure. Until then, `build/talks/<phone>.install-token` holds each phone's token. Never commit or share that file. A run that you stop with Ctrl+C can leave its phones on the server, and a failed deletion prints `PRETEND PHONE NOT DELETED`. In both cases, delete them with this command. It only deletes the phones whose token files are in that folder, so it costs nothing and needs no `-Potto.confirmSpend`:
+
+```
+./gradlew :androidApp:talkToOtto "-Potto.talk.forget=build/talks"
+```
+
 ## Add a journey
 
 1. Find a feature that no journey covers well, or a path through the app that no journey takes, with `python tools/sims/coverage.py`.

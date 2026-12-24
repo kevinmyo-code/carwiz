@@ -21,6 +21,7 @@ sealed interface ConsultGate {
             ConsultWhy.OfferAfterCodes to { context: ConsultContext -> offerOpen(context.car, context.adapter) },
             ConsultWhy.OfferAfterPushback to { context: ConsultContext -> ConsultPhrases.pushesBack(context.userSaid) },
             ConsultWhy.UserAsked to { context: ConsultContext -> ConsultPhrases.deeperLookAsk(context.userSaid) == DeeperLookAsk.Mention },
+            ConsultWhy.OfferAfterHardCase to { context: ConsultContext -> context.hardCase != null },
         )
 
         fun of(context: ConsultContext): ConsultGate =

@@ -66,6 +66,7 @@ extension CallShown {
         "gauge": fixed(ShownDeck(cards: [ShownDeck.catalyst, ShownDeck.coolant], front: 1, shows: 2)),
         "misfire": fixed(ShownDeck(view: SampleDecks.shared.misfire)),
         "leaks": fixed(ShownDeck(view: SampleDecks.shared.leaks)),
+        "pages": fixed(ShownDeck(view: SampleDecks.shared.pages)),
         "chat": chatOnly,
         "voice-chat": voiceChat,
         "on-hold": onHold,

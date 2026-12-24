@@ -3,8 +3,7 @@ module VendorBills
   READERS = { cartesia: -> { CartesiaCredits.configured }, aws: -> { AwsMonthCost.configured } }.freeze
   FAILURES = [ CartesiaCredits::Unreadable, AwsMonthCost::Unreadable ].freeze
   LINKED = {
-    anthropic: { status: "not_set_up", spend_url: "https://platform.claude.com/spending/cost" },
-    gemini: { status: "no_api", spend_url: "https://aistudio.google.com/spend" }
+    anthropic: { status: "not_set_up", spend_url: "https://platform.claude.com/spending/cost" }
   }.freeze
 
   module_function
