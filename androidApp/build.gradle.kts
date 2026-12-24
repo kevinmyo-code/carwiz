@@ -172,6 +172,8 @@ val replayTurnEndsTask = "replayTurnEnds"
 
 val simulateCallsTest = "**/sims/SimulateCalls.class"
 val simulateCallsTask = "simulateCalls"
+val talkToOttoTest = "**/sims/TalkToOtto.class"
+val talkToOttoTask = "talkToOtto"
 val simJourneys = rootProject.layout.projectDirectory.dir("tools/sims/journeys")
 val simFeatures = rootProject.layout.projectDirectory.file("tools/sims/features.json")
 val promoCars = rootProject.layout.projectDirectory.dir("tools/promo")
@@ -212,9 +214,10 @@ tasks.withType<Test>().configureEach {
     if (name != dumpGatesTask) exclude(gateDumpTest)
     if (name != dumpDistilsTask) exclude(distilDumpTest)
     if (name != simulateCallsTask) exclude(simulateCallsTest)
+    if (name != talkToOttoTask) exclude(talkToOttoTest)
     if (name != replayTurnEndsTask) exclude(turnEndReplayTest)
     jvmArgumentProviders += GateCasesFolder(gateCases)
-    jvmArgumentProviders += SimJourneysFolder(if (name == simulateCallsTask) simCases else simJourneys)
+    jvmArgumentProviders += SimJourneysFolder(if (name == simulateCallsTask || name == talkToOttoTask) simCases else simJourneys)
     jvmArgumentProviders += SimFeaturesFile(simFeatures)
     jvmArgumentProviders += PromoCarsFolder(promoCars)
     jvmArgumentProviders += SyncVectorsFile(syncVectors)
@@ -276,24 +279,41 @@ tasks.register<JavaExec>("serveSimCar") {
     args(rootProject.layout.projectDirectory.file(car).asFile.absolutePath, providers.gradleProperty("otto.car.port").getOrElse("35000"))
 }
 
-tasks.register<Test>(simulateCallsTask) {
-    description = "Runs every journey in tools/sims/journeys, or every case in the folder that -Potto.sims.dir names, as a typed call against Claude Haiku 5.5 on Anthropic's API, over a simulated car and the app's own garage. See tools/sims/README.md."
+fun Test.playCalls(callTest: String, settings: List<String>, needsYesTo: String?) {
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
-    include(simulateCallsTest)
-    val spendConfirmed = providers.gradleProperty("otto.confirmSpend").isPresent
+    include(callTest)
+    val runner = name
+    val approved = needsYesTo == null || providers.gradleProperty("otto.confirmSpend").isPresent
     doFirst {
-        if (!spendConfirmed) {
-            throw GradleException("simulateCalls bills the owner's Anthropic API key. Ask him first, with the estimated cost, then pass -Potto.confirmSpend. See docs/cloud-agents.md#ask-before-any-paid-run")
+        if (!approved) {
+            throw GradleException("$runner $needsYesTo. Ask the owner first, with the estimated cost, then pass -Potto.confirmSpend. See docs/cloud-agents.md#ask-before-any-paid-run")
         }
     }
-    environment("ANTHROPIC_API_KEY", anthropicApiKey)
-    listOf("otto.sims.runs", "otto.sims.only", "otto.sims.parallel").forEach { name ->
-        providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
-    }
-    systemProperty("otto.sims.out", rootProject.layout.buildDirectory.dir("sims").get().asFile.absolutePath)
+    settings.forEach { name -> providers.gradleProperty(name).orNull?.let { systemProperty(name, it) } }
     testLogging { showStandardStreams = true }
     outputs.upToDateWhen { false }
-    outputs.doNotCacheIf("it calls Anthropic's API and writes outside its own outputs") { true }
+    outputs.doNotCacheIf("it plays live calls and writes outside its own outputs") { true }
+}
+
+tasks.register<Test>(simulateCallsTask) {
+    description = "Runs every journey in tools/sims/journeys, or every case in the folder that -Potto.sims.dir names, as a typed call against Claude Haiku 5.5 on Anthropic's API, over a simulated car and the app's own garage. See tools/sims/README.md."
+    playCalls(simulateCallsTest, listOf("otto.sims.runs", "otto.sims.only", "otto.sims.parallel"), needsYesTo = "bills the owner's Anthropic API key")
+    environment("ANTHROPIC_API_KEY", anthropicApiKey)
+    systemProperty("otto.sims.out", rootProject.layout.buildDirectory.dir("sims").get().asFile.absolutePath)
+}
+
+tasks.register<Test>(talkToOttoTask) {
+    description = "Lets an owner outside the build type to Otto, one file for each turn, in every case of the folder that -Potto.sims.dir names, through Otto's backend as a phone does. -Potto.talk.scripted runs it free. -Potto.talk.forget only deletes the pretend phones that a killed run left. See tools/sims/README.md."
+    val scripted = providers.gradleProperty("otto.talk.scripted")
+    val forget = providers.gradleProperty("otto.talk.forget")
+    playCalls(
+        talkToOttoTest,
+        listOf("otto.sims.only", "otto.talk.parallel", "otto.talk.turns", "otto.talk.waitMinutes", "otto.talk.capUsd", "otto.talk.scripted"),
+        needsYesTo = "spends the owner's money and registers pretend phones on the live server".takeUnless { scripted.isPresent || forget.isPresent },
+    )
+    val out = providers.gradleProperty("otto.talk.out").getOrElse("build/talks")
+    systemProperty("otto.talk.out", rootProject.layout.projectDirectory.dir(out).asFile.absolutePath)
+    forget.orNull?.let { systemProperty("otto.talk.forget", rootProject.layout.projectDirectory.dir(it).asFile.absolutePath) }
 }

@@ -1,5 +1,7 @@
 package app.otto.sims
 
+import app.otto.voice.ConsultReply
+import app.otto.voice.ConsultRequest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -12,7 +14,15 @@ data class SimToolCall(val name: String, val arguments: Map<String, String>)
 
 data class SimTurnRecord(val user: String, val reply: String, val calls: List<SimToolCall>, val answers: List<String>, val failure: String?)
 
-data class SimRecord(val opening: String?, val turns: List<SimTurnRecord>, val afterFailures: List<String>, val trouble: String? = null) {
+data class SimConsulted(val request: ConsultRequest, val reply: ConsultReply?)
+
+data class SimRecord(
+    val opening: String?,
+    val turns: List<SimTurnRecord>,
+    val afterFailures: List<String>,
+    val trouble: String? = null,
+    val consults: List<SimConsulted> = emptyList(),
+) {
     val failures: List<String>
         get() = listOfNotNull(trouble) + turns.mapIndexedNotNull { index, turn -> turn.failure?.let { "turn ${index + 1}: $it" } } + afterFailures.map { "after: $it" }
 
@@ -39,6 +49,22 @@ data class SimRecord(val opening: String?, val turns: List<SimTurnRecord>, val a
                     turn.failure?.let { put("failure", it) }
                 }
             }
+        }
+        if (consults.isNotEmpty()) putJsonArray("consults") { consults.forEach { add(json(it)) } }
+    }
+
+    private fun json(consult: SimConsulted): JsonObject = buildJsonObject {
+        put("why", consult.request.why.wire)
+        put("question", consult.request.question)
+        put("facts", consult.request.facts)
+        when (val reply = consult.reply) {
+            is ConsultReply.Answered -> {
+                put("answer", reply.answer)
+                put("reused", reply.reused)
+            }
+            is ConsultReply.Failed -> put("failed", reply.reason)
+            ConsultReply.DailyCapReached, ConsultReply.StillRunning -> put("failed", reply.toString())
+            null -> put("failed", "no answer yet")
         }
     }
 }
