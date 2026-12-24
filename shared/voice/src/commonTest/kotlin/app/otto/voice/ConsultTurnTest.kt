@@ -135,6 +135,30 @@ class ConsultTurnTest {
     }
 
     @Test
+    fun aYesToAnOfferInOttosOwnWordsRunsTheConsultEvenWhenHeSpeaksFirst() = runTest {
+        val consultant = FakeConsultant()
+        val ownOffer = listOf(ModelEvent.Text("I'd check the coil. Want me to take a deeper look?"))
+        val model = model(ownOffer, listOf(ModelEvent.Text("Sure thing. "), consult), listOf(ModelEvent.Text("I think it is the injector.")))
+        val answerer = answerer(model, consultant)
+        answerer.answer(whatIsWrong).words()
+        assertEquals(emptyList(), consultant.asked)
+        answerer.answer(ModelMessage.UserSaid("Yes, go ahead.")).words()
+        assertEquals(ConsultWhy.OfferInOwnWords, consultant.asked.single().why)
+    }
+
+    @Test
+    fun anythingButAPlainYesToAnOfferInOttosOwnWordsRunsNoConsult() = runTest {
+        val consultant = FakeConsultant()
+        val ownOffer = listOf(ModelEvent.Text("Want me to take a deeper look?"))
+        val model = model(ownOffer, listOf(consult), listOf(ModelEvent.Text("Okay.")))
+        val answerer = answerer(model, consultant)
+        answerer.answer(whatIsWrong).words()
+        answerer.answer(ModelMessage.UserSaid("What does it cost?")).words()
+        assertEquals(emptyList(), consultant.asked)
+        assertEquals("consult refused reason=offer_not_accepted", log.last())
+    }
+
+    @Test
     fun theModelSpeakingBeforeItConsultsGetsNoOffer() = runTest {
         val consultant = FakeConsultant()
         val model = model(listOf(ModelEvent.Text("Has it been idling rough? "), consult), listOf(ModelEvent.Text("Tell me more.")))

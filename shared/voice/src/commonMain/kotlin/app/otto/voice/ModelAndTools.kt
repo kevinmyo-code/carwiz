@@ -222,6 +222,7 @@ class ModelAndTools(
         if (said.isNotBlank()) confirming?.modelAdded = true
         spokeThisRound = said.isNotEmpty()
         if (said.isNotEmpty() && calls.isNotEmpty() && !brokeLine) say(LINE_BREAK, Tone.Advisor)
+        if (calls.isEmpty() && unbacked == null && ConsultPhrases.offersADeeperLook(said.toString())) consult.offered(userTurns, ConsultWhy.OfferInOwnWords)
         return RoundEnd(calls, unbacked)
     }
 

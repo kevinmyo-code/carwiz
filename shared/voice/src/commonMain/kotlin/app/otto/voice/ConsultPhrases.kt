@@ -12,11 +12,15 @@ internal object ConsultPhrases {
         "yes", "yeah", "ok", "okay", "sure",
     ).map(::words)
     private val requestVerbs = setOf("take", "do", "get", "give", "have", "dig", "look", "run", "try")
+    private val offerLeads = listOf("want me to", "want a", "do you want", "would you like", "shall i", "should i").map(::words)
+    private val offersOfTheLineBefore = setOf(
+        "want me to", "want me to go ahead", "want me to do it", "want me to do that", "want me to run it", "want me to try", "shall i", "should i", "should i go ahead", "shall i go ahead",
+    )
     private const val MOST_WORDS_IN_A_BARE_ASK = 3
     private val pushbacks = listOf(
         "are you sure", "you sure", "dont think thats right", "dont think so", "thats not right", "doesnt sound right", "i doubt",
     ).map(::words)
-    private val yeses = setOf("yes", "yeah", "yep", "yes please", "sure", "go ahead", "do it", "please do", "ok go ahead")
+    private val yeses = setOf("yes", "yeah", "yep", "yes please", "sure", "go ahead", "do it", "please do", "ok go ahead", "yes go ahead", "yeah go ahead", "yes do it")
 
     fun mentionsADeeperLook(said: String?): Boolean = said?.let { holdsAny(words(it), asks) } ?: false
 
@@ -26,6 +30,17 @@ internal object ConsultPhrases {
             mentions.any(::requests) -> DeeperLookAsk.Direct
             mentions.isNotEmpty() -> DeeperLookAsk.Mention
             else -> null
+        }
+    }
+
+    fun offersADeeperLook(ottoSaid: String): Boolean {
+        val sentences = ottoSaid.trim().takeIf { it.endsWith("?") }?.split(Regex("[.?!\\n]"))?.map(::words)?.filter { it.isNotEmpty() } ?: return false
+        val question = sentences.last()
+        val before = sentences.dropLast(1).lastOrNull().orEmpty()
+        return when {
+            "or" in question -> false
+            question.joinToString(" ") in offersOfTheLineBefore -> holdsAny(before, asks) && before.none(negations::contains)
+            else -> holdsAny(question, asks) && holdsAny(question, offerLeads)
         }
     }
 
