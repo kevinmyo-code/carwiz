@@ -598,7 +598,8 @@ The backend opens the issue with Kevin's own token, and GitHub does not email pe
 	          GH_TOKEN: ${{ github.token }}
 	          ISSUE: ${{ github.event.issue.number }}
 	          REPO: ${{ github.repository }}
-	        run: gh api "repos/$REPO/issues/$ISSUE/comments" -f body="One of Otto's accounts needs you. The title says which one, and the issue says what to do."
+	          TITLE: ${{ github.event.issue.title }}
+	        run: gh api "repos/$REPO/issues/$ISSUE/comments" -f body="$TITLE. Open the issue to see what to do."
 	```
 
 ## Call transcripts
