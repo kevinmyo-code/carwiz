@@ -139,13 +139,16 @@ class ConsultTalkTest < ServerTestCase
     assert_match(/\A[0-9a-f]{64}\z/, Consult.sole.findings_hmac)
   end
 
-  test "a hard case is one of the offers that lead to a consult" do
-    token = register
-    opus_answers
+  test "every reason that the phone sends leads to a consult" do
+    phone = Rails.root.join("../shared/voice/src/commonMain/kotlin/app/otto/voice/ConsultWhy.kt").read.scan(/^    [A-Z]\w+\("(\w+)"\)/).flatten
 
-    log = capture_log { assert_equal "201", consult(token, why: "offer_after_hard_case", talk: TALK).code }
-
-    assert_match(/consult why=offer_after_hard_case outcome=reserved/, log)
+    assert_equal phone.sort, ConsultAsk::WHY.sort
+    phone.each do |why|
+      token = register
+      opus_answers
+      log = capture_log { assert_equal "201", consult(token, why:, talk: TALK).code, why }
+      assert_match(/consult why=#{why} outcome=reserved/, log)
+    end
   end
 
   test "the same car, codes, question, and owner's words reuse the saved answer with its sources" do

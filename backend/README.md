@@ -453,7 +453,7 @@ Kevin ruled on 2026-12-13, in #158, that Otto may send a hard diagnosis to a str
 
 | Field | Type |
 | --- | --- |
-| `why` | Why the consult ran: `user_asked` for a direct ask, which runs with no offer, or the ground of the spoken offer that the user said yes to, `offer_after_codes`, `offer_after_pushback`, or `offer_after_hard_case`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-claude-opus). |
+| `why` | Why the consult ran: `user_asked` for a direct ask, which runs with no offer, or the ground of the spoken offer that the user said yes to, `offer_after_codes`, `offer_after_pushback`, `offer_after_hard_case`, or `offer_in_own_words`. A word that is not in `ConsultAsk::WHY` gets `400`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-claude-opus). |
 | `question` | String, up to 1,000 characters, may be empty. |
 | `car` | The car's name as the user gave it, 1 to 100 characters. |
 | `codes` | Up to 50 trouble codes, such as `P0301`. May be empty. |
