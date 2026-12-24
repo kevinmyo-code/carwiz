@@ -8,6 +8,7 @@ import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
 import app.otto.obd.DebugLog
 import app.otto.obd.ScanOutcome
@@ -250,6 +251,19 @@ class ScanningTest {
         val leaked = lines.filter { line -> listOf(corollaVin, civicVin).any { it.value in line || it.toString() in line } }
         assertEquals(emptyList(), leaked)
         assertEquals(listOf("Otto/Scan added car new", "Otto/Scan claimed by car told"), lines.filter { "added car" in it || "claimed by car" in it })
+    }
+
+    @Test
+    fun aCarWhoseTypedVinIsOneCharacterOffIsOfferedAndClaimingItFixesTheVin() = runTest {
+        saved.load()
+        saved.update { it.add(told, "Corolla", Vin.parse("2T1BURHE0JC000007")) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        assertEquals(listOf(told), assertIs<ScanState.NewCar>(scanning.state.value).couldBe.map { it.id })
+        scanning.claim(told)
+        assertEquals(corollaVin, saved.garage.value?.car(told)?.vin)
+        assertEquals(1, saved.garage.value?.cars?.size)
     }
 
     @Test

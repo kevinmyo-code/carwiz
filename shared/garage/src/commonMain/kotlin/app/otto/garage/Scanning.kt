@@ -131,7 +131,7 @@ class Scanning(
     suspend fun claim(car: CarId): ReadEnd? {
         val offer = current.value as? ScanState.NewCar ?: return null
         log("claimed by car ${car.value}")
-        return file(offer.scan, car)
+        return file(offer.scan, car, prepare = { it.fixMistypedVin(car, offer.vin) })
     }
 
     suspend fun notMine(): ReadEnd.Looked? {

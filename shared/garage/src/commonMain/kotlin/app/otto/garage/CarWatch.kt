@@ -101,6 +101,12 @@ class CarWatch(
 
     val alerts: SharedFlow<DriveAlert> = drive.alerts
 
+    val heat: StateFlow<EngineHeat> = drive.heat
+
+    val hotCar: Flow<HotCar?> = combine(drive.heat, drive.driving) { heat, driving ->
+        if (heat is EngineHeat.Hot && driving) carOnAdapter()?.let { HotCar(it.id, heat.celsius) } else null
+    }.distinctUntilChanged()
+
     val keepsPhoneAwake: StateFlow<Boolean> = combine(drive.driving, keepAwake.awake) { driving, waiting -> driving || waiting }.stateIn(scope, SharingStarted.Eagerly, false)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -175,6 +181,12 @@ class CarWatch(
     fun confirmInGuest(): Boolean = onAdapter.confirmInGuest()
 
     fun adapterPlace(): AdapterPlace = onAdapter.place()
+
+    fun carOnAdapter(): SavedCar? = when (val place = adapterPlace()) {
+        is AdapterPlace.GarageCar -> place.car
+        AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin -> garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }
+        AdapterPlace.NotReadYet, AdapterPlace.NewCar, AdapterPlace.GuestCar, AdapterPlace.UnknownCar -> null
+    }
 
     fun placesFor(car: CarId): Flow<AdapterPlace> = onAdapter.placesFor(car)
 
