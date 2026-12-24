@@ -70,6 +70,13 @@ class PretendPhonesTest {
     private fun tokenFiles() = InstallTokenFiles(out).left().map { it.name }
 
     @Test
+    fun aRunMakesItsOwnFolderForTheTokenFiles() = runBlocking {
+        out.deleteRecursively()
+        PretendPhones(out, backend, HaikuStream(), secrets).during(listOf("civic")) { assertEquals(listOf("civic.install-token"), tokenFiles()) }
+        assertEquals(emptyList(), tokenFiles())
+    }
+
+    @Test
     fun theTalksOfOneCarShareOnePhoneThatIsDeletedAtTheEnd() = runBlocking {
         val haiku = HaikuStream(HaikuStream.says("Cylinder 2 misfires."), HaikuStream.says("Cylinder 2 misfires."))
         talks(haiku, "civic--words", "civic--adapter").forEach { assertNull(it.trouble) }
