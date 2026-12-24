@@ -33,7 +33,7 @@ class CallGuard(private val ledger: TalkLedger, private val zone: () -> TimeZone
     fun goodbye(limit: DailyLimitReached): Goodbye = when (limit.limit) {
         UsageLimit.TodaysTalk -> limit.resetsAt?.let { Goodbye.OutOfMinutes(ResetHour.of(it, zone())) } ?: Goodbye.DailyLimit
         UsageLimit.TodaysKeys -> Goodbye.DailyLimit
-        UsageLimit.ThisMonthsSpend -> Goodbye.OutOfMinutes(resetsAt = null)
+        UsageLimit.ThisMonthsSpend -> Goodbye.OutOfMonth
     }
 
     fun ended() {

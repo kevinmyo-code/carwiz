@@ -946,14 +946,11 @@ The call states in order for a normal call are Ringing, Recorded pickup (Talking
 
 While a phone call holds a spoken call (#195), the state word is "On hold", `call_on_hold`, and the meter is still. The call bar says "On hold" too. When another app took the audio for good, or Android refused it, a `small` line under the meter says "Tap Speaker to resume", `call_hold_tap_speaker`. A call in Chat only and an ended call never show either. Kevin signed off this copy on #195, on 2026-12-13.
 
-When a voice vendor's account cannot serve calls, the call ends at once, the state word is "Call ended", and a banner in the notices says why. Its title is "Otto can't talk right now", `call_account_stopped`, and its line names the service and the fix. The iPhone shows the same banner under the meter. See [direct voice](../direct-voice.md#when-an-account-runs-out). [KEVIN: this copy is a proposal. Kevin has not signed it off.]
+When a voice vendor's account cannot serve calls, Otto says one recorded line, "Sorry, I can't talk right now. Try me again in a little while.", and the call ends. The line is in the transcript as Otto's. The state word is then "Call ended". A banner in the notices has the title "Otto can't talk right now", `call_account_stopped`, and one line from the table. The recorded line and the banner never name a vendor, its credits, or a place to pay, because the user cannot fix a vendor's account. The iPhone shows the same banner under the meter. See [direct voice](../direct-voice.md#when-an-account-runs-out). Kevin approved the recorded line on 2026-12-24. [KEVIN: the banner's copy is a proposal. Kevin has not signed it off.]
 
 | Key | Line |
 | --- | --- |
-| `call_account_cartesia_credits` | "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai." |
-| `call_account_bedrock_credits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
-| `call_account_bedrock_quota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
-| `call_account_bedrock_access` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+| `call_account_try_later` | "Try again in a little while." It shows for every vendor's account. |
 | `call_account_app_unconfirmed` | "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again." It shows only when [the app check](../app-check.md) refuses the phone. |
 
 #### Cards in the Focus layout (#318)
@@ -1013,7 +1010,7 @@ A deeper look (#158) adds three fixed spoken lines. Each appears in the transcri
 - While a consult runs, Otto says "Okay, give me about ten seconds to think this through." It is `OttoBrief.LOOKING_INTO_IT`.
 - When a consult fails, Otto says "Sorry, I couldn't get to the bottom of that. I can still go by what the car's telling me." and the turn ends. It is `OttoBrief.DEEPER_LOOK_FAILED`.
 
-When the backend refuses a turn because the user has reached the daily turn limit (#159), at pickup or later in the call, Otto says one recorded line and the call ends. A refused speech request, turn count, model request, or speech-to-text socket each counts, on Android and on iOS (#171). The greeting is not in the transcript, because it was never heard. The line is "Sorry, you've reached today's limit. I can help again tomorrow." It appears in the transcript as Otto's line, and it costs no turn and no model request. Until it is recorded, it plays as a placeholder chime, `ClipKind.LimitReached` in `PlaceholderClips`. The line and the hang-up are proposals for Kevin. The spec has no copy for them.
+When the backend refuses a turn because the user has reached the daily turn limit (#159), at pickup or later in the call, Otto says one recorded line and the call ends. A refused speech request, turn count, model request, or speech-to-text socket each counts, on Android and on iOS (#171). The greeting is not in the transcript, because it was never heard. The line is "Sorry, you've reached today's limit. I can help again tomorrow." It appears in the transcript as Otto's line, and it costs no turn and no model request. Until it is recorded, it plays as a placeholder chime, `ClipKind.LimitReached` in `PlaceholderClips`. The line and the hang-up are proposals for Kevin. The spec has no copy for them. A user who reaches [the monthly spend cap](../direct-voice.md#talk-minutes) hears a line of their own, "Sorry, you're out of talk time until next month. Call me back then." Kevin approved that line on 2026-12-24.
 
 No fixed line Otto speaks may hold a phrase that the app hears as an ask for a deeper look, such as "look into this properly" or "deeper look", or be a whole yes, such as "sure". #158 first proposed "Let me look into this properly", which the app would hear as an ask.
 

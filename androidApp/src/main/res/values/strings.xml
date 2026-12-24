@@ -447,10 +447,7 @@
     <string name="call_ended">Call ended</string>
     <string name="call_dropped">Call dropped</string>
     <string name="call_account_stopped">Otto can\'t talk right now</string>
-    <string name="call_account_cartesia_credits">The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai.</string>
-    <string name="call_account_bedrock_credits">The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console.</string>
-    <string name="call_account_bedrock_quota">The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console.</string>
-    <string name="call_account_bedrock_access">The model service (Amazon Bedrock) refused Otto\'s key. Check model access in the AWS console.</string>
+    <string name="call_account_try_later">Try again in a little while.</string>
     <string name="call_account_app_unconfirmed">Otto couldn\'t confirm that this copy of the app is genuine. Check your connection, update Otto, and try again.</string>
     <string name="call_demo_voice">Demo voice: this build has no backend</string>
     <string name="audio_mode_speaker">Speaker</string>

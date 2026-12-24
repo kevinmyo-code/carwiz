@@ -70,6 +70,7 @@ class CallCoordinator(
         } catch (refused: AccountRefused) {
             timer.callStopped(refused.stop)
             accountStop.value = refused.stop
+            said.sayGoodbye(Goodbye.CannotTalk)
         } catch (e: Exception) {
             if (e !is CancellationException) end = CallState.Dropped
             throw e

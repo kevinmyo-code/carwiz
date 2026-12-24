@@ -17,4 +17,6 @@ enum class ClipKind {
     WrapUp,
     OutOfMinutes,
     ResetTime,
+    OutOfMonth,
+    CannotTalk,
 }
