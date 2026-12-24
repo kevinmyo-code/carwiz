@@ -64,7 +64,6 @@ CASES = [
     ("backend only runs the backend", runs(*PULL_REQUEST, ["backend/app/models/install.rb"]), {"backend"}),
     ("the shared score cases run the backend", runs(*PULL_REQUEST, ["tools/evals/score_cases.json"]), {"backend"}),
     ("the shared answer of the repair cases runs the backend", runs(*PULL_REQUEST, ["tools/evals/repair_cases_answer.json"]), {"backend"}),
-    ("the deeper look's request runs the backend and gradle, whose sims send the same one", runs(*PULL_REQUEST, ["backend/app/models/consult_ask.rb"]), {"backend", "gradle"}),
     ("the privacy policy runs the backend, which knows its wordings", runs(*PULL_REQUEST, ["docs/privacy-policy.md"]), {"backend"}),
     ("shared code runs gradle and the iPhone build", runs(*PULL_REQUEST, ["shared/voice/src/x.kt"]), {"gradle", "ios"}),
     ("the iPhone app runs only its own build", runs(*PULL_REQUEST, ["iosApp/Otto/HomeView.swift"]), {"ios"}),

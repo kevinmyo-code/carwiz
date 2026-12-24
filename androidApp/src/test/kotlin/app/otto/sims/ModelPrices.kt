@@ -34,7 +34,6 @@ class ModelPrices private constructor(private val inputUsd: Double, private val 
 
         private val BY_MODEL = mapOf(
             "claude-haiku-5-5" to ModelPrices(inputUsd = 0.10, cacheWriteUsd = 0.125, cacheReadUsd = 0.01, outputUsd = 0.50),
-            "claude-opus-5-6" to ModelPrices(inputUsd = 4.00, cacheWriteUsd = 5.00, cacheReadUsd = 0.20, outputUsd = 20.00),
         )
 
         fun of(model: String): ModelPrices = requireNotNull(BY_MODEL[model]) { "no price for $model, so its spend cannot be capped. Add it to ModelPrices" }
