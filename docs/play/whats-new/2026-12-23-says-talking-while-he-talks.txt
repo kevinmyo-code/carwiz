@@ -1,0 +1,1 @@
+The call screen now says "Talking" until Otto has finished his last word.

@@ -905,32 +905,9 @@ Checks on a phone, which unit tests cannot cover:
 - Ask Otto to keep an eye on the car, then add a code. Otto names it in one or two sentences.
 - In chat only, raise the coolant. Otto's reply shows as text, and the notification plays its sound.
 
-## The 3D car
+## What the photo walk left on a phone
 
-Home shows some cars as a 3D model that the user turns, zooms, and taps. A tap on a part, such as a tire, shows the services due on that part and its logbook entries. Kevin ruled two things on 2026-12-23: everything happens on Home, with no screen of its own, and Otto ships ready-made models of real cars instead of building one from the user's photos. A car with no model shows the user's photo.
-
-- `ReadyCars.kt` in `shared/garage` is the table of models. A row names one file and the make, model, and years that it fits, so a car needs its year before its model shows. A row can also name a body style or a cab. The model then hides only when the car's details name another one.
-- `CarPaint` is the list of paint colors. The car is black until the user picks one. `SavedCar` keeps the pick, and whether the user wants the photo in the place of the 3D car. Both stay on the phone and do not sync.
-- `CarPart` is the table of parts. Each part lists its `ServiceItem`s and the words that place a typed logbook entry on it. The longest phrase wins, so "brake light" is a tail light and "cabin air filter" is on no part. `SavedCar.partHistory` reads one part's due services and entries.
-- `Car3dStage` shows the model in a `WebView` with the WebGL viewer in `androidApp/src/main/assets/car3d/`. `Car3dSite` answers every request from the app's assets and blocks every other address, so the page never reaches the network. On the iPhone, the Swift `Car3dStage` and `Car3dSite` do the same with a `WKWebView`, the same page, and a URL scheme of their own.
-- The viewer draws with three.js. `tools/vendor/vendor_three.py` builds `three.js` in that folder, with only the parts that the viewer uses.
-- `CarTurntable` shows the model in the place of the car's photo. A drag on the car turns and tilts it, two fingers zoom it, and a tap on a part turns the car to it and opens `CarPartSheet`, with what is due on that part and its two newest logbook entries. A drag that starts on the car never scrolls Home. Each part carries a dot, and a part with a service due carries a bigger one in `warning`. The page has no touch handling of its own: both apps pass the drag, the zoom, and the tap to `window.turn`, `window.zoom`, and `window.tap`. A screen reader gets one action for each part.
-- The photo never shows while a model is drawn, because Home would flash it each time the user changes cars. When the viewer fails, the photo shows, with the button "Reload" under it. The viewer stays open while Home is scrolled, so the car does not load again.
-- While the Codes screen reads the car, `CarScan` turns the model to the driver side and runs the blue sweep over it, with the pace of `ScanSweep`. The drawn car shows until the viewer is ready, and stays when the car has no model or the viewer fails. The scan never waits for it.
-- Releases up to the one of 2026-12-23 took photos on a walk around the car and built the model on [a server](../car_builder/README.md). Each app deletes what that walk left on the phone when it starts. The builder and its backend endpoints stay until no released app uses them.
-
-### Add a car
-
-Each model is Otto's own work, made in Blender. A model from someone else needs a license that allows it, and an entry in [the notices](../THIRD_PARTY_NOTICES.md).
-
-Put the file in `androidApp/src/main/assets/car3d/cars/`, and add its row to `ReadyCars.kt`. Both apps bundle the folder. `ReadyCarFilesTest` checks each file.
-
-| Rule | Value |
-| --- | --- |
-| Format | Binary glTF with `EXT_meshopt_compression` and `KHR_mesh_quantization`, at most 1.5 MB, with no textures and no badges. |
-| Space | Metres. The nose points to +X, up is +Y, and the car's left is -Z. The ground is at Y = 0, and the front axle is at X = 0. |
-| Node names | The part's id, a vertical bar, and the material, such as `hood` and `paint`. The part is an id from `CarSpot`, or `body`. Each of the ten ids needs at least one node. A part's dot sits at its middle, so a fog lamp is `body` and not a headlight. |
-| Materials | The bodywork is named `paint`, and the app colors it. `glass` is see-through, and so is a material whose `alphaMode` is `BLEND`. |
+Releases up to v0.1.215 took photos on a walk around the car and built a 3D model of it on [a server](../car_builder/README.md). Kevin dropped that on 2026-12-23, and later the same day he dropped the ready-made 3D models too. Home shows the user's own photo of the car. Each app deletes what the walk left on the phone when it starts. The builder and its backend endpoints stay until no released app uses them.
 
 ## Screen design
 
@@ -940,7 +917,7 @@ Kevin picked the app's look on 2026-12-18: the Switchboard style, in light and d
 
 LEGION's voice loop runs through `service/cascade/CascadeSession.kt`, which has 5,803 lines and Android imports. It holds the mic, speech-to-text, turn rules, the model loop, speech out, fillers, and timing in one class. Otto does not port that file. Its jobs are split across a small call coordinator and the parts below, each with one job.
 
-The call coordinator only routes audio, text, and events between the parts. It holds the call state, such as listening, thinking, or speaking. It does no audio math, calls no vendor, and holds no prompt text. A new behavior goes into a part, never into a branch in the coordinator.
+The call coordinator only routes audio, text, and events between the parts. `ShownState` holds the call state that the screen shows, such as listening, thinking, or speaking, and follows Otto's voice: the vendor sends a reply's sound faster than it plays, so a reply that is fully handed over still counts as speaking until the user has heard it. The coordinator does no audio math, calls no vendor, and holds no prompt text. A new behavior goes into a part, never into a branch in the coordinator.
 
 Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only. `shared/cartools` implements the car's ports from the garage, so Android and iOS share them: `CarTools`, `CarReadings`, `AdapterSetup`, `GuestReads`, `CarDetailsBook`, `MaintenanceBook`, `PortLocations`, `CodePlaybooks`, `RepairGuideBook`, `FluidLeakBook`, `DriveHistoryBook`, `CarChoice`, `IntroBook`, `NameBook`, `BuildFactsBook`, and `DiagnosisBook`. `OttoGraph` in `shared/graph` builds `KnownCars` over the garage and wires these ports, past calls, memory, the uploaders, and the current call once. Each app builds `OttoGraph` with its own files, Bluetooth radio, scopes, and call audio.
 
