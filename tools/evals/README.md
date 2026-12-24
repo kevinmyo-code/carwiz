@@ -150,6 +150,7 @@ python tools/evals/reply_latency.py ../otto-evals-uploads/124.json --timeline
 
 - The five stages add up to `audio`, the time until the user hears the first audio of the answer. When the answer waits for a quick sound to end, `voice` includes that wait. The script's help says what each stage covers.
 - `ack` is the time to the short clip that plays while the answer is on its way. The summary counts the turns whose first sound came in under 800 ms, and separately the turns whose answer did.
+- `behind` shows how far the phone was behind the microphone when it ended the turn. Up to about 50 ms is normal. `-` marks a call from before the app logged that. All times since the last word in such a call leave it out, so they are too short.
 - `cached` shows the prompt tokens that the model read from its cache, and the whole prompt. `cached=0` means that the turn found no cached prompt, which costs more and takes about 0.05 s longer.
 - `connection` is the part of the model request that the model's service did not count as its own, so the phone's connection took it. It shows `-` for a call whose app did not log `server_ms` yet.
 - `silence_cut` is the silence that Otto's voice started with and that the app left out, so `audio` is the first word. Right behind a quick sound the app cuts less, and the rest of the silence still plays first. `-` means that nothing was cut. The first word then came about 0.1 s after `audio`, as in every call from before the app logged this.
