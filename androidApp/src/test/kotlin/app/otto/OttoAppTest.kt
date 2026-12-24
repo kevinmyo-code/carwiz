@@ -72,6 +72,7 @@ class OttoAppTest {
 
     private fun endTheCall() {
         compose.runOnUiThread { app.graph.currentCall.end() }
+        runMainUntil("the end of the call") { !app.graph.currentCall.onACall }
         compose.waitForIdle()
     }
 
