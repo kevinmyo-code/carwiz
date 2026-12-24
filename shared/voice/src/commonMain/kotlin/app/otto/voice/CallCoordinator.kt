@@ -38,6 +38,8 @@ class CallCoordinator(
     val state: StateFlow<CallState> = shown.state
     private val accountStop = MutableStateFlow<AccountStop?>(null)
     val stop: StateFlow<AccountStop?> = accountStop.asStateFlow()
+    private val brokenBy = MutableStateFlow<CallBreak?>(null)
+    val broken: StateFlow<CallBreak?> = brokenBy.asStateFlow()
     private val lines = Transcript(timer::callTime)
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
     private val question = SpokenQuestion(lines, timer, words)
@@ -65,6 +67,7 @@ class CallCoordinator(
         } catch (limit: DailyLimitReached) {
             said.sayGoodbye(guard?.goodbye(limit) ?: Goodbye.DailyLimit)
         } catch (hangUp: OttoHangsUp) {
+            if (!recovery.warm) brokenBy.value = CallBreak.NeverConnected
             said.sayGoodbye(hangUp.goodbye)
         } catch (_: AskedToHangUp) {
             hangUp.done()
@@ -74,7 +77,10 @@ class CallCoordinator(
             accounts.stopped(refused.stop)
             said.sayGoodbye(Goodbye.CannotTalk)
         } catch (e: Exception) {
-            if (e !is CancellationException) end = CallState.Dropped
+            if (e !is CancellationException) {
+                end = CallState.Dropped
+                brokenBy.value = CallBreak.BrokeOff
+            }
             throw e
         } finally {
             guard?.ended()

@@ -60,12 +60,27 @@ class ClipsAhead(
         decoding[voice]?.takeUnless { it.isCancelled } ?: decode(voice).also { decoding[voice] = it }
     }
 
-    private fun decode(voice: OttoVoice): Deferred<FixedClips> = decodes.async {
+    private fun decode(voice: OttoVoice): Deferred<FixedClips> {
+        val loading = decodes.async { loggingUnreadable { load(voice) } }
+        decodes.launch { decodeRest(loading) }
+        return loading
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun decodeRest(loading: Deferred<FixedClips>) {
+        loading.join()
+        if (loading.isCancelled) return
         try {
-            load(voice)
-        } catch (e: IllegalStateException) {
-            log.write("FIXED CLIPS UNREADABLE: ${e.message}; the next call tries again")
-            throw e
+            loggingUnreadable { loading.getCompleted().decodeAll() }
+        } catch (_: IllegalStateException) {
+            return
         }
+    }
+
+    private fun <T> loggingUnreadable(read: () -> T): T = try {
+        read()
+    } catch (e: IllegalStateException) {
+        log.write("FIXED CLIPS UNREADABLE: ${e.message}; the next call tries again")
+        throw e
     }
 }

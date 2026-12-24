@@ -3,7 +3,7 @@ package app.otto.voice
 sealed interface ProfileAnswer {
     val slot: ProfileSlot
     val words: String
-    val shown: String get() = words.replaceFirstChar { it.uppercaseChar() }
+    val shown: String
 }
 
 data class RepairBudget(val amount: Int) : ProfileAnswer {
@@ -13,6 +13,7 @@ data class RepairBudget(val amount: Int) : ProfileAnswer {
 
     override val slot: ProfileSlot get() = ProfileSlot.RepairBudget
     override val words: String get() = "keeps repairs under about $amount"
+    override val shown: String get() = "Under about $amount"
 
     companion object {
         private val wholeAmount = Regex("""\d+|\d{1,3}(?:[, ]\d{3})+""")
@@ -29,7 +30,8 @@ data class PreferredShop(val name: String, val place: String?) : ProfileAnswer {
     }
 
     override val slot: ProfileSlot get() = ProfileSlot.PreferredShop
-    override val words: String get() = "trusts the shop $name" + place?.let { ", $it" }.orEmpty()
+    override val words: String get() = "trusts the shop $shown"
+    override val shown: String get() = name + place?.let { ", $it" }.orEmpty()
 
     companion object {
         fun typed(name: String, place: String): PreferredShop? =
