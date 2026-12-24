@@ -17,5 +17,6 @@ internal class HardCaseOffer {
     }
 
     private fun isTheOffer(message: ModelMessage): Boolean =
-        message is ModelMessage.OttoSaid && message.text.isNotBlank() && OttoBrief.DEEPER_LOOK_OFFER.startsWith(message.text.trim())
+        message is ModelMessage.OttoSaid && message.text.isNotBlank() &&
+            (OttoBrief.DEEPER_LOOK_OFFER.startsWith(message.text.trim()) || ConsultPhrases.offersADeeperLook(message.text))
 }
