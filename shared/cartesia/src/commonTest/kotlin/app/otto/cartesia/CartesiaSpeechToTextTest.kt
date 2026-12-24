@@ -128,6 +128,15 @@ class CartesiaSpeechToTextTest {
     }
 
     @Test
+    fun theLogShowsWhenAPauseIsFlushedAndWhenInkHasAnswered() = runTest {
+        val (_, socket) = flushedTurn()
+        assertEquals(listOf("stt_flush sent"), logged)
+        socket.listener.heard(transcript("The engine light", final = true))
+        socket.listener.heard(FLUSH_DONE)
+        assertEquals(listOf("stt_flush sent", "stt_flush answered"), logged)
+    }
+
+    @Test
     fun aPauseFlushAnsweredAfterTheTurnEndsDoesNotCutTheFinalWordsShort() = runTest {
         val stt = speechToText()
         stt.send(window(1))
