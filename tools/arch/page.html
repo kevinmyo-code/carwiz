@@ -272,35 +272,35 @@ const HAND = {
   system: {
     wide: { w: 680, h: 380, at: {
       stores: [250, 18, 150, 52], ci: [490, 14, 150, 58], user: [10, 152, 110, 56], phone: [250, 150, 150, 60], backend: [490, 150, 150, 60],
-      dongle: [10, 300, 130, 56], cartesia: [160, 300, 130, 56], bedrock: [310, 300, 130, 56], nhtsa: [460, 300, 100, 56], gemini: [570, 300, 100, 56] }, via: {} },
+      dongle: [10, 300, 130, 56], cartesia: [160, 300, 130, 56], bedrock: [310, 300, 130, 56], nhtsa: [460, 300, 100, 56], anthropic: [570, 300, 100, 56] }, via: {} },
     narrow: { w: 360, h: 530, at: {
       user: [10, 10, 120, 50], ci: [230, 6, 120, 58], stores: [120, 84, 110, 50], phone: [10, 170, 150, 60], backend: [200, 170, 150, 60],
-      dongle: [8, 300, 100, 66], cartesia: [130, 300, 100, 66], bedrock: [252, 300, 100, 66], nhtsa: [10, 460, 150, 56], gemini: [200, 460, 150, 56] },
-      via: { 'phone>nhtsa': [{ x: 119, y: 280 }, { x: 119, y: 386 }], 'backend>gemini': [{ x: 241, y: 280 }, { x: 241, y: 386 }], 'backend>nhtsa': [{ x: 241, y: 280 }, { x: 241, y: 400 }] } },
+      dongle: [8, 300, 100, 66], cartesia: [130, 300, 100, 66], bedrock: [252, 300, 100, 66], nhtsa: [10, 460, 150, 56], anthropic: [200, 460, 150, 56] },
+      via: { 'phone>nhtsa': [{ x: 119, y: 280 }, { x: 119, y: 386 }], 'phone>anthropic': [{ x: 241, y: 280 }, { x: 241, y: 386 }], 'backend>anthropic': [{ x: 241, y: 280 }, { x: 241, y: 386 }], 'backend>nhtsa': [{ x: 241, y: 280 }, { x: 241, y: 400 }] } },
   },
   containers: {
     wide: { w: 680, h: 400, at: {
-      tools: [200, 16, 130, 52], nhtsa: [350, 16, 120, 52], gemini: [496, 16, 170, 52], android: [14, 28, 170, 60], dongle: [14, 147, 150, 58], iphone: [14, 262, 170, 60],
+      tools: [200, 16, 130, 52], nhtsa: [350, 16, 120, 52], anthropic: [496, 16, 170, 52], android: [14, 28, 170, 60], dongle: [14, 147, 150, 58], iphone: [14, 262, 170, 60],
       shared: [255, 142, 170, 64], backend: [496, 142, 170, 64], database: [496, 268, 170, 56], cartesia: [230, 330, 110, 52], bedrock: [360, 330, 110, 52] }, via: {} },
     narrow: { w: 360, h: 480, at: {
       android: [10, 10, 150, 58], iphone: [200, 10, 150, 58], dongle: [130, 100, 100, 50], shared: [10, 190, 150, 58], backend: [200, 190, 150, 58],
-      cartesia: [10, 300, 100, 56], bedrock: [120, 300, 100, 56], database: [250, 300, 100, 56], nhtsa: [10, 410, 100, 56], gemini: [130, 410, 100, 56], tools: [250, 410, 100, 56] },
-      via: { 'iphone>shared': [{ x: 250, y: 172 }], 'android>backend': [{ x: 110, y: 172 }], 'backend>gemini': [{ x: 235, y: 383 }], 'backend>nhtsa': [{ x: 235, y: 383 }, { x: 60, y: 383 }],
+      cartesia: [10, 300, 100, 56], bedrock: [120, 300, 100, 56], database: [250, 300, 100, 56], nhtsa: [10, 410, 100, 56], anthropic: [130, 410, 100, 56], tools: [250, 410, 100, 56] },
+      via: { 'iphone>shared': [{ x: 250, y: 172 }], 'shared>anthropic': [{ x: 115, y: 280 }, { x: 115, y: 376 }], 'android>backend': [{ x: 110, y: 172 }], 'backend>anthropic': [{ x: 235, y: 383 }], 'backend>nhtsa': [{ x: 235, y: 383 }, { x: 60, y: 383 }],
         'tools>backend': [{ x: 238, y: 395 }, { x: 238, y: 260 }] } },
   },
   modules: {
     wide: { w: 680, h: 570, at: {
       androidApp: [20, 14, 150, 50], iosApp: [510, 14, 150, 50], ios: [510, 100, 150, 50], cartools: [265, 200, 150, 50],
-      garage: [6, 300, 128, 50], gemini: [156, 300, 120, 50], bedrock: [286, 300, 120, 50], cartesia: [420, 300, 124, 50], backend: [554, 300, 120, 50],
+      garage: [6, 300, 128, 50], anthropic: [156, 300, 120, 50], bedrock: [286, 300, 120, 50], cartesia: [420, 300, 124, 50], backend: [554, 300, 120, 50],
       obd: [6, 410, 128, 50], voice: [330, 410, 150, 50], model: [265, 510, 150, 50] },
       via: { 'cartools>voice': [{ x: 413, y: 275 }, { x: 413, y: 385 }], 'cartools>obd': [{ x: 145, y: 280 }, { x: 145, y: 385 }], 'cartools>model': [{ x: 281, y: 280 }, { x: 281, y: 385 }] } },
     narrow: { w: 360, h: 610, at: {
       androidApp: [10, 10, 160, 46], iosApp: [190, 10, 160, 46], ios: [190, 90, 160, 46], cartools: [10, 170, 160, 46],
-      gemini: [190, 170, 160, 46], bedrock: [190, 240, 160, 46], cartesia: [190, 310, 160, 46], backend: [190, 380, 160, 46],
+      anthropic: [190, 170, 160, 46], bedrock: [190, 240, 160, 46], cartesia: [190, 310, 160, 46], backend: [190, 380, 160, 46],
       garage: [10, 260, 160, 46], obd: [10, 350, 160, 46], voice: [190, 460, 160, 46], model: [100, 550, 160, 46] },
       via: { 'cartools>obd': [{ x: 176, y: 205 }, { x: 176, y: 373 }], 'cartools>voice': [{ x: 176, y: 205 }, { x: 176, y: 440 }], 'cartools>model': [{ x: 176, y: 205 }, { x: 176, y: 520 }],
-        'garage>model': [{ x: 176, y: 290 }, { x: 176, y: 520 }], 'gemini>voice': [{ x: 184, y: 193 }, { x: 184, y: 483 }], 'bedrock>voice': [{ x: 184, y: 263 }, { x: 184, y: 483 }],
-        'cartesia>voice': [{ x: 184, y: 333 }, { x: 184, y: 483 }], 'gemini>model': [{ x: 184, y: 193 }, { x: 184, y: 520 }], 'bedrock>model': [{ x: 184, y: 263 }, { x: 184, y: 520 }] } },
+        'garage>model': [{ x: 176, y: 290 }, { x: 176, y: 520 }], 'anthropic>voice': [{ x: 184, y: 193 }, { x: 184, y: 483 }], 'bedrock>voice': [{ x: 184, y: 263 }, { x: 184, y: 483 }],
+        'cartesia>voice': [{ x: 184, y: 333 }, { x: 184, y: 483 }], 'anthropic>model': [{ x: 184, y: 193 }, { x: 184, y: 520 }], 'bedrock>model': [{ x: 184, y: 263 }, { x: 184, y: 520 }] } },
   },
 };
 
@@ -388,7 +388,7 @@ const systemView = () => {
   const S = NOTES.system, { nodes } = systemSpec();
   return {
     title: S.title, crumb: 'System', crumbs: [],
-    html: `<p class="lede">${prose(S.lede)}</p><div class="stage split"><div>${diagram('system', nodes, S.arrows, 'System context: the driver, the phone, the dongle, the backend, Gemini, NHTSA, the app stores and CI.', prose(S.caption))}${legend([['fill', 'part of Otto'], ['dash', 'outside Otto'], ['', 'the team\'s tooling and the driver']])}<p class="small">Pick a box to zoom in, or go on to <a href="#containers">what runs where</a>.</p></div><div><h2>What each box is</h2>${noteCards(S.boxes)}</div></div>`,
+    html: `<p class="lede">${prose(S.lede)}</p><div class="stage split"><div>${diagram('system', nodes, S.arrows, 'System context: the driver, the phone, the dongle, the backend, Anthropic, NHTSA, the app stores and CI.', prose(S.caption))}${legend([['fill', 'part of Otto'], ['dash', 'outside Otto'], ['', 'the team\'s tooling and the driver']])}<p class="small">Pick a box to zoom in, or go on to <a href="#containers">what runs where</a>.</p></div><div><h2>What each box is</h2>${noteCards(S.boxes)}</div></div>`,
   };
 };
 
@@ -520,7 +520,7 @@ const fileLink = (file, module) => {
 };
 const routeClients = (r) => (r.clients.length ? r.clients.map((c) => `${fileLink(c.file, c.module)}${c.sentBy && c.sentBy.length ? `<br><span class="small">names the path. Sent by ${c.sentBy.map((s) => fileLink(s.file, s.module)).join(', ')}</span>` : ''}`).join('<br>') : '<span class="small">no caller in the app</span>');
 const tableLink = (name) => `<a href="#table-${esc(name)}"><code>${esc(name)}</code></a>`;
-const AREAS = [['gemini', 'The Gemini relay'], ['controllers', 'Controllers'], ['models', 'Models'], ['lib', 'Library code']];
+const AREAS = [['controllers', 'Controllers'], ['models', 'Models'], ['lib', 'Library code']];
 
 const backendView = () => {
   const B = ARCH.backend, box = NOTES.containers.boxes.find((b) => b.id === 'backend');

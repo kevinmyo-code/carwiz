@@ -39,7 +39,6 @@ module Backend
     config.log_tags = [ :request_id ]
     config.action_dispatch.ip_spoofing_check = false
     config.middleware.swap Rails::Rack::Logger, RequestLogger, config.log_tags
-    config.x.gemini_rest_url = "https://generativelanguage.googleapis.com"
     config.x.nhtsa_fetch_threads = 2
     config.x.second_lock_on = true
     config.x.feedback_read_key = FeedbackReadKey.parse(ENV["FEEDBACK_READ_KEY"])

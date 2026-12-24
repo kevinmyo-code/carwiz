@@ -7,7 +7,6 @@ Rails.application.configure do
   config.active_support.deprecation = :stderr
   config.action_controller.raise_on_missing_callback_actions = true
   config.x.vin_hash_key = VinHash.key("test-only-not-a-secret-" * 3)
-  config.x.gemini_api_key = "test-gemini-key"
   config.x.cartesia_api_key = "test-cartesia-key"
   config.x.bedrock_token_access_key_id = "AKIDEXAMPLE"
   config.x.bedrock_token_secret_access_key = "test-bedrock-secret"

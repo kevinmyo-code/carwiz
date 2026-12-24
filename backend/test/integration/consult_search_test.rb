@@ -85,12 +85,11 @@ class ConsultSearchTest < ServerTestCase
     assert_equal 1, ConsultDay.used_on(Date.current)
   end
 
-  test "any other refusal goes to Gemini at once" do
+  test "any other refusal is not asked again" do
     refuses("max_tokens is too large.")
-    vendor_replies({ candidates: [ { content: { role: "model", parts: [ { text: "The hose." } ] }, finishReason: "STOP" } ] }.to_json)
 
-    assert_equal "The hose.", json(deeper)["answer"]
-    assert_equal 2, opus_requests.size
+    assert_equal "502", deeper.code
+    assert_equal 1, opus_requests.size
   end
 
   test "a reply that ends on its search has no answer" do
@@ -147,7 +146,7 @@ class ConsultSearchTest < ServerTestCase
 
   test "the whole consult, a continuation included, ends when its time is up" do
     opus_replies([ SEARCH ], stop: "pause_turn")
-    @gemini.reply { sleep }
+    @anthropic.reply { sleep }
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
     assert_raises(Net::ReadTimeout) { ConsultRun.new(ask, within_s: OpusConsult::OPEN_TIMEOUT_S + 1).answer }

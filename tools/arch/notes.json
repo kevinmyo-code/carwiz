@@ -39,7 +39,7 @@
     "link": "rails",
     "what": "A Rails API. It registers installs, hands out short-lived voice keys, counts talk minutes, and stores transcripts and feedback.",
     "why": "No vendor key ships in the app. The backend holds the keys.",
-    "talks": "The phone, Cartesia and AWS to make the voice keys, Google to read an Android app check, Anthropic and Gemini for the deeper look, NHTSA and its Postgres database.",
+    "talks": "The phone, Cartesia and AWS to make the voice keys, Google to read an Android app check, Anthropic for the deeper look, NHTSA and its Postgres database.",
     "sub": "Rails API, holds the keys"
    },
    {
@@ -57,10 +57,10 @@
     "name": "Anthropic",
     "kind": "vendor",
     "link": "anthropic",
-    "what": "Runs Claude Haiku 5.5, the model that writes Otto's replies and calls his tools.",
-    "why": "Every call with a backend asks it first for each reply.",
-    "talks": "The phone, through `AnthropicLanguageModel` on the Messages API, with a short-lived token from the backend.",
-    "sub": "Claude Haiku 5.5"
+    "what": "Runs Claude Haiku 5.5, the model that writes Otto's replies and calls his tools, and Claude Opus 5.6, the stronger model behind a deeper look.",
+    "why": "Every call with a backend asks it first for each reply. A hard diagnosis can go to a stronger model than the one that runs the call.",
+    "talks": "The phone, through `AnthropicLanguageModel` on the Messages API, with a short-lived token from the backend. The backend, through `OpusConsult` on the same API, with a key of its own.",
+    "sub": "Claude Haiku and Opus"
    },
    {
     "id": "bedrock",
@@ -71,15 +71,6 @@
     "why": "A call must not lose its voice when Anthropic says no or stays silent.",
     "talks": "The phone, through `BedrockLanguageModel` on the ConverseStream API and `BedrockCallDistiller` on the Converse API, with a short-term key from the backend.",
     "sub": "Claude Haiku 4.5"
-   },
-   {
-    "id": "gemini",
-    "name": "Anthropic, Gemini",
-    "kind": "vendor",
-    "what": "The stronger models behind a deeper look: Claude Opus 5.6 at Anthropic, and Google's `gemini-4-neon` when Anthropic refuses the request or no Anthropic key is set.",
-    "why": "A hard diagnosis can go to a stronger model than the one that runs the call. Kevin ruled to stop calling Gemini, so it stays only as the fallback.",
-    "talks": "The backend. `OpusConsult` asks Anthropic on the Messages API, and `NeonConsult` asks Gemini when Anthropic refuses.",
-    "sub": "deeper look"
    },
    {
     "id": "nhtsa",
@@ -117,19 +108,19 @@
    {"from": "phone", "to": "anthropic", "verb": "asks for replies"},
    {"from": "phone", "to": "bedrock", "verb": "asks when Anthropic is away"},
    {"from": "phone", "to": "backend", "verb": "gets keys, sends transcripts"},
-   {"from": "backend", "to": "gemini", "verb": "asks for the deeper look"},
+   {"from": "backend", "to": "anthropic", "verb": "asks for the deeper look"},
    {"from": "backend", "to": "nhtsa", "verb": "fetches recalls"},
    {"from": "phone", "to": "nhtsa", "verb": "decodes a VIN"},
    {"from": "ci", "to": "backend", "verb": "deploys"},
    {"from": "ci", "to": "stores", "verb": "releases the bundle"},
    {"from": "stores", "to": "phone", "verb": "installs the app"}
   ],
-  "caption": "Otto is the phone app and its backend, drawn filled. The phone reads the car through the dongle, talks to Cartesia, Anthropic and Bedrock itself, and reaches the models for a deeper look through the backend."
+  "caption": "Otto is the phone app and its backend, drawn filled. The phone reads the car through the dongle, talks to Cartesia, Anthropic and Bedrock itself, and reaches Claude Opus for a deeper look through the backend."
  },
  "containers": {
   "title": "What runs where",
   "lede": "Two apps share one Kotlin core. The backend is a separate Rails app with its own database.",
-  "outside": ["dongle", "cartesia", "anthropic", "bedrock", "gemini", "nhtsa"],
+  "outside": ["dongle", "cartesia", "anthropic", "bedrock", "nhtsa"],
   "boxes": [
    {
     "id": "android",
@@ -168,7 +159,7 @@
     "link": "rails",
     "what": "The API routes, the voice keys and the consult.",
     "why": "Holds the vendor keys, the talk limit and the uploaded data.",
-    "talks": "Postgres, Cartesia and AWS for the voice keys, Anthropic, Gemini and NHTSA.",
+    "talks": "Postgres, Cartesia and AWS for the voice keys, Anthropic and NHTSA.",
     "short": "Rails on Puma"
    },
    {
@@ -203,11 +194,11 @@
    {"from": "shared", "to": "anthropic", "verb": "asks for replies"},
    {"from": "shared", "to": "bedrock", "verb": "asks when Anthropic is away"},
    {"from": "backend", "to": "database", "verb": "reads and writes"},
-   {"from": "backend", "to": "gemini", "verb": "asks for the deeper look"},
+   {"from": "backend", "to": "anthropic", "verb": "asks for the deeper look"},
    {"from": "backend", "to": "nhtsa", "verb": "fetches recalls"},
    {"from": "tools", "to": "backend", "verb": "tests and deploys"}
   ],
-  "caption": "Both apps run the same shared core and reach the dongle over Bluetooth LE. The shared adapters talk to Cartesia, Anthropic and Bedrock through each app's sockets, and the models for a deeper look sit behind the backend."
+  "caption": "Both apps run the same shared core and reach the dongle over Bluetooth LE. The shared adapters talk to Cartesia, Anthropic and Bedrock through each app's sockets, and the backend asks Claude Opus for a deeper look."
  },
  "modules": {
   "androidApp": {
@@ -587,8 +578,6 @@
   "obd.ElmReply": "Helpers that read an adapter's reply lines."
  },
  "backend": {
-  "GeminiUpstream": "The backend's connection to Gemini.",
-  "NeonConsult": "Asks Gemini for a deeper look when Anthropic refuses or no Anthropic key is set.",
   "OpusConsult": "Asks Claude Opus 5.6 at Anthropic for a deeper look.",
   "VoiceKeys": "Makes the short-lived voice keys: a Cartesia access token, a Bedrock short-term key and an Anthropic access token.",
   "CartesiaAccessToken": "Asks Cartesia for an access token that lasts 10 minutes.",
@@ -602,7 +591,7 @@
   "ColumnSeal": "Seals what people said and who they are before it is stored, and opens it again. Its key is not in the database.",
   "SealedColumns": "Lets a model name the columns that `ColumnSeal` seals.",
   "PlainRowSealing": "Seals the rows that were stored before the second lock was on. The daily job runs it.",
-  "ConsultRun": "Runs one deeper look: Opus first, then Gemini, a few at once, and done before the phone gives up.",
+  "ConsultRun": "Runs one deeper look on Claude Opus, a few at once, and done before the phone gives up.",
   "ConsultDay": "How many deeper looks all installs sent on one day.",
   "VoiceKeyDay": "How many voice keys all installs got on one day.",
   "TurnCap": "The daily limits on counted turns, by kind: alerts and voice keys.",

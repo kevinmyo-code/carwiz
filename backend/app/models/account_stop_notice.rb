@@ -6,7 +6,7 @@ class AccountStopNotice < Data.define(:service, :reason, :title, :users_notice, 
     service: "anthropic",
     reason: "credits",
     title: "Otto's Anthropic account is out of credits or at its spend limit",
-    users_notice: "Calls still work, because Claude Haiku 4.5 on Amazon Bedrock answers them. If the workspace for deeper looks is the one that stopped, Gemini answers those.",
+    users_notice: "Calls still work, because Claude Haiku 4.5 on Amazon Bedrock answers them. If the workspace for deeper looks is the one that stopped, Otto says that a deeper look did not work.",
     to_do: "Check the spend limits of the organization and of both workspaces, the one for calls and the one for deeper looks, at https://platform.claude.com/spending/spend-limits. If no limit is reached, buy credits in the Claude Console at https://platform.claude.com."
   )
 

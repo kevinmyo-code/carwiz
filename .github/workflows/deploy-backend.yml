@@ -27,7 +27,6 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
           VIN_HASH_KEY: ${{ secrets.VIN_HASH_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SYNC_KEY_SECRET: ${{ secrets.SYNC_KEY_SECRET }}
           AWS_REGION: ${{ vars.AWS_REGION }}
           LIGHTSAIL_SERVICE_NAME: ${{ vars.LIGHTSAIL_SERVICE_NAME }}
@@ -52,7 +51,7 @@ jobs:
             exit 1
           fi
           missing=0
-          for name in AWS_DEPLOY_ROLE_ARN DATABASE_URL SECRET_KEY_BASE VIN_HASH_KEY GEMINI_API_KEY; do
+          for name in AWS_DEPLOY_ROLE_ARN DATABASE_URL SECRET_KEY_BASE VIN_HASH_KEY; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing repository secret $name. See docs/aws-setup.md, What to hand back."
               missing=1
@@ -183,7 +182,6 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
           VIN_HASH_KEY: ${{ secrets.VIN_HASH_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FEEDBACK_READ_KEY: ${{ secrets.FEEDBACK_READ_KEY }}
           SYNC_KEY_SECRET: ${{ secrets.SYNC_KEY_SECRET }}
           CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
@@ -221,7 +219,6 @@ jobs:
               DATABASE_URL: env.DATABASE_URL,
               SECRET_KEY_BASE: env.SECRET_KEY_BASE,
               VIN_HASH_KEY: env.VIN_HASH_KEY,
-              GEMINI_API_KEY: env.GEMINI_API_KEY,
               RAILS_MAX_THREADS: "16"
             } + ([env | to_entries[] | select(.key | IN("FEEDBACK_READ_KEY", "SYNC_KEY_SECRET", "CARTESIA_API_KEY", "CARTESIA_ADMIN_API_KEY", "FEEDBACK_ISSUES_TOKEN", "FEEDBACK_ISSUES_REPO", "AWS_COST_ACCESS_KEY_ID", "AWS_COST_SECRET_ACCESS_KEY", "BEDROCK_TOKEN_ACCESS_KEY_ID", "BEDROCK_TOKEN_SECRET_ACCESS_KEY", "ANTHROPIC_CONSULT_API_KEY", "ANTHROPIC_PHONE_SIGN_IN", "DAILY_TALK_MINUTES", "MONTHLY_SPEND_CAP_CENTS", "GOOGLE_CLIENT_IDS", "APPLE_CLIENT_IDS", "ANDROID_MINIMUM_BUILD", "ANDROID_RECOMMENDED_BUILD", "IOS_MINIMUM_BUILD", "IOS_RECOMMENDED_BUILD", "IOS_STORE_URL", "PLAY_INTEGRITY_SERVICE_ACCOUNT", "APPLE_TEAM_ID", "APPLE_SIGN_IN_KEY_ID", "APPLE_SIGN_IN_KEY", "APP_CHECK_ENFORCED_FROM", "CAR_BUILDER_URL", "CAR_BUILDER_SECRET", "FCM_SERVICE_ACCOUNT_JSON")) | select(.value != "")] | from_entries)),
             ports: {"3000": "HTTP"}

@@ -7,10 +7,14 @@ module ConsultRequests
   included do
     setup do
       @kept_anthropic_url = Rails.configuration.x.anthropic_url
-      Rails.configuration.x.anthropic_url = @gemini.url
+      @anthropic = FakeAnthropic.new
+      Rails.configuration.x.anthropic_url = @anthropic.url
     end
 
-    teardown { Rails.configuration.x.anthropic_url = @kept_anthropic_url }
+    teardown do
+      @anthropic.stop
+      Rails.configuration.x.anthropic_url = @kept_anthropic_url
+    end
   end
 
   def consult(token, codes: %w[P0301 P0171], car: "Civic", **fields)
@@ -27,7 +31,7 @@ module ConsultRequests
   end
 
   def vendor_replies(body, status: 200)
-    @gemini.reply do |out|
+    @anthropic.reply do |out|
       out.head(status, "application/json")
       out.chunk(body)
       out.finish
@@ -36,7 +40,7 @@ module ConsultRequests
 
   def opus_requests
     requests = []
-    requests << @gemini.requests.pop until @gemini.requests.empty?
+    requests << @anthropic.requests.pop until @anthropic.requests.empty?
     requests
   end
 

@@ -207,7 +207,7 @@ class ConsultsTest < ServerTestCase
       "a blank answer" => -> { opus_answers("  \n") },
       "a reply that is not JSON" => -> { vendor_replies("<html>busy</html>") },
       "JSON that is not an object" => -> { vendor_replies("[1, 2]") },
-      "a garbled status line" => -> { @gemini.reply { |out| out.head("garbled", "application/json"); out.finish } }
+      "a garbled status line" => -> { @anthropic.reply { |out| out.head("garbled", "application/json"); out.finish } }
     }.each do |reply, queue|
       token = Install.register.last
       queue.call
@@ -251,7 +251,7 @@ class ConsultsTest < ServerTestCase
 
   test "Anthropic dropping the connection is a timeout that counts" do
     token = register
-    @gemini.reply(&:cut)
+    @anthropic.reply(&:cut)
 
     response = nil
     log = capture_log { response = consult(token) }

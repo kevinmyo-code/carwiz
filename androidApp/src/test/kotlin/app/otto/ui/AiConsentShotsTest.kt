@@ -59,7 +59,7 @@ class AiConsentShotsTest {
     @Test
     fun theSheetNamesEveryCompany() {
         show(dark = false)
-        listOf("Cartesia: your voice during a call", "Anthropic, which runs Claude", "Amazon Bedrock, which also runs Claude", "what you and Otto said in this call", "Claude may search the web", "Google's Gemini").forEach {
+        listOf("Cartesia: your voice during a call", "Anthropic, which runs Claude", "Amazon Bedrock, which also runs Claude", "what you and Otto said in this call", "Claude may search the web").forEach {
             compose.onNodeWithText(it, substring = true).performScrollTo().assertIsDisplayed()
         }
     }

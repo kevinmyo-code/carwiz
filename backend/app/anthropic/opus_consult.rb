@@ -18,9 +18,10 @@ class OpusConsult
   NoAnswer = Class.new(StandardError)
   Refused = Class.new(NoAnswer)
   SearchOff = Class.new(Refused)
+  Unconfigured = Class.new(Refused)
 
-  def self.configured(config = Rails.configuration.x)
-    return nil if config.anthropic_consult_api_key.blank?
+  def self.from_config(config = Rails.configuration.x)
+    raise Unconfigured, "ANTHROPIC_CONSULT_API_KEY is not set" if config.anthropic_consult_api_key.blank?
     new(url: config.anthropic_url, api_key: config.anthropic_consult_api_key)
   end
 
@@ -30,7 +31,7 @@ class OpusConsult
   end
 
   def answer(ask, deadline)
-    messages = [ { role: "user", content: ask.prompt_with_talk } ]
+    messages = [ { role: "user", content: ask.prompt } ]
     reply = first_reply(ask, messages, deadline)
     reply = continued(reply, ask, messages, deadline) if ask.talk && reply["stop_reason"] == PAUSED
     answer_in(reply)
