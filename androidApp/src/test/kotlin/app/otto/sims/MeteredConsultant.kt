@@ -18,8 +18,8 @@ class MeteredConsultant(private val consultant: Consultant, private val budget: 
     }
 
     companion object {
-        val HELD_FOR_A_LOOK = NanoUsd.ofUsd(0.03)
-        val CHARGED_FOR_A_LOOK = NanoUsd.ofUsd(0.02)
+        val HELD_FOR_A_LOOK = NanoUsd.ofUsd(0.12)
+        val CHARGED_FOR_A_LOOK = NanoUsd.ofUsd(0.11)
         private val LOOK = PricedRequest("deeper look", HELD_FOR_A_LOOK)
     }
 }
