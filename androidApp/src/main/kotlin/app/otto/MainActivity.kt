@@ -20,7 +20,6 @@ import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
 import app.otto.ui.AccountViewModel
 import app.otto.ui.CallViewModel
-import app.otto.ui.Car3dKit
 import app.otto.ui.CheckedCar
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
@@ -110,14 +109,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val car3dKit: Car3dKit by lazy { (application as OttoApplication).run { Car3dKit(car3dShelf, carWalking) { walkGear } } }
-
     override fun onStart() {
         super.onStart()
         val app = application as OttoApplication
         app.background.gate.appShown(true)
         app.shownActivity.shown(this)
-        app.carBuilds.resume()
     }
 
     override fun onStop() {
@@ -180,7 +176,6 @@ class MainActivity : ComponentActivity() {
                         reportIssue,
                         driveHistory,
                         handover,
-                        car3dKit,
                         app.carCheckPages,
                         app.graph.screenDesk,
                         app.units,

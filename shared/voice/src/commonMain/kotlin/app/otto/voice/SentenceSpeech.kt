@@ -17,10 +17,11 @@ import kotlinx.coroutines.launch
 
 class SentenceSpeech(
     private val textToSpeech: TextToSpeech,
-    private val speaker: Speaker,
+    speaker: Speaker,
     private val clips: ClipPicker,
     private val timer: TurnTimer,
 ) : SpeechOut {
+    private val speaker = TimedSpeaker(speaker, timer)
     private val playingOrQueued = mutableListOf<SpokenSentence>()
     private var lowered = false
     override val playing: Boolean get() = speaker.playing
@@ -52,7 +53,7 @@ class SentenceSpeech(
         onSpoken: (SpokenSentence) -> Unit,
         guard: ToneGuard,
         asker: TurnAsker,
-        heard: Deferred<String>?,
+        heard: Deferred<FinalWords>?,
         userDone: suspend () -> Unit,
         onAudio: () -> Unit,
     ): Unit = coroutineScope {
@@ -140,7 +141,7 @@ class SentenceSpeech(
         var countedTo = countedBefore
         var sentence = first
         var spoken: SpokenSentence? = null
-        sounds.eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).collect { sound ->
+        sounds.eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).withoutLeadingSilence(speaker::quietFor, timer::silenceCut).collect { sound ->
             when (sound) {
                 SpeechSound.SentenceEnd -> {
                     spoken = null

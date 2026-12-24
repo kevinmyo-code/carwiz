@@ -6,12 +6,10 @@ module FeedbackIssue
   MARKS_CUT = "... cut here. GET /feedback holds every mark."
   INSTALL_REF_CHARS = 12
 
-  Issue = Data.define(:title, :body, :labels)
-
   module_function
 
   def for(feedback)
-    Issue.new(title: title(feedback), body: body(feedback), labels: [ *LABELS, feedback.kind ])
+    GithubIssue.new(title: title(feedback), body: body(feedback), labels: [ *LABELS, feedback.kind ])
   end
 
   def title(feedback)

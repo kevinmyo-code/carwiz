@@ -2,7 +2,6 @@ package app.otto.cartools
 
 import app.otto.garage.CallLive
 import app.otto.garage.DriveLimits
-import app.otto.garage.FuelBank
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
 import app.otto.garage.frameRange
@@ -20,7 +19,6 @@ import kotlin.time.Duration.Companion.seconds
 
 private val COLD_FOR = 2.minutes
 private val TRIM_OVER = 30.seconds
-private val TRIMS = FuelBank.entries.flatMap { listOf(it.shortTerm, it.longTerm) }
 private val WIDEBAND_SENSORS = LivePid.entries.filter { it.unit == LiveUnit.Lambda }
 
 private data class ReadValue(val at: ComparableTimeMark, val value: Double)
@@ -45,13 +43,13 @@ private fun readValue(sample: LiveSample): ReadValue? = (sample.reading as? Read
 
 private fun valueToJudge(pid: LivePid, read: List<ReadValue>): ValueToJudge {
     val newest = read.last()
-    if (pid !in TRIMS) return ValueToJudge(newest.value, averaged = false)
+    if (pid !in FUEL_TRIMS) return ValueToJudge(newest.value, averaged = false)
     return ValueToJudge(read.filter { it.at >= newest.at - TRIM_OVER }.map { it.value }.average(), averaged = true)
 }
 
 private fun meaning(pid: LivePid, value: Double, sinceStart: List<ReadValue>, normal: ClosedFloatingPointRange<Double>?, engineOff: Boolean): GaugeMeaning? = when (pid) {
     LivePid.CoolantTemperature -> normal?.let { coolant(value, sinceStart, it, engineOff) }
-    in TRIMS -> normal?.let { comparedWith(it, value, below = GaugeMeaning.CuttingFuel, above = GaugeMeaning.AddingFuel) }
+    in FUEL_TRIMS -> pid.trimMeaning(value)
     LivePid.EngineLoad, LivePid.MassAirFlow, LivePid.TimingAdvance ->
         normal?.let { comparedWith(it, value, below = GaugeMeaning.LowForAnIdle, above = GaugeMeaning.HighForAnIdle) }
     in WIDEBAND_SENSORS -> normal?.let { comparedWith(it, value, below = GaugeMeaning.RichForAnIdle, above = GaugeMeaning.LeanForAnIdle) }

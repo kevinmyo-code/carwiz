@@ -9,6 +9,8 @@ class FakeTurnListener(
     private val loaded: (turn: Int) -> Boolean = { true },
 ) : TurnListener {
     val turns = mutableListOf<MutableList<AudioWindow>>()
+    var scored = 0
+        private set
     private var asked = 0
 
     override suspend fun startTurn(): Boolean {
@@ -23,6 +25,7 @@ class FakeTurnListener(
     }
 
     override suspend fun overScore(): Float {
+        scored++
         delay(takesMs)
         check(!fails) { "listener failed" }
         return score

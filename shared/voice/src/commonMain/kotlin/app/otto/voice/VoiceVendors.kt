@@ -9,6 +9,7 @@ class VoiceVendors(
     val consultant: Consultant,
     val feedback: FeedbackBox,
     val talkLedger: TalkLedger? = null,
+    val accounts: AccountWatch = AccountWatch {},
     val alertCap: AlertCap? = null,
     val turnListener: TurnListener? = null,
     val voice: () -> OttoVoice = { OttoVoice.Standard },

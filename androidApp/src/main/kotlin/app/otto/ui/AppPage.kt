@@ -83,7 +83,6 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
                 onShare = { go(Route.ShareScan(Route.Codes(car.id))) },
                 onBack = back,
                 modifier = modifier,
-                scanning = { CarScan(car.id, models.car3d.models) },
             )
         }
         is Route.HealthHistory -> view.ForCar(route.car) { car ->
@@ -112,7 +111,6 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
                         models.garage.delete(car.id)
                     }.takeUnless { view.callLive },
                 ),
-                models.car3d,
                 onGo = go,
                 modifier = modifier,
             )
@@ -213,7 +211,6 @@ private fun OwnCar(car: SavedCar, view: AppView, actions: AppActions, models: Ap
         scan = view.scan,
         callLive = view.callLive,
         synced = view.synced,
-        in3d = rememberCarIn3d(car, models.car3d.models, onOpen = { actions.onGo(Route.Car3d(car.id)) }),
         actions = CarActions(
             photo = rememberCarPhotoActions(models.garage, car.id),
             scan = actions.scan,

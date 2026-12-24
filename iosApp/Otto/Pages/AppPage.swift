@@ -12,7 +12,6 @@ struct AppPage: View {
     @EnvironmentObject private var carCheck: CarCheckModel
     @EnvironmentObject private var live: LiveModel
     @EnvironmentObject private var codes: CodesModel
-    @EnvironmentObject private var cars3d: Cars3dModel
     @EnvironmentObject private var pastCalls: PastCallsModel
     @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var carChecks: OwnCarChecksModel
@@ -66,7 +65,6 @@ struct AppPage: View {
                 CodesScreen(
                     car: car,
                     step: codes.step,
-                    model3d: cars3d.car(id).files,
                     onScan: codes.scan,
                     onClear: codes.askToClear,
                     onConfirm: codes.confirm,
@@ -87,14 +85,6 @@ struct AppPage: View {
         case let .giveCar(id, _):
             if let car = garage.shown.car(id) {
                 GiveCarScreen(car: car, giving: handover.giving(id), synced: account.shown.synced, actions: handover.giveActions(id, onDelete: call.live ? nil : { delete(car) }), onBack: onBack)
-            }
-        case let .car3d(id):
-            if let car = garage.shown.car(id) {
-                Car3dPage(car: car, onGo: onGo, onBack: onBack)
-            }
-        case let .carWalk(id):
-            if let car = garage.shown.car(id) {
-                CarWalkPage(car: car, onGo: onGo, onBack: onBack)
             }
         case let .driveHistory(id):
             if garage.shown.car(id) != nil {
@@ -279,7 +269,6 @@ struct AppPage: View {
     private func carActions(_ car: GarageShown.Car) -> CarActions {
         CarActions(
             photo: CarPhotoActions(onPick: { garage.savePhoto($0, for: car) }, onRemove: { garage.removePhoto(car) }, onCameraRefused: garage.photoCameraRefused),
-            in3d: CarIn3d(shown: cars3d.car(car.id), onShow: { cars3d.show(car.id) }, onOpen: { onGo(.car3d(car.id)) }),
             scan: scanActions(for: car),
             vinCheck: { garage.vinCheck($0, for: car) },
             onTypeVin: { garage.typeVin($0, for: car) },

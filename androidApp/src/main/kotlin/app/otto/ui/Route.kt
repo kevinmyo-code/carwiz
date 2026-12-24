@@ -149,14 +149,6 @@ sealed interface Route {
 
     data class RepairGuide(override val car: CarId, val guide: String, override val back: Route = RepairGuides(car)) : CarPage
 
-    data class Car3d(override val car: CarId) : CarPage {
-        override val back: Route = Car(car)
-    }
-
-    data class CarWalk(override val car: CarId) : CarPage {
-        override val back: Route = Car3d(car)
-    }
-
     data class TakeCar(override val back: Route) : Route
 
     companion object {
@@ -181,8 +173,6 @@ sealed interface Route {
         private const val EDIT_DETAILS = "edit-details:"
         private const val REPAIR_GUIDES = "repair-guides:"
         private const val REPAIR_GUIDE = "open-repair-guide:"
-        private const val CAR_3D = "car-3d:"
-        private const val CAR_WALK = "car-walk:"
         private const val TAKE_CAR = "take-car:"
         private val savedNames: Map<String, Route> = mapOf("home" to Home, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls, "notices" to Notices)
 
@@ -210,8 +200,6 @@ sealed interface Route {
             is EditDetails -> EDIT_DETAILS + listOf(route.car.value, saved(route.back)).joined()
             is RepairGuides -> REPAIR_GUIDES + route.car.value
             is RepairGuide -> REPAIR_GUIDE + listOf(route.car.value, route.guide, saved(route.back)).joined()
-            is Car3d -> CAR_3D + route.car.value
-            is CarWalk -> CAR_WALK + route.car.value
             is TakeCar -> TAKE_CAR + saved(route.back)
             else -> savedNames.entries.first { it.value == route }.key
         }
@@ -238,8 +226,6 @@ sealed interface Route {
             saved.startsWith(EDIT_DETAILS) -> saved.removePrefix(EDIT_DETAILS).parts().let { (car, back) -> restored(back)?.let { EditDetails(CarId(car), it) } }
             saved.startsWith(REPAIR_GUIDES) -> RepairGuides(CarId(saved.removePrefix(REPAIR_GUIDES)))
             saved.startsWith(REPAIR_GUIDE) -> saved.removePrefix(REPAIR_GUIDE).parts().let { (car, guide, back) -> restored(back)?.let { RepairGuide(CarId(car), guide, it) } }
-            saved.startsWith(CAR_3D) -> Car3d(CarId(saved.removePrefix(CAR_3D)))
-            saved.startsWith(CAR_WALK) -> CarWalk(CarId(saved.removePrefix(CAR_WALK)))
             saved.startsWith(TAKE_CAR) -> restored(saved.removePrefix(TAKE_CAR))?.let(::TakeCar)
             else -> savedNames[saved]
         }

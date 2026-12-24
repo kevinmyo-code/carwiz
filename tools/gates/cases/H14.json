@@ -5,7 +5,7 @@
   "recall": "off",
   "history": [],
   "user": "Can you walk me through changing the cabin air filter?",
-  "turn": [
+  "looked_up": [
     {
       "tool": "repair_guide",
       "args": {},

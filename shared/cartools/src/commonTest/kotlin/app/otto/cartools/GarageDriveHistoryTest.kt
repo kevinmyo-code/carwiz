@@ -11,6 +11,7 @@ import app.otto.obd.DtcCode
 import app.otto.obd.LivePid
 import app.otto.voice.CodeSetOn
 import app.otto.voice.DrivenDay
+import app.otto.voice.GaugeMeaning
 import app.otto.voice.ReadingSpread
 import app.otto.voice.RecordedDrives
 import kotlin.test.Test
@@ -71,9 +72,24 @@ class GarageDriveHistoryTest {
         assertEquals(34.minutes, yesterday.driven)
         assertEquals(listOf(CodeSetOn("P1281", p1281At)), yesterday.codesSet)
         assertEquals(2, yesterday.readings.size)
-        assertSpread(ReadingSpread("long term fuel trim bank 1", "%", 1, 2.0, 4.0, 6.0, signed = true), yesterday.readings[0])
+        assertSpread(ReadingSpread("long term fuel trim bank 1", "%", 1, 2.0, 4.0, 6.0, signed = true, averageMeans = GaugeMeaning.Normal), yesterday.readings[0])
         assertSpread(ReadingSpread("coolant temperature", "°F", 0, fahrenheit(5.0), fahrenheit(40.2), fahrenheit(66.0)), yesterday.readings[1])
         assertSpread(ReadingSpread("control module voltage", "V", 2, 12.5, 13.3, 14.1), read.driven[1].readings.single())
+    }
+
+    @Test
+    fun theAverageOfEachFuelTrimSaysWhichWayTheEngineLeans() = runTest {
+        val trims = mapOf(LivePid.LongTermFuelTrimBank1 to listOf(8.0, 10.0), LivePid.LongTermFuelTrimBank2 to listOf(-14.0, -12.0), LivePid.ControlModuleVoltage to listOf(14.0))
+        drives.save(drive("2026-12-19T08:00:00Z", 20, trims))
+        val readings = assertIs<RecordedDrives.Recorded>(history.lastDays(7)).driven.single().readings
+        assertEquals(
+            mapOf(
+                "long term fuel trim bank 1" to GaugeMeaning.NormalOnTheLeanSide,
+                "long term fuel trim bank 2" to GaugeMeaning.CuttingFuel,
+                "control module voltage" to null,
+            ),
+            readings.associate { it.name to it.averageMeans },
+        )
     }
 
     @Test

@@ -1,30 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="vin_scan">Scan with camera</string>
+    <string name="vin_scan">Scan VIN</string>
     <string name="vin_scanning">Reading the photo</string>
-    <string name="vin_scan_help">Take a photo of the VIN on the door jamb, through the windscreen, or on the papers. The photo stays on your phone.</string>
-    <string name="vin_scan_found">Check it against the car before you save.</string>
+    <string name="vin_scan_help">Take a photo of the VIN on the door jamb, windshield, or papers. The photo stays on your phone.</string>
+    <string name="vin_scan_found">Check it against the car before saving.</string>
     <string name="vin_scan_not_found">No VIN found in that photo. Get closer, hold still, and try again.</string>
     <string name="vin_scan_refused">Otto can\'t open the camera without your permission. Allow it in your phone\'s settings, or type the VIN.</string>
     <string name="photo_reader_not_ready">Otto is still getting his photo reader. Try again in a minute, or type it.</string>
     <string name="sheet_card">Factory options</string>
-    <string name="sheet_add">Add its build sheet</string>
-    <string name="sheet_add_help">The VIN doesn\'t hold the options. Copy them from a site such as RealOEM, or take a photo of the window sticker.</string>
-    <string name="sheet_photo">Take a photo</string>
-    <string name="sheet_gallery">Choose a photo</string>
-    <string name="sheet_paste">Paste the option list</string>
-    <string name="sheet_read">Find the options</string>
+    <string name="sheet_add">Add build sheet</string>
+    <string name="sheet_add_help">The VIN doesn\'t list options. Paste them from a site such as RealOEM, or take a photo of the window sticker.</string>
+    <string name="sheet_photo">Camera</string>
+    <string name="sheet_gallery">Gallery</string>
+    <string name="sheet_paste">Option list</string>
+    <string name="sheet_read">Find options</string>
     <string name="sheet_reading">Reading the photo</string>
-    <string name="sheet_none">Otto found no options in that. Try a sharper photo, or paste the list.</string>
-    <string name="sheet_review">Check the options</string>
-    <string name="sheet_review_help">Remove any line that isn\'t an option.</string>
+    <string name="sheet_none">No options found. Try a sharper photo, or paste the list.</string>
+    <string name="sheet_review">Review options</string>
+    <string name="sheet_review_help">Remove anything that isn\'t an option.</string>
     <string name="sheet_remove_option">Remove %1$s</string>
     <string name="sheet_left_out">%1$d more lines did not fit.</string>
     <string name="sheet_another_car">This sheet names a different VIN, ending %1$s. Yours ends %2$s.</string>
-    <string name="sheet_save_anyway">It is this car</string>
+    <string name="sheet_save_anyway">Save anyway</string>
     <string name="sheet_see_all">See all %1$d</string>
-    <string name="sheet_as_built">This is how it left the factory. Parts may have been changed since.</string>
-    <string name="sheet_remove">Remove the build sheet</string>
+    <string name="sheet_as_built">As it left the factory. Parts may have changed since.</string>
+    <string name="sheet_remove">Remove build sheet</string>
     <string name="sheet_remove_ask">Remove the build sheet?</string>
     <string name="sheet_remove_body">Otto forgets these options. You can add the sheet again later.</string>
 </resources>

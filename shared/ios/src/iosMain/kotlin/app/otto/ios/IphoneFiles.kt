@@ -7,15 +7,13 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSURLCache
 
-internal fun iphoneFiles(garageCopy: FoundationUnreadableCopy, shared: SharedFiles, carPhotos: CarPhotos, car3d: Phone3dParts, log: IphoneDebugLog) = OwnFiles(
+internal fun iphoneFiles(garageCopy: FoundationUnreadableCopy, shared: SharedFiles, carPhotos: CarPhotos, walks: WalkLeftovers, log: IphoneDebugLog) = OwnFiles(
     listOf(
         EraseStep("garage copies", garageCopy::drop),
         onDisk("shared debug log", shared::eraseDebugLog),
         onDisk("shared PDFs", shared::erasePdfs),
         onDisk("car photos", carPhotos::removeAll),
-        EraseStep("3D car builds", car3d.builds::forgetAll),
-        EraseStep("3D cars", car3d.shelf::removeAll),
-        EraseStep("walks around the cars", car3d.walks::removeAll),
+        onDisk("walks around the cars", walks::remove),
         onDisk("web answers") { NSURLCache.sharedURLCache.removeAllCachedResponses() },
     ),
     clearDebugLog = log::clear,

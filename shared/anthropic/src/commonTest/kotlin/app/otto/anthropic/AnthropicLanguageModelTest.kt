@@ -8,6 +8,7 @@ import app.otto.anthropic.ReplyEvents.ending
 import app.otto.anthropic.ReplyEvents.oneRead
 import app.otto.anthropic.ReplyEvents.wire
 import app.otto.anthropic.ReplyEvents.words
+import app.otto.voice.BodyPacking
 import app.otto.voice.ModelAway
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
@@ -62,6 +63,16 @@ class AnthropicLanguageModelTest {
     @Test
     fun wordsAreToldAsTheyComeAndTheReplyIsFinishedAtItsStop() = runTest {
         assertEquals(saidEvents, heard(*said.toTypedArray()))
+    }
+
+    @Test
+    fun callsAndPrimesGoOutInGzipAndAskForTheReplyUncompressed() = runTest {
+        val link = FakeModelLink(oneRead(*said.toTypedArray()))
+
+        model(link).prime(PromptStart.of(question))
+        model(link).stream(question).toList()
+
+        assertEquals(List(2) { BodyPacking.Gzip to "identity" }, link.asked.map { it.packing to it.headers["Accept-Encoding"] })
     }
 
     @Test

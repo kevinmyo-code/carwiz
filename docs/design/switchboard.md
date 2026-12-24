@@ -23,15 +23,15 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Service intervals | Switchboard | Switchboard |
 | Odometer sheet | Switchboard | Switchboard |
 | Share car history | Switchboard | Switchboard |
-| Give to the new owner, and A car for your garage | Switchboard | Switchboard |
+| Transfer car, and Car transfer | Switchboard | Switchboard |
 | Share scan | Switchboard | Switchboard |
 | The Log sheet | Not built | Not built |
 | First run and Add car, by hand | Switchboard | Switchboard |
 | Car details form | Switchboard | Switchboard |
 | Trouble code | Switchboard | Switchboard |
-| Recalls and complaints, The car's own tests, and Find a fluid leak | Switchboard | Switchboard |
+| Recalls and complaints, Car tests, and Fluid leaks | Switchboard | Switchboard |
 | Add car, found by scan | Not built | Not built |
-| Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
+| Past calls, Transcript, Settings, and Memory | Switchboard | Switchboard |
 | OBD adapter | Switchboard | Switchboard |
 | Live data | Switchboard | Switchboard |
 | Drive history | Switchboard | Switchboard |
@@ -40,7 +40,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The name on that sheet is optional, as it is on the form. A car added without one is "New car" until the VIN lookup names it. The Missing details marker opens the [Car details form](#first-car-and-missing-details-93).
 
-How it was built (`build_card`) lists how the car left the factory, from the VIN alone. Kevin picked it on 2026-12-22. Its words are proposals that he has not signed off. Each row has a rule above it, its name in `body` and `muted` at the left, and its value in `heading` at the right. In large text a value that does not fit drops below its name. A row shows only when the VIN gives its value, in this order:
+Factory specs (`build_card`) lists how the car left the factory, from the VIN alone. Kevin picked it on 2026-12-22. Its words are proposals that he has not signed off. Each row has a rule above it, its name in `body` and `muted` at the left, and its value in `heading` at the right. In large text a value that does not fit drops below its name. A row shows only when the VIN gives its value, in this order:
 
 | Row | Value |
 | --- | --- |
@@ -51,15 +51,15 @@ How it was built (`build_card`) lists how the car left the factory, from the VIN
 | Cab | "Crew cab" |
 | Gearbox | "Automatic, 6-speed". It always shows, and says "Not in the VIN" when the VIN does not give it. |
 
-A VIN says how a car was built. It says nothing about its owners, accidents, or repairs, so the block never does either. A decode that may be wrong still shows, because the banner that says so sits right below, in About this car.
+A VIN says how a car was built. It says nothing about its owners, accidents, or repairs, so the block never does either. A decode that may be wrong still shows, because the banner that says so sits right below, in Car details.
 
-Factory options (`sheet_card`) sits under How it was built, because a VIN never holds the options. Without a build sheet it says where to find one (`sheet_add_help`) and has the button "Add its build sheet" (`sheet_add`). The button opens a sheet with "Take a photo", "Choose a photo", and a field to paste the list. Otto then shows the options that he found, each with a button that removes it, and saves them only on Save. A sheet that names another VIN than the car's says so with the last four characters of both, and Save becomes "It is this car" (`sheet_save_anyway`). A car with a sheet lists its first four options, with the name in `body` at the left and the code in `heading` at the right, then "This is how it left the factory. Parts may have been changed since." (`sheet_as_built`) and "See all" when there are more. "Remove the build sheet" is under the full list, or in the block when it shows all of them, and asks first.
+Factory options (`sheet_card`) sits under Factory specs, because a VIN never holds the options. Without a build sheet it says where to find one (`sheet_add_help`) and has the button "Add build sheet" (`sheet_add`). The button opens a sheet with "Camera", "Gallery", and a field to paste the list. Otto then shows the options that he found, each with a button that removes it, and saves them only on Save. A sheet that names another VIN than the car's says so with the last four characters of both, and Save becomes "Save anyway" (`sheet_save_anyway`). A car with a sheet lists its first four options, with the name in `body` at the left and the code in `heading` at the right, then "As it left the factory. Parts may have changed since." (`sheet_as_built`) and "See all" when there are more. "Remove build sheet" is under the full list, or in the block when it shows all of them, and asks first.
 
-The VIN field is one part, `VinField`, on both apps. It has the text box, the help or error line, and "Scan with camera" (`vin_scan`), which a phone without a camera leaves out. The VIN from the photo goes into the box, so the owner checks it before Save. A user who refuses the camera gets a line under the button that says how to allow it (`vin_scan_refused`). The car picture, the build sheet, and a call say the same with `call_photo_camera_refused`. The words of the field and of Factory options are proposals that Kevin has not signed off.
+The VIN field is one part, `VinField`, on both apps. It has the text box, the help or error line, and "Scan VIN" (`vin_scan`), which a phone without a camera leaves out. The VIN from the photo goes into the box, so the owner checks it before Save. A user who refuses the camera gets a line under the button that says how to allow it (`vin_scan_refused`). The car picture, the build sheet, and a call say the same with `call_photo_camera_refused`. The words of the field and of Factory options are proposals that Kevin has not signed off.
 
-About this car lists what Otto knows of the VIN, make, model, year, engine, fuel, and odometer. Each detail says at the right where it came from, "From the VIN" or "You told Otto" (`found_from_user`). A typed detail wins over the VIN, and it stays on screen while the lookup waits or fails. Under the details, the quiet button "Edit details" (`edit_details`) opens the Car details form. The line that asks for a scan or a typed VIN shows only when the car has no VIN and one of those details is missing. It opens with the car's photo (#23). With no photo it shows the tonal buttons "Take a photo", only on a phone with a camera, and "Choose a photo". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove photo" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off.
+Car details lists what Otto knows of the VIN, make, model, year, engine, fuel, and odometer. Each detail says at the right where it came from, "From the VIN" or "From you" (`found_from_user`). A typed detail wins over the VIN, and it stays on screen while the lookup waits or fails. Under the details, the quiet button "Edit" (`edit_details`) opens the Car details form. The line that asks for a scan or a typed VIN shows only when the car has no VIN and one of those details is missing. It opens with the car's photo (#23). With no photo it shows the tonal buttons "Camera", only on a phone with a camera, and "Gallery". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off.
 
-The VIN row comes first in About this car. It says "You typed it" (`vin_from_user`) until a scan of the car reads the same VIN, and then "From the car" (`vin_from_car`). Beside Rename, a car with no VIN has the quiet button "Type the VIN" (`vin_type`), and a typed VIN has "Change the VIN" (`vin_change`). A VIN from the car has neither, because the car itself reported it. The button opens a sheet with that title, one VIN field with the help and error lines of the Add car form, and Cancel and Save. Save works only for a VIN that no other car in the garage has. A new VIN drops what the old one gave, and Otto looks it up again. If a scan reads another VIN than the typed one, Otto offers that VIN as a new car. Correct the typed VIN first, and the next scan lands on this car. The words of the row, the buttons, and the sheet are proposals that Kevin has not signed off.
+The VIN row comes first in Car details. It says "From you" (`vin_from_user`) until a scan of the car reads the same VIN, and then "From the car" (`vin_from_car`). Beside Rename, a car with no VIN has the quiet button "Add VIN" (`vin_type`), and a typed VIN has "Edit VIN" (`vin_change`). A VIN from the car has neither, because the car itself reported it. The button opens a sheet with that title, one VIN field with the help and error lines of the Add car form, and Cancel and Save. Save works only for a VIN that no other car in the garage has. A new VIN drops what the old one gave, and Otto looks it up again. If a scan reads another VIN than the typed one, Otto offers that VIN as a new car. Correct the typed VIN first, and the next scan lands on this car. The words of the row, the buttons, and the sheet are proposals that Kevin has not signed off.
 
 Change a row of this table in the pull request that rebuilds the screen.
 
@@ -105,7 +105,7 @@ Amber shows on these items only.
 - The maintenance summary when something is due or overdue.
 - The code block of the Trouble code screen when the code is Stored or Permanent, and a freeze frame value outside its normal range, with its dot and its High or Low word.
 - The park warning of a recall, "Don't drive it until it's fixed." or "Park it outside, away from buildings, until it's fixed."
-- A failed test on The car's own tests, on its word and its value.
+- A failed test on Car tests, on its word and its value.
 - The misfiring cylinder on the Trouble code screen, as on the call card.
 - The Health history lanes: the stretches when a code was stored or the engine light was on, and the line under a repair whose code came back.
 
@@ -181,6 +181,17 @@ Kevin asked on 2026-12-22 for motion that is "seamless and never jarring", and p
 - All text is sentence case. No style sets capitals, and no screen upper-cases a string. A trouble code keeps the capitals it has.
 - The smallest text is 13 sp.
 - Never use a colour as the only cue for a status. Always write the word.
+
+### Words
+
+Kevin ruled on 2026-12-23 that the app's words read as other good apps do: "It's a noun and not a verb." He approved [the full before and after list](https://claude.ai/artifact/NGKuGfY2Z59vF8VDy4Rddr) that day, which only he can open. The rule covers every screen on both apps.
+
+- A screen, block, tile, row, field, or setting takes a short plain noun: "Car tests", "Fluid leaks", "Car details". It is never a sentence or a question.
+- A button that does something takes a short verb: "Scan codes", "Add entry", "Edit".
+- Leave out "the", "your", "its", and "Otto" where the meaning stays clear.
+- A help line is one short sentence. An error says what failed, then what to do: "Couldn't sign in. Try again."
+- Keep the full wording of consent, privacy, safety, clearing codes, and deleting.
+- A label that only a screen reader hears still makes sense on its own.
 
 ## 2. Tokens
 
@@ -269,7 +280,7 @@ One component needs a size that no token has. It is an override, not a token. Co
 | Where | Token | Override |
 | --- | --- | --- |
 | The code on a trouble code card | `code` | 40 sp on a 44 sp line |
-| The Miles, Cost, and code cells of the logbook table, and the VIN in About this car | `code` | 15 sp on a 22 sp line |
+| The Miles, Cost, and code cells of the logbook table, and the VIN in Car details | `code` | 15 sp on a 22 sp line |
 
 ### Large text
 
@@ -453,8 +464,8 @@ The call itself starts on the tap. The page grows while the call is already ring
 
 | Part | Motion | Reduced motion |
 | --- | --- | --- |
-| A list that loads: Past calls, Drive history, and What Otto remembers | Blank for `placeholderAfter`. Then a block with the shape of the rows fades in, in `segmentOff`, and breathes between 45% and 100% over `loop`. The content cross-fades in over `arrive`. A load shorter than `placeholderAfter` shows no placeholder, and its content fades in. | The placeholder holds still, and the content replaces it |
-| About this car, while the VIN lookup runs | "Looking up this VIN." breathes between 50% and 100% over `loop`. The details then fade in and rise 8 dp, top to bottom, `stagger` apart. Details already known when the screen opens do not move. | Still |
+| A list that loads: Past calls, Drive history, and Memory | Blank for `placeholderAfter`. Then a block with the shape of the rows fades in, in `segmentOff`, and breathes between 45% and 100% over `loop`. The content cross-fades in over `arrive`. A load shorter than `placeholderAfter` shows no placeholder, and its content fades in. | The placeholder holds still, and the content replaces it |
+| Car details, while the VIN lookup runs | "Looking up VIN." breathes between 50% and 100% over `loop`. The details then fade in and rise 8 dp, top to bottom, `stagger` apart. Details already known when the screen opens do not move. | Still |
 | The adapter key on Home, while the adapter connects | The inner signal arc lights, then the outer one, then both rest, from 20% to 100%, over `loop`. The lamp is off. When the adapter connects both arcs stay lit, the key goes to `ink`, and the lamp fades in over `arrive`. | The key as it was drawn before, in `muted` with its lamp |
 | A chat line on a call | It rises 16 dp and fades in over `arrive`, and the older lines slide up with it. A line that grows while it is spoken does not animate. | Appears |
 | Toast | Rises 24 dp and fades in over `arrive`. Fades out and sinks 8 dp over `leave`. Its time on screen does not count either. | Appears and goes |
@@ -519,7 +530,7 @@ The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on 
 | Chip | 24 dp high, 10 dp side padding | Pill, no edge | Overdue is `warning` with `onWarning`. Due, Stored, and Permanent are `alert` with `onAlert`. Soon and Pending are `sunk` with `ink`. Selected is `ink` with `onInk`. | `label` | Not a control. Permanent has no screen in the prototype. |
 | Button | 48 dp high. 52 dp at the foot of a screen or a sheet. | Pill, no edge | A solid button is `ink` with `onInk`. A tonal button is `sunk` with `ink` inside a block, and `card` with `ink` on `page`. | `button` | A disabled button is `sunk` with `line` text. A text button is 48 dp high with no fill, underlined 4 dp off, in `button`. When it stands alone in a block or a sheet, its words start on the same left edge as the text above it. |
 | Call pill | 76 dp high, 12 dp from each side. The dial at 46 dp, then two lines. | Pill | `call` fill, `onCall` content | The first line in `subtitle`, the second in `small` | It says "Call Otto" over "About" and the car's name, or "Return to call". It sits at the foot of a screen, on `page`, 14 dp from the bottom. |
-| Call bar | 52 dp high, 12 dp from each side. It sits above every screen but the call. | Pill. A 10 dp round lamp. | `call` fill, `onCall` text | `strong`, `small` | Shows "On a call with Otto. Tap to return", then the state word and the call time. In large text the state word and the time go under the sentence. A tap returns to the call. |
+| Call bar | 52 dp high, 12 dp from each side. It sits above every screen but the call. | Pill. A 10 dp round lamp. | `call` fill, `onCall` text | `strong`, `small` | Shows "On a call. Tap to return", then the state word and the call time. In large text the state word and the time go under the sentence. A tap returns to the call. |
 | Call key | 58 dp disc. The label sits 8 dp below. Five keys in one row. | Circle, no ring | On the call screen the disc is `callKey` and the icon is `onCall`. | `small` in `onCall` | A key that is on has an `onCall` disc and a `call` icon. Mute, Speaker, and Chat are toggles. Speaker and Chat can be on together, because Chat opens the chat during a voice call without changing the audio. Photo opens the menu. App acts. |
 | Hang up pill | 68 dp high, 12 dp from each side, under the keys | Pill | `onCall` fill. The handset icon and the word "Hang up" are `hangUp`. | `subtitle` | Ends the call. |
 | Car names | 48 dp high each, in a row that scrolls sideways. | Pill | `card` fill, `ink` text. The shown car is `ink` fill, `onInk` text. | `heading` | Shows that car on Home. See Home in section 4. |
@@ -535,7 +546,7 @@ The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on 
 | Missing details marker | A 56 dp row, full width. A neutral chip, then the missing details in words, then a chevron. | A tile, 24 dp | `card` fill. Words `muted`. | `label`, `small` | Opens the car details form. It goes away when nothing is missing. The words list the missing details, for example "Make, model, odometer". |
 | Quick reply | A tonal button, 48 dp high. Replies wrap above the message field, 8 dp apart. | Pill | `card` with `ink` text. The last step uses the solid button. | `button` | A tap sends it as the user's line. A typed answer does the same. A reply that starts with "Skip" leaves the detail empty. |
 | Chat line | A bubble, at most 80% of the row wide, 10 dp to the next. 12 dp padding above, 18 dp at the sides, 14 dp below. A `small` line in `muted` names the speaker and the call time, 2 dp above the text. The same as a transcript line. | 24 dp. Otto's bubble sits at the left and has a 6 dp bottom-left corner. The user's bubble sits at the right and has a 6 dp bottom-right corner. | Otto's bubble is `card` with `ink` text. The user's bubble is `sunk` with `ink` text. | `speech` for Otto, `lead` for the user | The newest line sits at the bottom. Older lines fade out at the top. |
-| Banner | A block | 28 dp | `card` fill, `ink` text with a `muted` line and a solid button | `heading`, `small` | Asks "Is N mi still right?" when the odometer reading is old. A banner inside a block has no fill of its own. |
+| Banner | A block | 28 dp | `card` fill, `ink` text with a `muted` line and a solid button | `heading`, `small` | Asks "Still N mi?" when the odometer reading is old. A banner inside a block has no fill of its own. |
 | Found card | A group of found rows inside Otto's bubble, 12 dp side padding | 16 dp | `sunk` fill | `label`, `heading` | Not a control. |
 | Menu | See the sizes table | 16 dp | `ink` fill, `onInk` text. A row that is off is `onInk` at 50%. | `heading` | It opens at the camera key of the car picture, and above the Photo key. A row acts and closes the menu. |
 | Toast | See the sizes table | 24 dp | `ink` fill, `onInk` text | `strong` | Announces itself as a status. Gone after 2.6 s, or after 4 s when it reports a failure. The same words shown again get the full time. |
@@ -562,10 +573,10 @@ The iPhone builds Past calls, Transcript, the Home row, the delete sheets, and t
 
 The spec gives no copy for these, so the build adds its own. Each one is a proposal.
 
-- "Otto could not save this call" in the toast when a save fails.
-- "Otto could not delete this call" and "Otto could not delete your calls" in the toast when a delete fails. The calls stay listed.
+- "Couldn't save this call" in the toast when a save fails.
+- "Couldn't delete this call" and "Couldn't delete your calls" in the toast when a delete fails. The calls stay listed.
 - A failure toast stays 4 s, not 2.6 s, so that it can be read.
-- "Otto could not read your past calls." when the history file cannot be read.
+- "Couldn't read your past calls." when the history file cannot be read.
 - "No calls yet." on Past calls and on the Home row before the first call.
 - A delete icon on Transcript and a "Delete all calls" text button on Past calls, each behind a sheet that asks first.
 - "Call with Otto" as the Transcript title of a call with no car.
@@ -579,67 +590,67 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
   - "Otto could not delete all of your data from this phone. Try again." (`my_data_not_cleared_phone_only`) when the phone held no install token and part of the phone step failed.
 - A "Delete my uploaded transcripts" tonal button under "Delete my data" in "Your data", with its own `muted` line above it. Kevin ruled on 2026-12-13, in #202, that this control exists beside Delete my data. Its sheet works as the Delete my data sheet does: "Delete uploaded transcripts?", "Deleting", "Your uploaded transcripts are deleted" with Done, and "Try again" with a `strong` line when it fails. [KEVIN: the spec has no copy for this control. The strings `delete_uploads*`, `uploads_deleted*`, and `uploads_not_deleted` are placeholders. #202 also changed three signed-off lines so that they name the server copy: `delete_my_data_body` now lists "uploaded call transcripts", and `delete_call_body` and `delete_all_calls_body` add "and any copy sent to Otto's server".]
 
-### What Otto remembers (#196, memory step 2)
+### Memory (#196, memory step 2)
 
-[The memory plan](../proposals/otto-memory.md#step-2-the-screen-the-deletes-the-policy-and-the-switch) places this screen in Settings, beside Delete my data, with the "Remember between calls" switch beside its entry. Kevin approved the wording as shown in the memory prototype on 2026-12-15, on #327, with every pick in it.
+[The memory plan](../proposals/otto-memory.md#step-2-the-screen-the-deletes-the-policy-and-the-switch) places this screen in Settings, beside Delete my data, with the "Call memory" switch beside its entry. Kevin approved the wording as shown in the memory prototype on 2026-12-15, on #327, with every pick in it.
 
 - "Your data" in Settings gains two controls above "Delete my data".
-  - A switch row "Remember between calls" (`remember_calls`) with the `muted` line "Otto keeps short notes from your calls and uses them in your next calls." (`remember_calls_about`). It is on for a new install, as the plan says.
-  - A "What Otto remembers" list row (`memory_open`) with a chevron, between two rules. It opens the screen. The prototype that Kevin picked on 2026-12-18 showed a list row in place of the tonal button.
-- The screen's title is "What Otto remembers". Back goes to Settings.
-- The list has a `label` heading for each group, in this order: "About you" (`memory_about_you`), one group for each car under the car's name, "Call notes" (`memory_call_notes`), and "Notes not taken" (`memory_not_taken`). A car that is no longer in the garage is headed "A car no longer in your garage" (`memory_other_car`).
+  - A switch row "Call memory" (`remember_calls`) with the `muted` line "Otto keeps short notes from your calls and uses them in later calls." (`remember_calls_about`). It is on for a new install, as the plan says.
+  - A "Memory" list row (`memory_open`) with a chevron, between two rules. It opens the screen. The prototype that Kevin picked on 2026-12-18 showed a list row in place of the tonal button.
+- The screen's title is "Memory". Back goes to Settings.
+- The list has a `label` heading for each group, in this order: "About you" (`memory_about_you`), one group for each car under the car's name, "Call notes" (`memory_call_notes`), and "Notes not taken" (`memory_not_taken`). A car that is no longer in the garage is headed "Removed car" (`memory_other_car`).
 - Each fact, issue, or note is a row with a 1 dp `quiet` divider, an optional `label` line in `muted`, the text in `lead` and `ink`, and a delete icon button at the right. The icon's description is "Forget" and the item's text (`memory_forget_item`).
   - An open issue's label is "Open issue" (`memory_issue_open`). A closed one, shown for 30 days, is "Closed" (`memory_issue_closed`).
   - The profile sits in the "About you" group as rows that open. See [Telling Otto by hand](#telling-otto-by-hand). A row names its field and, under it, the value's words, such as "Does their own repairs", "Keeps repairs under about 500", or "Trusts the shop Joe's Garage, Springfield". A car group with no rows is hidden. [KEVIN: the texts for the budget and the shop are new, for #463.]
   - A call note's label is the call's date and time and the car's name.
   - A tap on the icon forgets that item at once, with no sheet. Kevin chose this on 2026-12-15, on #327, with an undo in place of a confirm.
   - The item then shows an undo toast: the toast's look, with "Note forgotten" (`memory_forgotten`) and an underlined `onInk` "Undo" (`undo`) button at its end, 48 dp tall. It stays 6 s, longer than a plain toast so that the button can be reached, and goes when Forget everything runs. Undo puts the item back exactly as it was, unless its call was deleted meanwhile. [KEVIN: "Note forgotten" and the 6 s are new. Kevin named only the "Undo" button.]
-- "Notes not taken" lists each call whose notes are missing, in `lead`: "Notes from your call on <date> are not ready yet." (`memory_unread_waiting`) while the distil waits, and "Otto could not take notes from your call on <date>." (`memory_unread_failed`) after it gave up.
+- "Notes not taken" lists each call whose notes are missing, in `lead`: "Notes from the call on <date> aren't ready yet." (`memory_unread_waiting`) while the distil waits, and "Couldn't take notes from the call on <date>." (`memory_unread_failed`) after it gave up.
 - A "Forget everything" text button (`forget_everything`) sits at the foot. Its sheet asks first: "Forget everything?" (`forget_everything_title`), "Otto forgets every note on this screen. Your past calls stay, and Otto does not take notes from them again." (`forget_everything_body`), with Cancel and a solid "Forget" (`forget`).
-- An empty store shows "Nothing yet." (`memory_none`) with the `muted` line "After a call, Otto keeps short notes about you and your car here." (`memory_none_line`), and no Forget everything button.
-- A memory file that cannot be read shows "Otto could not read the notes from your calls." (`memory_unreadable`), never "Nothing yet.", with the Forget everything button.
-- With the switch off, the screen still lists and forgets what is kept, under "Remember between calls is off." (`memory_off`) and the `muted` line "Otto learns nothing new from your calls and uses none of these notes. Turn it on in Settings." (`memory_off_line`).
-- A forget that fails shows "Otto could not change the notes. Try again." (`memory_not_changed`) in `strong` at the top of the list, and the items stay.
+- An empty store shows "No notes yet." (`memory_none`) with the `muted` line "Notes about you and your car show here after a call." (`memory_none_line`), and no Forget everything button.
+- A memory file that cannot be read shows "Couldn't read the notes." (`memory_unreadable`), never "No notes yet.", with the Forget everything button.
+- With the switch off, the screen still lists and forgets what is kept, under "Call memory is off." (`memory_off`) and the `muted` line "Otto saves no new notes and uses none of these. Turn it on in Settings." (`memory_off_line`).
+- A forget that fails shows "Couldn't change the notes. Try again." (`memory_not_changed`) in `strong` at the top of the list, and the items stay.
 - When the phone cannot write a garage change, such as a rename, a logbook entry, or a scan, the app shows the failure toast "Otto couldn't save that. It will try again with your next change." (`garage_not_saved`). The change stays on screen, and the next save writes it. [KEVIN: these words are new, from the 2026-12-21 audit fix.]
-- When a car is deleted but its notes cannot be cleared, the app shows the failure toast "Otto deleted the car but couldn't clear its notes." (`car_notes_not_cleared`). Kevin set these words on 2026-12-15, on #327. A call delete whose notes cannot be cleared shows "Otto deleted the call but couldn't clear its notes." (`call_notes_not_cleared`), decided on 2026-12-15, on #327, under Kevin's ruling that accepted every pick. Delete all calls shows "Otto deleted your calls but couldn't clear their notes." (`calls_notes_not_cleared`) in that case. [KEVIN: the plural line is new.] A call that could not be deleted still shows "Otto could not delete this call" or "Otto could not delete your calls".
+- When a car is deleted but its notes cannot be cleared, the app shows the failure toast "Otto deleted the car but couldn't clear its notes." (`car_notes_not_cleared`). Kevin set these words on 2026-12-15, on #327. A call delete whose notes cannot be cleared shows "Otto deleted the call but couldn't clear its notes." (`call_notes_not_cleared`), decided on 2026-12-15, on #327, under Kevin's ruling that accepted every pick. Delete all calls shows "Otto deleted your calls but couldn't clear their notes." (`calls_notes_not_cleared`) in that case. [KEVIN: the plural line is new.] A call that could not be deleted still shows "Couldn't delete this call" or "Couldn't delete your calls".
 - The iPhone builds this screen and the switch with the same words. Its Settings has only the "Your data" section, with the switch and the button, because the rest of Settings is not on the iPhone yet. The Forget everything sheet and the undo toast are drawn in SwiftUI with the same look. The iPhone has a garage, so it keeps car memories and shows the car groups.
-- Step 2 changes three signed-off lines so that they name memory, and Kevin approved them with the prototype on 2026-12-15. `delete_my_data_body` now lists "notes from your calls" and says the Remember between calls setting stays. `delete_call_body` adds "and forgets what Otto learned only from this call". `delete_all_calls_body` adds "and forgets everything he remembers about you and your cars, also what you typed in." [KEVIN: the last line was "and forgets everything Otto learned from your calls". It changed because the user can now type a memory, and Delete all calls removes that too.]
+- Step 2 changes three signed-off lines so that they name memory, and Kevin approved them with the prototype on 2026-12-15. `delete_my_data_body` now lists "notes from your calls" and says the Call memory setting stays. `delete_call_body` adds "and forgets what Otto learned only from this call". `delete_all_calls_body` adds "and forgets everything he remembers about you and your cars, also what you typed in." [KEVIN: the last line was "and forgets everything Otto learned from your calls". It changed because the user can now type a memory, and Delete all calls removes that too.]
 
 #### Telling Otto by hand
 
 What Otto learns about the user on a call, the user can also type. The words are proposals that Kevin has not signed off, and both apps use them word for word.
 
-- The "About you" block always shows. It opens with seven rows, each with a chevron, the name in `heading`, and the answer under it in `small` and `muted`, or "Not set" (`about_you_not_set`). They are "Your name", "Working on cars", "Tools", "Answers", "Repairs", "Repair budget", and "Your shop". The facts Otto learned about the user follow in the same block, each with its delete icon.
+- The "About you" block always shows. It opens with seven rows, each with a chevron, the name in `heading`, and the answer under it in `small` and `muted`, or "Not set" (`about_you_not_set`). They are "Your name", "DIY experience", "Tools", "Answers", "Repairs", "Repair budget", and "Shop". The facts Otto learned about the user follow in the same block, each with its delete icon.
 - A row opens a sheet with the row's name as its title, and Cancel and a solid Save. Save stays off until there is an answer to save. A set answer also has the text button "Remove" (`about_you_remove`).
   - Working on cars, Tools, Answers, and Repairs list their answers as radio rows. `ProfileSlot.choices` in `shared/voice` holds the answers, so a call and the sheet offer the same ones.
-  - Your name has one field, "Your name", with the help line "Otto calls you this.", or "Use 40 characters or fewer." in its place when the name is too long.
-  - Repair budget has one number field, "Most you'd spend on a repair", with the error line "Use a whole number, like 500."
-  - Your shop has the fields "Shop name" and "Where it is, optional".
-- A tonal "Add something to remember" (`remember_add`) sits under the blocks. Its sheet has the same title, the field "What should Otto remember?", and chips under "About" for "You" and each car in the garage.
+  - Your name has one field, "Your name", with the help line "Used on calls.", or "40 characters max." in its place when the name is too long.
+  - Repair budget has one number field, "Repair budget", with the error line "Enter a whole number, such as 500."
+  - Your shop has the fields "Shop name" and "Location (optional)".
+- A tonal "Add note" (`remember_add`) sits under the blocks. Its sheet has the same title, the field "Note", and chips under "About" for "You" and each car in the garage.
 - `HandMemory` in `shared/voice` holds what Otto keeps, with the same rules as for a call. A refused text stays in the sheet, with the reason in `strong` under the field.
 
 | Reason | Text |
 | --- | --- |
-| Over 140 characters | "Keep it to 140 characters." |
+| Over 140 characters | "140 characters max." |
 | A long number | "Leave out phone and card numbers." |
 | A VIN | "Leave out the VIN. It has its own place on the Car page." |
 | A device address | "Leave out device addresses." |
-| Already kept | "Otto already remembers this." |
-| The phone could not save it | "Couldn't save that. Try again." |
+| Already kept | "Already saved." |
+| The phone could not save it | "Couldn't save. Try again." |
 
 - A save closes the sheet and shows the toast "Saved" (`about_you_saved`).
-- With memory empty, "Nothing yet." and its line show under the "About you" block.
+- With memory empty, "No notes yet." and its line show under the "About you" block.
 
 ### App
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | Built | The picked car and everything Otto knows about it, on one page that scrolls, with the call pill at the foot. With Not my car picked, the car check takes the place of the car. See the Home list below. | The health word, such as "Engine light on", "All clear", or "Not scanned yet", or the headline of a car check with a result | Call pill to Call. A car name to that car. Plus and the Add a car row to Add car. Adapter key to OBD adapter. Settings gear to Settings. Codes tile, Scan codes, and Clear codes to Codes. Maintenance tile to Maintenance. Live data tile to Live data. Drive history tile to Drive history. Health history block to Health history. A code row to Trouble code. The rows of Check this car to Recalls and complaints, The car's own tests, and Find a fluid leak. Marker and Edit details to Car details form. The status block opens nothing. |
+| Home | Built | The picked car and everything Otto knows about it, on one page that scrolls, with the call pill at the foot. With Other car picked, the car check takes the place of the car. See the Home list below. | The health word, such as "Engine light on", "All clear", or "Not scanned yet", or the headline of a car check with a result | Call pill to Call. A car name to that car. Plus and the Add a car row to Add car. Adapter key to OBD adapter. Settings gear to Settings. Codes tile, Scan codes, and Clear codes to Codes. Maintenance tile to Maintenance. Live data tile to Live data. Drive history tile to Drive history. Health history block to Health history. A code row to Trouble code. The rows of Check this car to Recalls and complaints, Car tests, and Fluid leaks. Marker and Edit details to Car details form. The status block opens nothing. |
 | OBD adapter | Built | Title "OBD adapter". The adapter this phone uses, a block that finds adapters, where the port is, and which adapters work. See the OBD adapter list below. | The title | Back to Home. |
 | Trouble code | Built | What a code means, what causes it, the fix, and what the car saw. See [Trouble code](#trouble-code-screen). | The code | Back to Car. Take a deeper look to Call. |
 | Recalls and complaints | Built | What NHTSA lists for the model. See [Recalls and complaints](#recalls-and-complaints). | The count, such as "2 recalls for this model" | Back to Car. Check your VIN at NHTSA to the browser. Edit details to Car details form. |
-| The car's own tests | Built | The misfire counts and the system tests the car keeps. See [The car's own tests](#the-cars-own-tests). | The title | Back to Car. |
-| Find a fluid leak | Built | What the drip looks like, then where to look. See [Find a fluid leak](#find-a-fluid-leak). | The title | Back from the places to the drips, and from the drips to Car. Open the repair guide to the guide, and back to the places. |
+| Car tests | Built | The misfire counts and the system tests the car keeps. See [Car tests](#car-tests). | The title | Back to Car. |
+| Fluid leaks | Built | What the drip looks like, then where to look. See [Fluid leaks](#fluid-leaks). | The title | Back from the places to the drips, and from the drips to Car. Open the repair guide to the guide, and back to the places. |
 | Live data | Built | The car's live readings, read once a second while the screen is open. See [Live data](#live-data). | The focus value's figure | Back to Car. |
 | Drive history | Built | Title "Drive history", a date button, the day's block with a chart, and the day's drives. See the Drive history list below. | The day's average | Back to Car. The date button opens the Pick a day sheet. |
 | Health history | Built | Which codes were on when, and whether each repair held. See [Health history](#health-history). | The headline, such as "No codes since Nov 21" | Back to Car. Share to Share car history. Call pill to Call. |
@@ -647,15 +658,15 @@ What Otto learns about the user on a call, the user can also type. The words are
 | Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. A row has no chevron, and the whole row opens the call. When the car and the length do not fit beside the time, they wrap under it. | The title | Back to Settings. A row to Transcript. |
 | Transcript | Built | Title "Call about" and the car's name, with time and length in `small` and `muted`. Lines in time order, as chat bubbles. See the Chat line component. The foot holds the call pill. | The title | Back to Past calls. Call pill to Call. |
 | Settings | Built | Title "Settings". A block with the Past calls row and the last call, then an Appearance block with three setting option rows. See section 5. Each later section is a block with its head. The Notifications block holds the Recall alerts and Car alerts switches. The last block, "About", holds the Open source notices row. | The title | Back to Home. Past calls row to Past calls. Open source notices row to Open source notices. |
-| What Otto remembers | Built | Title. What memory holds, grouped by you, each car, and call notes, with a forget icon on each row and Forget everything at the foot. See [What Otto remembers](#what-otto-remembers-196-memory-step-2). | The title | Back to Settings. |
-| Open source notices | Built | Title "Open source notices". A "Maker code meanings" block that names dtc-database as the source and shows its MIT license. Both apps build it. | The title | Back to Settings. |
+| Memory | Built | Title. What memory holds, grouped by you, each car, and call notes, with a forget icon on each row and Forget everything at the foot. See [Memory](#memory-196-memory-step-2). | The title | Back to Settings. |
+| Open source notices | Built | Title "Open-source licenses". A "Maker code meanings" block that names dtc-database as the source and shows its MIT license. Both apps build it. | The title | Back to Settings. |
 
 **Home** shows these, top to bottom.
 
 Kevin asked on 2026-12-22 for one place for a car, because the car picker, the Garage key, and the Home cards were three ways to the same thing, and after picking a car he did not know where to tap. He ruled that the car's page is the home screen, with no tap to go in, and said: "pin the call otto bar to the bottom and let people scroll the car stats". So Home is the car's page. There is no Garage screen and no separate Car screen. Where this page says the Car screen, it means Home. This replaces his 2026-12-21 ruling that Home does not scroll. The words that are new here are proposals.
 
-- A top bar. A user with one car sees only its name, in `title`. With more cars, or with Not my car picked, it is a row of car names that scrolls sideways, then a plus key labelled "Add a car". Tapping a name shows that car from the top of the page and makes it the car Otto talks about. During a call a name only shows that car, the call keeps its own, and the plus key is off. At the right, the adapter key, then the Settings gear. The adapter key is the link icon with the lamp at its top left corner. See the OBD adapter list below. The light and dark choice lives in Settings only.
-- The car picture. Its photo fills it, with a round camera key at the bottom right, labelled "Change photo". With no photo it shows the car outline and the button "Add a photo". Both open a menu with "Take a photo", on a phone with a camera, and "Choose a photo", and a car with a photo also has "Remove photo". A small text button under the picture opens [the 3D car](../architecture.md#the-3d-car) and says "Turn it into a 3D car", or "Or make it a 3D car" with no photo. While a build runs, that button says how it goes, such as "Building your 3D car". A car with a 3D model shows the model in place of the photo, always on the light `page` colour. When its viewer stops, the photo or the outline shows again, with the button "Open the 3D car" under it. A sideways drag turns it, a tap opens the 3D car screen, and a `warning` dot marks each part with a service due.
+- A top bar. A user with one car sees only its name, in `title`. With more cars, or with Other car picked, it is a row of car names that scrolls sideways, then a plus key labelled "Add car". Tapping a name shows that car from the top of the page and makes it the car Otto talks about. During a call a name only shows that car, the call keeps its own, and the plus key is off. At the right, the adapter key, then the Settings gear. The adapter key is the link icon with the lamp at its top left corner. See the OBD adapter list below. The light and dark choice lives in Settings only.
+- The car picture. Its photo fills it, with a round camera key at the bottom right, labelled "Change photo". With no photo it shows the car outline and the button "Add photo". Both open a menu that only takes or chooses a photo, as the attach button of a messaging app does: "Camera", on a phone with a camera, and "Gallery". While a photo shows, it also has "Remove". Kevin dropped 3D models of cars on 2026-12-23.
 - The status block. The health icon sits beside the health word in `state`, and a `body` line under them gives the last scan and the odometer, such as "Scanned yesterday. 148,210 mi" (`home_scanned_odometer`). A car in trouble takes the engine icon and the `alert` fill. A clear car takes the check and the `card` fill. A car that is [still checking itself](#a-car-that-is-still-checking-itself) takes the `card` fill and no icon, and its line gives the monitors instead of the odometer. It is not a button.
 - The Missing details marker, when a detail is missing. It opens the Car details form.
 - The call rating or the build offer, described below.
@@ -665,37 +676,37 @@ Kevin asked on 2026-12-22 for one place for a car, because the car picker, the G
 | --- | --- | --- |
 | Codes | "2 active codes" in `fault`, "No codes" (`home_no_codes`), "Codes not read" (`home_codes_not_read`), or "Not scanned yet" | Codes |
 | Maintenance | The maintenance summary word, such as "1 overdue, 2 due", in `fault` when something is due, "Nothing due", or "No records yet" | Maintenance |
-| Live data | "Watch readings now" (`home_live_data_line`) | Live data |
-| Drive history | "Your recorded drives" (`home_drive_history_line`) | Drive history |
+| Live data | "Real-time readings" (`home_live_data_line`) | Live data |
+| Drive history | "Recorded drives" (`home_drive_history_line`) | Drive history |
 
 - The Scan codes and Clear codes buttons, side by side, or stacked in large text. Each opens the Codes screen and starts there at once. Clear codes checks the car, then asks in its sheet before it clears anything. Clear codes shows only on the picked car, when its last scan found a stored code. Without it, Scan codes takes the full width.
 - The repair card, when a repair waits for an answer. See [the repair card](#the-repair-card-on-the-car-screen).
 - An "Otto's take" block. See [Otto's take](#ottos-take-on-the-car-screen).
 - A Codes block, only when the last scan found a code or could not read them all. A row for each code has the code in `code`, a chip at the right, and the meaning under them in `body`.
 - A Health history block, when a scan has ever found a code or the car has at least two scans. See [Health history](#health-history).
-- A "Check this car" block (`check_car`) with three ruled rows, each with a chevron. The names are in `heading` and the lines in `small` and `muted`.
+- A "Checks" block (`check_car`) with three ruled rows, each with a chevron. The names are in `heading` and the lines in `small` and `muted`.
 
 | Row | Line | Opens |
 | --- | --- | --- |
-| "Recalls and complaints" | "What the US safety agency has on this model" | [Recalls and complaints](#recalls-and-complaints) |
-| "The car's own tests" | "Misfire counts and system checks" | [The car's own tests](#the-cars-own-tests) |
-| "Find a fluid leak" | "Match the drip, then see where to look" | [Find a fluid leak](#find-a-fluid-leak) |
+| "Recalls and complaints" | "US safety records for this model" | [Recalls and complaints](#recalls-and-complaints) |
+| "Car tests" | "Misfires and system tests" | [Car tests](#car-tests) |
+| "Fluid leaks" | "Drip types and likely spots" | [Fluid leaks](#fluid-leaks) |
 
 - A Maintenance block, only when a service is due or overdue. Otherwise the Maintenance tile is enough.
 - The Repair guides row and, once the car has a scan, the Share scan row.
-- Last scan readings, How it was built once the VIN is decoded, Factory options, and About this car. About this car ends with the quiet button "Delete car" (`delete_this_car`), which asks in a sheet first and is hidden during a call.
-- A Scan block with the line "Plug the adapter in, turn the ignition on, then scan." and a solid Scan button.
-- Two rows, "Add a car" and "Not my car", hidden during a call. They are how a user with one car reaches both.
-- The foot holds the call pill in every state of Home. It says "Call Otto" over "About" and the car's name, or "Return to call". Not my car says "About a car that's not yours", or the car's name once the check knows it. With no car, the second line is left out. The words are `home_call_about` and `home_call_about_another`.
+- Last scan readings, Factory specs once the VIN is decoded, Factory options, and Car details. Car details ends with the quiet button "Delete car" (`delete_this_car`), which asks in a sheet first and is hidden during a call.
+- A Scan block with the line "Plug in the adapter and turn the ignition on." and a solid Scan button.
+- Two rows, "Add car" and "Other car", hidden during a call. They are how a user with one car reaches both.
+- The foot holds the call pill in every state of Home. It says "Call Otto" over "About" and the car's name, or "Return to call". Other car says "About another car", or the car's name once the check knows it. With no car, the second line is left out. The words are `home_call_about` and `home_call_about_another`.
 - Back from a page that Home opened returns to the same place on Home. A page of another car, such as a recall alert, leads back to that car.
-- When Not my car is picked, [the car check](#the-car-check) takes the place of everything between the top bar and the call pill. "Not my car" is the one way in, for a friend's car and for a seller's car. Kevin signed off "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312. It was named Another car until 2026-12-22, when Kevin ruled "not my car is ok. that replaces 'another car'". Picking a car's name switches back. While Not my car is picked, a background read files nothing on a garage car unless its VIN matches that car. After the app restarts, the garage car that was selected before is selected again; Kevin kept this fallback on 2026-12-14, in #312. "Not mine, just check it" on the new car sheet also picks Not my car, and `use_another_car` and `use_garage_car` in a call change the selection the same way. While Not my car is picked, a scan that files on a garage car, or a car added from the new car sheet, keeps Not my car and makes that car the one `use_garage_car` returns to.
-- With a garage but no car picked, a block says "No car yet" in `subtitle`, with the line "Tap the plus at the top to add one, or plug in an adapter and scan." in `body` and `muted`. It has no tap.
+- When Other car is picked, [the car check](#the-car-check) takes the place of everything between the top bar and the call pill. "Other car" is the one way in, for a friend's car and for a seller's car. Kevin signed off "Not in your garage. Nothing is saved." (`another_car_line`) on 2026-12-14, in #312. It was named Another car until 2026-12-22, when Kevin ruled "not my car is ok. that replaces 'another car'". Picking a car's name switches back. While Other car is picked, a background read files nothing on a garage car unless its VIN matches that car. After the app restarts, the garage car that was selected before is selected again; Kevin kept this fallback on 2026-12-14, in #312. "Other car, don't save" on the new car sheet also picks Other car, and `use_another_car` and `use_garage_car` in a call change the selection the same way. While Other car is picked, a scan that files on a garage car, or a car added from the new car sheet, keeps Other car and makes that car the one `use_garage_car` returns to.
+- With a garage but no car picked, a block says "No car yet" in `subtitle`, with the line "Tap + to add one, or scan with an adapter." in `body` and `muted`. It has no tap.
 - The call rating, one block above the tiles. Kevin approved the rating on 2026-12-21. Its copy is a proposal. The answer is kept in the call's record in the call history. When Help improve Otto is on, a thumbs up or a thumbs down also goes to Otto's server with the call's transcript.
-  - It asks "How did Otto do?" (`rate_call`) in `heading`, with a thumbs up key and a thumbs down key on `sunk` circles, then a close key. The keys are 48 dp and are labelled "Thumbs up" (`rate_call_good`), "Thumbs down" (`rate_call_bad`), and "Close". Thumbs up and Close end the ask.
+  - It asks "Rate this call" (`rate_call`) in `heading`, with a thumbs up key and a thumbs down key on `sunk` circles, then a close key. The keys are 48 dp and are labelled "Thumbs up" (`rate_call_good`), "Thumbs down" (`rate_call_bad`), and "Close". Thumbs up and Close end the ask.
   - Thumbs down changes the block to "What went wrong?" (`rate_call_why`) with a close key and four neutral chips in 48 dp targets: "Misheard me" (`rate_call_misheard`), "Wrong diagnosis" (`rate_call_wrong_diagnosis`), "Too slow" (`rate_call_too_slow`), and "Something else" (`rate_call_something_else`). A chip or Close ends the ask. An app closed at this step asks it again.
   - It shows only for the newest call, for 12 hours after the call ends, when the call lasted at least 30 seconds and the user said at least two lines. It never shows during a call, and a rating or a Close on another call that started in the last 24 hours keeps it away. `rateAsk` in `shared/voice` holds these rules for both apps.
-  - A rating that cannot be saved shows the failure toast "Otto could not save your rating" (`rating_not_saved`), and the block stays.
-- The build offer, one block in the place of the call rating. Kevin picked it on 2026-12-22, and its copy is a proposal. It says "Otto looked up your F-150" (`build_offer`) in `heading`, then "Built in Dearborn, Michigan. Call him to hear the rest." (`build_offer_plant`) in `body` and `muted`, with a 48 dp close key. With no known plant the line is "365 hp when new. Call him to hear the rest." (`build_offer_power`). It has no call button, because the call pill is right below.
+  - A rating that cannot be saved shows the failure toast "Couldn't save your rating" (`rating_not_saved`), and the block stays.
+- The build offer, one block in the place of the call rating. Kevin picked it on 2026-12-22, and its copy is a proposal. It says "Factory specs for your F-150" (`build_offer`) in `heading`, then "Built in Dearborn, Michigan. Call Otto for more." (`build_offer_plant`) in `body` and `muted`, with a 48 dp close key. With no known plant the line is "365 hp when new. Call Otto for more." (`build_offer_power`). It has no call button, because the call pill is right below.
   - It shows once for each car, when the car has a scan and its VIN gives the plant or the power with no warning. Close ends it. So does a call, once the user has heard Otto tell the facts.
   - It never shows during a call or beside the call rating, which comes first. `buildFactsToTell` in `shared/garage` holds the rest of these rules for both apps.
 - The blocks sit 12 dp from each side of the screen and 10 dp apart.
@@ -708,22 +719,22 @@ Kevin picked "Screen plus call" from four mockups on 2026-12-22. The user types 
 
 The start is one `card` block.
 
-- "Which car is it?" (`check_title`) in `state`, then where to find the VIN in `body`.
-- A segmented control with "I might buy it", picked at first, and "Just helping".
-- The VIN field with a help or error line, "Look it up", and the tonal "Read it with the adapter".
-- "Not in your garage. Otto saves nothing about it."
-- The VIN of a garage car turns "Look it up" into "Open" and that car's name.
+- "Car check" (`check_title`) in `state`, then where to find the VIN in `body`.
+- A segmented control with "Buying", picked at first, and "Helping".
+- The VIN field with a help or error line, "Look up VIN", and the tonal "Read with adapter".
+- "Not in your garage. Nothing is saved."
+- The VIN of a garage car turns "Look up VIN" into "Open" and that car's name.
 
 The result has these blocks. The name in the top bar shows the year and the model, and the call pill shows the whole name.
 
 - One headline in a status block, with its word in `state`. `CheckHeadline` in `shared/voice` picks it for both apps, the worst first: the VINs differ, a permanent code is left after a clear, the codes were cleared a short time ago, codes are active, the stored codes were not read, the VIN is unknown or its lookup failed, the model has recalls, the recall lookup is still going, or nothing is found so far.
 - Only a VIN mismatch and faults that the car reports take the `alert` fill. Pending codes alone do not, and they never hide that the stored codes were not read. "Nothing found so far" always says what is missing or that a fault can still hide.
-- On a mismatch, a block with both VINs whole in `code`, what to compare them with, and "Fix what I typed". It does not accuse the seller.
-- "What the VIN says" and "From the car", as rows with the name in `muted` and the value in `heading`. Only known VIN rows show. "From the car" comes first once the car is read. It also holds the read button, the search and read progress, and the reason a read stopped, in the words of the Scan block. A row whose read failed says "Not read". The mileage says "The car doesn't share it" only when the car reports that it has no odometer. When other codes read but the stored codes did not, a "Stored codes" row says so.
-- When the adapter last read a garage car that gives no VIN and has not been unplugged since, the read button first gives way to a question: "The adapter was last in your Truck" (`check_last_in_own_car`), "Is it in the car you're checking now? If not, plug it in there first.", with "Yes, read it" and "No".
+- On a mismatch, a block with both VINs whole in `code`, what to compare them with, and "Edit VIN". It does not accuse the seller.
+- "VIN details" and "From the car", as rows with the name in `muted` and the value in `heading`. Only known VIN rows show. "From the car" comes first once the car is read. It also holds the read button, the search and read progress, and the reason a read stopped, in the words of the Scan block. A row whose read failed says "Not read". The mileage says "Not shared by the car" only when the car reports that it has no odometer. When other codes read but the stored codes did not, a "Stored codes" row says so.
+- When the adapter last read a garage car that gives no VIN and has not been unplugged since, the read button first gives way to a question: "Adapter last used in your Truck" (`check_last_in_own_car`), "Is it in the car you're checking now? If not, move it first.", with "Yes, read" and "No".
 - "Reports on 2018 Accords", with the recall count and the two parts that owners complain about most. The recalls "cover some" of these cars. The app never says that one is open on this car.
 - "Before you pay", for a car the user might buy: three rows that open NHTSA, NICB, and VinAudit in the browser. They say free or paid and give no price. The address never holds the VIN.
-- "Check a different car", a quiet button that clears the check.
+- "Check another car", a quiet button that clears the check.
 - The call pill at the foot stays in reach while the blocks scroll above it.
 
 During a call the check only shows. It has no field and no buttons that change it, and a line tells the user to give Otto the VIN or ask him to read the car.
@@ -732,15 +743,15 @@ During a call the check only shows. It has no field and no buttons that change i
 
 - When Bluetooth is not allowed, the scan problem's second line is "Allow Bluetooth for Otto in the app settings.", with an "App settings" button. Android asks again instead, because Android can.
 - iOS asks for Bluetooth at the first scan with "Otto uses Bluetooth to find and connect to your OBD2 adapter."
-- When no adapter is found, a `muted` line under the scan problem says "Buying a cheap one? Check the listing says Bluetooth 4.0 or works with iPhone." on both apps. Android holds it as `problem_no_adapter_listing`, iOS as `GarageWords.listingCheck`, and both fill in the listing words from `AdapterPicks.LISTING_WORDS`. Kevin signed off this copy on [#341](https://github.com/kevinmyo-code/carwiz/pull/341#issuecomment-7760032394) on 2026-12-16.
+- When no adapter is found, a `muted` line under the scan problem says "Buying one? Check that the listing says Bluetooth 4.0 or works with iPhone." on both apps. Android holds it as `problem_no_adapter_listing`, iOS as `GarageWords.listingCheck`, and both fill in the listing words from `AdapterPicks.LISTING_WORDS`. Kevin signed off this copy on [#341](https://github.com/kevinmyo-code/carwiz/pull/341#issuecomment-7760032394) on 2026-12-16.
 
 **OBD adapter** shows these, top to bottom. Kevin asked for this screen and the adapter key on 2026-12-18, after he tried Otto in his car. These words and the adapter key labels below are proposals that Kevin has not signed off.
 
 - A top bar with the back arrow, and the title "OBD adapter" in `title`.
-- A "This phone uses" block. It has the link line of the held adapter and a "Forget" tonal button at the right, which forgets the adapter, as Disconnect does in the background notification. A lost link shows its banner. While Otto keeps the link and notifications are off, a notice says so. With no adapter, the block says "No adapter yet. Plug one into the port under the dash, then find it." in `small` and `muted`.
-- A "Find an adapter" block with a solid "Find adapters" button. While Otto looks, the block shows the Scan block's searching line, meter, and adapter rows, and a Close button. A row's action word is "Use". Use holds that adapter and connects to it without reading the car, and the link line then says how the link goes. The held adapter's row says "In use" in `muted` and is not a button. A failed search shows the Scan block's problem words and buttons.
-- A "Where to plug it in" block (`port_head`) for the picked car, from the port table that Otto uses on a call. It says "On the 2017 Ford F-150, the port is under the steering wheel, above the brake pedal." An older car says "This car has no standard port. It has ..., so an adapter can't read it." A car that is not in the table says "Otto hasn't checked this car. It's usually" and the usual spot. With no car, or a car with details missing, it says only "It's usually" and the usual spot.
-- An "Adapters that work" block (`adapters_that_work`) from `AdapterPicks` in `shared/voice`. Each row has the adapter's name, a line such as "About $80. It can stay plugged in for weeks.", and the "View on Amazon" link of the call card. Its foot says "Prices from December 2026. Cheap ELM327 clones work with limits: they are slower and may miss data."
+- A "Your adapter" block. It has the link line of the held adapter and a "Forget" tonal button at the right, which forgets the adapter, as Disconnect does in the background notification. A lost link shows its banner. While Otto keeps the link and notifications are off, a notice says so. With no adapter, the block says "No adapter yet. Plug one into the port under the dash." in `small` and `muted`.
+- A "Add adapter" block with a solid "Find adapters" button. While Otto looks, the block shows the Scan block's searching line, meter, and adapter rows, and a Close button. A row's action word is "Use". Use holds that adapter and connects to it without reading the car, and the link line then says how the link goes. The held adapter's row says "In use" in `muted` and is not a button. A failed search shows the Scan block's problem words and buttons.
+- A "OBD port" block (`port_head`) for the picked car, from the port table that Otto uses on a call. It says "On the 2017 Ford F-150, the port is under the steering wheel, above the brake pedal." An older car says "This car has no standard port. It has ..., so an adapter can't read it." A car that is not in the table says "Otto hasn't checked this car. It's usually" and the usual spot. With no car, or a car with details missing, it says only "It's usually" and the usual spot.
+- An "Compatible adapters" block (`adapters_that_work`) from `AdapterPicks` in `shared/voice`. Each row has the adapter's name, a line such as "About $80. It can stay plugged in for weeks.", and the "View on Amazon" link of the call card. Its foot says "Prices from December 2026. Cheap ELM327 clones work with limits: they are slower and may miss data."
 - A quiet "Share debug log" button.
 
 The adapter key on Home says how the link goes in one glance. Its lamp is the 10 dp lamp of the link line. The key keeps to the colour budget. It uses no jade and no amber.
@@ -758,7 +769,7 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 
 Clearing the codes, or a dead battery, resets the readiness monitors, which are the car's own checks. Until they finish, a scan finds no codes even when the fault is still there. So a car says "All clear" only when a scan read no codes, the engine light is off, the car lists at least one monitor, and at most one is not ready. The [EPA guidelines](https://dmv.ny.gov/brochure/what-do-you-mean-my-cars-not-ready) let a car from 2001 or later pass an emissions test with one monitor not ready, and some cars rarely finish their last one.
 
-Some cars list no monitors at all, so a scan cannot tell. The health word is then "No codes so far" too, with the usual line of the last scan and the mileage. Health history says "The car lists no readiness monitors, so a problem could still be hidden." (`health_note_no_monitors`), and the car check says "The car doesn't report any" (`check_self_checks_none`) beside "Self-checks". Otto wrote these words, and Kevin has not signed them off.
+Some cars list no monitors at all, so a scan cannot tell. The health word is then "No codes so far" too, with the usual line of the last scan and the mileage. Health history says "The car lists no readiness monitors, so a problem could still be hidden." (`health_note_no_monitors`), and the car check says "None reported" (`check_self_checks_none`) beside "Self-checks". Otto wrote these words, and Kevin has not signed them off.
 
 With two or more monitors not ready, the health word is "No codes so far", on Home. It takes the `card` fill and no icon.
 
@@ -776,7 +787,7 @@ Sign-in is optional and lives only in Settings. It links this phone's install to
 [KEVIN: the words about sync are new. They are `account_about`, the `sync_*` lines, `delete_on_all_phones`, `delete_all_calls_on_all_phones`, `delete_account_about`, `delete_account_body`, `remember_calls_about`, `delete_my_data_account_stays`, and `my_data_deleted_account_stays_body`. The rule for the name at a sign-in is new too: the account's name now wins over the phone's.]
 
 - An "Account" block (`account`) is the first block in Settings, above the Past calls block.
-- Signed out, the block shows the `muted` line "Sign in to keep your cars, logbook and Otto's notes the same on all your phones. Past calls stay on this phone." (`account_about`), then the sign-in buttons, 10 dp apart.
+- Signed out, the block shows the `muted` line "Sign in to sync your cars, logbook, and Otto's notes across your phones. Past calls stay on this phone." (`account_about`), then the sign-in buttons, 10 dp apart.
   - Android shows one tonal button, "Continue with Google" (`account_google`), with Google's four-colour G mark, 20 dp, at the left of the words. Google's branding rules ask for the mark.
   - The iPhone shows "Sign in with Apple" first, then "Continue with Google". The Apple button is Apple's own `SignInWithAppleButton`, 52 dp high, with the pill radius, black in light and white in dark, as Apple's rules ask. The Google button is the tonal button with the G mark. App Store Guideline 4.8 asks for Apple sign-in beside Google sign-in.
   - While a sign-in runs, both buttons are off and the one pressed says "Signing in" (`account_signing_in`).
@@ -785,25 +796,25 @@ Sign-in is optional and lives only in Settings. It links this phone's install to
 
 | Sync | Line |
 | --- | --- |
-| The first sync since the app started | "Syncing your cars and notes" (`sync_working`) |
-| Everything is the same | "Your cars, logbook and Otto's notes are the same on all your phones." (`sync_in_step`) |
-| The last try failed, such as with no signal | "Otto couldn't sync just now. It tries again by itself." (`sync_waiting`) |
+| The first sync since the app started | "Syncing" (`sync_working`) |
+| Everything is the same | "Synced across your phones." (`sync_in_step`) |
+| The last try failed, such as with no signal | "Couldn't sync. Otto tries again automatically." (`sync_waiting`) |
 | The account holds as much as it can | "Your account is full, so new cars and notes stay on this phone." (`sync_full`) |
 | The server has no sync key secret | "Sync isn't set up yet. Your cars and notes stay on this phone." (`sync_not_set_up`) |
-| The phone's data was synced with another account | "The cars and notes on this phone came from another account, so Otto doesn't sync them." (`sync_another_account`), then a tonal "Add them to this account" button (`sync_add_to_account`) |
+| The phone's data was synced with another account | "The cars and notes on this phone came from another account, so Otto doesn't sync them." (`sync_another_account`), then a tonal "Add to this account" button (`sync_add_to_account`) |
 
-- "Add them to this account" acts at once, with no sheet. The line then says that Otto syncs. Nothing goes to the account before that press.
+- "Add to this account" acts at once, with no sheet. The line then says that Otto syncs. Nothing goes to the account before that press.
 - While the phone syncs, some sheets add a second paragraph under their body.
   - The sheets that delete a car, a logbook entry, or one call, and the sheet that forgets everything, add "You're signed in, so this happens on all your phones." (`delete_on_all_phones`).
   - The sheet that deletes all calls adds "You're signed in, so Otto forgets this on all your phones. The calls saved on your other phones stay." (`delete_all_calls_on_all_phones`), because calls do not sync but what Otto learned from them does.
   - They leave the paragraph out when the phone is signed out, when sync is not set up, and when the phone's data came from another account, because the delete then stays on this phone.
-- Sign out acts at once, with no sheet, and shows the toast "Signed out" (`signed_out`). When the server cannot be reached, the app stays signed in and shows the failure toast "Otto couldn't sign you out. Try again." (`sign_out_failed`).
+- Sign out acts at once, with no sheet, and shows the toast "Signed out" (`signed_out`). When the server cannot be reached, the app stays signed in and shows the failure toast "Couldn't sign out. Try again." (`sign_out_failed`).
 - "Delete my account" opens a sheet that works as the Delete my data sheet does. Title "Delete your account?" (`delete_account_title`). Body "Otto deletes your account, your name, your synced cars and notes, and what its server keeps about every phone signed in to it, including uploaded call transcripts. Cars, calls, and notes on this phone stay." (`delete_account_body`). Cancel, and a solid "Delete" (`delete`). While it deletes, both buttons are off and the solid one says "Deleting". When it works, the sheet says "Your account is deleted" (`account_deleted`) with Done, and Settings shows the signed-out block. When it fails, the sheet stays open, says "Nothing was deleted. Otto couldn't reach its server." (`account_not_deleted`) in `strong`, and the solid button says "Try again".
 - A sign-in that fails shows a failure toast, and the block stays signed out. A sign-in that the user cancels shows nothing.
   - "Google sign-in isn't set up yet." (`sign_in_not_set_up`), or "Apple sign-in isn't set up yet." on the iPhone, when the build has no client id or the server answers `provider_not_configured`.
-  - "Too many sign-in tries. Try again later." (`sign_in_too_many`) when the server answers `429`.
-  - "Otto couldn't reach its server. Try again." (`sign_in_unreachable`) when the server cannot be reached or answers `provider_unavailable`.
-  - "Otto couldn't sign you in. Try again." (`sign_in_failed`) for any other failure.
+  - "Too many tries. Try again later." (`sign_in_too_many`) when the server answers `429`.
+  - "Couldn't reach the server. Try again." (`sign_in_unreachable`) when the server cannot be reached or answers `provider_unavailable`.
+  - "Couldn't sign in. Try again." (`sign_in_failed`) for any other failure.
 - On sign-in, the phone takes the account's name. An account that has no name takes the phone's. Apple gives the name only on the first sign-in, and the app sends it to the account when neither has one. After sign-in, a name that changes on one phone reaches the others.
 - Delete my data signs this phone out too, and the account stays. Its signed-off lines do not change. When the phone's data was synced with an account that still holds it, its sheet adds "Your account keeps its copy of your cars and notes. Delete my account deletes that copy." (`delete_my_data_account_stays`). It does so signed in or signed out, and also when the data came from another account. When it works, the sheet then says "Otto deleted your data from this phone, and what its server kept about this phone. Your account keeps its copy of your cars and notes." (`my_data_deleted_account_stays_body`).
 
@@ -814,7 +825,7 @@ Kevin asked on 2026-12-19 for live data screens like those of LEGION's head unit
 Live data shows these, top to bottom.
 
 - A top bar with the back arrow, and the title "Live data" in `title`.
-- A `small` line in `muted` under the title. While the car answers, it has an `ink` lamp and says "Reading N values from the car, once a second". When the adapter is plugged into a car other than the picked one, it says "from another car, Accord," with the car's name from the garage, or "from another car," for a car that is not in the garage. While Otto asks the car what it can read, the lamp is `muted` and the line says "Asking the car what it can read". With no adapter, a silent car, or a car that supports no live value, the line has no lamp and says "No adapter connected. Connect one to see live data.", "The car is not answering. Turn the ignition on.", or "This car shares none of the values Otto reads".
+- A `small` line in `muted` under the title. While the car answers, it has an `ink` lamp and says "N values from the car, every second". When the adapter is plugged into a car other than the picked one, it says "from another car, Accord," with the car's name from the garage, or "from another car," for a car that is not in the garage. While Otto asks the car what it can read, the lamp is `muted` and the line says "Checking available readings". With no adapter, a silent car, or a car that supports no live value, the line has no lamp and says "No adapter connected.", "The car isn't answering. Turn the ignition on.", or "No readings available from this car".
 - The focus block, a block on `card`. It has the value's name as its head, in `label` and `muted`, then the newest value in `figure` with its unit in `subtitle` and `muted`, 4 dp apart. A value whose newest read failed, or is older than 5 s plus two of the adapter's latest sweeps, shows "Not read" in `muted`, in the unit's style. So does every value once the car stops answering or the adapter is gone, so that no old value reads as a live one. The chart and the stats stay. Then a 150 dp line chart of the last 5 minutes, 14 dp below the figure and 6 dp above its labels, drawn in `ink` at 2.5 dp with three 1 dp `quiet` rules at its top, middle, and bottom. The line scales to the value's own low and high in the window. A failed read breaks the line. A steady value draws a flat line across the middle. Under the chart, "5 min ago" at the left and "Now" at the right, in `small` and `muted`. Then, 14 dp below, the stats Low, High, and Average, drawn as the status block's stats.
 - A tile for every other value, two to a row, 10 dp apart, as the Tile component. A tile has the name in `small` and `muted`, the newest value in `subtitle` with its unit in `small` and `muted`, 2 dp below, and a 34 dp sparkline in `ink` at 2 dp, 8 dp below. A lone last tile takes the whole row. Tapping a tile makes it the focus value. The focus starts on engine speed when the car supports it, and otherwise on the first value.
 - A solid "Pause" button at the foot, 52 dp high. It freezes what is drawn, while the app keeps reading, and becomes "Resume". The screen has no button until it has a value to draw.
@@ -829,11 +840,11 @@ Kevin picked prototype B of the live data study (`live-data-protos/B-history-*.p
 
 The Car screen has a "Drive history" list row with a chevron under the Maintenance block. **Drive history** shows these.
 
-- The title "Drive history" and the line "What Otto recorded on each drive".
+- The title "Drive history" and the line "Readings from each drive".
 - A date button, a `card` pill 48 dp high, with the day in `heading`, such as "Thursday 17 December", and the down chevron. Otto opens on the newest day with drives.
 - The day's block, headed "Thursday, 3 drives". It holds a chip for each reading that has data that day, the picked one in `ink`. A chip uses the reading's short name from the Live data screen, such as "Long trim, bank 1", "Coolant", or "Voltage". `LivePid.shortLabelIn` holds the names for both screens. Under the chips, the day's average in `figure` with "°C average" in `subtitle` and `muted`, in the user's units. Then one chart of the reading across the day's drives. Each drive gets a share of the width by its length, with a small gap between drives, so that a day with drives hours apart is not mostly empty. The line is `ink`. A code that the car set during a drive is a `warning` dot with a `fault` rule down the chart, and the legend "Code set" sits under it. Three times sit under the chart: the first drive's start, the middle, and the last drive's end.
 - A block with a row for each drive: the times in `heading`, such as "7:58 to 8:21", the length and distance in `small` and `muted`, such as "23 min, 14 km", and a line in `fault` for each code set, such as "P0171 set at 12:24". A row has no chevron yet.
-- With no drives, the block says "No drives yet. Otto records readings while the adapter is connected on a drive."
+- With no drives, the block says "No drives yet. Drive with the adapter connected to record one."
 
 The date button opens the **Pick a day** sheet. It shows a month, with arrows to earlier and later months that stop at the first month with drives and the current month. A day with drives is in `heading` and `ink`, and a tap picks it and closes the sheet. A day with no drives is in `body` and `line`, and cannot be tapped. The picked day is `onInk` on an `ink` circle. The foot holds a tonal "Close" button.
 
@@ -866,11 +877,11 @@ A repair has one of these lines.
 
 | When | Line |
 | --- | --- |
-| Scans proved it | "Fixed it. P0171 stayed away." |
-| A scan found the code again | "Didn't fix it. P0171 came back Aug 16.", in `fault` |
-| Scans proved it, and a later scan found the code again | "It worked at first. P0171 came back Dec 8.", in `fault` |
+| Scans proved it | "Fixed. No P0171 since." |
+| A scan found the code again | "Not fixed. P0171 came back Aug 16.", in `fault` |
+| Scans proved it, and a later scan found the code again | "Fixed at first. P0171 came back Dec 8.", in `fault` |
 | Only the user said how it went | "You said it worked." or "You said it didn't work." |
-| Nothing has settled it | "Too soon to tell. Otto checks it with each scan." A repair for no code drops the second sentence, because a scan cannot check it. |
+| Nothing has settled it | "Too soon to tell. Each scan checks it." A repair for no code drops the second sentence, because a scan cannot check it. |
 
 A repair with only a rough date says "About Sep", and its ring sits at the estimate. Dates before the window carry their year. When dates collide at a large text size, some are left out.
 
@@ -884,10 +895,10 @@ Kevin signed off this copy on 2026-12-13.
 
 | Key | Text |
 | --- | --- |
-| `link_reconnecting` | "Waiting for %1$s. Otto connects when it is in range.", on the link line while the link reconnects. It was "Connection to %1$s dropped. Reconnecting, try %2$d." |
+| `link_reconnecting` | "Waiting for %1$s. Connects when in range.", on the link line while the link reconnects. It was "Connection to %1$s dropped. Reconnecting, try %2$d." |
 | `background_watching_connected` | "Connected to %1$s.", the notification text while the adapter is connected |
-| `background_watching_waiting` | "Waiting for %1$s. Otto connects when it is in range.", the notification text while the adapter is connecting, reconnecting, or paused |
-| `link_asleep` | "Otto stopped looking for %1$s to save battery. It looks again when you open the app, call, or scan.", on the link line after about 10 minutes of failed tries (#180). The notification is gone while the link is asleep. |
+| `background_watching_waiting` | "Waiting for %1$s. Connects when in range.", the notification text while the adapter is connecting, reconnecting, or paused |
+| `link_asleep` | "Search for %1$s paused to save battery. Open the app, call, or scan to restart it.", on the link line after about 10 minutes of failed tries (#180). The notification is gone while the link is asleep. |
 
 The link line shows Disconnect while the adapter is still saved. That includes a link that stopped because Otto lost its Bluetooth permission: the line says it is not connected and why, and Disconnect forgets the adapter.
 
@@ -902,7 +913,7 @@ The switch row "Car alerts" (`car_alerts`) in the Notifications block of Setting
 | Key | Text |
 | --- | --- |
 | `drive_alert_channel` | "Car alerts", the channel name in Android's settings |
-| `drive_alert_channel_about` | "Tells you about a new trouble code, an engine running hot, a fuel trim swing, or a car that stops answering while Otto is connected to it." |
+| `drive_alert_channel_about` | "New trouble codes, overheating, fuel trim swings, and lost connections while Otto is connected." |
 | `drive_alert_code` | "New code %1$s", the title for one new stored code. The text is the code's meaning for the selected car's make, with the same words as the Car screen: the generic title, `code_meaning_maker_listed`, `code_meaning_maker_specific`, or `code_meaning_unknown`. |
 | `drive_alert_pending_code` | "New pending code %1$s", the title for one new pending code, with the same text |
 | `drive_alert_codes` | "%1$d new codes", the title for more than one. The text lists the codes. |
@@ -929,20 +940,17 @@ The call screen sits on `callPage`. The call bar is hidden on it. Text and icons
 | Message field | Shown in Chat only mode, while the chat is open during a voice call, and while the call is muted. A 56 dp field with the placeholder "Message Otto", 8 dp gap, and a 56 dp round send key with the Send icon. On `callPage` the field is `card` with no edge, and the send key is drawn as a call key that is on. |
 | Keys | One row of five call keys, 16 dp from each side and spread evenly: Mute, Speaker, Chat, Photo, and App. Each key has its label 8 dp below. |
 | Hang up | The Hang up pill, 18 dp under the key labels and 14 dp above the bottom of the screen. |
-| Photo menu | Rows "Take a photo" and "Choose a photo". |
+| Photo menu | Rows "Camera" and "Gallery". |
 
-The call states in order for a normal call are Ringing, Recorded pickup (Talking, "Otto here." plays at once), Greeting (Talking, only if the model has it ready within 2.5 s), Listening, Thinking, and Answer (Talking). A photo is a Thinking step, and then an Answer follows.
+The call states in order for a normal call are Ringing, Recorded pickup (Talking, "Otto here." plays at once), Greeting (Talking, only if the model has it ready within 2.5 s), Listening, Thinking, and Answer (Talking). A photo is a Thinking step, and then an Answer follows. The state follows what the user hears. Talking lasts until Otto's last word has played. An answer that stays quiet for half a second or more, such as while Otto waits for the car, shows Thinking until he talks again. When the user stops Otto, Listening shows at once.
 
 While a phone call holds a spoken call (#195), the state word is "On hold", `call_on_hold`, and the meter is still. The call bar says "On hold" too. When another app took the audio for good, or Android refused it, a `small` line under the meter says "Tap Speaker to resume", `call_hold_tap_speaker`. A call in Chat only and an ended call never show either. Kevin signed off this copy on #195, on 2026-12-13.
 
-When a voice vendor's account cannot serve calls, the call ends at once, the state word is "Call ended", and a banner in the notices says why. Its title is "Otto can't talk right now", `call_account_stopped`, and its line names the service and the fix. The iPhone shows the same banner under the meter. See [direct voice](../direct-voice.md#when-an-account-runs-out). [KEVIN: this copy is a proposal. Kevin has not signed it off.]
+When a voice vendor's account cannot serve calls, Otto says one recorded line, "Sorry, I can't talk right now. Try me again in a little while.", and the call ends. The line is in the transcript as Otto's. The state word is then "Call ended". A banner in the notices has the title "Otto can't talk right now", `call_account_stopped`, and one line from the table. The recorded line and the banner never name a vendor, its credits, or a place to pay, because the user cannot fix a vendor's account. The iPhone shows the same banner under the meter. See [direct voice](../direct-voice.md#when-an-account-runs-out). Kevin approved the recorded line on 2026-12-24. [KEVIN: the banner's copy is a proposal. Kevin has not signed it off.]
 
 | Key | Line |
 | --- | --- |
-| `call_account_cartesia_credits` | "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai." |
-| `call_account_bedrock_credits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
-| `call_account_bedrock_quota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
-| `call_account_bedrock_access` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+| `call_account_try_later` | "Try again in a little while." It shows for every vendor's account. |
 | `call_account_app_unconfirmed` | "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again." It shows only when [the app check](../app-check.md) refuses the phone. |
 
 #### Cards in the Focus layout (#318)
@@ -954,19 +962,19 @@ Kevin ruled on #318, on 2026-12-15, that the call screen uses direction A, Focus
 - **Card dots.** A centred row under the card, 12 dp below it. One 44 dp dot for each card shown in this call, in order, 8 dp apart, each inside a 48 dp touch target. When the dots do not fit, the row scrolls sideways and keeps the shown card's dot in view. A dot is a `callKey` disc with the card kind's glyph at 22 dp in `onCall`. The shown card's dot is an `onCall` disc with the glyph in `call`. A tap or a swipe shows that card until a new card arrives. TalkBack reads the dots as one group, with each card's label and its code or value name.
 - **When a card shows.** Otto never picks a card, and the model has no card tool. A trouble code card shows when Otto's reply names a code from the latest scan of the car the call is about, the user's own car or a guest car. The code can be written, as "P0420" or "P0420s", or spelled out, as "P zero four two zero", "P zero four twenty", or "P-O-4-2-0". Digits never join across punctuation, so "P zero four twenty. One" is not P0421. A live gauge card shows when a live data tool result comes back in the turn, or when Otto answers from the live data without the tool while the car is being sampled. Each turn shows at most one gauge this way. A value's full name in the user's words wins first, so "long term fuel trim bank 2" shows bank 2. Otherwise it shows the value whose name the user's words fit best, whole or shortened, so "coolant temp" shows coolant temperature. The fit needs two words of the name, or one word that only that value has and that is not a general word such as "level", "speed", or "engine", so "oil level" shows no fuel level gauge. When the words fit no value, or fit two equally, no gauge shows. A code card counts only the words the user heard. When the user cuts Otto off, a code in words Otto had not said yet, or a code cut partway, shows no card. In Chat only, text on screen counts as heard. Every value on a card comes from the car facts, the live data, or the adapter picks, never from Otto's words. A card leaves out any row that no app data supplies. When the call moves to another car, to another guest car, or the user picks another car mid-call, the code cards go, and the adapter cards stay. They also go when the adapter reads a guest car a second time. When Otto names a code card that is already shown in this call, a card the user tapped or swiped to stays shown. A gauge shown again clears the tapped dot.
 - **Trouble code card.** The engine glyph. Head "Trouble code" and "From the car". The engine icon at 32 dp in `fault`, or in `ink` for a code the car holds only as pending, as the neutral Pending chip, the code in `code` at 40 sp on a 44 sp line, and the code's meaning from the code table in `heading`. No chip, severity, keep-driving row, or longer text yet, because no tool result supplies them.
-- **Live gauge card.** The `gauge` glyph, a tachometer ring open at the bottom with a needle. Kevin picked it, option A, on #318 on 2026-12-15. Head "Live" and "From the car, each second". The value's name in `heading`. Under it the newest value in `figure`, then its unit in `subtitle` and `muted`. A 12-segment bar, 10 dp high, lights the newest value's place between the lowest and highest values in the live window, and lights half the bar while those two are equal. Under it, "Low" at the left and "High" at the right with those values in `small`, in `muted`. It updates each second from the live data. It says "Not read" when no value was read, when the newest read failed or is older than 5 s plus two of the adapter's latest sweeps, so a slow adapter does not flash it between reads, or when the car stopped answering. After hang-up it says "Call ended", and the head says "From the car".
+- **Live gauge card.** The `gauge` glyph, a tachometer ring open at the bottom with a needle. Kevin picked it, option A, on #318 on 2026-12-15. Head "Live" and "Live from the car". The value's name in `heading`. Under it the newest value in `figure`, then its unit in `subtitle` and `muted`. A 12-segment bar, 10 dp high, lights the newest value's place between the lowest and highest values in the live window, and lights half the bar while those two are equal. Under it, "Low" at the left and "High" at the right with those values in `small`, in `muted`. It updates each second from the live data. It says "Not read" when no value was read, when the newest read failed or is older than 5 s plus two of the adapter's latest sweeps, so a slow adapter does not flash it between reads, or when the car stopped answering. After hang-up it says "Call ended", and the head says "From the car".
 - **Adapter card.** The `link` glyph. Head "Adapter" and "Works with Otto". It shows when Otto's words name the brand of one of the adapter picks in `AdapterPicks.kt`, such as "OBDLink" or "Veepeak", in any case and with or without a space or hyphen inside it. Words that say "connected", or that say "your" before the brand, show none. The pick's name in `heading`, "About $80" in `subtitle`, the pick's note in `body` and `muted`, and a full-width tonal **View on Amazon** button that opens the pick's Amazon listing. A move to another car keeps it. Kevin asked for it on 2026-12-20. Its copy is proposed and not signed off.
 
 - **Guided test card.** Kevin asked on 2026-12-20 for pictures of guided tests as call cards. The `check` glyph. Head "Guided test" and "From the live data". It shows when `code_playbook` returns a playbook with a live test, and the next look-up of the same code replaces it in place. The code in `code`, the test's name in `heading`, then one ruled row per step: a 48 dp pictogram, the step in `strong` with its target in `small` and `muted`, and "Done" in `muted` or "To do" in `ink` at the right. The pictograms are a thermometer for a warm-up, a road for a drive, a tachometer with the target rpm band lit for an idle or a parked hold, and a speedometer lit from the lowest speed for a cruise. Under the rows, the verdict line for each bank, or why the test cannot run yet. Proposal: Kevin has not signed off the copy or the pictograms.
-- **Leak card.** Kevin asked on 2026-12-20 for a card that shows where to check for a vacuum leak, starting with BMW, Jeep, Ford, and Honda. The `engine` glyph. Head "Where to look" and "From repair sites". It shows with the guided test card when the code's playbook names a vacuum leak, and when the user's words name a vacuum, boost, or intake leak, a vacuum hose, or a hiss. The engine's name in `heading`, or "Any engine" when the car's engine has no list. A top view of the engine bay with the front of the car at the top: the engine as it sits in that car, lengthwise or crosswise, the air box and intake hose, or the charge pipe and the intercooler on a turbo, and a numbered `ink` pin on each spot. A hose, valve, cap, or brake booster is drawn only when the engine's list names it. Under it, in `small` and `muted`, "Simplified top view. Hoses can run differently on your car.", or "A typical engine from above, not a map of yours." when no source gives the engine's layout. Then the numbered spots, each with how to check it at home, and the sites the spots come from. The spots come from `docs/notes/vacuum-leak-spots.md`. Kevin approved the drawing in a mockup on 2026-12-21. He has not signed off the spots' copy.
-- **Misfire card.** Kevin asked on 2026-12-21 for better diagrams, and approved this card in a mockup that day. The `engine` glyph. Head "Which cylinder" (`card_misfire_label`) and "From the car". It shows when `code_playbook` returns P0300 to P0312 and the code, the car's counts, or the scans name a cylinder. The guided test card stays in front while the test has steps left. The code in `code`, "Cylinder 2 is misfiring" in `heading`, then the engine from above with a numbered coil on each cylinder. The misfiring one sits on `warning`, and its count from the car is in a `warning` pill. The other counts are `muted`. Two `ink` arrows show the coil swap with the next cylinder back in the same bank. Under it, what the counts cover and "Cylinder 1 is at the belt end.", then the steps: swap the coils, clear the code and drive, scan again.
+- **Leak card.** Kevin asked on 2026-12-20 for a card that shows where to check for a vacuum leak, starting with BMW, Jeep, Ford, and Honda. The `engine` glyph. Head "Likely spots" and "From repair sites". It shows with the guided test card when the code's playbook names a vacuum leak, and when the user's words name a vacuum, boost, or intake leak, a vacuum hose, or a hiss. The engine's name in `heading`, or "Any engine" when the car's engine has no list. A top view of the engine bay with the front of the car at the top: the engine as it sits in that car, lengthwise or crosswise, the air box and intake hose, or the charge pipe and the intercooler on a turbo, and a numbered `ink` pin on each spot. A hose, valve, cap, or brake booster is drawn only when the engine's list names it. Under it, in `small` and `muted`, "Simplified top view. Hoses can run differently on your car.", or "A typical engine from above, not a map of yours." when no source gives the engine's layout. Then the numbered spots, each with how to check it at home, and the sites the spots come from. The spots come from `docs/notes/vacuum-leak-spots.md`. Kevin approved the drawing in a mockup on 2026-12-21. He has not signed off the spots' copy.
+- **Misfire card.** Kevin asked on 2026-12-21 for better diagrams, and approved this card in a mockup that day. The `engine` glyph. Head "Misfiring cylinder" (`card_misfire_label`) and "From the car". It shows when `code_playbook` returns P0300 to P0312 and the code, the car's counts, or the scans name a cylinder. The guided test card stays in front while the test has steps left. The code in `code`, "Cylinder 2 is misfiring" in `heading`, then the engine from above with a numbered coil on each cylinder. The misfiring one sits on `warning`, and its count from the car is in a `warning` pill. The other counts are `muted`. Two `ink` arrows show the coil swap with the next cylinder back in the same bank. Under it, what the counts cover and "Cylinder 1 is at the belt end.", then the steps: swap the coils, clear the code and drive, scan again.
   - After a scan or the counts show the misfire on another cylinder, the same card says "The misfire moved from 2 to 3", with a dashed `warning` ring on the old cylinder. The app does not know if the user swapped the coils, so the line under it starts with "If you swapped those coils".
   - The layout and the numbers come from [the cylinder numbering note](../notes/cylinder-numbering.md). An engine with no source there gets the cylinders as discs in a numbered row and "Numbered in order, not a map of your engine."
   - An engine whose cylinders share ignition coils, such as the Jeep 4.0, shows plain numbered cylinders, no arrows, and the spark plug as the first step.
   - Nothing on the card moves.
 - **Sketches.** `shared/voice` draws every sketch and pictogram as plain shapes in widths of the sketch: strokes, filled boxes, filled shapes, dots, words, and numbered pins, each with a tone. Both apps only paint them, so a position lives in one place. One engine drawing serves the leak and misfire cards. The guided test, leak, and misfire cards belong to the car, and go when the call moves to another car.
 
-Kevin signed off the card copy on #318 on 2026-12-15: "Trouble code" (`card_code_label`), "From the car" (`card_from_the_car`), "Live" (`card_live_label`), "From the car, each second" (`card_each_second`), "Not read" (`card_not_read`), "Low %1$s" (`card_low`), and "High %1$s" (`card_high`).
+Kevin signed off the card copy on #318 on 2026-12-15: "Trouble code" (`card_code_label`), "From the car" (`card_from_the_car`), "Live" (`card_live_label`), "Live from the car" (`card_each_second`), "Not read" (`card_not_read`), "Low %1$s" (`card_low`), and "High %1$s" (`card_high`).
 
 Android and the iPhone both build the Focus layout and both card kinds. The iPhone's screenshots show fixed cards.
 
@@ -993,7 +1001,7 @@ Kevin decided four of the items below on #220, on 2026-12-13: where Speaker star
 - **Mute and Chat only.** In Chat only the mic is already off, so Mute is off and cannot be tapped. Mute is kept, and it comes back on when the call returns to a voice route.
 - **Mute and the hold (#219).** The two are separate. While the call is on hold, "On hold" wins over "Muted". Mute stays on across the hold, so a muted call is still muted when the hold ends. The Mute key can be tapped during a hold.
 - **Tap Speaker to resume.** While a lasting loss or a refusal holds the call, a tap on Speaker asks Android for the audio again and leaves the speaker as it was. TalkBack reads the tap as "Resume" (`call_resume`). A tap during a phone call's hold toggles the speaker as usual.
-- **Copy.** "Mute" (`call_mute`) and "Muted" (`call_muted`) are new. The microphone notice drops Earpiece: "Otto cannot hear you without the microphone, so this call is chat only. Speaker needs the microphone." (`call_mic_off`), and "Tap Speaker to allow it." (`call_mic_ask_again`, and the start of `call_mic_in_settings`).
+- **Copy.** "Mute" (`call_mute`) and "Muted" (`call_muted`) are new. The microphone notice drops Earpiece: "No microphone access, so this call is chat only." (`call_mic_off`), and "Tap Speaker to allow it." (`call_mic_ask_again`, and the start of `call_mic_in_settings`).
 - **A car whose Bluetooth audio fails.** Decided: when the car's Bluetooth audio never connects, or the car refuses the call, the call falls back to the loudspeaker, and the Speaker key turns on to match.
 
 A deeper look (#158) adds three fixed spoken lines. Each appears in the transcript as Otto's line, as "Hang on, let me look." does. All three are proposals for Kevin. The spec has no copy for them.
@@ -1002,7 +1010,7 @@ A deeper look (#158) adds three fixed spoken lines. Each appears in the transcri
 - While a consult runs, Otto says "Okay, give me about ten seconds to think this through." It is `OttoBrief.LOOKING_INTO_IT`.
 - When a consult fails, Otto says "Sorry, I couldn't get to the bottom of that. I can still go by what the car's telling me." and the turn ends. It is `OttoBrief.DEEPER_LOOK_FAILED`.
 
-When the backend refuses a turn because the user has reached the daily turn limit (#159), at pickup or later in the call, Otto says one recorded line and the call ends. A refused speech request, turn count, model request, or speech-to-text socket each counts, on Android and on iOS (#171). The greeting is not in the transcript, because it was never heard. The line is "Sorry, you've reached today's limit. I can help again tomorrow." It appears in the transcript as Otto's line, and it costs no turn and no model request. Until it is recorded, it plays as a placeholder chime, `ClipKind.LimitReached` in `PlaceholderClips`. The line and the hang-up are proposals for Kevin. The spec has no copy for them.
+When the backend refuses a turn because the user has reached the daily turn limit (#159), at pickup or later in the call, Otto says one recorded line and the call ends. A refused speech request, turn count, model request, or speech-to-text socket each counts, on Android and on iOS (#171). The greeting is not in the transcript, because it was never heard. The line is "Sorry, you've reached today's limit. I can help again tomorrow." It appears in the transcript as Otto's line, and it costs no turn and no model request. Until it is recorded, it plays as a placeholder chime, `ClipKind.LimitReached` in `PlaceholderClips`. The line and the hang-up are proposals for Kevin. The spec has no copy for them. A user who reaches [the monthly spend cap](../direct-voice.md#talk-minutes) hears a line of their own, "Sorry, you're out of talk time until next month. Call me back then." Kevin approved that line on 2026-12-24.
 
 No fixed line Otto speaks may hold a phrase that the app hears as an ask for a deeper look, such as "look into this properly" or "deeper look", or be a whole yes, such as "sure". #158 first proposed "Let me look into this properly", which the app would hear as an ask.
 
@@ -1030,13 +1038,13 @@ Each headline in the Loud thing column is a `state` line. That covers First run,
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Update required | Built | A `label` "Otto · your AI mechanic", the `state` headline "Update Otto to keep going", a `lead` line in `muted`, and the solid button "Update" at the foot. It replaces the whole app. These words are proposals that Kevin has not signed off. | The headline | Google Play's update on Android, and the store page on the iPhone. |
-| Update ready | Built | A sheet over the current screen: "A new version of Otto is ready", one `body` line, "Not now" and "Update". | None. It is a sheet. | As above. Not now closes it. |
+| Update required | Built | A `label` "Otto · your AI mechanic", the `state` headline "Update required", a `lead` line in `muted`, and the solid button "Update" at the foot. It replaces the whole app. These words are proposals that Kevin has not signed off. | The headline | Google Play's update on Android, and the store page on the iPhone. |
+| Update ready | Built | A sheet over the current screen: "Update available", one `body` line, "Not now" and "Update". | None. It is a sheet. | As above. Not now closes it. |
 | First run | #93 | Home while the garage is empty. A `state` headline, a `lead` line, and the choices at the foot. See the First run list below. | The headline | Call Otto to Set up by call. Chat with Otto to Set up by chat. Add the car yourself to Add car. Settings icon to Settings. |
 | Set up by chat | #93 | Top bar with a back arrow, title "Otto", a `label` "Setting up your first car", and a Call icon button. A chat transcript, quick replies, and a message field with the send key. Steps below. | The newest line from Otto | Back to Home. Call icon switches to Set up by call. The last reply "Open" and the car's name goes to Car. |
 | Set up by call | #93 | The call screen. After "AI mechanic", the sub line says "Setting up your first car" until the car exists, then the car's name and "N of 6 details". Steps below. | The state word | As Call. |
 | Add car, found by scan | #93 | Car details form with the sub line "Found by scan", the found details, and the details still needed. See the Add car list below. | The headline | Back to the screen it came from. Text button to Add car, by hand. Add car to Car, with the toast "Car added". |
-| Add car, by hand | #93 | Car details form with the sub line "Added by hand" and the `state` headline "Add a car". It shows a first field "VIN, optional", with 17 characters of capitals and digits, and then every detail field. The text button says "Read the VIN from the car". | The headline | As above. The text button goes to Add car, found by scan. |
+| Add car, by hand | #93 | Car details form with the sub line "Manual entry" and the `state` headline "Add car". It shows a first field "VIN (optional)", with 17 characters of capitals and digits, and then every detail field. The text button says "Read the VIN from the car". | The headline | As above. The text button goes to Add car, found by scan. |
 | Car details form | Built | The car's details as fields. See the Car details form list below. | The headline | Back to the screen it came from. Save to Car, or to Recalls and complaints when that opened the form, with the toast "Details saved". |
 | Missing details marker | #93 | See the component. It appears on Home. | None. It is a marker. | Car details form |
 | Call-start check | #93 | The call screen. One ring, the recorded pickup, then a first question that begins "Before we start" in place of the greeting. One question each turn. Each answer is acknowledged and the next question follows. The last step says "That's all I need" and asks what is wrong with the car. The sub line counts "N of 6 details", except when only the old odometer is asked. | The state word | As Call. |
@@ -1044,25 +1052,25 @@ Each headline in the Loud thing column is a `state` line. That covers First run,
 **First run** shows these.
 
 - A top bar with the `label` "Otto · your AI mechanic" in `muted` at the left and a Settings icon button at the right.
-- The `state` headline "Set up your first car".
-- Under it, a `lead` line in `muted`: "Otto asks what he needs to know about your car and saves your answers."
-- At the foot, top to bottom: a `label` "Do it with Otto", the call pill "Call Otto" with no second line, the transcript notice, the tonal button "Chat with Otto" at full width, and the text button "Add the car yourself" (`first_run_add_car`).
+- The `state` headline "Add your first car".
+- Under it, a `lead` line in `muted`: "Answer a few questions about your car."
+- At the foot, top to bottom: a `label` "Set up with Otto", the call pill "Call Otto" with no second line, the transcript notice, the tonal button "Chat with Otto" at full width, and the text button "Add manually" (`first_run_add_car`).
 - The transcript notice sits under "Call Otto", as one `small` line in `muted`: "Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings." Kevin ruled this on 2026-12-12 in #93. Otto does not say it in the call.
-- "Add the car yourself" goes to Add car, where the user can scan a car or type one in.
+- "Add manually" goes to Add car, where the user can scan a car or type one in.
 
 **Add car, found by scan** shows these.
 
 - The title "New car", the sub line "Found by scan", the `state` headline "New car found", and a `body` line.
 - A Found block that lists the VIN, "Read from the car", and the year, "From the VIN". The note in the block head says "Not asked".
-- An "Otto still needs" block with a field for each detail the scan did not give.
+- An "Missing details" block with a field for each detail the scan did not give.
 - The optional name field.
 - The text button "Not this car? Add one by hand".
 - At the foot, the solid "Add car".
 
 **Car details form** shows these.
 
-- The title "Car details", the car's name as the sub line, and a `state` headline that says "N details missing", or "All details known".
-- A block headed "Otto still needs", or "What you told Otto" when nothing is missing, with a field for each detail. The note in the block head says "Leave any empty".
+- The title "Car details", the car's name as the sub line, and a `state` headline that says "N details missing", or "Complete".
+- A block headed "Missing details", or "Your details" when nothing is missing, with a field for each detail. The note in the block head says "All optional".
 - At the foot, the solid "Save". It stays off while a field holds something that Otto cannot read.
 
 The form has no name or VIN field, because Rename and the VIN sheet on Car hold those. The odometer field shows only while the car has no reading or when Otto needs a newer one, because the Odometer sheet corrects the rest. The form opens with what Otto knows, wherever it came from. Only a field that the user changes counts as typed. A field that the user empties goes back to what the VIN says. `CarDetailsForm` in `shared/garage` holds these rules for both apps.
@@ -1071,14 +1079,14 @@ The form uses these detail fields.
 
 | Field | Input | Help line |
 | --- | --- | --- |
-| VIN, optional (by hand only) | 17 capitals and digits | "17 characters, on the door jamb or under the windscreen. Otto fills in what the VIN gives." |
-| Make | Text | "Who built it. For example, Subaru." |
-| Model | Text | "For example, Outback." |
-| Year | Number | "The model year." |
-| Engine | Text | "For example, 2.5 L. It is on the engine cover or in the handbook." |
+| VIN, optional (by hand only) | 17 capitals and digits | "17 characters, on the door jamb or under the windshield. Fills in the car details." |
+| Make | Text | "Example: Subaru" |
+| Model | Text | "Example: Outback" |
+| Year | Number | "Example: 2016" |
+| Engine | Text | "Example: 2.5 L. On the engine cover or in the manual." |
 | Fuel type | Four-part choice, Gasoline, Diesel, Hybrid, Electric | none |
-| Odometer | Number with the unit "mi" | "This car does not report its odometer." Shown for a car that does not report it. |
-| Name, optional | Text up to 24 characters | "What you call the car. Otto uses it on calls." |
+| Odometer | Number with the unit "mi" | "This car doesn't report its odometer." Shown for a car that does not report it. |
+| Name, optional | Text up to 24 characters | "A nickname for calls." |
 
 Set up by chat steps. Each step adds one Otto line and the user's reply, and the replies sit above the field.
 
@@ -1101,14 +1109,14 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
 | Maintenance | CP3 | The summary, the odometer, the upcoming service checklist, and three rows. See the Maintenance list below. | The summary | Back to Car. Tick opens the Log sheet. Update and the banner open the Odometer sheet. Rows go to Logbook, Service intervals, and Share car history. |
-| Log sheet | CP3 | A sheet with the date, the mileage, a receipt photo, and a note. See the Log sheet list below. | The item name | Save closes the sheet, ticks the item, adds a logbook entry, and shows "Saved to the logbook". |
-| Odometer sheet | CP3 | A sheet. A `label` "Odometer". The title "What does the odometer show?" A `body` line that says why Otto asks. A large field in `figure`, the unit "mi", and the line "Last reading" with the miles and where it came from. The foot holds "Not now" and "Save". | The title | Save closes the sheet and shows "Odometer saved". |
+| Log sheet | CP3 | A sheet with the date, the mileage, a receipt photo, and a note. See the Log sheet list below. | The item name | Save closes the sheet, ticks the item, adds a logbook entry, and shows "Saved to logbook". |
+| Odometer sheet | CP3 | A sheet. A `label` "Odometer". The title "Odometer" A `body` line that says why Otto asks. A large field in `figure`, the unit "mi", and the line "Last reading" with the miles and where it came from. The foot holds "Not now" and "Save". | The title | Save closes the sheet and shows "Odometer saved". |
 | Logbook | CP3 | Title "Logbook" with the car's name. A line with the count and "newest first", and a Share button. A row for each entry with the date in `label`, the item in `heading`, and the mileage in `code` with its case kept. At the right a receipt thumbnail, or the `label` "No receipt". The empty line is "No entries yet. Tick a service item when it is done, and it lands here." | The title | Back to Maintenance. Share to Share car history. A row to Logbook entry. |
 | Logbook entry | CP3 | Title is the item's name, with the car's name. Two tiles, Date and Mileage, with the values in `subtitle`. A Note block, or "No note." A Receipt block with the photo, or "No receipt photo." and a tonal button "Add a receipt photo". An "Edit entry" tonal button. | The title | Back to Logbook. |
-| Service intervals | CP3 | Title "Service intervals" with the car's name. The line "An item comes due at the distance or the time, whichever comes first. Leave one empty to use only the other." A block for each item, headed with its name, and two fields, "Every" in miles and "Or every" in months. The foot holds the solid "Save intervals". | The title | Back to Maintenance. Save returns to Maintenance with "Intervals saved". |
+| Service intervals | CP3 | Title "Service intervals" with the car's name. The line "Due at the distance or the time, whichever comes first. Leave one empty to use only the other." A block for each item, headed with its name, and two fields, "Every" in miles and "Or every" in months. The foot holds the solid "Save intervals". | The title | Back to Maintenance. Save returns to Maintenance with "Intervals saved". |
 | Share car history | Built | What the buyer sees, and a preview. See the Share car history list below. | The title | Back to the screen it came from, Maintenance, Logbook, or Health history. |
-| Give to the new owner | Built | What moves with the car, what stays, and how far the link got. See the Give to the new owner list below. | The title | Back to Share car history. Deleting the car goes to Home. |
-| A car for your garage | Built | The car that a link offers. See the A car for your garage list below. | The title | It covers the open screen. Adding the car opens Car. Not now, Close, and Back return to what was open. |
+| Transfer car | Built | What moves with the car, what stays, and how far the link got. See the Transfer car list below. | The title | Back to Share car history. Deleting the car goes to Home. |
+| Car transfer | Built | The car that a link offers. See the Car transfer list below. | The title | It covers the open screen. Adding the car opens Car. Not now, Close, and Back return to what was open. |
 | Share scan | Built | What the mechanic sees, and a preview. See the Share scan list below. | The title | Back to the screen it came from, Car or Codes. |
 
 **Maintenance** shows these.
@@ -1122,48 +1130,48 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 **Log sheet** shows these.
 
 - A sheet titled with the item. It has a `label` "Log service" and a close icon button.
-- A Date field that starts on today, with the help "Starts on today. Change it if the work was done earlier."
+- A Date field that starts on today, with the help "Today, unless you change it."
 - A Mileage field with the unit "mi".
-- An optional receipt photo with the buttons "Take a photo" and "Choose a photo", or a thumbnail and a Remove button.
+- An optional receipt photo with the buttons "Camera" and "Gallery", or a thumbnail and a Remove button.
 - An optional note with the placeholder "Oil grade, parts, who did the work".
-- At the foot, Cancel and "Save to logbook".
+- At the foot, Cancel and "Save".
 
 **Share car history** shows these. Maintenance's third row, "Share car history" with the line "A report for a buyer", Logbook's Share button, and the Share button on Health history open it. Back returns to the screen that opened it. It replaced Share logbook on 2026-12-22, when Kevin asked for one report of the maintenance and the health of a car for sale, made so that a change to it shows.
 
 - The title "Share car history" with the car's name.
-- The line "A report for a buyer. You choose what it shows."
-- A "Show to the buyer" block with three switch rows. VIN is on, with the help "So a buyer can match the report to the car". Health history is on, with the help "Codes the car had, repairs, and whether they worked". Details is off, with the help "Cost, who did the work, and your note on each entry".
-- A "What the buyer sees" block with the shared page. It holds the label "Car history report", the car's year, make, and model, or its name, the VIN and whether the car reported it, the last mileage that was read and where it came from, the number of saved scans, and the share date. A line names what the seller left out. Under them come the health sections, then up to three rows of "Maintenance and codes" and "and N more". With nothing to share it says "No scans or entries yet".
+- The line "Choose what the buyer sees."
+- A "Include" block with three switch rows. VIN is on, with the help "Matches the report to the car". Health history is on, with the help "Past codes and repairs". Details is off, with the help "Costs, shops, and notes".
+- A "Preview" block with the shared page. It holds the label "Car history report", the car's year, make, and model, or its name, the VIN and whether the car reported it, the last mileage that was read and where it came from, the number of saved scans, and the share date. A line names what the seller left out. Under them come the health sections, then up to three rows of "Maintenance and codes" and "and N more". With nothing to share it says "No scans or entries yet".
 - The line "Otto seals the PDF, so a buyer can check that nobody changed it. The spreadsheet has no seal."
-- At the foot, the solid "Make PDF", which says "Making it" while Otto works, and the second button "Make spreadsheet". Both open the system share sheet. A PDF that got no seal leaves a line above the buttons, "Otto couldn't seal this PDF. Make it again when you're online."
+- At the foot, the solid "Make PDF", which says "Creating" while Otto works, and the second button "Make spreadsheet". Both open the system share sheet. A PDF that got no seal leaves a line above the buttons, "Otto couldn't seal this PDF. Make it again when you're online."
 
 The PDF is US Letter. Each page ends with "Made with Otto · Page N of M". An entry that the owner logged says "Added by the owner", because Otto did not check it. The page carries no health score.
 
 `SharedHistory` in `shared/garage` decides what the buyer sees, so a switch that is off drops its part before either app draws it, and `LeftOut` names it on the page. An estimated mileage is never shared. `SealedReports` adds the seal. See [report seals](../../backend/README.md#report-seals). The spreadsheet is a CSV file with the same rows and a Source column. The copy is a proposal for Kevin.
 
-**Give to the new owner** shows these. The row "Give to the new owner" with the line "A link that puts this car in their Otto" opens it from Share car history. Kevin asked for the link on 2026-12-22, and picked the locked copy on our server for up to 7 days.
+**Transfer car** shows these. The row "Transfer car" with the line "Send its history to the new owner" opens it from Share car history. Kevin asked for the link on 2026-12-22, and picked the locked copy on our server for up to 7 days.
 
-- The title "Give to the new owner" with the car's name.
-- Before the link is made, a line that says what the screen is for. While it waits, a block "Waiting for the new owner" with the time the link stops. While the new owner's phone adds the car, a block "The new owner is adding it" that says to keep the copy. Once their phone has saved it, a block "The new owner has it".
-- Until the car is taken, a block "What the new owner gets", a block "What stays with you", and two lines on who can use the link and what our server keeps.
-- At the foot, "Make the link", then "Send the link" and "Cancel the link", then "Check again", then "Delete from my garage", which asks first. A call locks the delete, as it does on Home.
+- The title "Transfer car" with the car's name.
+- Before the link is made, a line that says what the screen is for. While it waits, a block "Waiting for the new owner" with the time the link stops. While the new owner's phone adds the car, a block "The new owner is adding it" that says to keep the copy. Once their phone has saved it, a block "Transfer complete".
+- Until the car is taken, a block "Included", a block "Not included", and two lines on who can use the link and what our server keeps.
+- At the foot, "Create link", then "Send link" and "Cancel link", then "Check again", then "Delete from garage", which asks first. A call locks the delete, as it does on Home.
 
-**A car for your garage** opens over any screen but the call when the user opens a link.
+**Car transfer** opens over any screen but the call when the user opens a link.
 
 - The car's year, make, and model, the VIN, the last mileage that was read, the saved scans, and the number of services and repairs. A line says when it was sent and whether the real Otto app sent it.
 - When the garage already has that VIN, a line that names the car the history goes into.
 - A line that asks the user to compare the VIN with the car, and says that Otto did not check what the seller typed.
-- At the foot, "Add this car" or "Add the history", and "Not now". Nothing is saved before that tap, and a call locks it, because adding a car selects it.
+- At the foot, "Add car" or "Add history", and "Not now". Nothing is saved before that tap, and a call locks it, because adding a car selects it.
 - A link that ended, was taken, or cannot be read shows a block that says so. A lost connection adds "Try again". The seller's own link says so and stays unused.
 
-A car with history from an earlier owner says so in About this car and in a shared report. `CarHandovers` and `HandoverDesk` in `shared/garage` hold the rules for both apps. See [car transfers](../../backend/README.md#car-transfers). The copy is a proposal for Kevin.
+A car with history from an earlier owner says so in Car details and in a shared report. `CarHandovers` and `HandoverDesk` in `shared/garage` hold the rules for both apps. See [car transfers](../../backend/README.md#car-transfers). The copy is a proposal for Kevin.
 
 **Share scan** shows these. The row "Share scan" with the line "A PDF for a mechanic" opens it from Car and from Codes, once the car has a scan. Back returns to the screen that opened it. Kevin asked for it on 2026-12-22.
 
 - The title "Share scan" with the car's name.
-- The line "A PDF of the last scan. You choose what it shows."
-- A "Show to the mechanic" block with two switch rows, both off at first: VIN, and "Otto's guess". The second row shows only when Otto ranked causes for a code that the last scan found.
-- A "What the mechanic sees" block with the shared page. It holds the label "Vehicle scan report", the car, its engine, "VIN not shown" or the VIN, the mileage with where it came from and its date, and the time of the scan. Then come the codes with their meanings and kinds, the freeze frame, and the readiness monitors. A part that did not read says so.
+- The line "A PDF of the last scan."
+- A "Include" block with two switch rows, both off at first: VIN, and "Otto's guess". The second row shows only when Otto ranked causes for a code that the last scan found.
+- A "Preview" block with the shared page. It holds the label "Vehicle scan report", the car, its engine, "VIN not shown" or the VIN, the mileage with where it came from and its date, and the time of the scan. Then come the codes with their meanings and kinds, the freeze frame, and the readiness monitors. A part that did not read says so.
 - At the foot, the solid "Make PDF". It makes a US Letter PDF of the same page and opens the system share sheet.
 
 The page keeps what the car reported apart from what Otto thinks. The freeze frame shows values with no High or Low, because those are Otto's reading of them. Otto's ranked causes print last, under "Otto's guess, not from the car". The page never shows a repair cost, because Kevin does not want a mechanic to see one. `SharedScan` in `shared/garage` decides what the mechanic sees. The copy is a proposal for Kevin.
@@ -1178,9 +1186,9 @@ Due lines. Overdue shows the miles over. Due shows a date and how many days away
 
 Issue #154 builds the first slice of this section: the log, Otto filling it on a call, and the Car screen showing it. The Maintenance screen, the Log sheet, intervals, and sharing are not built yet. Until intervals exist, the Car screen's Maintenance block lists the log entries, newest first, instead of the first three open items. Each row follows the Logbook row: the date in `label`, the item in `heading`, and the mileage in `code`. A row has no receipt column, because the slice keeps no receipts.
 
-Issue #486 lets an entry hold the user's own words for the work, such as "Replaced the serpentine belt", as well as one of the three listed items. Only the listed items count toward the due rows. Otto saves such an entry on a call. By hand, the Maintenance block's tonal button "Add a logbook entry" opens a sheet with the `label` "Logbook" and the title "New entry". The sheet has the Log sheet's Date and Mileage fields, a "What was done" field with the placeholder "Oil change, new belt, who did the work", and the foot buttons Cancel and "Save to logbook". Save shows "Saved to the logbook".
+Issue #486 lets an entry hold the user's own words for the work, such as "Replaced the serpentine belt", as well as one of the three listed items. Only the listed items count toward the due rows. Otto saves such an entry on a call. By hand, the Maintenance block's tonal button "Add entry" opens a sheet with the `label` "Logbook" and the title "New entry". The sheet has the Log sheet's Date and Mileage fields, a "Work done" field with the placeholder "Oil change, new belt, who did the work", and the foot buttons Cancel and "Save". Save shows "Saved to logbook".
 
-Eval-set E5 links a repair to the open diagnosis it fixed. When the car has an open diagnosis, the New entry sheet adds a `label` "For which problem?" under "What was done", with a chip for each open diagnosis, named by its codes, and a chip "Not for a code", which starts picked. Picking a code adds a `label` "What fixed it?" with a chip for each repair kind the diagnosis ranked, in its order, then "Something else". Save stays off until a kind is picked. The chips wrap onto more lines and work like the Logbook filter chips: the picked one is the Selected chip, the rest are neutral, and each sits in a 48 dp target. A kind chip names the repair kind in words, such as "Front oxygen sensor". The sheet for a ticked service and the edit sheet have no picker. The Car screen has no place yet for the fix and whether it held, so it shows neither. The copy is a proposal for Kevin.
+Eval-set E5 links a repair to the open diagnosis it fixed. When the car has an open diagnosis, the New entry sheet adds a `label` "Problem" under "Work done", with a chip for each open diagnosis, named by its codes, and a chip "No code", which starts picked. Picking a code adds a `label` "Repair type" with a chip for each repair kind the diagnosis ranked, in its order, then "Something else". Save stays off until a kind is picked. The chips wrap onto more lines and work like the Logbook filter chips: the picked one is the Selected chip, the rest are neutral, and each sits in a 48 dp target. A kind chip names the repair kind in words, such as "Front oxygen sensor". The sheet for a ticked service and the edit sheet have no picker. The Car screen has no place yet for the fix and whether it held, so it shows neither. The copy is a proposal for Kevin.
 
 The spec gives no copy for these. Each one is a proposal for Kevin.
 
@@ -1196,23 +1204,23 @@ Otto's quick check offer is a proposal too. The instructions give it as an examp
 
 #### Otto's take on the Car screen
 
-Kevin asked on 2026-12-20 for a short list of next steps on each car's Car screen, such as what to fix next and which service is coming up. The block sits under the Missing details marker and the repair card, above Codes, on both apps. `SavedCar.ottosTake` in `shared/garage` builds it from data the app already saves: the last scan's codes, the diagnoses that Otto saved after code calls, the service due rows, and the open issues that Otto remembers. It makes no model call. Open issues are left out while Remember between calls is off.
+Kevin asked on 2026-12-20 for a short list of next steps on each car's Car screen, such as what to fix next and which service is coming up. The block sits under the Missing details marker and the repair card, above Codes, on both apps. `SavedCar.ottosTake` in `shared/garage` builds it from data the app already saves: the last scan's codes, the diagnoses that Otto saved after code calls, the service due rows, and the open issues that Otto remembers. It makes no model call. Open issues are left out while Call memory is off.
 
 The block shows at most three steps, one `body` line each, split by rules, in this order. For each code, only its newest diagnosis counts.
 
 | Step | When | Text |
 | --- | --- | --- |
-| Code came back | A logged fix failed, and the code is on in the last scan | "P0171 came back after the vacuum leak fix. Call Otto about what's next." |
-| Fix first | An open diagnosis, and its code is on in the last scan | "For P0171, check the vacuum leak first, then the MAF sensor." |
+| Code came back | A logged fix failed, and the code is on in the last scan | "P0171 came back after the vacuum leak fix." |
+| Fix first | An open diagnosis, and its code is on in the last scan | "P0171: check the vacuum leak, then the MAF sensor." |
 | Service overdue | Each overdue item | "Oil change. Overdue by about 200 mi and 48 days." |
-| Code with no diagnosis | The codes on in the last scan that no diagnosis step covers, in one line | "P0420 is on. Call Otto to find the cause." |
-| Confirm the fix | A logged fix that no scan has judged yet, and that the repair card does not ask about | "Scan in about two weeks to check the vacuum leak fix cleared P0171." |
-| Open issue | Each open issue Otto remembers about the car, newest first | "Still open: Shakes above 60 mph" |
+| Code with no diagnosis | The codes on in the last scan that no diagnosis step covers, in one line | "P0420 is on. Cause unknown." |
+| Confirm the fix | A logged fix that no scan has judged yet, and that the repair card does not ask about | "Scan in about two weeks to confirm the vacuum leak fix cleared P0171." |
+| Open issue | Each open issue Otto remembers about the car, newest first | "Open issue: Shakes above 60 mph" |
 | Next service | The most urgent item that is not overdue | "Tire rotation. Due in about 400 mi or 13 days." |
 
-A fix logged as "something else" drops the fix's name, as in "P0171 came back after the fix." With no step, the block says "Nothing needs you right now." when the car is clear, "Nothing to fix so far. Otto can say more after your next scan." when it is [still checking itself](#a-car-that-is-still-checking-itself), and "Scan the car so Otto can weigh in." otherwise. These words are proposals that Kevin has not signed off.
+A fix logged as "something else" drops the fix's name, as in "P0171 came back after the fix." With no step, the block says "No action needed." when the car is clear, "Nothing to fix so far. Scan again later." when it is [still checking itself](#a-car-that-is-still-checking-itself), and "Scan the car to get advice." otherwise. These words are proposals that Kevin has not signed off.
 
-Kevin asked on 2026-12-20 for a call button on each step. Each step row ends in a call key: a 44 dp `sunk` disc in a 48 dp target, with the 22 dp dial in `ink`. It stays off jade, because the colour budget keeps jade to the call surfaces. Its spoken label is "Call Otto about this". A tap selects the car and starts a call that opens with the step's ask in place of the greeting. The ask shows as the user's first line, and Otto answers it by voice. While the keys show, the head carries the note "Tap to call Otto about it". The keys and the note hide while a call is live, when the foot says "Return to call". The all clear and scan lines have no key. `TakeStep.callAsk` in `shared/cartools` picks the ask, and `CallAsk` in `shared/voice` holds its words.
+Kevin asked on 2026-12-20 for a call button on each step. Each step row ends in a call key: a 44 dp `sunk` disc in a 48 dp target, with the 22 dp dial in `ink`. It stays off jade, because the colour budget keeps jade to the call surfaces. Its spoken label is "Call Otto about this". A tap selects the car and starts a call that opens with the step's ask in place of the greeting. The ask shows as the user's first line, and Otto answers it by voice. While the keys show, the head carries the note "Tap to call Otto". The keys and the note hide while a call is live, when the foot says "Return to call". The all clear and scan lines have no key. `TakeStep.callAsk` in `shared/cartools` picks the ask, and `CallAsk` in `shared/voice` holds its words.
 
 | Step | Ask |
 | --- | --- |
@@ -1229,18 +1237,18 @@ The asks and the key's label are proposals that Kevin has not signed off.
 
 Kevin approved this card on 2026-12-21. Its words are proposals that he has not signed off. The card asks whether a repair worked, just above Otto's take, on both apps.
 
-- The question is in `heading`: "Did the ignition coil fix it?" (`repair_tap_part`) for a new part, "Did fixing the vacuum leak take care of it?" (`repair_tap_fault`) for a fault that was fixed, and "Did the repair fix it?" (`repair_tap_unnamed`) for a repair logged as "something else". Under it, the codes or the problem, such as "P0301" or "A leak", in `small` and `muted`.
-- Three tonal buttons, 48 dp high, that wrap when the text is large: "Yes" (`repair_tap_yes`), "No" (`repair_tap_no`), and "Not sure yet" (`repair_tap_not_sure`).
+- The question is in `heading`: "Did the ignition coil fix it?" (`repair_tap_part`) for a new part, "Did fixing the vacuum leak work?" (`repair_tap_fault`) for a fault that was fixed, and "Did the repair fix it?" (`repair_tap_unnamed`) for a repair logged as "something else". Under it, the codes or the problem, such as "P0301" or "A leak", in `small` and `muted`.
+- Three tonal buttons, 48 dp high, that wrap when the text is large: "Yes" (`repair_tap_yes`), "No" (`repair_tap_no`), and "Not sure" (`repair_tap_not_sure`).
 - A tap removes the card and shows one toast.
 
 | Answer | Toast |
 | --- | --- |
-| Yes, with a code | "Thanks. Otto will check that no code comes back." |
-| Yes, with no code | "Thanks. Otto noted that it worked." |
-| No | "Sorry it didn't. Otto can look again on your next call." |
-| Not sure yet | "Okay. Otto noted that you're not sure yet." |
+| Yes, with a code | "Saved. The next scans will confirm it." |
+| Yes, with no code | "Saved as fixed." |
+| No | "Saved as not fixed." |
+| Not sure yet | "Saved as not sure." |
 
-It shows for one repair at a time, the newest that is 12 hours to 60 days old, that no scan has judged, and that the driver has not confirmed. After "Not sure yet" it stays away for 7 days. After Otto has asked twice on calls, it stays for 7 days more and then goes. Otto's take leaves that repair out while the card shows. `SavedCar.repairToTap` in `shared/garage` holds these rules for both apps.
+It shows for one repair at a time, the newest that is 12 hours to 60 days old, that no scan has judged, and that the driver has not confirmed. After "Not sure" it stays away for 7 days. After Otto has asked twice on calls, it stays for 7 days more and then goes. Otto's take leaves that repair out while the card shows. `SavedCar.repairToTap` in `shared/garage` holds these rules for both apps.
 
 #### Service due on the Car screen (#463)
 
@@ -1263,15 +1271,15 @@ On a call, the facts gain one line, "- Service due:", with each overdue or due i
 
 Issue #486 builds the Maintenance screen, the Logbook screen, and the Logbook entry screen, with editing and deleting an entry. It leaves out the Odometer sheet, the tick on a checklist row and the Log sheet, receipt photos, and Share car history, so none of these screens shows a control for them. The Service intervals screen came later. See below. The words below are proposals that Kevin has not signed off.
 
-The Car screen's Maintenance block lists up to three due rows, most urgent first, then the list row "Maintenance and logbook". The list row's second line is the odometer with where it came from, such as "93,342 mi, from the car" or "93,342 mi, you told Otto", or "Odometer not known yet". The block shows only when a service is due or overdue. The "Add a logbook entry" button moves to the Maintenance and Logbook screens.
+The Car screen's Maintenance block lists up to three due rows, most urgent first, then the list row "Maintenance and logbook". The list row's second line is the odometer with where it came from, such as "93,342 mi, from the car" or "93,342 mi, from you", or "Odometer unknown". The block shows only when a service is due or overdue. The "Add entry" button moves to the Maintenance and Logbook screens.
 
 **Maintenance** shows these, top to bottom.
 
 - The title "Maintenance" in `title`, with the car's name under it in `small` and `muted`.
 - The status block with no icon and no stats. The word is "N overdue, N due", with a zero part left out, or "Nothing due", or "No records yet" when no listed item has an entry. The `body` line is "Next:" with the most urgent logged item and its due line, such as "Next: Oil change. Due in about 400 mi or 5 months". It is left out with no records. The block is `alert` when an item is overdue or due, else `card`.
-- An Odometer block headed "Odometer". The reading in `title`, and under it in `small` and `muted` "From the car" or "You told Otto", a comma, and the date. With no reading the block holds the line "Not known yet. Otto reads it at the next scan, or you can add it here." and the tonal "Add the odometer". When the last scan found that the car keeps its odometer to itself, the line is "This car does not report its odometer." instead. See the Odometer sheet below.
-- An "Upcoming service" block with a due row for every service item. An item with no entry has the due line "No record yet" in `muted` and no chip. Under the rows sits the tonal "Add a logbook entry".
-- A block with the list rows "Logbook", its second line "N entries" or "No entries yet", and "Service intervals", its second line "When each service comes due".
+- An Odometer block headed "Odometer". The reading in `title`, and under it in `small` and `muted` "From the car" or "From you", a comma, and the date. With no reading the block holds the line "Unknown. Scan the car or add it here." and the tonal "Add odometer". When the last scan found that the car keeps its odometer to itself, the line is "This car doesn't report its odometer." instead. See the Odometer sheet below.
+- An "Upcoming service" block with a due row for every service item. An item with no entry has the due line "No record yet" in `muted` and no chip. Under the rows sits the tonal "Add entry".
+- A block with the list rows "Logbook", its second line "N entries" or "No entries yet", and "Service intervals", its second line "Distance and time per service".
 
 **Logbook** reads like a paper logbook: one table, newest first. Kevin picked the ledger prototype. A service counts from the start of its day in the phone's zone, so it sits above a code found the evening before. It shows these, top to bottom.
 
@@ -1282,8 +1290,8 @@ The Car screen's Maintenance block lists up to three due rows, most urgent first
 - A service row shows what was done in `strong`. The whole row is 48 dp high at least and opens Logbook entry. It has no chevron.
 - A code row shows the `alert` chip "Code", then the codes the scan found, in `code` at 15 sp. A clear row shows the neutral chip "Clear", then the cleared codes in `body`. A clear that came back adds "Some came back" in `small` and `muted`, and an unconfirmed clear adds "Not confirmed". Neither row opens anything or can be edited. When the codes do not fit beside the chip, they wrap under it.
 - When the table reaches a year before this one, each year opens with its number in `label`, 20 dp above it, and the date column leaves the year out. A logbook that sits within this year has no year heads. The prototype's year chip is left out.
-- Under the table, the solid "Add a logbook entry", then "Codes are written in by each scan. Tap an entry to open it." in `small` and `muted`.
-- With no rows, the line "No entries yet. Add one here, or tell Otto on a call when a service is done." in place of the table. A filter with no rows shows "No service entries yet." or "No codes yet. Each scan writes in the codes it finds."
+- Under the table, the solid "Add entry", then "Scans add codes automatically." in `small` and `muted`.
+- With no rows, the line "No entries yet. Add one here or on a call." in place of the table. A filter with no rows shows "No service entries yet." or "No codes yet. Scans add them automatically."
 
 Each scan writes its codes in. A scan adds a code row when it found a code that the scan before it did not have, and the row lists only those new codes. A car's first scan with codes counts. A code that moves from pending to stored is not new. A scan that could not read a kind of code does not make the next scan write the same codes in again. The rows come from the saved scans, so nothing new is stored.
 
@@ -1291,13 +1299,13 @@ Each scan writes its codes in. A scan adds a code row when it found a code that 
 
 - The title is what was done, with the car's name.
 - Tiles for Date, Mileage, and Cost, two to a row, with the values in `subtitle`. A tile with no value is left out, so a lone tile takes the whole row.
-- A block headed "Who did it", and a block headed "Note", each with its words in `body`, when the entry has them.
+- A block headed "Done by", and a block headed "Note", each with its words in `body`, when the entry has them.
 - The line "Added on a call" or "Added by you" in `small` and `muted`.
 - The tonal buttons "Edit entry" and "Delete entry".
 
 An entry can hold three optional details: the cost, who did the work, and a note. The cost is kept as whole cents in the phone's currency. It reads what the user types: a currency sign is dropped, and one or two digits after the last point or comma are cents, so "62.50", "62,50", and "$1,234" all read. Who did it holds up to 60 characters, and the note up to 500. The garage file stores the details as optional fields, so a file from before them still loads.
 
-The entry sheet, for a new entry and for Edit entry, has the Date, "What was done", and Mileage fields. "What was done" has the placeholder "Oil change, new belt". Under them a text button "More details" opens three more fields: Cost, "Who did it" with the placeholder "A shop, or me", and Note with the placeholder "Oil grade, parts, anything to remember". The fields show open when the entry being edited has any detail. When the car has an open problem, both sheets also ask "For which problem?" with a chip for each problem and "Not for a code". A picked problem then asks "What fixed it?", and Save stays off until that has an answer.
+The entry sheet, for a new entry and for Edit entry, has the Date, "Work done", and Mileage fields. "Work done" has the placeholder "Oil change, new belt". Under them a text button "More details" opens three more fields: Cost, "Done by" with the placeholder "A shop, or me", and Note with the placeholder "Oil grade, parts". The fields show open when the entry being edited has any detail. When the car has an open problem, both sheets also ask "Problem" with a chip for each problem and "No code". A picked problem then asks "Repair type", and Save stays off until that has an answer.
 
 Edit entry opens the entry sheet with the label "Logbook", the title "Edit entry", the fields filled in, the mileage as plain digits, the cost as a plain number, no date help line, and the solid "Save changes". A field the user leaves alone keeps its value, so an entry from a call keeps its item, its rough date, and its exact miles, and a cost keeps its cents. Saving shows the toast "Entry saved".
 
@@ -1310,16 +1318,16 @@ The table words and the details are proposals that Kevin has not signed off.
 | `logbook_mileage_head`, `logbook_description`, `logbook_cost` | "Mileage", "Description", "Cost" |
 | `logbook_tag_code`, `logbook_tag_clear` | "Code", "Clear" |
 | `logbook_clear_came_back`, `logbook_clear_unconfirmed` | "Some came back", "Not confirmed" |
-| `logbook_hint` | "Codes are written in by each scan. Tap an entry to open it." |
-| `logbook_no_service`, `logbook_no_codes` | "No service entries yet.", "No codes yet. Each scan writes in the codes it finds." |
+| `logbook_hint` | "Scans add codes automatically." |
+| `logbook_no_service`, `logbook_no_codes` | "No service entries yet.", "No codes yet. Scans add them automatically." |
 | `logbook_more_details` | "More details" |
-| `logbook_done_by`, `logbook_done_by_hint` | "Who did it", "A shop, or me" |
-| `logbook_note`, `logbook_note_hint` | "Note", "Oil grade, parts, anything to remember" |
-| `logbook_cost_wrong` | "Type the cost as an amount, such as 62.50." |
-| `logbook_done_by_wrong`, `logbook_note_wrong` | "Keep it to 60 characters.", "Keep it to 500 characters." |
+| `logbook_done_by`, `logbook_done_by_hint` | "Done by", "A shop, or me" |
+| `logbook_note`, `logbook_note_hint` | "Note", "Oil grade, parts" |
+| `logbook_cost_wrong` | "Enter an amount, such as 62.50." |
+| `logbook_done_by_wrong`, `logbook_note_wrong` | "60 characters max.", "500 characters max." |
 | `logbook_work_hint` | "Oil change, new belt". It was "Oil change, new belt, who did the work". |
 
-Delete entry opens a sheet with the label "Logbook", the title "Delete this entry?", the line "Otto stops counting it when it works out what is due.", and the buttons "Keep it" and the solid "Delete". Delete returns to Logbook and shows the toast "Entry deleted".
+Delete entry opens a sheet with the label "Logbook", the title "Delete this entry?", the line "Otto stops counting it when it works out what is due.", and the buttons "Keep" and the solid "Delete". Delete returns to Logbook and shows the toast "Entry deleted".
 
 Back goes from Logbook entry to Logbook, from Logbook to Maintenance, and from Maintenance to Car.
 
@@ -1328,37 +1336,37 @@ Back goes from Logbook entry to Logbook, from Logbook to Maintenance, and from M
 The Service intervals screen lets a user set each car's own intervals. Maintenance opens it from its "Service intervals" list row, and Back returns to Maintenance. What is due, on the Car screen, on Maintenance, and in the call facts, uses the car's own intervals.
 
 - The title "Service intervals", with the car's name under it.
-- The line "An item comes due at the distance or the time, whichever comes first. Leave one empty to use only the other." in `body` and `muted`.
+- The line "Due at the distance or the time, whichever comes first. Leave one empty to use only the other." in `body` and `muted`.
 - A block for each item, headed with its due row name, such as "Brake pad check". The block holds two fields side by side: "Every" with the phone's distance unit, and "Or every" with the unit "months". Each field starts with the car's interval, as plain digits, or empty when the interval leaves that bound out.
 - At the foot, the solid "Save intervals". It is off while any block does not read.
 
-A distance is typed in the phone's unit, with or without commas, from 100 to 100,000 mi. Months run from 1 to 120. A field out of range or not a number gets an error line under it. A block with both fields empty gets the line "Fill in miles, months, or both." Save returns to Maintenance and shows the toast "Intervals saved".
+A distance is typed in the phone's unit, with or without commas, from 100 to 100,000 mi. Months run from 1 to 120. A field out of range or not a number gets an error line under it. A block with both fields empty gets the line "Enter miles, months, or both." Save returns to Maintenance and shows the toast "Intervals saved".
 
 The garage file keeps only the intervals that differ from the default table, as an optional `intervals` field of the maintenance log, so a file from before still loads. Saving the default value for an item drops its own interval. An interval with no bound, or out of range, fails to load like any other bad log record.
 
-An item with a miles-only interval has no date bound, and an item with a months-only interval has no distance bound. When a miles-only item has no mileage on its newest entry, or the car has no odometer reading, the due row says "Not known yet. Needs the service mileage and the odometer." in `muted`, with no chip. The call facts leave such an item out.
+An item with a miles-only interval has no date bound, and an item with a months-only interval has no distance bound. When a miles-only item has no mileage on its newest entry, or the car has no odometer reading, the due row says "Unknown. Needs the service mileage and the odometer." in `muted`, with no chip. The call facts leave such an item out.
 
 The words that the spec does not give are proposals that Kevin has not signed off.
 
 | Key | Text |
 | --- | --- |
-| `maintenance_intervals_line` | "When each service comes due" |
-| `intervals_every_wrong` | "Type a distance from %1$s to %2$s.", such as "Type a distance from 100 mi to 100,000 mi." |
-| `intervals_months_wrong` | "Type %1$d to %2$d months.", which reads "Type 1 to 120 months." |
-| `intervals_empty` | "Fill in miles, months, or both." |
+| `maintenance_intervals_line` | "Distance and time per service" |
+| `intervals_every_wrong` | "Enter %1$s to %2$s.", such as "Enter 100 mi to 100,000 mi." |
+| `intervals_months_wrong` | "Enter %1$d to %2$d months.", which reads "Enter 1 to 120 months." |
+| `intervals_empty` | "Enter miles, months, or both." |
 | `intervals_saved` | "Intervals saved" |
-| `service_miles_not_known` | "Not known yet. Needs the service mileage and the odometer." |
+| `service_miles_not_known` | "Unknown. Needs the service mileage and the odometer." |
 
 #### Odometer sheet
 
 The Odometer sheet lets a user type the car's current reading by hand, for a car that does not report its odometer, such as an OBD1 car, or between scans. Otto needs the reading to work out mileage-based due items. It saves a reading that the user told Otto, the same kind a call saves.
 
-- The Maintenance Odometer block opens it. With a reading, the reading and its source line sit at the left and the tonal "Update" at the right. With a reading over 30 days old, the block holds a banner "Is N mi still right?" with the source line and the solid "Update". With no reading, the block holds the not-known line and the tonal "Add the odometer".
-- The sheet has the `label` "Odometer", the title "What does the odometer show?", and the `body` line "Otto counts the distance since each service to work out what is due."
+- The Maintenance Odometer block opens it. With a reading, the reading and its source line sit at the left and the tonal "Update" at the right. With a reading over 30 days old, the block holds a banner "Still N mi?" with the source line and the solid "Update". With no reading, the block holds the not-known line and the tonal "Add odometer".
+- The sheet has the `label` "Odometer", the title "Odometer", and the `body` line "Used to work out when service is due."
 - The field is labelled "Odometer", uses `figure`, and has the phone's distance unit. It starts empty.
 - Under the field, "Last reading:" with the reading and where it came from, such as "Last reading: 93,342 mi, from the car", when there is one.
-- A reading that is not a whole number, or that is over 1,000,000 mi, shows "Type the reading as a whole number." and Save stays off.
-- A reading far below the last one, or more than the car could drive since it, shows a help line and Save stays on, because the dash is the truth: "That is far below the last reading. Check it, then save." or "That is more than the car could drive since the last reading. Check it, then save."
+- A reading that is not a whole number, or that is over 1,000,000 mi, shows "Enter a whole number." and Save stays off.
+- A reading far below the last one, or more than the car could drive since it, shows a help line and Save stays on, because the dash is the truth: "Far below the last reading. Check it, then save." or "Too far above the last reading. Check it, then save."
 - The foot holds the tonal "Not now" and the solid "Save". Save closes the sheet and shows the toast "Odometer saved".
 - A service logged in the app or on a call moves the odometer to its mileage, so the user does not type the number twice. The service must be from the last 30 days, newer than the last reading, and at a higher mileage that the car could have driven. A service that adds nothing newer leaves the odometer alone. When the user corrects the mileage of the entry that moved the odometer, the odometer follows. Deleting that entry brings back the reading from before it, or from the newest service that is left. A mileage that a service set before Otto kept the earlier reading stays.
 
@@ -1371,23 +1379,23 @@ Tapping a code on the Car screen opens its Trouble code screen, on both apps. Ba
 The screen shows these, top to bottom. A block with nothing to say is left out.
 
 - The top bar holds only the back button. The screen title is "Trouble code".
-- The code block is a status block. It is `alert` with `onAlert` content when the code is Stored or Permanent, else `card`. It holds the code at 40 sp on a 44 sp line, the code's chips at the right, the meaning in `strong`, and a `body` line that says whether the engine was idling or driving and when the scan read the frame. The car does not say when the code set, so the line names the scan, such as "Idling when the code set. Read by the scan on Dec 18, 2026, 4:22 AM." On the alert fill a Stored or Permanent chip swaps its colours, `onAlert` with `alert` text.
-- "What usually causes it" (`code_causes`), a numbered list, most likely first.
-- "The fix" (`code_fix`) in `body`, with "Usually $150 to $1,400 in the US" in `strong` under it, and "Also covers P0174, P2187" in `small` and `muted` when the notes cover more codes.
-- "Test it yourself" (`code_test`), the guided test of the call card with its steps. Its last line says how far the test is.
+- The code block is a status block. It is `alert` with `onAlert` content when the code is Stored or Permanent, else `card`. It holds the code at 40 sp on a 44 sp line, the code's chips at the right, the meaning in `strong`, and a `body` line that says whether the engine was idling or driving and when the scan read the frame. The car does not say when the code set, so the line names the scan, such as "Idling when the code set. Scanned Dec 18, 2026, 4:22 AM." On the alert fill a Stored or Permanent chip swaps its colours, `onAlert` with `alert` text.
+- "Common causes" (`code_causes`), a numbered list, most likely first.
+- "Fix" (`code_fix`) in `body`, with "Usually $150 to $1,400 in the US" in `strong` under it, and "Also covers P0174, P2187" in `small` and `muted` when the notes cover more codes.
+- "DIY test" (`code_test`), the guided test of the call card with its steps. Its last line says how far the test is.
   - "2 steps left" while the car still has to do something. The page reads the car again by itself while the adapter is connected.
   - "Engine at 40 °C. Warm it to 70 °C first." when the engine is cold.
   - The reason when the test cannot run, such as "The adapter is not connected."
   - One line for each bank when the test is done, with what Otto measured in `small` and `muted` under it.
-- "Which cylinder" and "Where to look", the misfire and leak pictures of the call cards.
-- "Repair bulletins" (`code_bulletins`) and "What owners report" (`code_owner_reports`), each finding in `body` with its source in `small` and `muted`.
-- With no notes on the code, one block says "Otto has no repair notes for this code. Call him and he can look deeper."
-- The block "At that moment" lists each value of the frame, fuel trims, coolant, engine speed, engine load, and mass air flow first. Each row has the name in `heading`, the figure in `subtitle` and the unit in `small` `muted` at the right, and a bar under them. A `small` `muted` line under the head says which normal range is shaded, for an idling engine, while driving, or whether idling or driving.
+- "Misfiring cylinder" and "Likely spots", the misfire and leak pictures of the call cards.
+- "Repair bulletins" (`code_bulletins`) and "Owner reports" (`code_owner_reports`), each finding in `body` with its source in `small` and `muted`.
+- With no notes on the code, one block says "No repair notes for this code. Call Otto to look deeper."
+- The block "Readings" lists each value of the frame, fuel trims, coolant, engine speed, engine load, and mass air flow first. Each row has the name in `heading`, the figure in `subtitle` and the unit in `small` `muted` at the right, and a bar under them. A `small` `muted` line under the head says which normal range is shaded, for an idling engine, while driving, or whether idling or driving.
 - The bar is an 8 dp `segmentOff` pill with the normal range shaded in `muted` at 45%, and a 16 dp dot with a 3 dp `card` ring. A value outside its range has a `fault` dot, a `fault` figure, and the word High or Low in `label` `fault` after its name. A value with no range has a dot and no shading. A value the car could not read says "Not read" and has no bar.
-- A code with no saved frame shows one line in a block headed "When the code set": "The car saved no freeze frame for this code." When the newest scan did not read a frame, it says "No scan has read a freeze frame for this code yet."
+- A code with no saved frame shows one line in a block headed "Freeze frame": "No freeze frame saved for this code." When the newest scan did not read a frame, it says "No freeze frame read yet."
 - A block headed "Long trim, bank 1, over 3 weeks" shows one reading's daily average from the recorded drives over the last 21 days, as an `ink` line. The reading is the frame's first value out of its normal range that drives record, else the first value that drives record. A `fault` rule marks the day the code set, with "Code set" in `label` `fault` under it. That day comes from the drive that recorded the code setting, else the first scan that saw the code. The rule is left out when neither falls in the 3 weeks. The first day, such as "29 Nov", and "Today" sit under the chart in `small` `muted`, and either one hides when "Code set" would touch it. With fewer than 2 days of data for the reading, the block is left out. The prototype's "Back to normal since" sentence waits for a link to the logbook.
 
-- The foot holds the call pill "Take a deeper look" over "Otto calls and digs into this code." It starts a call about this car that opens with the user's line "Take a deeper look at P0301 for me." `CallAsk.deeperLook` in `shared/voice` holds the line. The pill hides while a call is live.
+- The foot holds the call pill "Deeper look" over "Call Otto about this code" It starts a call about this car that opens with the user's line "Take a deeper look at P0301 for me." `CallAsk.deeperLook` in `shared/voice` holds the line. The pill hides while a call is live.
 
 The scales and normal ranges sit in one table, `shared/garage` `FrameRanges.kt`. Kevin picked two of them on 2026-12-21: the coolant range depends on the make, and voltage has no normal range. The rest are a proposal for Kevin. They cover what [the makers' own scan tool lists](../notes/fact-check-2026-12-21.md#freeze-frame-ranges) print. The ranges for engine speed, engine load, air flow, timing, and air-fuel ratio come from lists for a warm gasoline engine at idle. The screen leaves them out while driving, below 70 °C coolant, and for a diesel or a hybrid. The vehicle speed says whether the engine was idling or driving, and the engine speed decides when the speed was not read, idling below 1,100 rpm. With neither read, or with the engine speed at 0, the screen does not say which it was, and only the ranges that always hold are shaded.
 
@@ -1396,38 +1404,38 @@ The scales and normal ranges sit in one table, `shared/garage` `FrameRanges.kt`.
 Otto can look up recalls and owner complaints on a call. This screen shows the same records. `RecallsPage` in `shared/cartools` decides what it shows, for both apps. The words are proposals that Kevin has not signed off. A tap on a recall alert opens this screen for the car. During a call it opens under the call bar, and the call goes on.
 
 - The title "Recalls and complaints", with the vehicle under it, such as "2017 Ford F-150".
-- The first block has the count in `state`, such as "2 recalls for this model", then "Not every car of this model is included. Check your VIN to see if yours is. A dealer does the repair for free." and the tonal button "Check your VIN at NHTSA", which opens nhtsa.gov/recalls.
+- The first block has the count in `state`, such as "2 recalls for this model", then "Not every car of this model is included. Check your VIN to see if yours is. A dealer does the repair for free." and the tonal button "Check VIN at NHTSA", which opens nhtsa.gov/recalls.
 - A model with no recalls says "None listed for this model" and "That doesn't mean your car has none. A dealer can check your VIN to be sure." The screen never calls that good news.
 - When NHTSA did not answer and Otto shows an older copy, the block adds "The agency didn't answer just now, so this is from Dec 3, 2026. A newer recall may be missing."
-- A block for each recall, the ones that say to park the car first, then newest first. It has the part in `heading`, the park warning in `fault`, and then "What's wrong", "The risk", and "The fix", each with NHTSA's words. "Fixed by a software update over the air." follows when that is so. The last line is "Reported Mar 12, 2021 · Campaign 21V123000". When NHTSA files the model under more than one name, it also says "Filed under F-150 and F-150 Hybrid".
+- A block for each recall, the ones that say to park the car first, then newest first. It has the part in `heading`, the park warning in `fault`, and then "Problem", "Risk", and "Fix", each with NHTSA's words. "Fixed by a software update over the air." follows when that is so. The last line is "Reported Mar 12, 2021 · Campaign 21V123000". When NHTSA files the model under more than one name, it also says "Filed under F-150 and F-150 Hybrid".
 - An "Owner complaints" block. It says "Owners filed 1,412 complaints about this model. Nobody has checked them, and they don't say what's wrong with your car.", then has a row for each of the most named parts, with "140 complaints · 2 crashes · 1 fire". With none it says "Owners filed no complaints about this model."
 - The last line is "From NHTSA, the US safety agency. Read Dec 22, 2026."
 
 | State | Text | Button |
 | --- | --- | --- |
-| Looking | "Checking the safety agency's records." | none |
-| A detail is missing | "Otto needs the make, model and year first.", with only the missing ones | "Edit details" |
+| Looking | "Loading recalls." | none |
+| A detail is missing | "Otto needs the make, model and year first.", with only the missing ones | "Edit" |
 | NHTSA does not know the model | "The agency lists no 2017 Ford F-150. It may use another name, or the car isn't sold in the US. This doesn't mean there are no recalls." | none |
 | No answer | "Couldn't get the records just now. This doesn't mean there are no recalls." | "Try again" |
 
-#### The car's own tests
+#### Car tests
 
 The car tests its own parts as it drives, and it counts misfires. `TestResultsPage` in `shared/cartools` reads those results while the screen is open. The words are proposals that Kevin has not signed off.
 
-- The title "The car's own tests", with the line "Checks the car runs on itself as you drive."
-- A "Misfires" block with a row for each cylinder and a last row "All cylinders". Each has a line such as "12 this drive · 3 on average over the last ten", or "Not counted".
+- The title "Car tests", with the line "Tests the car runs while you drive."
+- A "Misfires" block with a row for each cylinder and a last row "All cylinders". Each has a line such as "12 this drive · 3 average over the last ten", or "Not counted".
 - A "System tests" block, failed tests first, then the ones close to the limit. A row has the test's name in `heading`, the system under it, the value, and the limit, such as "Limit 0.1 to 0.8", "Limit 0.01 or more", or "Limit 0.35 or less". The result at the right is "Failed" in `fault`, "Close to the limit", "Passed", or "Not run yet". A test that has not run shows no value.
 - "Couldn't read:" and the systems that did not answer, when there are any.
 - The foot holds the tonal "Read again".
 
-While Otto reads, the screen says "Reading the car's tests." When there is nothing to show, it says "This car is too old to share its test results.", "This car doesn't share its test results.", or why Otto could not read, such as "The adapter is not connected."
+While Otto reads, the screen says "Reading the tests." When there is nothing to show, it says "This car is too old to share test results.", "This car doesn't share test results.", or why Otto could not read, such as "The adapter is not connected."
 
-#### Find a fluid leak
+#### Fluid leaks
 
 This is the fluid leak check that Otto does on a call. `leakCheck` in `shared/cartools` holds the fluids, their signs, the warnings, and the places for the car. The words are proposals that Kevin has not signed off.
 
-1. The title "Find a fluid leak", with the line "Slide clean cardboard under the car overnight and look at the spots." A block headed "What does the drip look like?" has a row for each fluid, with its signs under the name.
-2. A row opens the places. The title is the fluid, with the car's name under it. The warning for that fluid comes first, in `strong`. A block headed "Where to look on this car" lists the places as numbered rows, each with how to look. A place with a repair guide for the car has the text button "Open the repair guide". A fluid with no checked places says "Otto has no checked spots for this fluid on this car."
+1. The title "Fluid leaks", with the line "Leave clean cardboard under the car overnight, then check the spots." A block headed "Drip type" has a row for each fluid, with its signs under the name.
+2. A row opens the places. The title is the fluid, with the car's name under it. The warning for that fluid comes first, in `strong`. A block headed "Likely spots" lists the places as numbered rows, each with how to look. A place with a repair guide for the car has the text button "Repair guide". A fluid with no checked places says "No checked spots for this fluid on this car."
 
 The warning is not amber, because it is advice and not a fault on this car.
 
@@ -1481,8 +1489,8 @@ Settings has an Appearance block with three setting option rows. Exactly one is 
 
 | Option | Second line | Palette |
 | --- | --- | --- |
-| Follow system | "Uses the dark or light setting of your phone" | Dark when the phone is dark, light otherwise |
-| Dark | "For night and the garage" | Dark |
+| Follow system | "Matches your phone" | Dark when the phone is dark, light otherwise |
+| Dark | "For low light" | Dark |
 | Light | "For daylight" | Light |
 
 - A new install starts on Light. Kevin ruled on 2026-12-18 that light is the default. An install that never chose an appearance moves to Light too, because the app saves only a choice.

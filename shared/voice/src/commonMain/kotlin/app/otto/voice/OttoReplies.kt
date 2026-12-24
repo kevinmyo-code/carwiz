@@ -34,7 +34,7 @@ internal class OttoReplies(
         early: SpeculationSlot? = null,
         acknowledged: Boolean = false,
     ): OttoTalk = with(scope) {
-        val heard = if (acknowledged) CompletableDeferred<String>() else null
+        val heard = if (acknowledged) CompletableDeferred<FinalWords>() else null
         var answered: ModelMessage.FromUser? = null
         var guessed: Speculation? = null
         val count = TalkCount()
@@ -43,8 +43,8 @@ internal class OttoReplies(
         val answering = recovery.answerOnceWarm(scope, asker, turn) { asked ->
             asking()
             answered = asked
-            (asked as? ModelMessage.UserSaid)?.let { heard?.complete(it.text) }
             guessed = early?.take()
+            (asked as? ModelMessage.UserSaid)?.let { heard?.complete(FinalWords(it.text, guessReady = guessed?.readyFor(it) == true)) }
             answerer.answer(asked, guessed)
         }
         val trim = trimOnCut(timer::replyCut)
@@ -74,7 +74,7 @@ internal class OttoReplies(
         OttoTalk(replying, count, asker, onCut, canResume = canResume(), silence = { speaking?.cancel() }, tellHeard = tellHeard, answering = { answered }, silentHold = silentHold)
     }
 
-    suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, heard: Deferred<String>?, silentHold: SilentHold = SilentHold(count), speaking: (Job) -> Unit) {
+    suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, heard: Deferred<FinalWords>?, silentHold: SilentHold = SilentHold(count), speaking: (Job) -> Unit) {
         showState(CallState.Thinking)
         recovery.apologiseWhenVendorFails(asker, answerer::interrupted) {
             coroutineScope {

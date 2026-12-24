@@ -6,6 +6,7 @@ import app.otto.anthropic.AnthropicTokens
 import app.otto.anthropic.MessagesRequest
 import app.otto.backend.AppCheck
 import app.otto.backend.AppProver
+import app.otto.backend.BackendAccountStops
 import app.otto.backend.BackendAlertLedger
 import app.otto.backend.BackendConsultant
 import app.otto.backend.BackendFeedbackBox
@@ -66,6 +67,7 @@ class DirectVoice(
 
         override suspend fun region(): String = keys.bedrockRegion()
     }
+    private val accounts = BackendAccountStops(backend, backendUrl, work, appLog)
     private val alertCap = AlertCap(BackendAlertLedger(backend, backendUrl), work)
 
     val feedback: FeedbackBox = BackendFeedbackBox(backend, backendUrl, app.version, app.platform)
@@ -81,6 +83,7 @@ class DirectVoice(
             consultant = BackendConsultant(backend, backendUrl),
             feedback = feedback,
             talkLedger = BackendTalkLedger(backend, backendUrl, work, log),
+            accounts = accounts,
             alertCap = alertCap,
             turnListener = TurnOneListener(turn.turnOne),
             voice = voice,
@@ -97,13 +100,14 @@ class DirectVoice(
         }
     }
 
-    fun distiller(log: VoiceLog): CallDistiller = BedrockCallDistiller(links.model, bedrock, log)
+    fun distiller(log: VoiceLog): CallDistiller = BedrockCallDistiller(links.model, bedrock, accounts, log)
 
     private fun speakerOf(voice: OttoVoice): SonicSpeaker = checkNotNull(SonicSpeaker.of(voice)) { "the ${voice.key} voice has no Cartesia voice yet" }
 
     private fun model(log: VoiceLog): LanguageModel = ModelWithStandIn(
         first = AnthropicLanguageModel(links.model, anthropic, TimeSource.Monotonic, log),
         standIn = BedrockLanguageModel(links.model, bedrock, TimeSource.Monotonic, log),
+        accounts,
         log,
     )
 

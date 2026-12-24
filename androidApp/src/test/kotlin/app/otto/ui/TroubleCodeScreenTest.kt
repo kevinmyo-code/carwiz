@@ -65,8 +65,8 @@ class TroubleCodeScreenTest {
     fun theCodeSaysHowTheEngineWasRunningAndWhenTheScanReadIt() {
         show(lookupFor(idlingLeanFrame))
         compose.onNodeWithText("System Too Lean Bank 1").assertExists()
-        compose.onNodeWithText("Idling when the code set. Read by the scan on", substring = true).assertExists()
-        compose.onNodeWithText("The shaded part is normal for an idling engine").assertExists()
+        compose.onNodeWithText("Idling when the code set. Scanned", substring = true).assertExists()
+        compose.onNodeWithText("Shaded: normal at idle").assertExists()
     }
 
     @Test
@@ -86,22 +86,22 @@ class TroubleCodeScreenTest {
     @Test
     fun aCodeWithNoSavedFrameSaysSoInOneLine() {
         show(FrameLookup.NoneForCode)
-        compose.onNodeWithText("When the code set").assertExists()
-        compose.onNodeWithText("The car saved no freeze frame for this code.").assertExists()
-        compose.onNodeWithText("At that moment").assertDoesNotExist()
+        compose.onNodeWithText("Freeze frame").assertExists()
+        compose.onNodeWithText("No freeze frame saved for this code.").assertExists()
+        compose.onNodeWithText("Readings").assertDoesNotExist()
     }
 
     @Test
     fun aFrameNoScanReadIsNotCalledMissing() {
         show(FrameLookup.NotRead)
-        compose.onNodeWithText("No scan has read a freeze frame for this code yet.").assertExists()
-        compose.onNodeWithText("The car saved no freeze frame for this code.").assertDoesNotExist()
+        compose.onNodeWithText("No freeze frame read yet.").assertExists()
+        compose.onNodeWithText("No freeze frame saved for this code.").assertDoesNotExist()
     }
 
     @Test
     fun theNotesListTheCausesTheFixItsCostAndTheOtherCodes() {
         showFacts(PlaybookLookup.Found(leanFacts))
-        reach("What usually causes it")
+        reach("Common causes")
         reach("A vacuum leak")
         reach("Usually $150 to $1,400 in the US")
         reach("Also covers P0174, P2187")
@@ -110,7 +110,7 @@ class TroubleCodeScreenTest {
     @Test
     fun theTestSaysHowManyStepsAreLeft() {
         showFacts(PlaybookLookup.Found(leanFacts))
-        reach("Test it yourself")
+        reach("DIY test")
         reach("2 steps left")
     }
 
@@ -139,29 +139,29 @@ class TroubleCodeScreenTest {
         showFacts(PlaybookLookup.Found(leanFacts))
         reach("Repair bulletins")
         reach("Bulletin 18-042-20")
-        reach("What owners report")
+        reach("Owner reports")
     }
 
     @Test
     fun aCodeWithNoNotesSaysToCallAndStillShowsItsBulletins() {
         showFacts(PlaybookLookup.NoPlaybook(CarCode("P0171", "System Too Lean Bank 1"), bulletins = leanFacts.bulletins))
-        reach("Otto has no repair notes for this code. Call him and he can look deeper.")
+        reach("No repair notes for this code. Call Otto to look deeper.")
         reach("Bulletin 18-042-20")
-        compose.onNodeWithText("The fix").assertDoesNotExist()
+        compose.onNodeWithText("Fix").assertDoesNotExist()
     }
 
     @Test
     fun aDeeperLookStartsACall() {
         show(FrameLookup.NoneForCode)
-        compose.onNodeWithText("Otto calls and digs into this code.").assertExists()
-        compose.onNodeWithText("Take a deeper look").performClick()
+        compose.onNodeWithText("Call Otto about this code").assertExists()
+        compose.onNodeWithText("Deeper look").performClick()
         assertEquals(1, looks)
     }
 
     @Test
     fun whileACallIsLiveThereIsNoDeeperLook() {
         show(FrameLookup.NoneForCode, callLive = true)
-        compose.onNodeWithText("Take a deeper look").assertDoesNotExist()
+        compose.onNodeWithText("Deeper look").assertDoesNotExist()
     }
 
     @Test

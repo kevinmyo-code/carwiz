@@ -30,11 +30,11 @@ extension Words {
     static let healthSpokenOn = "On"
     static func healthSpokenDay(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1) \(a2)" }
     static func healthSpokenDays(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible, _ a3: some CustomStringConvertible) -> String { "\(a1) \(a2) to \(a3)" }
-    static func healthStayedAway(_ a1: some CustomStringConvertible) -> String { "Fixed it. \(a1) stayed away." }
-    static func healthCameBack(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Didn't fix it. \(a1) came back \(a2)." }
-    static func healthCameBackLater(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "It worked at first. \(a1) came back \(a2)." }
+    static func healthStayedAway(_ a1: some CustomStringConvertible) -> String { "Fixed. No \(a1) since." }
+    static func healthCameBack(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Not fixed. \(a1) came back \(a2)." }
+    static func healthCameBackLater(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Fixed at first. \(a1) came back \(a2)." }
     static let healthYouSaidWorked = "You said it worked."
     static let healthYouSaidFailed = "You said it didn't work."
     static let healthTooSoon = "Too soon to tell."
-    static let healthTooSoonScans = "Too soon to tell. Otto checks it with each scan."
+    static let healthTooSoonScans = "Too soon to tell. Each scan checks it."
 }

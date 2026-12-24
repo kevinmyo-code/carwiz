@@ -49,7 +49,7 @@ class CarPageRouteTest {
         compose.setContent {
             OttoTheme {
                 (route as? Route.CarPage)?.let { page ->
-                    CarPageRoute(page, gti, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }, onOdometer = {}), noGiving, someCar3dKit(), onGo = { route = it })
+                    CarPageRoute(page, gti, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }, onOdometer = {}), noGiving, onGo = { route = it })
                 }
             }
         }
@@ -130,7 +130,7 @@ class CarPageRouteTest {
         compose.setContent {
             OttoTheme {
                 (route as? Route.CarPage)?.let { page ->
-                    CarPageRoute(page, xj, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = {}, onIntervals = {}, onOdometer = {}), noGiving, someCar3dKit(), onGo = { route = it })
+                    CarPageRoute(page, xj, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = {}, onIntervals = {}, onOdometer = {}), noGiving, onGo = { route = it })
                 }
             }
         }

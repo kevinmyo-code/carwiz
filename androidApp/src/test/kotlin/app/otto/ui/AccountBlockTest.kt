@@ -96,7 +96,7 @@ class AccountBlockTest {
     fun signedOutSaysWhyAndSigningInShowsTheNameWithGoogle() {
         identity.answer = CompletableDeferred()
         show()
-        compose.onNodeWithText("Sign in to keep your cars, logbook and Otto's notes the same on all your phones. Past calls stay on this phone.").assertExists()
+        compose.onNodeWithText("Sign in to sync your cars, logbook, and Otto's notes across your phones. Past calls stay on this phone.").assertExists()
         compose.onNodeWithText("Continue with Google").performClick()
         compose.onNode(hasText("Signing in") and hasClickAction()).assertIsNotEnabled()
         identity.answer.complete(ProviderToken.Issued("google-id-token"))
@@ -185,11 +185,11 @@ class AccountBlockTest {
     }
 
     private companion object {
-        const val ADD = "Add them to this account"
+        const val ADD = "Add to this account"
         val lines = mapOf(
-            SyncState.Working to "Syncing your cars and notes",
-            SyncState.InStep to "Your cars, logbook and Otto's notes are the same on all your phones.",
-            SyncState.Waiting to "Otto couldn't sync just now. It tries again by itself.",
+            SyncState.Working to "Syncing",
+            SyncState.InStep to "Synced across your phones.",
+            SyncState.Waiting to "Couldn't sync. Otto tries again automatically.",
             SyncState.AnotherAccount to "The cars and notes on this phone came from another account, so Otto doesn't sync them.",
             SyncState.Full to "Your account is full, so new cars and notes stay on this phone.",
             SyncState.NotSetUp to "Sync isn't set up yet. Your cars and notes stay on this phone.",

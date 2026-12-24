@@ -23,7 +23,7 @@ class FakeSpeechOut(
     val apologisedTo = mutableListOf<TurnAsker>()
     val askers = mutableListOf<TurnAsker>()
     val goodbyes = mutableListOf<Goodbye>()
-    val heards = mutableListOf<Deferred<String>?>()
+    val heards = mutableListOf<Deferred<FinalWords>?>()
     val played = mutableListOf<Played>()
     var stops = 0
         private set
@@ -61,7 +61,7 @@ class FakeSpeechOut(
         warmUps++
     }
 
-    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, heard: Deferred<String>?, userDone: suspend () -> Unit, onAudio: () -> Unit) {
+    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, heard: Deferred<FinalWords>?, userDone: suspend () -> Unit, onAudio: () -> Unit) {
         speakStartedAtMs += clock.nowMs
         askers += asker
         heards += heard

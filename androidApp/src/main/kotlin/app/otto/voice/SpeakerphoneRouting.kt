@@ -18,6 +18,7 @@ class SpeakerphoneRouting(
     private val log: VoiceLog,
     private val bluetoothRefused: () -> Unit,
     private val refusedBefore: () -> Boolean,
+    private val earpiece: (inUse: Boolean) -> Unit,
     private val handler: Handler = Handler(Looper.getMainLooper()),
 ) : AudioRouting {
     private var sco = Sco.Off
@@ -37,23 +38,28 @@ class SpeakerphoneRouting(
         val carListed = mode == AudioMode.Handset &&
             audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
         if (carListed) {
+            earpiece(false)
             if (refusedBefore()) skipSco() else startSco()
             return true
         }
         stopSco()
         setSpeakerphone(mode == AudioMode.Speaker)
-        val device = if (mode == AudioMode.Speaker) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+        val device = if (mode == AudioMode.Speaker) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else wiredHeadset() ?: AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+        earpiece(device == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
         log.write("route mode=${mode.name} device=${deviceName(device)}")
         return true
     }
 
     @Synchronized
     override fun release() {
+        earpiece(false)
         stopSco()
         setSpeakerphone(false)
         audio.mode = AudioManager.MODE_NORMAL
         log.write("route released")
     }
+
+    private fun wiredHeadset(): Int? = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type in wiredCallDevices }?.type
 
     @Suppress("DEPRECATION")
     private fun startSco() {

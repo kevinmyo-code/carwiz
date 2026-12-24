@@ -50,7 +50,7 @@ class VinSheetTest {
     fun aTextThatIsNotAVinSaysWhyAndCannotBeSaved() {
         show()
         type("19XFC2F59GE00000O")
-        compose.onNodeWithText("A VIN has 17 letters and digits, with no I, O or Q.").assertExists()
+        compose.onNodeWithText("17 letters and digits. No I, O, or Q.").assertExists()
         compose.onNodeWithText("Save").assertIsNotEnabled()
     }
 
@@ -58,14 +58,14 @@ class VinSheetTest {
     fun aVinOfAnotherCarSaysSoAndCannotBeSaved() {
         show()
         type("2t1burhe0jc000001")
-        compose.onNodeWithText("This VIN is already in your garage.").assertExists()
+        compose.onNodeWithText("Already in your garage.").assertExists()
         compose.onNodeWithText("Save").assertIsNotEnabled()
     }
 
     @Test
     fun aTypedVinOpensReadyToCorrect() {
         show(Vin.parse("19XFC2F59GE000002"))
-        compose.onNodeWithText("Change the VIN").assertExists()
+        compose.onNodeWithText("Edit VIN").assertExists()
         compose.onNode(hasSetTextAction() and hasText("19XFC2F59GE000002")).assertExists()
     }
 
@@ -75,9 +75,9 @@ class VinSheetTest {
         val reader = HeldReader()
         val actions = VinActions(read = { garage.readTypedVin(jeep, it) }, onType = { events += it })
         compose.setContent { OttoTheme { PhotoApps().Provide { VinSheet(null, actions, onDismiss = { events += "closed" }, reader) } } }
-        compose.onNodeWithText("Scan with camera").performClick()
+        compose.onNodeWithText("Scan VIN").performClick()
         compose.runOnIdle { reader.answers("19XFC2F59GE000002") }
-        compose.onNodeWithText("Check it against the car before you save.").assertExists()
+        compose.onNodeWithText("Check it against the car before saving.").assertExists()
         compose.onNodeWithText("Save").performClick()
         assertEquals(listOf("19XFC2F59GE000002", "closed"), events)
     }

@@ -39,7 +39,7 @@ class RepairCardShotsTest {
         }
     }
 
-    private fun assertEachKeyCanBeTapped() = listOf("Yes", "No", "Not sure yet").forEach {
+    private fun assertEachKeyCanBeTapped() = listOf("Yes", "No", "Not sure").forEach {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(it))
         compose.onNodeWithText(it).assertIsDisplayed().assertWidthIsAtLeast(OttoSize.touch).assertHeightIsAtLeast(OttoSize.touch)
     }

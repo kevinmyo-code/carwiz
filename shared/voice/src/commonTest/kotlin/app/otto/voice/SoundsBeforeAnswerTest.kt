@@ -18,15 +18,15 @@ class SoundsBeforeAnswerTest {
 
     private data class Heard(val atMs: Long, val kind: ClipKind?)
 
-    private suspend fun TestScope.heardWhen(said: String?, textAtMs: Long, saidAtMs: Long = 0, firstAudioMs: Long = 250, asker: TurnAsker = TurnAsker.User, answer: String = "One."): List<Heard> {
+    private suspend fun TestScope.heardWhen(said: String?, textAtMs: Long, saidAtMs: Long = 0, firstAudioMs: Long = 250, asker: TurnAsker = TurnAsker.User, answer: String = "One.", guessReady: Boolean = false): List<Heard> {
         val clock = TestClock(testScheduler.timeSource)
         val speaker = FakeSpeaker(clock)
         val speech = SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(firstAudioMs)), speaker, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
-        val heard = CompletableDeferred<String>()
+        val heard = CompletableDeferred<FinalWords>()
         if (said != null) {
             launch {
                 delay(saidAtMs)
-                heard.complete(said)
+                heard.complete(FinalWords(said, guessReady))
             }
         }
         speech.speak(flow { delay(textAtMs); emit(ReplyText(answer, Tone.Advisor)) }, asker = asker, heard = heard) {}
@@ -82,6 +82,30 @@ class SoundsBeforeAnswerTest {
     }
 
     @Test
+    fun aGuessThatIsReadyWhenTheWordsAreFinalPlaysWithNoSoundInFrontOfIt() = runTest {
+        val heard = heardWhen("Why is the car shaking at idle?", textAtMs = 120, guessReady = true)
+        assertEquals(listOf(Heard(370, null)), heard)
+        assertEquals(emptyList(), marks.all<TurnMark.AckPlayed>())
+    }
+
+    @Test
+    fun aReadyGuessWhoseTextDoesNotComeGetsTheQuickSoundTwoHundredMillisecondsLater() = runTest {
+        val heard = heardWhen("Why is the car shaking at idle?", textAtMs = 9_000, guessReady = true)
+        assertEquals(listOf(Heard(200, ClipKind.QuestionAck), Heard(200 + fillerAtMs, ClipKind.Filler), Heard(9_250, null)), heard)
+    }
+
+    @Test
+    fun aReadyGuessWhoseTextDoesNotComeKeepsTheFillersClockWhenTheWordsGetNoQuickSound() = runTest {
+        val heard = heardWhen("Okay thanks a lot", textAtMs = 9_000, guessReady = true)
+        assertEquals(listOf(Heard(SoundsBeforeAnswer.FILLER_AFTER_TURN_END.inWholeMilliseconds, ClipKind.Filler), Heard(9_250, null)), heard)
+    }
+
+    @Test
+    fun someoneHurtOrGoneGetsNoSoundWhileAReadyGuessIsAwaitedEither() = runTest {
+        assertEquals(listOf(Heard(9_250, null)), heardWhen("My dad passed away and left me his truck", textAtMs = 9_000, guessReady = true))
+    }
+
+    @Test
     fun aDriveAlertGetsNoSoundAtAll() = runTest {
         assertEquals(listOf(Heard(9_250, null)), heardWhen("Why is the car shaking at idle?", textAtMs = 9_000, asker = TurnAsker.Drive))
         assertEquals(emptyList(), marks.all<TurnMark.FillerSkipped>())
@@ -101,7 +125,7 @@ class SoundsBeforeAnswerTest {
                 emit(ReplyText(words, Tone.Advisor))
             }
         }
-        speech.speak(answer, onSpoken = { chars += it.chars }, heard = CompletableDeferred("Can you scan it?")) {}
+        speech.speak(answer, onSpoken = { chars += it.chars }, heard = CompletableDeferred(FinalWords("Can you scan it?", guessReady = false))) {}
         return Said(voice.spoken, chars, speaker.played.map { it.heardAtMs })
     }
 

@@ -51,6 +51,65 @@ class ConsultFallbackTest < ServerTestCase
     assert_equal [ OPUS_PATH, NEON_PATH ], opus_requests.map(&:target)
   end
 
+  def filing_issues
+    github = FakeVendor.new
+    kept = %i[github_api_url feedback_issues].index_with { Rails.configuration.x.public_send(it) }
+    Rails.configuration.x.github_api_url = github.url
+    Rails.configuration.x.feedback_issues = FeedbackIssuesTarget::Target.new(token: "test-issues-token", repo: "owner/reports")
+    yield github
+  ensure
+    kept.each { |name, value| Rails.configuration.x.public_send("#{name}=", value) }
+    github.close
+  end
+
+  OUT_OF_CREDIT = {
+    "a payment problem" => [ 402, { type: "billing_error", message: "Check your payment details." } ],
+    "an empty balance" => [ 400, { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } ],
+    "the organization's limit" => [ 400, { type: "invalid_request_error", message: "You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC." } ],
+    "the workspace's limit" => [ 400, { type: "invalid_request_error", message: "You have reached your specified workspace API usage limits." } ],
+    "the monthly spend cap" => [ 429, { type: "rate_limit_error", message: "You have reached your API usage limits.", details: { error_code: "enforced_spend_limit_reached" } } ]
+  }.freeze
+
+  OUT_OF_CREDIT.each do |what, (status, error)|
+    test "#{what} at Anthropic opens an account stop issue, and Gemini still answers the user" do
+      token = register
+      vendor_replies({ type: "error", error: }.to_json, status:)
+      neon_answers
+
+      filing_issues do |github|
+        github.reply(201, { number: 4 }.to_json)
+
+        assert_equal NEON_ANSWER, json(consult(token))["answer"]
+        assert_equal [ "Otto's Anthropic account is out of credits or at its spend limit", [ "account-stop" ] ], JSON.parse(github.requests.pop(timeout: 5).body).values_at("title", "labels")
+      end
+    end
+  end
+
+  test "Gemini still answers when GitHub refuses the issue" do
+    token = register
+    refused_by_anthropic(402, type: "billing_error", message: "Check your payment details.")
+    neon_answers
+
+    filing_issues do |github|
+      github.reply(502, "{}")
+
+      assert_equal NEON_ANSWER, json(consult(token))["answer"]
+      assert_equal 1, github.requests.size
+    end
+  end
+
+  test "a refusal that is not about money opens no issue" do
+    filing_issues do |github|
+      { 400 => "messages: at least one message is required", 401 => "invalid x-api-key", 429 => "This request would exceed your organization's rate limit", 529 => "Overloaded" }.each do |status, message|
+        refused_by_anthropic(status, type: "some_error", message:)
+        neon_answers
+        assert_equal "201", consult(register).code, status
+      end
+
+      assert_equal 0, github.requests.size
+    end
+  end
+
   test "a backend without the Anthropic key asks gemini-4-neon without calling Anthropic" do
     token = register
     neon_answers

@@ -24,7 +24,7 @@ class DemoLanguageModel : LanguageModel {
 
     private fun answerFor(car: CarSnapshot): String = when (car) {
         CarSnapshot.NoCar ->
-            "Let's set up your first car. The demo voice cannot save what you tell it, so tap Add the car yourself on the home screen, then call me about it."
+            "Let's set up your first car. The demo voice cannot save what you tell it, so tap Add manually on the home screen, then call me about it."
         is CarSnapshot.Guest -> "The demo voice knows only the cars in your garage, so it cannot help with another car."
         is CarSnapshot.NotScanned -> "I have not seen a scan of the ${car.car} yet. Plug in the adapter and scan it, then ask me again."
         is CarSnapshot.Scanned -> scanned(car)

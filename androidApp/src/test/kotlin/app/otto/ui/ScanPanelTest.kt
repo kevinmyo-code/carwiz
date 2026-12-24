@@ -34,8 +34,8 @@ class ScanPanelTest {
     @Test
     fun failedScanSaysWhatWentWrongAndWhatToTry() {
         show(ScanState.Failed(ScanProblem.NoCar, target = null))
-        compose.onNodeWithText("The adapter could not reach the car.").assertExists()
-        compose.onNodeWithText("Turn the ignition on. The engine can stay off. Then try again.").assertExists()
+        compose.onNodeWithText("The adapter couldn't reach the car.").assertExists()
+        compose.onNodeWithText("Turn the ignition on, engine on or off, and try again.").assertExists()
         compose.onNodeWithText("Try again").performClick()
         assertEquals(listOf("start"), calls)
     }
@@ -43,13 +43,13 @@ class ScanPanelTest {
     @Test
     fun noAdapterFoundSaysWhatACheapOnesListingMustSay() {
         show(ScanState.Failed(ScanProblem.NoAdapterFound, target = null))
-        compose.onNodeWithText("Buying a cheap one? Check the listing says Bluetooth 4.0 or works with iPhone.").assertExists()
+        compose.onNodeWithText("Buying one? Check that the listing says Bluetooth 4.0 or works with iPhone.").assertExists()
     }
 
     @Test
     fun otherProblemsLeaveOutTheListingCheck() {
         show(ScanState.Failed(ScanProblem.NoCar, target = null))
-        compose.onNodeWithText("Buying a cheap one?", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Buying one?", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -87,6 +87,6 @@ class ScanPanelTest {
     @Test
     fun readingNamesTheAdapter() {
         show(ScanState.ReadingCar(NearbyAdapter("00:11", "OBDLink CX"), target = null))
-        compose.onNodeWithText("Reading the VIN, codes and monitors with OBDLink CX. Keep the ignition on.").assertExists()
+        compose.onNodeWithText("Reading the car with OBDLink CX. Keep the ignition on.").assertExists()
     }
 }

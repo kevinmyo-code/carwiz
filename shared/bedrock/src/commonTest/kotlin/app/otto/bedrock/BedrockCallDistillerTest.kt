@@ -1,6 +1,8 @@
 package app.otto.bedrock
 
 import app.otto.model.CarId
+import app.otto.voice.AccountStop
+import app.otto.voice.BodyPacking
 import app.otto.voice.DailyLimitReached
 import app.otto.voice.Distilled
 import app.otto.voice.MemoryChange
@@ -30,6 +32,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class BedrockCallDistillerTest {
     private val key = BedrockKey("bedrock-api-key-abc", "us-east-2")
     private val logged = mutableListOf<String>()
+    private val stops = mutableListOf<AccountStop>()
     private val call = PastCall(
         started = Instant.parse("2026-12-15T09:00:00Z"),
         car = "GTI",
@@ -38,7 +41,7 @@ class BedrockCallDistillerTest {
         garageCar = PastCallCar.Own(CarId("gti")),
     )
 
-    private fun distiller(link: ModelLink, keys: BedrockKeys = BedrockKeys { key }) = BedrockCallDistiller(link, keys, VoiceLog { logged += it })
+    private fun distiller(link: ModelLink, keys: BedrockKeys = BedrockKeys { key }) = BedrockCallDistiller(link, keys, { stops += it }, VoiceLog { logged += it })
 
     private fun answered(input: String, stop: String = "tool_use", tool: String = DistilAnswer.TOOL) =
         """{"output":{"message":{"role":"assistant","content":[{"toolUse":{"toolUseId":"tooluse_a","name":"$tool","input":$input}}]}},"stopReason":"$stop","usage":{"inputTokens":900,"outputTokens":60,"totalTokens":960}}"""
@@ -62,6 +65,15 @@ class BedrockCallDistillerTest {
     }
 
     @Test
+    fun aDistilIsSentPlainBecauseBedrockDoesNotReadGzip() = runTest {
+        val link = answering(answered("""{"note": "n", "changes": []}"""))
+
+        distilled(link)
+
+        assertEquals(BodyPacking.Plain, link.asked.single().packing)
+    }
+
+    @Test
     fun aDistilWithNoKeyIsTriedAgainLaterWithNothingSent() = runTest {
         val link = answering(answered("""{"note": "n", "changes": []}"""))
 
@@ -75,6 +87,14 @@ class BedrockCallDistillerTest {
     fun aRefusalFailsWithAFixedReasonThatCarriesNothingBedrockSaid() = runTest {
         val link = answering("").apply { failure = ModelLinkRefused(429, """{"message": "My car shakes above 60 on the highway"}""") }
         assertEquals(Distilled.Failed(BedrockCallDistiller.REFUSED), distilled(link))
+        assertEquals(emptyList(), stops)
+    }
+
+    @Test
+    fun aRefusalBecauseOfTheAccountIsReportedAndFailsLikeAnyOther() = runTest {
+        val link = answering("").apply { failure = ModelLinkRefused(402, "") }
+        assertEquals(Distilled.Failed(BedrockCallDistiller.REFUSED), distilled(link))
+        assertEquals(listOf(AccountStop.BedrockCredits), stops)
     }
 
     @Test
@@ -97,7 +117,7 @@ class BedrockCallDistillerTest {
     @Test
     fun aModelThatDoesNotAnswerInTimeFails() = runTest {
         val silent = object : ModelLink by answering("") {
-            override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = flow { awaitCancellation() }
+            override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> = flow { awaitCancellation() }
         }
         assertEquals(Distilled.Failed(BedrockCallDistiller.TIMED_OUT), distilled(silent))
     }
@@ -105,7 +125,7 @@ class BedrockCallDistillerTest {
     @Test
     fun aRequestThatNeverReachedBedrockIsTriedAgainLater() = runTest {
         val unreachable = object : ModelLink by answering("") {
-            override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = flow { throw IllegalStateException("no route to host") }
+            override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> = flow { throw IllegalStateException("no route to host") }
         }
         assertEquals(Distilled.Retry(BedrockCallDistiller.NOT_SENT), distilled(unreachable))
     }
@@ -113,7 +133,7 @@ class BedrockCallDistillerTest {
     @Test
     fun anAnswerCutAfterItsFirstBytesFails() = runTest {
         val cut = object : ModelLink by answering("") {
-            override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = flow {
+            override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> = flow {
                 emit("""{"output":""".encodeToByteArray())
                 throw IllegalStateException("connection reset")
             }

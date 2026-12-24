@@ -41,14 +41,14 @@ class NewCarSheetTest {
     @Test
     fun whileACallIsLiveNotMineIsNotOffered() {
         show(couldBe = listOf(car("Toyota Corolla")), justCheck = null)
-        compose.onNodeWithText("Not mine, just check it").assertDoesNotExist()
-        compose.onNodeWithText("This is my Toyota Corolla").assertExists()
+        compose.onNodeWithText("Other car, don't save").assertDoesNotExist()
+        compose.onNodeWithText("My Toyota Corolla").assertExists()
     }
 
     @Test
     fun withNoCarItCouldBeTheNewCarIsAddedUnderTheNameTyped() {
         show(couldBe = emptyList())
-        compose.onNode(hasSetTextAction() and hasText("Name, optional")).performTextInput("Mum's Corolla ")
+        compose.onNode(hasSetTextAction() and hasText("Name (optional)")).performTextInput("Mum's Corolla ")
         compose.onNodeWithText("Add").performClick()
         assertEquals(listOf("Mum's Corolla"), added)
     }
@@ -63,9 +63,9 @@ class NewCarSheetTest {
     @Test
     fun theOneCarWithoutAVinIsTheMainChoiceAndAddingANewCarComesSecond() {
         show(couldBe = listOf(car("Toyota Corolla")))
-        val claim = compose.onNodeWithText("This is my Toyota Corolla")
+        val claim = compose.onNodeWithText("My Toyota Corolla")
         assertEquals(ink, claim.fill())
-        assertTrue(claim.top() < compose.onNodeWithText("Add a new car").top())
+        assertTrue(claim.top() < compose.onNodeWithText("New car").top())
         claim.performClick()
         assertEquals(listOf(CarId("Toyota Corolla")), claimed)
     }
@@ -73,10 +73,10 @@ class NewCarSheetTest {
     @Test
     fun twoCarsWithoutAVinAreBothListedAboveAddingANewCarWithNeitherAsTheMainChoice() {
         show(couldBe = listOf(car("Toyota Corolla"), car("New car")))
-        val corolla = compose.onNodeWithText("This is my Toyota Corolla")
-        val other = compose.onNodeWithText("This is my New car")
+        val corolla = compose.onNodeWithText("My Toyota Corolla")
+        val other = compose.onNodeWithText("My New car")
         assertTrue(listOf(corolla, other).none { it.fill() == ink })
-        assertTrue(other.top() < compose.onNodeWithText("Add a new car").top())
+        assertTrue(other.top() < compose.onNodeWithText("New car").top())
         other.performClick()
         assertEquals(listOf(CarId("New car")), claimed)
     }
@@ -84,7 +84,7 @@ class NewCarSheetTest {
     @Test
     fun notMineJustChecksTheCarAndNeitherAddsNorClaimsIt() {
         show(couldBe = listOf(car("Toyota Corolla")))
-        compose.onNodeWithText("Not mine, just check it").performScrollTo().performClick()
+        compose.onNodeWithText("Other car, don't save").performScrollTo().performClick()
         assertEquals(1, justChecked)
         assertEquals(emptyList(), added)
         assertEquals(emptyList(), claimed)

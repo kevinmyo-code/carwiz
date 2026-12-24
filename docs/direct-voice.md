@@ -36,7 +36,7 @@ When the backend lacks a secret for Cartesia or Bedrock, it hands out no keys at
 	- `ReplySentences` turns the reply into `SpeechRun`s. A run holds the sentences that share one tone. A sentence goes into its run when it is whole, so `ToneGuard` can read all of it for a danger before any of it is said. The start of a tool call ends a sentence too. So the user hears "Let me check." while the model still writes the call, which takes about 0.3 to 0.8 s by estimate.
 	- `CartesiaTextToSpeech` sends each sentence with `continue: true` and a flush after it. An empty piece with `continue: false` closes the context. The first sentence goes with `max_buffer_delay_ms` of 0, `SonicWire.FIRST_PIECE_BUFFER_MS`, so Sonic starts on it at once. Each later sentence goes with 200 and a space in front of it, because Cartesia joins the pieces exactly as they are written.
 	- Cartesia answers each flush with `flush_done` after that sentence's sound, so the phone knows which sentences the user has heard. A first sentence with no buffer brings a second `flush_done` right behind the first. So the phone counts the end of a sentence only when sound has come since the last end.
-	- Never send part of a sentence. From 2026-12-18 to 2026-12-23 the first 4 words went ahead of the rest. A check on the real service on 2026-12-23 showed that Sonic speaks such words as an utterance of their own: it left 440 ms of silence in "Yeah, that's the gas" and "cap." The same sentence sent whole had no silence there. Waiting for the whole sentence starts the voice about 0.07 s later. See [what the fixes save](notes/reply-delay.md#what-the-fixes-save).
+	- Never send part of a sentence. From 2026-12-18 to 2026-12-23 the first 4 words went ahead of the rest. A check on the real service on 2026-12-23 showed that Sonic speaks such words as an utterance of their own: it left 440 ms of silence in "Yeah, that's the gas" and "cap." The same sentence sent whole had no silence there. Waiting for the whole sentence starts the voice about 0.07 s later by estimate, and later than that on [Kevin's calls](notes/reply-delay.md#three-calls-on-2026-12-23).
 	- A clause that makes a claim, such as "your adapter's connected", waits until the app backs it. See [live data in a call](architecture.md#live-data-in-a-call).
 	- A run closes when the answer ends, when the tone changes, and when no new sentence comes for 500 ms, because Cartesia drops a context 1 second after its last audio. The rest of the answer opens a new run. A sentence that the model had only begun goes into that run whole.
 	- An interruption cancels the context. A hold or a switch to chat only ends it at the next sentence end.
@@ -130,7 +130,8 @@ After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedroc
 
 The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670 ms before the first text, and a warm one costs 245 ms for Gemma. So the phone keeps the model's connection open and warm. The prompt cache is about cost more than speed: in 39 recorded calls, Haiku 4.5's first chunk took a median 566 ms both with the cached prompt and without it. See [where a reply's delay goes](notes/reply-delay.md).
 
-- Each app has one HTTP client for every model request: `VendorWiring.http` on Android, which uses OkHttp's shared pool and HTTP/2, and `FoundationHttp` on the iPhone, which keeps one `URLSession` for requests. OkHttp keeps an idle connection for 5 minutes.
+- Each app has one HTTP client for every model request: `ottoHttpClient` on Android, which `VendorWiring` keeps and which uses OkHttp's shared pool and HTTP/2, and `FoundationHttp` on the iPhone, which keeps one `URLSession` for requests. OkHttp keeps an idle connection for 5 minutes.
+- Requests to Anthropic go out in gzip, at about 12 KB instead of 40 KB, and ask for an uncompressed reply. Bedrock does not read gzip, so its requests stay plain. Each model's adapter picks this with `BodyPacking` in `shared/voice`. On Android, `ottoHttpClient` also sends small packets at once. See [requests that make the trip once](notes/reply-delay.md#requests-that-make-the-trip-once).
 - When the Home screen shows, and at most once in 30 seconds, `HomeWarmUp` asks `GET /voice_tokens` whether the next keys will hold an Anthropic token, and sends a `HEAD` to Anthropic's host. When they will not, it sends one to the Bedrock host of the region that the answer names. It takes no key, because all installs share [500 keys a day](#limits). Until the user agrees to the AI services, it asks the backend but leaves both hosts alone. Both apps run this warm-up.
 - At call start, the phone fetches its keys, which takes about 0.2 s. Then it warms the model again, opens the speech to text socket for the first turn, and opens the Sonic socket for the call. The 1.6 s ring and the recorded greeting play meanwhile. A call that opens with a typed question has neither, so its first answer waits for the keys.
 - Then, while the greeting plays, `ModelPrimer` in `shared/voice` sends one request that fills the model's prompt cache, so the user's first turn reads it, about 0.05 s sooner with Haiku 4.5. The request holds the brief and the tools exactly as the first turn sends them, the message "Hi", and a limit of 1 token. The phone drops the answer. A failure costs the call nothing, and the first turn fills the cache itself, as before. A call that opens with a typed question skips it, because that question fills the cache. It adds about $0.0001 to a call, and about $0.0013 to a call in which the user says nothing. With the stand-in, those are $0.0008 and $0.0095. All four are estimates from the token counts and the prices in `tools/gates/prices.py`.
@@ -164,6 +165,7 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 - The phone posts the call's running total to `POST /voice_talk` every 30 seconds of talk and when the call ends. The backend keeps the largest total that it has seen for each call, so a lost report is made up by the next one and a repeated report counts once.
 - Once the day's talk reaches the limit, `POST /voice_tokens` refuses new keys with `429`, `why: talk_limit`, and `resets_at`, the next midnight UTC. The phone uses its keys for 5 minutes before it asks again, and that request still gets the held keys. So a phone can talk for up to about 5 minutes past the limit, and the next request for a key after that ends the call.
 - A refusal ends the call with two fixed clips: "Sorry, you've used today's testing minutes." and the reset time in the phone's own zone, such as "They reset at 4 PM." Midnight UTC is 4 PM in California in winter. The reset is always midnight UTC, so the phone needs 24 clips, one for each hour, and no vendor. Where midnight UTC is not on the hour, such as in India, the phone says only the first clip.
+- An install that reaches [the monthly spend cap](../backend/README.md#the-monthly-spend-cap) gets `429` with `why: spend_limit`. The call ends with one fixed clip, "Sorry, you're out of talk time until next month. Call me back then." Otto names no hour, because the cap resets at the start of the next UTC month.
 
 ### Idle and long calls
 
@@ -177,6 +179,8 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 
 The new lines are in `lines.json`: one each for `StillThere`, `IdleGoodbye`, `WrapUp`, and `OutOfMinutes`, and 24 `ResetTime` lines, one for each hour. They were rendered on 2026-12-18 for about $0.02.
 
+Two more lines came on 2026-12-23: `OutOfMonth` for [the monthly cap](#talk-minutes), and `CannotTalk` for [an account that runs out](#when-an-account-runs-out). Kevin approved the words, and both were rendered in both voices on 2026-12-24 for about $0.02.
+
 ### Render the Sonic clips
 
 The direct path's clips are in Cartesia's Wade voice, at the speed and emotion `SonicVoice` gives each tone. Render them on the laptop, with `CARTESIA_API_KEY` in the environment or in `local.properties`:
@@ -186,7 +190,7 @@ python tools/fixed_clips/render_fixed_clips.py --dry-run
 python tools/fixed_clips/render_fixed_clips.py --confirm-spend
 ```
 
-The set holds 74 clips in each voice. On 2026-12-23, 40 of Wade's were rendered again for about $0.04, because their words, their tones, or their number of takes had changed. The same day, 7 new quick sounds were rendered in both voices, two takes each, for $0.034. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
+The set holds 76 clips in each voice. On 2026-12-23, 40 of Wade's were rendered again for about $0.04, because their words, their tones, or their number of takes had changed. The same day, 7 new quick sounds were rendered in both voices, two takes each, for $0.034. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
 
 A line in `lines.json` can have `leads_into`, such as "So," with "probably not." The script then sends the whole sentence and keeps the sound before the first pause, because a word spoken alone falls like the end of a sentence.
 
@@ -194,23 +198,36 @@ The dry run lists the stale clips and their cost, and the cost if every clip nee
 
 ## When an account runs out
 
-On 2026-12-18 the Cartesia account ran out of credits mid-call. Every turn failed, and Otto apologised on each one. Now a refusal that means the account itself cannot serve calls ends the call at once. Otto says nothing more, plays no apology, and the call screen on both apps shows "Otto can't talk right now" with a line that names the service and the fix.
+On 2026-12-18 the Cartesia account ran out of credits mid-call. Every turn failed, and Otto apologised on each one. Now a refusal that means the account itself cannot serve calls ends the call at once, with no apology. Otto says one fixed clip, "Sorry, I can't talk right now. Try me again in a little while." The clip plays from the phone's own files, so it needs no vendor. The call screen on both apps shows "Otto can't talk right now" with the screen line from the table. A user cannot fix a vendor's account, so neither the clip nor the screen names a vendor or its credits. The voice log names both.
 
-Anthropic is not in the table. When its account is out of credit, or its workspace is at the monthly limit, [the stand-in](#when-anthropic-is-away) takes the call. The Bedrock rows count only while the stand-in answers.
+Anthropic's row ends no call. When its account is out of credit, or its workspace is at the monthly limit, [the stand-in](#when-anthropic-is-away) takes the call, and the user notices nothing. The Bedrock rows end a call only while the stand-in answers.
 
 | Vendor | Refusal | Stop | Screen line |
 | --- | --- | --- | --- |
-| Cartesia | HTTP 402, `quota_exceeded`, "ran out of credits", "credits limit reached", or "credits but you have" | `CartesiaCredits` | "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai." |
-| Bedrock | HTTP 402 | `BedrockCredits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
-| Bedrock | A service quota, or a daily token limit such as "Too many tokens per day" | `BedrockQuota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
-| Bedrock | HTTP 403 or `accessDeniedException` | `BedrockAccess` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+| Cartesia | HTTP 402, `quota_exceeded`, "ran out of credits", "credits limit reached", or "credits but you have" | `CartesiaCredits` | "Try again in a little while." |
+| Bedrock | HTTP 402 | `BedrockCredits` | "Try again in a little while." |
+| Bedrock | A service quota, or a daily token limit such as "Too many tokens per day" | `BedrockQuota` | "Try again in a little while." |
+| Bedrock | HTTP 403 or `accessDeniedException` | `BedrockAccess` | "Try again in a little while." |
+| Anthropic | HTTP 402, HTTP 400 with "credit balance is too low" or "API usage limits", or HTTP 429 with `enforced_spend_limit_reached` | `AnthropicCredits` | None, because the call goes on |
 | Otto's backend | HTTP 403 with `why: app_check`, again after a new proof | `AppUnconfirmed` | "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again." |
 
 `CartesiaAccount` in `shared/cartesia` and `BedrockAccount` in `shared/bedrock` read the refusal and throw `AccountRefused` with an `AccountStop` from `shared/voice`. A call part or a warm-up that fails this way ends the call, as `DailyLimitReached` does, and `OttoCall.stop` holds the reason for the screens. Any other failure, such as a timeout, a closed socket, or throttling that clears, still costs only its turn and an apology. `AppUnconfirmed` is not about a vendor's account. `BackendVoiceKeys` in `shared/backend` throws it when the backend refuses the phone's [app check](app-check.md), which it does only once Kevin turns that on. A check that a passing trouble cut short costs only its turn.
 
 A Cartesia 401 or 403 stays a passing failure. The phone's Cartesia token comes from the backend, so a 401 there means the token, not the account. When the backend's own Cartesia key is refused, `POST /voice_tokens` fails, and the call fails at its warm-up with `BackendRefused`.
 
-The voice log gets one line, such as `call_stopped account=cartesia reason=credits`. Once the account has credits or access again, the same build works with no reinstall.
+The voice log gets `call_stopped` with the account and the reason, such as `call_stopped account=cartesia reason=credits`, and then `goodbye why=cannot_talk`. For Anthropic it gets the `model_stand_in` line instead. Once the account has credits or access again, the same build works with no reinstall.
+
+### How Kevin hears about it
+
+Users see no vendor's name, so the phone tells the backend, and the backend opens a GitHub issue that says which account stopped and where to top it up. [The email](../backend/README.md#send-the-email) about each issue is off for now. Each kind of stop opens at most one issue a day, for all phones together. See [account stops](../backend/README.md#account-stops).
+
+The phone reports a stop through the `AccountWatch` port of `shared/voice` in three cases:
+
+- The account ends a call. `CallCoordinator` reports it before Otto says goodbye.
+- Anthropic refuses because of money. `AnthropicAccount` in `shared/anthropic` reads the refusal, `ModelAway` carries the stop, and `ModelWithStandIn` reports it once in a call.
+- Bedrock refuses [the notes after a call](#the-memory-distil) because of the account. The notes fail as before, and `BedrockCallDistiller` reports it.
+
+`BackendAccountStops` in `shared/backend` posts the service and the reason to `POST /account_stops`, and nothing about the user, the car, or the call. `DirectVoice` builds one for both apps, on the scope that outlives calls, so hanging up does not lose a report. It never sends `AppUnconfirmed`, because that is no vendor's account. A report that fails leaves an `account_stop report failed` or `account_stop report refused` line in the app's log, and the next stop tries again.
 
 ## Set it up
 
@@ -387,18 +404,22 @@ These lines are new on this path:
 | `model_tool_refused tool=… round=…` | The model called a tool in a round that withheld tools. The phone did not run it. With no words in that round, the next model request is the same round asked again with no tools declared. |
 | `model_rewarm quiet_ms=… ms=…`, `model_rewarm failed quiet_ms=… cause=…` | A turn started after 30 seconds or more of quiet, so the phone warmed the model's connection again. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |
-| `turn_over score=… silence_ms=… took_ms=…` | The user paused. `score` is how likely turn-1-mini thought it, from 0 to 1, that the turn was over, `silence_ms` is the quiet before the pause was marked, and `took_ms` is how long the model took. No line means that turn-1-mini was not listening. |
+| `turn_over score=… silence_ms=… took_ms=…` | The user paused. `score` is how likely turn-1-mini thought it, from 0 to 1, that the turn was over, after 64 ms of quiet. `silence_ms` is the quiet before the pause was marked, and `took_ms` is how long the model took. No line means that turn-1-mini was not listening. |
+| `turn_end_check score=… over_score=… took_ms=…` | Smart Turn said how likely it was that the turn was finished, as `score`. `over_score` is what turn-1-mini said to it. It is there only when turn-1-mini was asked, which takes a `score` of 0.5 or more and 1.5 s of speech. `took_ms` is the time from the question to Smart Turn's answer. |
+| `end_of_turn reason=… after_last_word_ms=… silence_ms=…` | The turn ended. `silence_ms` is the quiet that the phone had heard by then, and `after_last_word_ms` is the time since the last word. The difference shows how far the phone was behind the microphone. Up to about 50 ms is normal, because the wait for the next window and turn-1-mini's last score are in it. In a log with no `silence_ms`, `after_last_word_ms` is only the quiet, so every time since the last word in that log is too short. |
+| `stt_flush sent`, `stt_flush answered` | At a pause the phone asked Ink for the words so far, and Ink had sent them all. The time between the two belongs to Ink and the network. The guess on those words, `speculation start on_pause`, should come at about the same time as the answer. |
 | `turn_listener_failed cause=…` | turn-1-mini failed, so the rest of the call runs on Silero and Smart Turn alone. |
 | `still_there` | Otto asked "Still there?" after 30 seconds of quiet, or after 4 minutes when the call was muted or in chat only. |
 | `barge_in off floor=…` | Two sounds over Otto were not the user, with less than 30 seconds of his talk between them. So speech over Otto no longer lowers or stops him. `floor` is how loud the microphone hears Otto, as a 16-bit peak. |
 | `barge_in on floor=…` | Speech over Otto counts again. He talked for 30 seconds with no such sound. |
-| `call_stopped account=<cartesia\|bedrock\|otto> reason=<credits\|quota\|access\|app_check>` | A vendor's account, or Otto's own app check, refused the call, so the call ended with no apology. See [when an account runs out](#when-an-account-runs-out). |
-| `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` is the local hour that he named, or `none`. |
+| `call_stopped account=<cartesia\|bedrock\|otto> reason=<credits\|quota\|access\|app_check>` | A vendor's account, or Otto's own app check, refused the call, so the call ended with the `cannot_talk` goodbye and no apology. See [when an account runs out](#when-an-account-runs-out). |
+| `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit\|out_of_month\|cannot_talk> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` comes only with `out_of_minutes`. It is the local hour that he named, or `none`. |
 | `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |
 | `alert_turn count failed why=…`, `alert_turn_limit reached, so alerts post as notifications until midnight UTC` | An alert turn's count did not reach the backend, or the day's alert cap is reached. See [alerts in a call](architecture.md#alerts-in-a-call). |
 | `stt_warm replaced reason=closed` | The waiting speech to text socket had closed, so the turn opened a new one. |
 | `tts_socket replaced reason=closed` | The text to speech socket had closed, so the next answer opened a new one. |
 | `tts_context ended_early` | Cartesia ended an answer's context while the phone was still writing words into it, so the rest of the answer was not said. |
 | `tts_first_text after_last_word_ms=…` | The reply's first text reached the text to speech, once per spoken turn. It is the whole first sentence. |
+| `silence_cut ms=…` | The app left out the silence that Sonic started with, and `ms` is how long it would have played. The line comes just before that sound plays. No line means that nothing was cut, as behind a quick sound that still plays. |
 
-The time from `end_of_turn` to `first_audio` is the reply delay. `stt_final` shows the speech to text part of it, and `model_request` and `model_first_token` show the model part. When a model round opens with a tool call, `model_first_token` marks the start of that call. A turn with no `stt_activity_end sent` line ended on the words that its last pause had already flushed. `tts_first_text` splits the rest. The time from `model_first_token` to `tts_first_text` is the wait for the first whole sentence, and the time from `tts_first_text` to `first_audio` is the voice's own. `tools/evals/reply_latency.py` splits every turn of the uploaded calls this way. See [its readme](../tools/evals/README.md#see-where-each-replys-delay-goes).
+The time from `end_of_turn` to `first_audio` is the reply delay. `stt_final` shows the speech to text part of it, and `model_request` and `model_first_token` show the model part. When a model round opens with a tool call, `model_first_token` marks the start of that call. A turn with no `stt_activity_end sent` line ended on the words that its last pause had already flushed. `tts_first_text` splits the rest. The time from `model_first_token` to `tts_first_text` is the wait for the first whole sentence, and the time from `tts_first_text` to `first_audio` is the voice's own. `first_audio` marks the first word when the `silence_cut` line right before it shows about 0.1 s. With a shorter cut or none, as right behind a quick sound, the rest of the silence still plays first. In a log from before that line existed, the first word came about 0.1 s after `first_audio`. `tools/evals/reply_latency.py` splits every turn of the uploaded calls this way. See [its readme](../tools/evals/README.md#see-where-each-replys-delay-goes).

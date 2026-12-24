@@ -177,6 +177,17 @@ class CallOpeningTest {
     }
 
     @Test
+    fun aUserWhoseVoiceServiceIsOutOfCreditsHearsTheRecordedCannotTalkLineAfterTheRing() = runTest {
+        val outOfCredits = AccountRefused(AccountStop.CartesiaCredits, IllegalStateException("refused"))
+        val call = Call(this, gtiWithACatalystCode, anAnswer, firstAudioMs = listOf(300), refusal = outOfCredits)
+        call.coordinator.call()
+        assertEquals(listOf(0L to "ring", RING_MS to "cannottalk"), call.speaker.played.map { it.heardAtMs to it.what.substringBefore('_') })
+        assertEquals(listOf(otto(clip(call.speaker.played.last().what).words)), call.coordinator.transcript.value.untimed())
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+        assertEquals(RING_MS + FakeSpeaker.CLIP_MS, call.clock.nowMs)
+    }
+
+    @Test
     fun aCarMissingDetailsHearsTheFirstQuestionRightAfterTheGreetingAndTheAnswerGoesOnFromIt() = runTest {
         val call = Call(this, gtiNotSetUp, anAnswer)
         call.coordinator.call()
@@ -241,7 +252,7 @@ class CallOpeningTest {
         }
         call.coordinator.call()
         assertEquals(listOf(0L, 250L, 1_400L + 200, 1_400L + 350 + 250), call.speaker.played.map { it.atMs })
-        assertTrue(clip(call.speaker.played[2].what) in FakeClipLibrary.recorded.getValue(ClipKind.Ack) + FakeClipLibrary.recorded.getValue(ClipKind.NotedAck), "played ${call.speaker.played}")
+        assertTrue(call.speaker.played[2].what in listOf(ClipKind.Ack, ClipKind.NotedAck).flatMap(FakeClipLibrary.recorded::getValue).map { it.id }, "played ${call.speaker.played}")
         assertEquals(listOf(user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }

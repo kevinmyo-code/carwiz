@@ -345,7 +345,7 @@ class OttoAppTest {
         launch()
         assertTrue(app.savedRemembers.on.value)
         compose.onNodeWithContentDescription(SETTINGS).performClick()
-        compose.onNodeWithText("Remember between calls").performScrollTo().performClick()
+        compose.onNodeWithText("Call memory").performScrollTo().performClick()
         assertFalse(app.savedRemembers.on.value)
     }
 
@@ -353,10 +353,10 @@ class OttoAppTest {
     fun settingsOpensWhatOttoRemembersAndBackReturnsToSettings() {
         val activity = launch()
         compose.onNodeWithContentDescription(SETTINGS).performClick()
-        compose.onNodeWithText("What Otto remembers").performScrollTo().performClick()
-        compose.onNodeWithText("Nothing yet.").assertExists()
+        compose.onNodeWithText("Memory").performScrollTo().performClick()
+        compose.onNodeWithText("No notes yet.").assertExists()
         compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
-        compose.onNodeWithText("Remember between calls").performScrollTo().assertExists()
+        compose.onNodeWithText("Call memory").performScrollTo().assertExists()
     }
 
     @Test
@@ -381,7 +381,7 @@ class OttoAppTest {
     private companion object {
         val statusBarOnly: WindowInsetsCompat = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 48, 0, 0)).build()
         const val GARAGE_LOADS_WITHIN_MILLIS = 10_000L
-        const val CALL_BAR = "On a call with Otto. Tap to return"
+        const val CALL_BAR = "On a call. Tap to return"
         const val HANG_UP = "Hang up"
         const val AI_CONSENT = "Before you talk to Otto"
         const val AGREE = "Agree and continue"
@@ -389,12 +389,12 @@ class OttoAppTest {
         const val SCAN = "Scan"
         const val HOME = "Call Otto"
         const val CODES_TILE = "Codes"
-        const val FIRST_RUN = "Set up your first car"
+        const val FIRST_RUN = "Add your first car"
         const val SETTINGS = "Settings"
         const val PAST_CALLS = "Past calls"
         const val CALL_SAVED = "Call saved to Past calls"
         const val OTTO_LINE = "Otto here"
         const val OPEN_PAST_CALL = "Open the call of"
-        const val BACKGROUND_REFUSED = "Android did not let Otto keep running in the background"
+        const val BACKGROUND_REFUSED = "Android blocked Otto in the background"
     }
 }

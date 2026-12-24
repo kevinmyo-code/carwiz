@@ -47,7 +47,6 @@ fun OttoApp(
     reportIssue: ReportIssueViewModel,
     driveHistory: DriveHistoryViewModel,
     handover: HandoverViewModel,
-    car3d: Car3dKit,
     checks: OwnCarCheckPages,
     screenDesk: ScreenDesk,
     units: Units,
@@ -72,8 +71,8 @@ fun OttoApp(
     onHomeShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val models = remember(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory, handover, car3d, checks) {
-        AppModels(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory, handover, car3d, checks)
+    val models = remember(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory, handover, checks) {
+        AppModels(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory, handover, checks)
     }
     val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
     val callScreen = calls.screen.collectAsStateWithLifecycle().value

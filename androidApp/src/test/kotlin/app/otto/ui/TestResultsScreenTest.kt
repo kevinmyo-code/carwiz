@@ -43,11 +43,11 @@ class TestResultsScreenTest {
     fun misfiresAreCountedForEachCylinderAndForAllOfThem() {
         show(truckTests)
         assertLine("Cylinder 1")
-        assertLine("12 this drive · 3 on average over the last ten")
-        assertLine("0 this drive · 0 on average over the last ten")
+        assertLine("12 this drive · 3 average over the last ten")
+        assertLine("0 this drive · 0 average over the last ten")
         assertLine("Not counted")
         assertLine("All cylinders")
-        assertLine("1,012 this drive · 3 on average over the last ten")
+        assertLine("1,012 this drive · 3 average over the last ten")
     }
 
     @Test
@@ -74,14 +74,14 @@ class TestResultsScreenTest {
     @Test
     fun whileReadingItSaysSoAndCannotReadAgain() {
         show(TestResultsShown.Reading)
-        compose.onNodeWithText("Reading the car's tests.").assertExists()
+        compose.onNodeWithText("Reading the tests.").assertExists()
         compose.onNodeWithText("Read again").assertIsNotEnabled()
     }
 
     @Test
     fun readAgainAsksTheCarOnceMore() {
         show(TestResults.NoneReported)
-        compose.onNodeWithText("This car doesn't share its test results.").assertExists()
+        compose.onNodeWithText("This car doesn't share test results.").assertExists()
         compose.onNodeWithText("Read again").assertIsEnabled().performClick()
         assertEquals(1, readAgain)
     }
@@ -89,7 +89,7 @@ class TestResultsScreenTest {
     @Test
     fun anOlderCarSaysItIsTooOld() {
         show(TestResults.OlderProtocol)
-        compose.onNodeWithText("This car is too old to share its test results.").assertExists()
+        compose.onNodeWithText("This car is too old to share test results.").assertExists()
     }
 
     @Test

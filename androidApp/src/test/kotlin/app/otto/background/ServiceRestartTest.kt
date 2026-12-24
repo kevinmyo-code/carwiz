@@ -37,7 +37,7 @@ class ServiceRestartTest {
         runMainUntil("the saved dongle being read back") { link.state.value.activeAdapter != null }
         runMainUntil("the service showing the watch") { shadowOf(service.get()).lastForegroundNotification != null || shadowOf(service.get()).isStoppedBySelf }
         assertFalse(shadowOf(service.get()).isStoppedBySelf)
-        assertEquals("Otto is watching OBDII", shadowOf(service.get()).lastForegroundNotification.extras.getString(NotificationCompat.EXTRA_TITLE))
+        assertEquals("Monitoring OBDII", shadowOf(service.get()).lastForegroundNotification.extras.getString(NotificationCompat.EXTRA_TITLE))
     }
 
     @Test

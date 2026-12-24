@@ -94,7 +94,9 @@ internal object PlaybookReport {
     private fun outcome(run: TestRun, steps: List<TestStep>): String = when (run) {
         is TestRun.CannotRun -> "the test cannot run: ${run.reason}. Do not guess a result; give the causes and the fix."
         is TestRun.NotWarm ->
-            "not ready: the coolant reads ${run.coolant.said}, and the test needs at least ${run.warmAt.said}. Ask the user to warm the engine up first."
+            "not ready: the coolant reads ${run.coolant.said}, and the test needs at least ${run.warmAt.said}. Ask the user to warm the engine up first. " +
+                "If it stays that cold after 15 minutes of driving, say the test has to wait, because the engine reads cold, and that a " +
+                "thermostat stuck open is the likeliest cause, after a check of the coolant level and the temperature sensor."
         is TestRun.StepsLeft ->
             "not done yet: the last few minutes of live data do not show step ${run.steps.joinToString(" or ") { "${steps.indexOf(it) + 1}" }}."
         is TestRun.Verdict -> "verdict from the live data:\n" + run.banks.joinToString("\n") { bank ->

@@ -4,7 +4,6 @@ import android.content.Context
 import app.otto.BuildConfig
 import app.otto.backend.AccountServer
 import app.otto.backend.BackendAccountServer
-import app.otto.backend.BackendCarBuilds
 import app.otto.backend.BackendCarTransfers
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendLogUploads
@@ -18,14 +17,12 @@ import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.BackendWantedBuilds
 import app.otto.backend.BearerCalls
-import app.otto.backend.BuilderDesk
 import app.otto.backend.Http
 import app.otto.backend.InstallBearer
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
 import app.otto.backend.NoBackendKnowledge
-import app.otto.backend.NoCarBuilds
 import app.otto.backend.NoCarTransferServer
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
@@ -34,7 +31,6 @@ import app.otto.backend.NoReportSealer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.NoWantedBuilds
 import app.otto.backend.OkHttpCalls
-import app.otto.backend.OkHttpFileTransfers
 import app.otto.backend.Platform
 import app.otto.backend.PlayIntegrityProver
 import app.otto.backend.PrefsTokenStore
@@ -47,8 +43,6 @@ import app.otto.garage.CarTransferServer
 import app.otto.garage.LogUploads
 import app.otto.garage.OutcomeUploads
 import app.otto.garage.ReportSealer
-import app.otto.garage.model3d.CarBuildDesk
-import app.otto.garage.model3d.CarBuildServer
 import app.otto.graph.AppBuild
 import app.otto.graph.DirectVoice
 import app.otto.graph.VendorLinks
@@ -73,8 +67,6 @@ import okhttp3.OkHttpClient
 
 class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
     private companion object {
-        const val CONNECT_TIMEOUT_S = 10L
-        const val READ_TIMEOUT_S = 30L
         const val SOCKET_PING_EVERY_S = 20L
         const val INSTALL_PREFS = "install"
         const val DEMO_VOICE = "demo_voice"
@@ -85,9 +77,7 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
 
     val uploadsTranscripts: Boolean = backend != null
 
-    private val http by lazy {
-        OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS).readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
-    }
+    private val http by lazy { ottoHttpClient() }
 
     // CONSTRAINT: InstallBearer registers from inside a backend call that holds one of the shared dispatcher's per-host slots, so registration gets its own dispatcher, or calls waiting on it could take every slot and deadlock.
     private val registering by lazy { http.newBuilder().dispatcher(Dispatcher()).build() }
@@ -136,11 +126,6 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
 
     fun carTransfers(context: Context, log: DebugLog): CarTransferServer =
         if (backend != null) BackendCarTransfers(OkHttpCalls(backendClient(context)), backend, log) else NoCarTransferServer
-
-    fun carBuilds(context: Context, log: DebugLog): CarBuildServer =
-        if (backend != null) BackendCarBuilds(OkHttpCalls(backendClient(context)), backend, log) else NoCarBuilds
-
-    fun builderDesk(log: DebugLog): CarBuildDesk = BuilderDesk(OkHttpCalls(http), OkHttpFileTransfers(http), log)
 
     fun wantedBuilds(): WantedBuildsSource =
         if (backend != null) BackendWantedBuilds(OkHttpCalls(http), backend, Platform.Android) else NoWantedBuilds

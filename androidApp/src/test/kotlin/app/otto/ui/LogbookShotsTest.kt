@@ -138,7 +138,7 @@ class LogbookShotsTest {
         assertShows(palette(dark).ink)
     }
 
-    private fun addSheet(dark: Boolean) = sheetShot("logbook-add-${look(dark)}", dark, opener = hasText("Add a logbook entry")) { Logbook() }.apply {
+    private fun addSheet(dark: Boolean) = sheetShot("logbook-add-${look(dark)}", dark, opener = hasText("Add entry")) { Logbook() }.apply {
         assertShows(palette(dark).sunk)
     }
 

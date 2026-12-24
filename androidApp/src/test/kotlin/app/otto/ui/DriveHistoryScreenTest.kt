@@ -42,7 +42,7 @@ class DriveHistoryScreenTest {
     @Test
     fun aCarWithNoDrivesSaysOttoRecordsWhileConnected() {
         show(DriveHistory.NoDrives)
-        compose.onNodeWithText("No drives yet. Otto records readings while the adapter is connected on a drive.").assertExists()
+        compose.onNodeWithText("No drives yet. Drive with the adapter connected to record one.").assertExists()
     }
 
     @Test
@@ -78,10 +78,10 @@ class DriveHistoryScreenTest {
     fun theDateButtonOpensACalendarWhereOnlyDaysWithDrivesCanBePicked() {
         show(shownDrives)
         compose.onNodeWithText("Thursday 17 December").performClick()
-        compose.onNodeWithText("Pick a day").assertExists()
+        compose.onNodeWithText("Choose day").assertExists()
         compose.onNode(hasContentDescription("Wednesday 9 December") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled)).assertExists()
         compose.onNode(hasContentDescription("Wednesday 16 December")).performClick()
         assertEquals(listOf(LocalDate(2026, 12, 16)), days)
-        compose.onNode(hasText("Pick a day")).assertDoesNotExist()
+        compose.onNode(hasText("Choose day")).assertDoesNotExist()
     }
 }

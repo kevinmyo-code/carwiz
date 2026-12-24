@@ -40,7 +40,7 @@ class ModelAndTools(
     private val clearCodes = ClearCodesTool(tools, log)
     private val asking = AskingTools(clearCodes, DeleteServiceTool(tools, zone, log), SetIntervalTool(tools, log), ManageCarTool(tools, log), control, ForgetTool(forget, zone, log))
     private val background = BackgroundTools(log)
-    private val playbooks = PlaybookLookUps(tools, issues, timer, cards)
+    private val lookAhead = LookAhead(tools, issues, timer, cards)
     private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, asking)
     private val conversation = mutableListOf<ModelMessage>()
     private val heardTurn = HeardThisTurn()
@@ -78,7 +78,7 @@ class ModelAndTools(
         val heard = heardTurn.trimmed(conversation)
         val live = LiveBlock.of(tools.live(), guess.text, heard)
         val cue = UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue
-        val ahead = playbooks.ahead(cue, guess.text, heard)
+        val ahead = lookAhead.ahead(cue, guess.text, heard)
         return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ahead))
     }
 
@@ -138,8 +138,8 @@ class ModelAndTools(
         carried?.let { conversation += it }
         val live = if (carried == null) heardLive else LiveBlock.of(tools.live(), userSaid, before)
         timer.liveInTurn(live)
-        val ahead = speculation?.playbooksFor(turn)?.takeIf { carried == null } ?: playbooks.ahead(cue?.cue, userSaid.orEmpty(), conversation)
-        conversation += playbooks.told(ahead)
+        val ahead = speculation?.lookUpsFor(turn)?.takeIf { carried == null } ?: lookAhead.ahead(cue?.cue, userSaid.orEmpty(), conversation)
+        conversation += lookAhead.told(ahead)
         try {
             if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
             if (answeredThisTurn) userSaid?.let { cards.answeredFromLive(tools.live(), it) }
@@ -177,8 +177,7 @@ class ModelAndTools(
         var finish = ModelFinish.Unstated
         var refused: String? = null
         val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue)()
-        val tag = ToneTag()
-        val plain = PlainWords()
+        val modelWords = ModelWords()
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
         var modelSpoke = false
@@ -192,10 +191,10 @@ class ModelAndTools(
                 when (event) {
                     is ModelEvent.Text -> {
                         modelSpoke = true
-                        sayModelWords(hold.feed(plain.feed(tag.feed(event.delta))), tag, said)
+                        sayModelWords(hold.feed(modelWords.feed(event.delta)), modelWords, said)
                     }
                     ModelEvent.ToolCallStarted -> if (toolUse == ToolUse.Allowed && modelSpoke && !brokeLine) {
-                        sayModelWords(hold.endClause(plain.feed(tag.end()) + plain.end()), tag, said)
+                        sayModelWords(hold.endClause(modelWords.end()), modelWords, said)
                         brokeLine = said.isNotEmpty() && !hold.hasClaim
                         if (brokeLine) say(LINE_BREAK, Tone.Advisor)
                     }
@@ -203,11 +202,11 @@ class ModelAndTools(
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
-            if (modelSpoke) hold.end(plain.feed(tag.end()) + plain.end(), toolsCalled = calls.isNotEmpty()).let { end ->
-                sayModelWords(end.words, tag, said)
+            if (modelSpoke) hold.end(modelWords.end(), toolsCalled = calls.isNotEmpty()).let { end ->
+                sayModelWords(end.words, modelWords, said)
                 unbacked = end.unbacked
             }
-            if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
+            if (said.isEmpty()) modelWords.toneHead?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
             keep(words)
         }
@@ -226,8 +225,8 @@ class ModelAndTools(
 
     private data class RoundEnd(val calls: List<ModelEvent.ToolCall>, val unbacked: ToolClaim?)
 
-    private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, tag: ToneTag, said: StringBuilder) {
-        val head = tag.head ?: return
+    private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, from: ModelWords, said: StringBuilder) {
+        val head = from.toneHead ?: return
         if (words.isEmpty()) return
         val tone = replyTone ?: (cue?.cue?.tone?.let { ToneRead(it, ToneSource.Rule) } ?: wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
             timer.toneSet(read)
@@ -266,7 +265,7 @@ class ModelAndTools(
         conversation += ModelMessage.OttoSaid(text)
     }
 
-    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?, ahead: PlaybooksAhead = PlaybooksAhead.None): suspend () -> ModelRequest {
+    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?, ahead: LookUpsAhead = LookUpsAhead.None): suspend () -> ModelRequest {
         val car = quickCheck.seen(tools.car())
         val state = BriefState(car, tools.adapter(), tools.units(), voice())
         val knownIssues = issues.glance(car)
@@ -418,6 +417,6 @@ class ModelAndTools(
     companion object {
         const val MAX_ROUNDS = 3
         private val UNANSWERED = mapOf(FeedbackOutcome.READ_BACK to FeedbackOutcome.NOT_SENT, ClearWords.ASKED to ClearWords.NOT_CLEARED)
-        private const val LINE_BREAK = "\n"
+        internal const val LINE_BREAK = "\n"
     }
 }

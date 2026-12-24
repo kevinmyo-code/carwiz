@@ -29,7 +29,7 @@ class CallBarTest {
     fun tappingTheBarReturnsToTheCall() {
         var returned = 0
         compose.setContent { OttoTheme { CallBar(callLook(CallState.Thinking), { "1:05" }, onReturn = { returned++ }) } }
-        compose.onNodeWithText("On a call with Otto. Tap to return").performClick()
+        compose.onNodeWithText("On a call. Tap to return").performClick()
         assertEquals(1, returned)
     }
 
@@ -55,7 +55,7 @@ class CallBarTest {
 
     private fun assertLeavesRoom(screenHeight: Float) {
         compose.setContent { OttoTheme { CallBar(callLook(CallState.Listening), { "12:40" }, onReturn = {}) } }
-        val height = compose.onNodeWithText("On a call with Otto. Tap to return").getUnclippedBoundsInRoot().height.value
+        val height = compose.onNodeWithText("On a call. Tap to return").getUnclippedBoundsInRoot().height.value
         assertTrue(height <= screenHeight * 0.3f, "the call bar takes $height dp of a $screenHeight dp screen")
     }
 

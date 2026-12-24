@@ -9,6 +9,9 @@ import kotlin.test.assertEquals
 
 class FuelTrimsTest {
     private fun drive(idle: Map<LivePid, Double>, hold: Map<LivePid, Double>, coolant: Double = 90.0): CallLive =
+        withoutMaf(idle + (LivePid.MassAirFlow to 4.0), hold + (LivePid.MassAirFlow to 15.0), coolant)
+
+    private fun withoutMaf(idle: Map<LivePid, Double>, hold: Map<LivePid, Double>, coolant: Double = 90.0): CallLive =
         Drive(coolant = coolant).hold(15, rpm = 750.0) { idle }.hold(15, rpm = 2_500.0) { hold }.live()
 
     private fun findings(live: CallLive): List<Pair<Int?, Finding>> =
@@ -44,6 +47,24 @@ class FuelTrimsTest {
     @Test
     fun richAtTheHoldTooPointsToAnInjectorFuelPressureOrTheMaf() {
         assertEquals(listOf(1 to TrimFinding.RichThroughout), findings(drive(idle = trims(-15.0), hold = trims(-14.0))))
+    }
+
+    @Test
+    fun aLeanCarThatReportsNoMafIsNotBlamedOnOne() {
+        assertEquals(listOf(1 to TrimFinding.VacuumLeakWithoutMaf), findings(withoutMaf(idle = trims(18.0), hold = trims(3.0))))
+        assertEquals(listOf(1 to TrimFinding.FuelDeliveryOrMap), findings(withoutMaf(idle = trims(15.0), hold = trims(17.0))))
+    }
+
+    @Test
+    fun aRichCarThatReportsNoMafIsNotBlamedOnOne() {
+        assertEquals(listOf(1 to TrimFinding.RichThroughoutWithoutMaf), findings(withoutMaf(idle = trims(-15.0), hold = trims(-14.0))))
+    }
+
+    @Test
+    fun aCarThatReportsNoMafStillGetsTheFindingsThatNeedNone() {
+        assertEquals(listOf(1 to TrimFinding.Normal), findings(withoutMaf(idle = trims(9.0), hold = trims(8.0))))
+        assertEquals(listOf(1 to TrimFinding.Unclear), findings(withoutMaf(idle = trims(12.0), hold = trims(8.0))))
+        assertEquals(listOf(1 to TrimFinding.PurgeOrInjector), findings(withoutMaf(idle = trims(-16.0), hold = trims(-2.0))))
     }
 
     @Test

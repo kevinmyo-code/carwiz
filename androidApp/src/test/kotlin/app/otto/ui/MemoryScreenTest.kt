@@ -91,8 +91,8 @@ class MemoryScreenTest {
         compose.onNodeWithText("Runs winter tyres").assertExists()
         compose.onNodeWithText("Shakes above 60 mph").assertExists()
         compose.onNodeWithText("Open issue").assertExists()
-        reach(hasText("A car no longer in your garage"))
-        compose.onNodeWithText("A car no longer in your garage").assertExists()
+        reach(hasText("Removed car"))
+        compose.onNodeWithText("Removed car").assertExists()
         reach(hasText("Closed"))
         compose.onNodeWithText("Closed").assertExists()
         reach(hasText("Asked about a shake at speed"))
@@ -104,10 +104,10 @@ class MemoryScreenTest {
         show(MemoryShelf.Kept(store))
         reach(hasText("Notes not taken"))
         compose.onNodeWithText("Notes not taken").assertExists()
-        reach(hasText("are not ready yet", substring = true))
-        compose.onNodeWithText("are not ready yet", substring = true).assertExists()
-        reach(hasText("Otto could not take notes from your call on", substring = true))
-        compose.onNodeWithText("Otto could not take notes from your call on", substring = true).assertExists()
+        reach(hasText("aren't ready yet", substring = true))
+        compose.onNodeWithText("aren't ready yet", substring = true).assertExists()
+        reach(hasText("Couldn't take notes from the call on", substring = true))
+        compose.onNodeWithText("Couldn't take notes from the call on", substring = true).assertExists()
     }
 
     @Test
@@ -158,7 +158,7 @@ class MemoryScreenTest {
     @Test
     fun withTheSwitchOffItStillListsAndForgetsWhatIsKept() {
         show(MemoryShelf.Kept(store), remembers = false)
-        compose.onNodeWithText("Remember between calls is off.").assertExists()
+        compose.onNodeWithText("Call memory is off.").assertExists()
         compose.onNodeWithContentDescription("Forget Drives the highway to work").performClick()
         assertEquals(listOf<MemoryItem>(MemoryItem.Learned(MemoryId("u1"))), forgotten)
     }
@@ -166,15 +166,15 @@ class MemoryScreenTest {
     @Test
     fun anEmptyStoreSaysNothingYetAndOffersNoForgetEverything() {
         show(MemoryShelf.Kept(MemoryStore.Empty))
-        compose.onNodeWithText("Nothing yet.").assertExists()
+        compose.onNodeWithText("No notes yet.").assertExists()
         compose.onNodeWithText("Forget everything").assertDoesNotExist()
     }
 
     @Test
     fun anUnreadableStoreSaysSoNeverNothingYetAndCanStillBeForgotten() {
         show(MemoryShelf.Unreadable)
-        compose.onNodeWithText("Otto could not read the notes from your calls.").assertExists()
-        compose.onNodeWithText("Nothing yet.").assertDoesNotExist()
+        compose.onNodeWithText("Couldn't read the notes.").assertExists()
+        compose.onNodeWithText("No notes yet.").assertDoesNotExist()
         compose.onNodeWithText("Forget everything").performClick()
         compose.onNodeWithText("Forget").performClick()
         assertEquals(1, forgotAll)
@@ -183,6 +183,6 @@ class MemoryScreenTest {
     @Test
     fun aForgetThatFailedSaysSo() {
         show(MemoryShelf.Kept(store), failed = true)
-        compose.onNodeWithText("Otto could not change the notes. Try again.").assertExists()
+        compose.onNodeWithText("Couldn't change the notes. Try again.").assertExists()
     }
 }

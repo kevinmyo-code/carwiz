@@ -39,7 +39,7 @@ class VinFieldTest {
         }
     }
 
-    private fun scan() = compose.onNodeWithText("Scan with camera").performClick()
+    private fun scan() = compose.onNodeWithText("Scan VIN").performClick()
 
     private fun says(text: String) = compose.onNodeWithText(text, substring = true).assertExists()
 
@@ -58,7 +58,7 @@ class VinFieldTest {
         compose.onNodeWithText("Reading the photo").assertIsNotEnabled()
         reads("MFD BY FORD MOTOR CO", "VIN: 1FTEW1EG0GZ000000")
         assertEquals("1FTEW1EG0GZ000000", typed)
-        says("Check it against the car before you save.")
+        says("Check it against the car before saving.")
     }
 
     @Test
@@ -67,7 +67,7 @@ class VinFieldTest {
         scan()
         reads("1FTEW1EG0GZ000000")
         compose.onNode(hasSetTextAction()).performTextReplacement("1FTEW1EG0GZ000001")
-        compose.onNodeWithText("Check it against the car before you save.").assertDoesNotExist()
+        compose.onNodeWithText("Check it against the car before saving.").assertDoesNotExist()
     }
 
     @Test
@@ -87,7 +87,7 @@ class VinFieldTest {
         show()
         scan()
         reads(PhotoText(emptyList(), PhotoTextProblem.Unreadable))
-        says("Otto could not open that photo.")
+        says("Couldn't open that photo.")
         scan()
         reads("1FTEW1EG0GZ000000")
         assertEquals("1FTEW1EG0GZ000000", typed)
@@ -110,7 +110,7 @@ class VinFieldTest {
         scan()
         reads(PhotoText(listOf("1FTEW1EG0GZ000000"), PhotoTextProblem.NotReady))
         assertEquals("1FTEW1EG0GZ000000", typed)
-        says("Check it against the car before you save.")
+        says("Check it against the car before saving.")
     }
 
     @Test
@@ -139,7 +139,7 @@ class VinFieldTest {
         screen.emulateSavedInstanceStateRestore()
         reads("1FTEW1EG0GZ000000")
         assertEquals("1FTEW1EG0GZ000000", typed)
-        says("Check it against the car before you save.")
+        says("Check it against the car before saving.")
     }
 
     @Test
@@ -176,7 +176,7 @@ class VinFieldTest {
         thisPhoneHasACamera(false)
         shown = true
         compose.onNode(hasSetTextAction()).assertExists()
-        compose.onNodeWithText("Scan with camera").assertDoesNotExist()
+        compose.onNodeWithText("Scan VIN").assertDoesNotExist()
         compose.onNodeWithText("Take a photo of the VIN", substring = true).assertDoesNotExist()
     }
 }

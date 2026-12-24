@@ -72,8 +72,8 @@ class LogbookScreenTest {
         show(logged(oil, tires))
         compose.onNodeWithText("Logbook").assertExists()
         compose.onNodeWithText("GTI · 2 entries").assertExists()
-        compose.onNodeWithText("Add a logbook entry").assertExists()
-        compose.onNodeWithText("Codes are written in by each scan. Tap an entry to open it.").assertExists()
+        compose.onNodeWithText("Add entry").assertExists()
+        compose.onNodeWithText("Scans add codes automatically.").assertExists()
     }
 
     @Test
@@ -86,7 +86,7 @@ class LogbookScreenTest {
     fun anEmptyLogbookSaysHowEntriesGetThereAndHasNoFilters() {
         show(car("GTI"))
         compose.onNodeWithText("GTI").assertExists()
-        compose.onNodeWithText("No entries yet. Add one here, or tell Otto on a call when a service is done.").assertExists()
+        compose.onNodeWithText("No entries yet. Add one here or on a call.").assertExists()
         compose.onNodeWithText("Service").assertDoesNotExist()
     }
 
@@ -162,7 +162,7 @@ class LogbookScreenTest {
     fun aFilterWithNothingToShowSaysSo() {
         show(logged(oil))
         compose.onNodeWithText("Codes").performClick()
-        compose.onNodeWithText("No codes yet. Each scan writes in the codes it finds.").assertExists()
+        compose.onNodeWithText("No codes yet. Scans add them automatically.").assertExists()
     }
 
     @Test

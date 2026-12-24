@@ -450,6 +450,7 @@ class CallViewModelTest {
         assertEquals(CallState.Ended, screen.call)
         assertEquals(AccountStop.BedrockQuota, screen.stop)
         assertTrue("call_stopped account=bedrock reason=quota" in log, "log $log")
+        assertEquals("CannotTalk clip", screen.transcript.last().text)
     }
 
     @Test

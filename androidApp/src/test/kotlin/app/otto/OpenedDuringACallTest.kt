@@ -107,9 +107,9 @@ class OpenedDuringACallTest {
 
     private companion object {
         const val WITHIN = 10_000L
-        const val CALL_BAR = "On a call with Otto. Tap to return"
+        const val CALL_BAR = "On a call. Tap to return"
         const val HANG_UP = "Hang up"
         const val RECALLS = "2 recalls for this model"
-        const val TAKE_CAR = "A car for your garage"
+        const val TAKE_CAR = "Car transfer"
     }
 }

@@ -1,5 +1,11 @@
 package app.otto.voice
 
+import app.otto.voice.AckSound.Hmm
+import app.otto.voice.AckSound.Mm
+import app.otto.voice.AckSound.OhMan
+import app.otto.voice.AckSound.Okay
+import app.otto.voice.AckSound.Right
+import app.otto.voice.AckSound.Ugh
 import kotlin.test.Test
 
 class AckForTroubleTest {
@@ -39,9 +45,8 @@ class AckForTroubleTest {
     )
 
     @Test
-    fun wordsThatOnlySoundLikeALossGetTheirUsualSound() = assertAllGet(
-        ClipKind.Ack,
-        ClipKind.NotedAck,
+    fun wordsThatOnlySoundLikeALossGetTheirUsualSound() = assertAllHearSomethingOtherThan(
+        OhMan, Ugh,
         said = listOf(
             "My brother passed me his old truck",
             "My son passed his test",
@@ -56,9 +61,8 @@ class AckForTroubleTest {
     @Test
     fun wordsThatOnlySoundLikeAnInjuryGetTheirUsualSound() {
         assertAllGet(ClipKind.QuestionAck, said = listOf("Did I hurt my transmission?", "Is it gonna hurt my engine?"))
-        assertAllGet(
-            ClipKind.Ack,
-            ClipKind.NotedAck,
+        assertAllHearSomethingOtherThan(
+            OhMan, Ugh,
             said = listOf(
                 "I just rolled over a hundred thousand miles",
                 "I just flipped the breaker",
@@ -125,15 +129,35 @@ class AckForTroubleTest {
     )
 
     @Test
+    fun aProblemWithNoRuleOfItsOwnNeverGetsAYes() = assertAllHear(
+        Hmm, Okay, Mm, Right,
+        said = listOf(
+            "My check engine light just came on",
+            "The car shakes at idle",
+            "The window is stuck",
+            "My key won't turn",
+            "It smells like syrup",
+            "It's making a whining noise",
+            "They charged me nine hundred bucks for it",
+            "The heater quit on Monday",
+        ),
+    )
+
+    @Test
+    fun aUserWhoIsLostForAnAnswerHasAProblemNotJustANo() = assertAllHear(
+        Hmm, Okay, Mm, Right,
+        said = listOf("No, I don't know what that is", "I can't figure out why it does that", "No idea what that means", "Not yet, I'm not sure where to look"),
+    )
+
+    @Test
     fun aLightThatIsBackIsBadNews() = assertAllGet(
         ClipKind.UpsetAck,
         said = listOf("The light's back", "The light is back on", "The codes are back", "Check engine light came on again"),
     )
 
     @Test
-    fun somethingElseThatCameBackOnIsNoBadNews() = assertAllGet(
-        ClipKind.Ack,
-        ClipKind.NotedAck,
+    fun somethingElseThatCameBackOnIsNoBadNews() = assertAllHearSomethingOtherThan(
+        OhMan, Ugh,
         said = listOf(
             "The AC came back on",
             "I turned it off and on again",
@@ -150,19 +174,14 @@ class AckForTroubleTest {
     )
 
     @Test
-    fun beingHitByNobodyIsNoBadNews() = assertAllGet(
-        ClipKind.Ack,
-        ClipKind.NotedAck,
+    fun beingHitByNobodyIsNoBadNews() = assertAllHearSomethingOtherThan(
+        OhMan, Ugh,
         said = listOf("Hit me with it", "Okay, hit me", "I hit my turn signal and it clicks fast", "It hit my budget hard"),
     )
 
     @Test
-    fun aComplaintAboutOttoGetsNoSympathySound() = assertAllGet(ClipKind.Ack, ClipKind.NotedAck, said = listOf("You suck at this", "I hate your voice today", "This Otto thing is so annoying"))
-
-    @Test
-    fun badNewsThatNeverHappenedIsNoBadNews() = assertAllGet(
-        ClipKind.Ack,
-        ClipKind.NotedAck,
+    fun badNewsThatNeverHappenedIsNoBadNews() = assertAllHearSomethingOtherThan(
+        OhMan, Ugh,
         said = listOf(
             "It's never been in an accident",
             "The van hasn't died since Tuesday",
@@ -197,13 +216,13 @@ class AckForTroubleTest {
             "I have no idea why it won't start",
             "I can't believe it died",
             "My car won't start it just clicks",
+            "nothing happens it won't start",
         ),
     )
 
     @Test
-    fun aTroubleWordInAnotherSenseIsNoBadNews() = assertAllGet(
-        ClipKind.Ack,
-        ClipKind.NotedAck,
+    fun aTroubleWordInAnotherSenseIsNoBadNews() = assertAllHearSomethingOtherThan(
+        OhMan, Ugh,
         said = listOf(
             "The noise doesn't start until I hit fifty",
             "I'm not starting it yet",
@@ -258,5 +277,5 @@ class AckForTroubleTest {
     )
 
     @Test
-    fun swearingAloneIsNoBadNews() = assertAllGet(ClipKind.Ack, ClipKind.NotedAck, said = listOf("Damn, that was quick", "Holy crap, this thing is smart"))
+    fun swearingAloneIsNoBadNews() = assertAllHearSomethingOtherThan(OhMan, Ugh, said = listOf("Damn, that was quick", "Holy crap, this thing is smart"))
 }

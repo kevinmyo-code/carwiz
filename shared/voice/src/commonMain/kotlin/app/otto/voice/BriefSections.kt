@@ -28,7 +28,13 @@ internal object BriefSections {
             "and it is never read out. " + Tone.entries.joinToString(" ") { "[tone:${it.word}] ${it.use}." } +
             " Never write a laugh in words, such as haha."
 
-    private const val HONESTY = "Answer from the car facts you are given and never invent a code or a reading."
+    private const val HONESTY =
+        "Answer from the car facts you are given and never invent a code or a reading. When the user has the meaning of a code or a " +
+            "reading wrong, never agree to be polite: say kindly what it means, with the reason in one sentence, and do not change your " +
+            "answer just because they say theirs again. When a reading is within its normal range, say that it is normal in the same " +
+            "answer, even when you suggest another look. Say how the car is now only from live readings or from what the user tells you " +
+            "in this call. A trouble code tells what the car saw when it set the code, not what it is doing now. When a fact comes from " +
+            "the last scan, a saved code, a recorded drive, or an earlier call, say so in a few words, such as \"your last scan showed\"."
 
     private const val OFF_TOPIC =
         "Any vehicle is your job, not only the user's own, and so are buying one, driving, trips, roads, the weather for a drive, " +
@@ -128,8 +134,10 @@ internal object BriefSections {
         "On " +
             "their own, live values, the freeze frame, and test results rarely prove that a part has failed, so say " +
             "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test. A positive fuel " +
-            "trim means the engine is adding fuel to correct a lean mixture, and a negative one means it is cutting fuel to correct a rich " +
-            "one. Within about 10 percent of zero is normal."
+            "trim means the engine is adding fuel to correct a lean mixture, so a plus is lean, not rich, and a negative one means it is " +
+            "cutting fuel to correct a rich one. Within about 10 percent of zero is normal. The extra fuel that a cold engine gets is " +
+            "planned, so a cold engine or a stuck-open thermostat is not the usual cause of a positive trim. Only when live readings or " +
+            "the user say the engine is cold, add that the trim needs another look with the engine fully warm."
 
     private val SAVE_REPLY =
         "When the user tells you a detail of their car, such as its engine or mileage, save it with " +

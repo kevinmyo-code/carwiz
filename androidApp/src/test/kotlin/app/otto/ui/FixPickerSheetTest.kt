@@ -66,7 +66,7 @@ class FixPickerSheetTest {
                 }
             }
         }
-        compose.onNodeWithText("Add a logbook entry").performScrollTo().performClick()
+        compose.onNodeWithText("Add entry").performScrollTo().performClick()
         compose.waitForIdle()
     }
 
@@ -79,14 +79,14 @@ class FixPickerSheetTest {
     @Test
     fun aCarWithNoOpenDiagnosisGetsNoProblemPicker() {
         openSheet(car("Daily driver"))
-        assertEquals(0, compose.onAllNodesWithText("For which problem?").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Problem").fetchSemanticsNodes().size)
     }
 
     @Test
     fun theRankedRepairsShowOnlyOnceAProblemIsPicked() {
         openSheet(diagnosed)
-        compose.onNodeWithText("For which problem?").assertExists()
-        assertEquals(0, compose.onAllNodesWithText("What fixed it?").fetchSemanticsNodes().size)
+        compose.onNodeWithText("Problem").assertExists()
+        assertEquals(0, compose.onAllNodesWithText("Repair type").fetchSemanticsNodes().size)
         compose.onNodeWithText("P0171").performClick()
         listOf("Vacuum leak", "MAF sensor", "Front oxygen sensor", "Something else").forEach { compose.onNodeWithText(it).assertExists() }
     }
@@ -96,9 +96,9 @@ class FixPickerSheetTest {
         openSheet(diagnosed)
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Replaced the front O2 sensor")
         compose.onNodeWithText("P0171").performClick()
-        compose.onNodeWithText("Save to logbook").assertIsNotEnabled()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
         compose.onNodeWithText("Front oxygen sensor").performClick()
-        compose.onNodeWithText("Save to logbook").assertIsEnabled().performClick()
+        compose.onNodeWithText("Save").assertIsEnabled().performClick()
         assertEquals(listOf(FixFor(p0171, RepairKind.FrontOxygenSensor)), logged.map { it.fix })
     }
 
@@ -112,7 +112,7 @@ class FixPickerSheetTest {
         val reranked = lean.copy(kinds = lean.kinds.reversed())
         shown = diagnosed.copy(diagnoses = listOf(misfire, reranked))
         compose.waitForIdle()
-        compose.onNodeWithText("Save to logbook").assertIsEnabled().performClick()
+        compose.onNodeWithText("Save").assertIsEnabled().performClick()
         assertEquals(listOf(FixFor(p0171, RepairKind.FrontOxygenSensor)), logged.map { it.fix })
     }
 

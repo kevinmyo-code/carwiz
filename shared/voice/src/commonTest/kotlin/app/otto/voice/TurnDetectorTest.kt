@@ -27,7 +27,7 @@ class TurnDetectorTest {
     fun aClearFinishedScoreEndsTheTurnEarlyAndMarksIt() = runTest {
         val events = heard(ScriptedVoice(quiet(320), speech(640), quiet(1_000)), FakeTurnEndModel())
         assertEquals(listOf(TurnEvent.UserStarted(), TurnEvent.UserPaused, TurnEvent.UserFinished(TurnEndReason.Early)), events)
-        assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 288.milliseconds)), marks.all<TurnMark.EndOfTurn>())
+        assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Early, afterLastWord = 292.milliseconds, silenceHeard = 288.milliseconds)), marks.all<TurnMark.EndOfTurn>())
     }
 
     @Test
@@ -282,7 +282,7 @@ class TurnDetectorTest {
             listOf(TurnEvent.UserStarted(), TurnEvent.UserFinished(TurnEndReason.Muted), TurnEvent.MicCut, TurnEvent.UserStarted(), TurnEvent.UserPaused, TurnEvent.UserFinished(TurnEndReason.Early)),
             events,
         )
-        assertEquals(TurnMark.EndOfTurn(TurnEndReason.Muted, 0.milliseconds), marks.all<TurnMark.EndOfTurn>().first())
+        assertEquals(TurnMark.EndOfTurn(TurnEndReason.Muted, afterLastWord = 160.milliseconds, silenceHeard = 0.milliseconds), marks.all<TurnMark.EndOfTurn>().first())
     }
 
     @Test

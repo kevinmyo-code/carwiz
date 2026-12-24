@@ -33,7 +33,7 @@ class LeakCheckScreenTest {
     @Test
     fun everyFluidIsOfferedByNameAndSignsAndAPickNamesIt() {
         compose.setContent { OttoTheme { LeakCheckScreen(fluids, onPick = { picked += it }, onBack = {}) } }
-        compose.onNodeWithText("What does the drip look like?").assertExists()
+        compose.onNodeWithText("Drip type").assertExists()
         fluids.forEach {
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(it.name))
             compose.onNode(hasText(it.name) and hasText(it.signs)).performClick()
@@ -47,7 +47,7 @@ class LeakCheckScreenTest {
         compose.onNodeWithText(coolant.warning).assertExists()
         compose.onNodeWithText("Water pump").assertExists()
         compose.onNodeWithText("Wet fins at the seam.").assertExists()
-        compose.onNodeWithText("Open the repair guide").performClick()
+        compose.onNodeWithText("Repair guide").performClick()
         assertEquals(listOf("pump-guide"), guides)
     }
 
@@ -55,6 +55,6 @@ class LeakCheckScreenTest {
     fun aFluidWithNoCheckedPlacesSaysSoAndStillWarns() {
         showPlaces(emptyList())
         compose.onNodeWithText(coolant.warning).assertExists()
-        compose.onNodeWithText("Otto has no checked spots for this fluid on this car.").assertExists()
+        compose.onNodeWithText("No checked spots for this fluid on this car.").assertExists()
     }
 }

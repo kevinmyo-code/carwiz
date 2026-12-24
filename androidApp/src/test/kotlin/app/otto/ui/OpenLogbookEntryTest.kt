@@ -65,7 +65,6 @@ class OpenLogbookEntryTest {
                     onOdometer = {},
                 ),
                 noGiving,
-                someCar3dKit(),
                 onGo = { route = it },
             )
         }

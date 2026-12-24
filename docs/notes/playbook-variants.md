@@ -53,7 +53,7 @@ A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0
 | Car | Codes | Pattern |
 | --- | --- | --- |
 | BMW E46 3 Series sixes, 1999-2006 | P0171, P0174 | Vacuum leaks: intake boot, CCV hoses, DISA O-ring, oil cap seal |
-| Jeep Cherokee XJ 4.0, 1996-2001 | P0171, P0174 | Injector O-rings, CCV hose, throttle body bellows |
+| Jeep Cherokee XJ 4.0, 1996-2001 | P0171, P0174 | Injector O-rings, CCV hose, throttle body bellows. No MAF sensor |
 | Ford F-150 3.5 EcoBoost, 2011-2020, and Explorer 3.5 EcoBoost, 2013-2019 | P0171, P0174 | Fuel rail pressure sensor reads wrong, seen on two Explorers |
 | BMW E46 3 Series sixes, 1999-2006 | P0128 | Thermostat stuck open |
 | Ford F-150 3.5 EcoBoost, 2011-2020 | P0300 to P0306 | Worn or cracked spark plugs; owners change them near 50,000 miles |

@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -20,18 +19,9 @@ class PausedSpeculationTest {
         val textToSpeech = FakeTextToSpeech(clock)
         val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text(REPLY))), firstTokenMs = listOf(firstTokenMs))
         val speechToText = FakeSpeechToText(clock, heard = listOf(ASKED))
-        private val timedTurns = TurnDetection { windows, playing ->
-            turns.events(windows, playing).onEach {
-                when (it) {
-                    TurnEvent.UserPaused -> timer.userPaused(SILENCE)
-                    is TurnEvent.UserFinished -> timer.turnEnded(it.reason, SILENCE)
-                    else -> Unit
-                }
-            }
-        }
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(5_000)),
-            timedTurns,
+            turns.markedBy(timer, SILENCE),
             speechToText,
             ModelAndTools(model, FakeCarTools(snapshot = gtiWithACatalystCode, takesMs = 0), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }),
             SentenceSpeech(textToSpeech, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), timer),

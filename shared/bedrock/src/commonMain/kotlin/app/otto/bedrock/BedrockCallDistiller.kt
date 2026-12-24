@@ -1,5 +1,6 @@
 package app.otto.bedrock
 
+import app.otto.voice.AccountWatch
 import app.otto.voice.CallDistiller
 import app.otto.voice.Distilled
 import app.otto.voice.ModelLink
@@ -24,6 +25,7 @@ import kotlinx.serialization.json.contentOrNull
 class BedrockCallDistiller(
     private val link: ModelLink,
     private val keys: BedrockKeys,
+    private val accounts: AccountWatch,
     private val log: VoiceLog,
     private val wait: Duration = WAIT,
 ) : CallDistiller {
@@ -43,6 +45,7 @@ class BedrockCallDistiller(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ModelLinkRefused) {
+            BedrockAccount.stop(e)?.let(accounts::stopped)
             return Distilled.Failed(REFUSED)
         } catch (e: Exception) {
             return if (reply.started) Distilled.Failed(CUT) else Distilled.Retry(NOT_SENT)

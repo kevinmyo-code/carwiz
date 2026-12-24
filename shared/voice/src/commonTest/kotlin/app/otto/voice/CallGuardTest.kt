@@ -118,11 +118,11 @@ internal class CallGuardTest : CoordinatedCallTest() {
     }
 
     @Test
-    fun theMonthlyCapNeverSaysAnHourToday() = runTest {
+    fun theMonthlyCapSaysOutUntilNextMonthNotTodaysMinutes() = runTest {
         val refusal = DailyLimitReached(Instant.parse("2027-01-01T00:00:00Z"), UsageLimit.ThisMonthsSpend)
         val call = CoordinatedCall(this, twoTurns, modelRefusal = refusal, guard = guard(california))
         call.coordinator.call()
-        assertEquals(listOf<Goodbye>(Goodbye.OutOfMinutes(resetsAt = null)), call.speechOut.goodbyes)
+        assertEquals(listOf<Goodbye>(Goodbye.OutOfMonth), call.speechOut.goodbyes)
     }
 
     @Test

@@ -78,7 +78,7 @@ class CarChecksInAppTest {
         launch(recallTap)
         waitFor("2 recalls for this model")
         back()
-        tap("Check this car")
+        tap("Checks")
     }
 
     @Test
@@ -92,30 +92,30 @@ class CarChecksInAppTest {
     @Test
     fun theCarPageOpensItsOwnTestsWhichSayThatNoAdapterIsConnected() {
         launch()
-        tap("The car's own tests")
+        tap("Car tests")
         waitFor("Read again")
-        compose.onNodeWithText("Checks the car runs on itself as you drive.").assertExists()
+        compose.onNodeWithText("Tests the car runs while you drive.").assertExists()
         waitFor("The adapter is not connected.")
     }
 
     @Test
     fun aGuideOpenedFromALeakGoesBackToItsPlacesThenToTheFluids() {
         launch()
-        tap("Find a fluid leak")
+        tap("Fluid leaks")
         tap("Engine oil")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Where to look on this car"))
-        compose.onAllNodesWithText("Open the repair guide")[0].performScrollTo().performClick()
-        compose.onNodeWithText("Where to look on this car").assertDoesNotExist()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Likely spots"))
+        compose.onAllNodesWithText("Repair guide")[0].performScrollTo().performClick()
+        compose.onNodeWithText("Likely spots").assertDoesNotExist()
         back()
-        compose.onNodeWithText("Where to look on this car").assertExists()
+        compose.onNodeWithText("Likely spots").assertExists()
         back()
-        compose.onNodeWithText("What does the drip look like?").assertExists()
+        compose.onNodeWithText("Drip type").assertExists()
     }
 
     @Test
     fun editedDetailsAreSavedAndTheCarPageSaysSo() {
         launch()
-        tap("Edit details")
+        tap("Edit")
         compose.onNode(hasSetTextAction() and hasText("Model")).performScrollTo().performTextReplacement("330i")
         compose.onNodeWithText("Save").performClick()
         waitFor("Details saved")

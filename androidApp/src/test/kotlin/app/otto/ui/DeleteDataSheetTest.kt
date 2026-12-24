@@ -123,7 +123,7 @@ class DeleteDataSheetTest {
         compose.onNodeWithText(
             "Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. " +
                 "It also deletes this phone's install, voice turn records, uploaded call transcripts, diagnostic logs, diagnoses and fix results from Otto's server. " +
-                "Your appearance, Help improve Otto and Remember between calls settings stay.",
+                "Your appearance, Help improve Otto and Call memory settings stay.",
         ).assertExists()
         assertEquals(0, phoneDeletions)
     }

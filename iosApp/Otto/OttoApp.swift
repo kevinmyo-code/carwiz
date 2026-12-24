@@ -13,8 +13,6 @@ struct OttoApp: App {
     @StateObject private var carCheck: CarCheckModel
     @StateObject private var live: LiveModel
     @StateObject private var codes: CodesModel
-    @StateObject private var cars3d: Cars3dModel
-    @StateObject private var carWalk: CarWalkModel
     @StateObject private var pastCalls: PastCallsModel
     @StateObject private var driveHistory: DriveHistoryModel
     @StateObject private var homeWarmUp: HomeWarmUpModel
@@ -55,8 +53,6 @@ struct OttoApp: App {
         _carCheck = StateObject(wrappedValue: CarCheckModel(phone: phone))
         _live = StateObject(wrappedValue: LiveModel(phone: phone))
         _codes = StateObject(wrappedValue: CodesModel(phone: phone))
-        _cars3d = StateObject(wrappedValue: Cars3dModel(phone: phone))
-        _carWalk = StateObject(wrappedValue: CarWalkModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
         _driveHistory = StateObject(wrappedValue: DriveHistoryModel(phone: phone))
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
@@ -81,8 +77,6 @@ struct OttoApp: App {
                 .environmentObject(carCheck)
                 .environmentObject(live)
                 .environmentObject(codes)
-                .environmentObject(cars3d)
-                .environmentObject(carWalk)
                 .environmentObject(pastCalls)
                 .environmentObject(driveHistory)
                 .environmentObject(homeWarmUp)
@@ -112,7 +106,6 @@ struct OttoApp: App {
             phone.garage.shown(on: phase != .background && UIApplication.shared.applicationState != .background)
             if phase == .active {
                 notifications.refresh()
-                phone.car3d.resumeBuilds()
             }
         }
     }

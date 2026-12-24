@@ -1,5 +1,7 @@
 # The 3D car builder
 
+The app stopped using this builder on 2026-12-23, when Kevin [dropped the photo walk](../docs/architecture.md#what-the-photo-walk-left-on-a-phone). It stays online until no released app needs it.
+
 `car_builder` turns the photos from a walk around a car into the 3D car that the app shows. A folder of photos goes in, and one zip comes out. `machine.py`, `on_modal.py`, and `service.py` are the only files that know the cloud provider.
 
 It builds the practice truck on Modal in 6 minutes for $0.13. It has not seen a walk from the app yet. See [what is not proven](#what-is-not-proven).
@@ -15,8 +17,8 @@ uv pip install --python trainer/bin/python -r car_builder/requirements-trainer.t
 python -m car_builder <photos> <car.zip> --trainer-python trainer/bin/python
 ```
 
-- `<photos>` holds `walk.json` and its photos, as [the walk around the car](../docs/architecture.md#the-walk-around-the-car) describes.
-- `<car.zip>` holds `car.json` and `car.bin`, as [the 3D car](../docs/architecture.md#the-3d-car) describes.
+- `<photos>` holds `walk.json` and its photos, as [the walk around the car](https://github.com/kevinmyo-code/carwiz/blob/ddfa6aaa17615b743f92de888e2646a4288ffbb0/docs/architecture.md#the-walk-around-the-car) describes.
+- `<car.zip>` holds `car.json` and `car.bin`, as [the 3D car](https://github.com/kevinmyo-code/carwiz/blob/ddfa6aaa17615b743f92de888e2646a4288ffbb0/docs/architecture.md#the-3d-car) describes.
 
 The first run downloads the model weights. `CAR_BUILDER_WEIGHTS` names the folder for the two ONNX files, and `HF_HOME` names the one for the Hugging Face models. Each file or model is pinned by its hash or its commit in `weights.py`.
 

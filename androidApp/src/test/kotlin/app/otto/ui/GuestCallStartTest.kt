@@ -114,7 +114,7 @@ class GuestCallStartTest {
                 )
             }
         }
-        compose.onNodeWithText("Not mine, just check it").performScrollTo().performClick()
+        compose.onNodeWithText("Other car, don't save").performScrollTo().performClick()
         compose.waitForIdle()
         val guest = assertIs<CallCar.Guest>(started.single()).car
         assertEquals(listOf("P0300"), guest.scan?.codes?.map { it.code })
@@ -130,9 +130,9 @@ class GuestCallStartTest {
         runBlocking { garage.update { it.add(CarId("accord"), "Accord") } }
         val before = file.text
         showHome()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Not my car"))
-        compose.onNodeWithText("Not my car").performClick()
-        compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").assertExists()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Other car"))
+        compose.onNodeWithText("Other car").performClick()
+        compose.onNodeWithText("Not in your garage. Nothing is saved.").assertExists()
         compose.onNodeWithText("About Accord").assertDoesNotExist()
         compose.onNodeWithText("Call Otto").performClick()
         compose.waitForIdle()
@@ -147,7 +147,7 @@ class GuestCallStartTest {
         showHome()
         compose.onNodeWithText("Accord").performClick()
         compose.onNodeWithText("About Accord").assertExists()
-        compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").assertDoesNotExist()
+        compose.onNodeWithText("Not in your garage. Nothing is saved.").assertDoesNotExist()
         compose.onNodeWithText("Call Otto").performClick()
         compose.waitForIdle()
         assertEquals(CallCar.Garage, started.single())

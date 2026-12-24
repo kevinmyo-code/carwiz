@@ -77,7 +77,7 @@ class FocusCallScreenTest : CallScreenRig() {
     @Test
     fun aServiceHistoryWithNothingLoggedSaysSo() {
         show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.ServiceHistory(emptyList(), Units.UsCustomary))))
-        compose.onNodeWithText("Nothing logged yet.").assertExists()
+        compose.onNodeWithText("No entries yet.").assertExists()
     }
 
     @Test
@@ -223,7 +223,7 @@ class FocusCallScreenTest : CallScreenRig() {
     fun aGaugeAfterHangUpSaysTheCallEnded() {
         show(pickedUp.copy(deck = CardDeck.Empty.showing(coolant.copy(reading = GaugeReading.CallEnded))))
         compose.onNodeWithText("Call ended").assertExists()
-        compose.onNodeWithText("From the car, each second").assertDoesNotExist()
+        compose.onNodeWithText("Live from the car").assertDoesNotExist()
     }
 
     private fun stageShowing(text: String) = compose.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText(text)))

@@ -61,7 +61,7 @@ class FactoryOptionsShotsTest {
             BuildSection(checkNotNull(truck.buildFacts()))
             FactoryOptionsSection(sheet, onOpen = {}, Modifier.padding(top = OttoSpace.apart))
         }
-        compose.onNodeWithText(if (sheet == null) "Add its build sheet" else "See all 6").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(if (sheet == null) "Add build sheet" else "See all 6").performScrollTo().assertIsDisplayed()
         compose.activity.screen(name)
     }
 
@@ -74,7 +74,7 @@ class FactoryOptionsShotsTest {
 
     private fun paste(text: String) {
         compose.onNode(hasSetTextAction()).performTextReplacement(text)
-        compose.onNodeWithText("Find the options").performClick()
+        compose.onNodeWithText("Find options").performClick()
     }
 
     @Test fun noSheetInLight() = block("options-none-light", null)

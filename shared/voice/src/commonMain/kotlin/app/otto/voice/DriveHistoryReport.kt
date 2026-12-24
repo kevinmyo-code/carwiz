@@ -46,7 +46,7 @@ internal object DriveHistoryReport {
 
     private fun minutes(day: DrivenDay): String = day.driven.inWholeMinutes.takeIf { it > 0 }?.let { "$it min" } ?: "under 1 min"
 
-    private fun ReadingSpread.said(): String = "$name ${figure(low)} to ${figure(high)} $unit, average ${figure(average)} $unit"
+    private fun ReadingSpread.said(): String = "$name ${figure(low)} to ${figure(high)} $unit, average ${figure(average)} $unit${averageMeans?.let { " (${it.words})" }.orEmpty()}"
 
     private fun ReadingSpread.figure(value: Double): String = value.rounded(decimals, signed)
 

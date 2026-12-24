@@ -18,7 +18,7 @@ class FirstScreenWarmUpTest {
     fun aNewInstallWithNoCarAsksTheServerWhenItsFirstScreenOpens() {
         Robolectric.buildActivity(MainActivity::class.java).setup()
         compose.waitUntil(ASKS_WITHIN_MILLIS) { ShadowLog.getLogs().any { it.msg.startsWith("speech_warm") } }
-        compose.onNodeWithText("Set up your first car").assertExists()
+        compose.onNodeWithText("Add your first car").assertExists()
     }
 
     private companion object {

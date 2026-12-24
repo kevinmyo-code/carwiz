@@ -36,6 +36,7 @@ Rails.application.routes.draw do
   get "voice_tokens" => "voice_tokens#show"
   post "voice_tokens" => "voice_tokens#create"
   post "voice_talk" => "voice_talks#create"
+  post "account_stops" => "account_stops#create"
   put "push_registration" => "push_registrations#update"
   delete "push_registration" => "push_registrations#destroy"
   post "report_seals" => "report_seals#create"

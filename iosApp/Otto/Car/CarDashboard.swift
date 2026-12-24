@@ -3,7 +3,6 @@ import SwiftUI
 
 struct CarActions {
     let photo: CarPhotoActions
-    let in3d: CarIn3d?
     let scan: ScanActions
     let vinCheck: (String) -> String
     let onTypeVin: (String) -> Void
@@ -17,7 +16,6 @@ struct CarActions {
 
     static let ignored = CarActions(
         photo: CarPhotoActions(onPick: { _ in }, onRemove: {}, onCameraRefused: {}),
-        in3d: nil,
         scan: .ignored,
         vinCheck: { _ in "Empty" },
         onTypeVin: { _ in },
@@ -42,7 +40,7 @@ struct CarDashboard<Asks: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: OttoSpace.apart) {
-            CarStage(car: car.name, photo: car.photo, actions: actions.photo, in3d: actions.in3d)
+            CarStage(car: car.name, photo: car.photo, actions: actions.photo)
             glance
             findings
             upkeep

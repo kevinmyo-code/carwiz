@@ -107,7 +107,7 @@ class RecallsScreenTest {
     @Test
     fun theVinCheckOpensTheAgencysPage() {
         show(truckPack)
-        compose.onNodeWithText("Check your VIN at NHTSA").performClick()
+        compose.onNodeWithText("Check VIN at NHTSA").performClick()
         val opened = shadowOf(compose.activity).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW to "https://www.nhtsa.gov/recalls", opened.action to opened.dataString)
     }
@@ -116,7 +116,7 @@ class RecallsScreenTest {
     fun missingDetailsAreNamedAndLeadToTheForm() {
         show(RecallsShown.DetailsNeeded(listOf(CriticalDetail.Make, CriticalDetail.Model, CriticalDetail.Year)), car("GTI"))
         compose.onNodeWithText("Otto needs the make, model and year first.").assertExists()
-        compose.onNodeWithText("Edit details").performClick()
+        compose.onNodeWithText("Edit").performClick()
         assertEquals(listOf("edit"), taps)
     }
 
@@ -143,6 +143,6 @@ class RecallsScreenTest {
     @Test
     fun whileItLoadsItSaysWhatItIsDoing() {
         show(RecallsShown.Loading)
-        compose.onNodeWithText("Checking the safety agency's records.").assertExists()
+        compose.onNodeWithText("Loading recalls.").assertExists()
     }
 }

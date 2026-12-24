@@ -2,6 +2,8 @@ package app.otto.voice
 
 enum class GaugeMeaning(val words: String) {
     Normal("normal"),
+    NormalOnTheLeanSide("normal, on the lean side"),
+    NormalOnTheRichSide("normal, on the rich side"),
     WarmingUp("still warming up"),
     NotWarmingUp("below normal and not climbing"),
     BelowNormal("below normal, too soon to say if it is climbing"),

@@ -75,7 +75,7 @@ class CarCheckShotsTest {
     fun vinOnlyInDark() = shot("check-vin-only-dark", checked(), dark = true)
 
     @Test
-    fun theFootOfAVinOnlyCheckInLight() = shot("check-vin-only-foot-light", checked(), dark = false, upTo = "Not in your garage. Otto saves nothing about it.")
+    fun theFootOfAVinOnlyCheckInLight() = shot("check-vin-only-foot-light", checked(), dark = false, upTo = "Not in your garage. Nothing is saved.")
 
     @Test
     fun pluggedInInLight() = shot("check-plugged-in-light", pluggedIn, dark = false)
@@ -95,7 +95,7 @@ class CarCheckShotsTest {
 
     @Test
     @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 2f)
-    fun startAtTheLargestTextOnASmallPhone() = shot("check-start-large-light", CarCheck.Asking(), dark = false, upTo = "Look it up")
+    fun startAtTheLargestTextOnASmallPhone() = shot("check-start-large-light", CarCheck.Asking(), dark = false, upTo = "Look up VIN")
 
     @Test
     @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 2f)

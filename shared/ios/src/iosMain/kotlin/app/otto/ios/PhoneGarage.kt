@@ -3,6 +3,7 @@ package app.otto.ios
 import app.otto.cartools.FrameLookup
 import app.otto.cartools.frameFor
 import app.otto.garage.CarForm
+import app.otto.garage.CarLeftover
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
 import app.otto.garage.HistoryShare
@@ -215,7 +216,7 @@ class PhoneGarage internal constructor(
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 
-    fun delete(car: GarageCarView, onFileLeft: (CarFileLeft) -> Unit) = actions.delete(car.id) { left -> left.mapNotNull { it.fileLeft }.forEach(onFileLeft) }
+    fun delete(car: GarageCarView, onPhotoLeft: () -> Unit) = actions.delete(car.id) { left -> if (CarLeftover.Photo in left) onPhotoLeft() }
 
     fun photo(car: GarageCarView): String? = photos.existing(car.id)
 

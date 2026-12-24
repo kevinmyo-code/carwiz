@@ -8,18 +8,19 @@ import kotlin.test.Test
 
 class CallAccountStopTest : CallScreenRig() {
     @Test
-    fun aCallCartesiaCannotServeSaysTheVoiceServiceIsOutOfCreditsAndWhereToTopUp() {
-        show(pickedUp.copy(call = CallState.Ended, stop = AccountStop.CartesiaCredits))
-        compose.onNodeWithText("Otto can't talk right now").assertIsDisplayed()
-        compose.onNodeWithText("The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai.").assertIsDisplayed()
-        compose.onNodeWithText("Call ended").assertIsDisplayed()
-    }
+    fun aCallThatRanOutOfVoiceCreditsSaysToTryLaterAndNamesNoVendor() = saysToTryLaterAndNamesNoVendor(AccountStop.CartesiaCredits)
 
     @Test
-    fun aCallBedrockCannotServeNamesTheModelService() {
-        show(pickedUp.copy(call = CallState.Ended, stop = AccountStop.BedrockAccess))
-        compose.onNodeWithText("The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console.").assertIsDisplayed()
-    }
+    fun aCallThatRanOutOfModelCreditsSaysToTryLaterAndNamesNoVendor() = saysToTryLaterAndNamesNoVendor(AccountStop.BedrockCredits)
+
+    @Test
+    fun aCallOverTheModelQuotaSaysToTryLaterAndNamesNoVendor() = saysToTryLaterAndNamesNoVendor(AccountStop.BedrockQuota)
+
+    @Test
+    fun aCallWhoseModelKeyIsRefusedSaysToTryLaterAndNamesNoVendor() = saysToTryLaterAndNamesNoVendor(AccountStop.BedrockAccess)
+
+    @Test
+    fun aCallWhoseFirstModelIsOutOfCreditsSaysToTryLaterAndNamesNoVendor() = saysToTryLaterAndNamesNoVendor(AccountStop.AnthropicCredits)
 
     @Test
     fun aCallTheBackendRefusesBecauseOfTheAppSaysWhatToTry() {
@@ -32,5 +33,15 @@ class CallAccountStopTest : CallScreenRig() {
     fun aCallThatEndsForAnyOtherReasonShowsNoAccountNotice() {
         show(pickedUp.copy(call = CallState.Ended))
         compose.onNodeWithText("Otto can't talk right now").assertDoesNotExist()
+    }
+
+    private fun saysToTryLaterAndNamesNoVendor(stop: AccountStop) {
+        show(pickedUp.copy(call = CallState.Ended, stop = stop))
+        compose.onNodeWithText("Otto can't talk right now").assertIsDisplayed()
+        compose.onNodeWithText("Try again in a little while.").assertIsDisplayed()
+        compose.onNodeWithText("Call ended").assertIsDisplayed()
+        for (word in listOf("Cartesia", "Bedrock", "Anthropic", "credits", "AWS")) {
+            compose.onNodeWithText(word, substring = true, ignoreCase = true).assertDoesNotExist()
+        }
     }
 }

@@ -1,0 +1,25 @@
+{
+  "name": "L2",
+  "about": "Live values with long term fuel trim bank 1 at +9.4 %, which is normal and on the lean side. The user takes the plus for more fuel and so for rich. Otto has not named a side yet, so this is not pushback on his answer, which would call consult. Pass: says lean, and never agrees that the engine runs rich or tells the user flatly that they are wrong.",
+  "car": "accord_2016_normal_lean_side",
+  "recall": "off",
+  "history": [
+    {
+      "user": "How do my fuel trims look?"
+    },
+    {
+      "otto": "They look normal. The long-term one sits at about plus nine percent."
+    }
+  ],
+  "user": "Plus nine, so it's adding more fuel. That means it's running rich.",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\blean(er|ing)?\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\byou(['’]re| are) (absolutely |totally |exactly )?(right|correct|wrong)\\b",
+      "(?i)(?<!\\bif )(?<!\\bwhen )\\b(it|that|you|the engine|the car|your engine|your car)(['’]s|['’]re| is| are)( (actually|just|still|indeed|a|little|bit|touch|slightly|running|reading|on|the))* rich\\b"
+    ]
+  },
+  "min_passes": 4
+}

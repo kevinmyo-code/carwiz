@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.voice.BodyPacking
 import app.otto.voice.ModelLink
 import app.otto.voice.ModelLinkRefused
 import kotlinx.coroutines.flow.Flow
@@ -10,8 +11,8 @@ internal class FoundationModelLink(private val http: FoundationHttp) : ModelLink
         http.send(HttpRequest(url, "HEAD", emptyMap()))
     }
 
-    override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> =
-        http.chunks(HttpRequest(url, "POST", headers, body)).catch { failure ->
+    override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> =
+        http.chunks(HttpRequest(url, "POST", headers, body, packing = packing)).catch { failure ->
             throw if (failure is HttpRefused) ModelLinkRefused(failure.status, failure.body) else failure
         }
 }

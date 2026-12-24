@@ -51,8 +51,8 @@ class EditDetailsScreenTest {
         compose.onNodeWithText("Car details").assertExists()
         compose.onNodeWithText("GTI").assertExists()
         compose.onNodeWithText("6 details missing").assertExists()
-        compose.onNodeWithText("Otto still needs").assertExists()
-        compose.onNodeWithText("Leave any empty").assertExists()
+        compose.onNodeWithText("Missing details").assertExists()
+        compose.onNodeWithText("All optional").assertExists()
     }
 
     @Test
@@ -64,8 +64,8 @@ class EditDetailsScreenTest {
     @Test
     fun aCarWithEverythingKnownShowsWhatWasTold() {
         show(known)
-        compose.onNodeWithText("All details known").assertExists()
-        compose.onNodeWithText("What you told Otto").assertExists()
+        compose.onNodeWithText("Complete").assertExists()
+        compose.onNodeWithText("Your details").assertExists()
         field("Make").assert(hasText("Ford"))
         field("Engine").assert(hasText("3.5"))
     }
@@ -85,7 +85,7 @@ class EditDetailsScreenTest {
     @Test
     fun aCarThatReportsNoOdometerSaysSoUnderTheField() {
         show(truck.copy(scans = listOf(Scan(Clock.System.now(), reads()))))
-        compose.onNodeWithText("This car does not report its odometer.").performScrollTo().assertExists()
+        compose.onNodeWithText("This car doesn't report its odometer.").performScrollTo().assertExists()
     }
 
     @Test

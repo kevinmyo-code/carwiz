@@ -50,8 +50,8 @@ class HealthHistoryScreenTest {
         find("No codes since Nov\u00A021")
         find("All clear on the last scan, Dec 20.")
         find("Gas cap replaced")
-        find("Fixed it. P0456 stayed away.")
-        find("Didn't fix it. P0171 came back Aug 16.")
+        find("Fixed. No P0456 since.")
+        find("Not fixed. P0171 came back Aug 16.")
         find("Earlier")
         find("Last seen Mar 2, 2026")
     }
@@ -72,7 +72,7 @@ class HealthHistoryScreenTest {
         find("3 codes on, the first since Dec\u00A08")
         find("Found on the last scan, Dec 18.")
         hear("P0302, ${meaning("P0302")}. Pending Dec 8 to Dec 12. Stored Dec 12 to Dec 18. Repair Dec 14. On now")
-        find("Too soon to tell. Otto checks it with each scan.")
+        find("Too soon to tell. Each scan checks it.")
         compose.onNodeWithText("Earlier").assertDoesNotExist()
     }
 

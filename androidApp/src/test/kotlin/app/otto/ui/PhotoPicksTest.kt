@@ -40,7 +40,7 @@ class PhotoPicksTest {
             OttoTheme { CallPhotoButton(onChosen = {}, onTrouble = { troubles += it }) }
         }
         compose.onNodeWithText("Photo").performClick()
-        compose.onNodeWithText("Take a photo").performClick()
+        compose.onNodeWithText("Camera").performClick()
         compose.waitForIdle()
     }
 

@@ -42,7 +42,7 @@ class TakeCarScreenTest {
         compose.onNodeWithText("84,210", substring = true).assertExists()
         compose.onNodeWithText("from a phone that runs the real Otto app", substring = true).assertExists()
         compose.onNodeWithText("Otto did not check them", substring = true).performScrollTo().assertExists()
-        compose.onNodeWithText("Add this car").performClick()
+        compose.onNodeWithText("Add car").performClick()
         assertEquals(listOf("add"), done)
     }
 
@@ -57,7 +57,7 @@ class TakeCarScreenTest {
     fun aCarTheyAlreadyHaveGetsTheHistory() {
         show(offered(joins = mine))
         compose.onNodeWithText("You already have this car as My Corolla", substring = true).performScrollTo().assertExists()
-        compose.onNodeWithText("Add the history").performClick()
+        compose.onNodeWithText("Add history").performClick()
         assertEquals(listOf("add"), done)
     }
 
@@ -78,7 +78,7 @@ class TakeCarScreenTest {
     @Test
     fun aTakenLinkOnlyCloses() {
         show(Taking.Ended(TakeEnd.Taken))
-        compose.onNodeWithText("Someone already took this car").assertExists()
+        compose.onNodeWithText("Already claimed").assertExists()
         compose.onNodeWithText("Try again").assertDoesNotExist()
         compose.onNodeWithText("Close").performClick()
         assertEquals(listOf("close"), done)
@@ -88,7 +88,7 @@ class TakeCarScreenTest {
     fun aCarIsNotAddedDuringACall() {
         show(offered(), callLive = true)
         compose.onNodeWithText("You can add this car after the call.").assertExists()
-        compose.onNodeWithText("Add this car").assertIsNotEnabled()
+        compose.onNodeWithText("Add car").assertIsNotEnabled()
     }
 
     @Test

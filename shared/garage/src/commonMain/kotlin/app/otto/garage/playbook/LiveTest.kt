@@ -37,7 +37,7 @@ sealed class LiveTest {
         val runs = steps.mapNotNull { step -> frames.lastRun(step, needed, warmFloor)?.let { step to it } }.toMap()
         val missing = steps.filter { it !in runs }
         if (missing.isNotEmpty()) return LiveTestResult.StepsMissing(missing)
-        return LiveTestResult.Verdict(findings(runs, needed, Seen(live.oxygenSensors, misfires, car)))
+        return LiveTestResult.Verdict(findings(runs, needed, Seen(live.oxygenSensors, misfires, car, supported)))
     }
 
     companion object {
@@ -54,7 +54,9 @@ sealed interface Preparation {
     data object EngineRunning : Preparation
 }
 
-internal data class Seen(val layout: OxygenSensorLayout, val misfires: MisfireCounts, val car: CarDetails)
+internal data class Seen(val layout: OxygenSensorLayout, val misfires: MisfireCounts, val car: CarDetails, val supported: Set<LivePid>) {
+    val reportsAirflow: Boolean get() = LivePid.MassAirFlow in supported
+}
 
 internal sealed interface Needs {
     data class Blocked(val why: CannotRunWhy) : Needs

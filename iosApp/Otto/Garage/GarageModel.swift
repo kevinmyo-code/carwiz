@@ -244,8 +244,8 @@ final class GarageModel: ObservableObject {
 
     func delete(_ car: GarageShown.Car) {
         guard let source = car.source else { return }
-        garage.delete(car: source) { [weak self] left in
-            self?.photoNotChanged(AboutCarWords.notRemoved(left))
+        garage.delete(car: source) { [weak self] in
+            self?.photoNotChanged(AboutCarWords.photoNotRemoved)
         }
     }
 

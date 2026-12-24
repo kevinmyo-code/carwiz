@@ -40,11 +40,8 @@ enum CallWords {
 
     static func stopped(_ stop: AccountStop) -> String {
         switch stop {
-        case AccountStop.cartesiacredits: Words.callAccountCartesiaCredits
-        case AccountStop.bedrockcredits: Words.callAccountBedrockCredits
-        case AccountStop.bedrockquota: Words.callAccountBedrockQuota
         case AccountStop.appunconfirmed: Words.callAccountAppUnconfirmed
-        default: Words.callAccountBedrockAccess
+        default: Words.callAccountTryLater
         }
     }
 }

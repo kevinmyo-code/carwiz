@@ -27,6 +27,7 @@ struct Field: View {
                     .accessibilityLabel(label)
                 if let unit {
                     OttoText(unit, .heading, color: OttoColors.muted)
+                        .fixedSize()
                         .accessibilityHidden(true)
                 }
             }

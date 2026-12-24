@@ -57,7 +57,7 @@ class BmwCodesShotsTest {
                 }
             }
         }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Ask Otto what it means.", substring = true))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Ask Otto about it.", substring = true))
         val palette = if (dark) OttoColors.Dark else OttoColors.Light
         compose.activity.screen("car-bmw-codes-${if (dark) "dark" else "light"}").apply {
             assertCorner(palette.page)

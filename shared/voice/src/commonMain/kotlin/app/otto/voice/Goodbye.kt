@@ -11,6 +11,14 @@ sealed interface Goodbye {
         override val wire: String = "out_of_minutes"
     }
 
+    data object OutOfMonth : Goodbye {
+        override val wire: String = "out_of_month"
+    }
+
+    data object CannotTalk : Goodbye {
+        override val wire: String = "cannot_talk"
+    }
+
     data object Idle : Goodbye {
         override val wire: String = "idle"
     }

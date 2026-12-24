@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="open_trouble_code">Open trouble code</string>
-    <string name="code_causes">What usually causes it</string>
-    <string name="code_fix">The fix</string>
+    <string name="code_causes">Common causes</string>
+    <string name="code_fix">Fix</string>
     <string name="code_fix_cost">Usually $%1$,d to $%2$,d in the US</string>
     <string name="code_also_covers">Also covers %1$s</string>
-    <string name="code_test">Test it yourself</string>
+    <string name="code_test">DIY test</string>
     <plurals name="code_test_steps_left">
         <item quantity="one">%1$d step left</item>
         <item quantity="other">%1$d steps left</item>
     </plurals>
     <string name="code_test_not_warm">Engine at %1$s. Warm it to %2$s first.</string>
     <string name="code_bulletins">Repair bulletins</string>
-    <string name="code_owner_reports">What owners report</string>
-    <string name="code_no_playbook">Otto has no repair notes for this code. Call him and he can look deeper.</string>
-    <string name="code_deeper_look">Take a deeper look</string>
-    <string name="code_deeper_look_about">Otto calls and digs into this code.</string>
-    <string name="code_when_set">When the code set</string>
+    <string name="code_owner_reports">Owner reports</string>
+    <string name="code_no_playbook">No repair notes for this code. Call Otto to look deeper.</string>
+    <string name="code_deeper_look">Deeper look</string>
+    <string name="code_deeper_look_about">Call Otto about this code</string>
+    <string name="code_when_set">Freeze frame</string>
 </resources>

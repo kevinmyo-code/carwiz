@@ -28,7 +28,6 @@ class AppModels(
     val reportIssue: ReportIssueViewModel,
     val driveHistory: DriveHistoryViewModel,
     val handover: HandoverViewModel,
-    val car3d: Car3dKit,
     val checks: OwnCarCheckPages,
 )
 

@@ -48,7 +48,7 @@ class AddBuildSheetTest {
 
     private fun paste(text: String) {
         compose.onNode(hasSetTextAction()).performTextReplacement(text)
-        compose.onNodeWithText("Find the options").performClick()
+        compose.onNodeWithText("Find options").performClick()
     }
 
     private fun reads(text: PhotoText) {
@@ -63,9 +63,9 @@ class AddBuildSheetTest {
     @Test
     fun aPastedListIsCheckedLineByLineAndSaved() {
         show()
-        compose.onNodeWithText("Find the options").assertIsNotEnabled()
+        compose.onNodeWithText("Find options").assertIsNotEnabled()
         paste("S205A Automatic gearbox\nS248A Heated steering wheel\nCall us today")
-        compose.onNodeWithText("Check the options").assertExists()
+        compose.onNodeWithText("Review options").assertExists()
         compose.onNodeWithContentDescription("Remove Call us today").performScrollTo().performClick()
         compose.onNodeWithText("Call us today").assertDoesNotExist()
         save().performClick()
@@ -76,7 +76,7 @@ class AddBuildSheetTest {
     @Test
     fun aPhotoOfTheWindowStickerGivesTheOptions() {
         show()
-        compose.onNodeWithText("Take a photo").performClick()
+        compose.onNodeWithText("Camera").performClick()
         compose.onNodeWithText("Reading the photo").assertExists()
         reads(PhotoText(listOf("Twin panel moonroof $1,495", "Tow package $995")))
         save().performClick()
@@ -86,7 +86,7 @@ class AddBuildSheetTest {
     @Test
     fun aPhotoFromTheGalleryGivesTheOptions() {
         show()
-        compose.onNodeWithText("Choose a photo").performClick()
+        compose.onNodeWithText("Gallery").performClick()
         compose.runOnIdle { assertEquals(listOf(pickedFromGallery), reader.asked) }
         reads(PhotoText(listOf("Sunroof")))
         compose.onNodeWithText("Sunroof").assertExists()
@@ -95,20 +95,20 @@ class AddBuildSheetTest {
     @Test
     fun aPhotoWithNoOptionsSaysSoAndStaysReadyForAnother() {
         show()
-        compose.onNodeWithText("Choose a photo").performClick()
+        compose.onNodeWithText("Gallery").performClick()
         reads(PhotoText(listOf("$1,200")))
-        compose.onNodeWithText("Otto found no options in that.", substring = true).assertExists()
+        compose.onNodeWithText("No options found.", substring = true).assertExists()
         paste("Sunroof")
-        compose.onNodeWithText("Check the options").assertExists()
+        compose.onNodeWithText("Review options").assertExists()
     }
 
     @Test
     fun aPhotoThatCouldNotBeReadIsNotTakenForOneWithNoOptions() {
         show()
-        compose.onNodeWithText("Choose a photo").performClick()
+        compose.onNodeWithText("Gallery").performClick()
         reads(PhotoText(listOf("2T1BURHE0JC000001"), PhotoTextProblem.Unreadable))
-        compose.onNodeWithText("Otto could not open that photo.", substring = true).assertExists()
-        compose.onNodeWithText("Otto found no options in that.", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Couldn't open that photo.", substring = true).assertExists()
+        compose.onNodeWithText("No options found.", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -117,7 +117,7 @@ class AddBuildSheetTest {
         paste("VIN 19XFC2F59GE000002\nSunroof")
         compose.onNodeWithText("This sheet names a different VIN, ending 0002. Yours ends 0001.").assertExists()
         save().assertDoesNotExist()
-        compose.onNodeWithText("It is this car").performClick()
+        compose.onNodeWithText("Save anyway").performClick()
         assertEquals(listOf(PrintedSheet(options(null to "Sunroof"), vin = null)), saved)
     }
 

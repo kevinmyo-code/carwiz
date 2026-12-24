@@ -135,15 +135,15 @@ class SentenceSpeechTest {
     fun theUsersFinalWordsBringAQuickAcknowledgementBeforeTheAnswer() = runTest {
         val parts = parts()
         parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
-        val heard = CompletableDeferred<String>()
+        val heard = CompletableDeferred<FinalWords>()
         launch {
             delay(350)
-            heard.complete("My check engine light came on")
+            heard.complete(FinalWords("My check engine light came on", guessReady = false))
         }
         parts.speech.speak(flow { delay(400); emit(ReplyText("One.", Tone.Advisor)) }, heard = heard) {}
         val ack = parts.speaker.played.first()
         assertEquals(350L, ack.atMs)
-        val kind = listOf(ClipKind.Ack, ClipKind.NotedAck).single { clip(ack.what) in FakeClipLibrary.recorded.getValue(it) }
+        val kind = FakeClipLibrary.recorded.entries.single { (_, clips) -> clips.any { it.id == ack.what } }.key
         assertEquals(listOf(TurnMark.AckPlayed(kind, 650.milliseconds)), marks.all<TurnMark.AckPlayed>())
         assertEquals(listOf(FakeSpeaker.Played(650, "audio", ack.heardAtMs + 800)), parts.speaker.played.drop(1))
     }
@@ -151,10 +151,10 @@ class SentenceSpeechTest {
     @Test
     fun answerTextThatCameBeforeTheWordsWereFinalSkipsTheAcknowledgement() = runTest {
         val parts = parts(firstAudioMs = 700)
-        val heard = CompletableDeferred<String>()
+        val heard = CompletableDeferred<FinalWords>()
         launch {
             delay(500)
-            heard.complete("My check engine light came on")
+            heard.complete(FinalWords("My check engine light came on", guessReady = false))
         }
         parts.speech.speak(flow { delay(200); emit(ReplyText("One.", Tone.Advisor)) }, heard = heard) {}
         assertEquals(listOf(900L), parts.speaker.played.map { it.atMs })

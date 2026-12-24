@@ -98,7 +98,7 @@ class OttoServiceTest {
     @Test
     fun aHeldLinkShowsOttoIsWatchingTheCarWithADisconnectAction() {
         val service = start(aWatch)
-        assertEquals("Otto is watching GTI", service.shown().title())
+        assertEquals("Monitoring GTI", service.shown().title())
         assertEquals("Disconnect", service.shown().action().title)
     }
 
@@ -126,13 +126,13 @@ class OttoServiceTest {
     @Test
     fun aWaitingWatchSaysOttoConnectsWhenTheAdapterIsInRange() {
         val service = start(BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = false)))
-        assertEquals("Waiting for OBDLink CX. Otto connects when it is in range.", service.shown().text())
+        assertEquals("Waiting for OBDLink CX. Connects when in range.", service.shown().text())
     }
 
     @Test
     fun aCallWithAWatchKeepsTheCallText() {
         val service = start(BackgroundWork(AudioMode.Speaker, watching = Watching("GTI", "OBDLink CX", connected = true)))
-        assertEquals("Tap to go back to the call.", service.shown().text())
+        assertEquals("Tap to return.", service.shown().text())
     }
 
     @Test
@@ -156,7 +156,7 @@ class OttoServiceTest {
     fun endingTheCallSwitchesTheNotificationToTheWatch() {
         val service = start(BackgroundWork(AudioMode.Speaker, watching = Watching("GTI", "OBDLink CX", connected = true)))
         service.tap(service.shown().action())
-        assertEquals("Otto is watching GTI", service.shown().title())
+        assertEquals("Monitoring GTI", service.shown().title())
         assertFalse(service.stopped())
     }
 
@@ -194,7 +194,7 @@ class OttoServiceTest {
         assertFalse(service.stopped())
         app.work.value = aWatch
         idle()
-        assertEquals("Otto is watching GTI", service.shown().title())
+        assertEquals("Monitoring GTI", service.shown().title())
         assertFalse(service.stopped())
     }
 

@@ -16,6 +16,16 @@ of a turn add up to its first audio:
 The first audio is when the user hears it. The answer waits behind an ack or a filler that still plays, and the log line
 gives that wait as behind_sound_ms. Older logs lack the field, and their audio counts from when it reached the speaker.
 
+silence_cut is the silence that the voice started with and that the app left out, as the time it would have played. The
+first audio is then the first word. Right behind an ack the app leaves out less, and the rest of the silence still plays
+first. It shows - when nothing was left out. The first word then came about 0.1 s after the first audio, as in all logs
+from before this line existed.
+
+behind shows how far the app was behind the microphone when it ended the turn: the time since the last word, less the
+quiet that the app had heard by then. Up to about 50 ms is normal, because the wait for the next piece of sound is in it.
+It shows - in logs from before the app wrote both times. Those logs count only the quiet, so all their times since the
+last word are too short by as much as the app was behind.
+
 A turn also shows its ack, the short clip that plays while the answer is on its way. The first sound is the ack or the
 answer, whichever came first. connection is the part of the model request that the model's service did not count as its
 own, so the phone's connection took it. tools lists the look-ups that the model asked for before Otto spoke, and ahead
@@ -52,12 +62,12 @@ TIMING = frozenset({
     "greeting_heard", "heard_no_words", "mic off", "mic on", "model_first_token", "model_prime", "model_prime failed",
     "model_request start", "model_rewarm", "model_rewarm failed", "model_round_empty", "model_stand_in",
     "model_tool_refused", "nod_waited", "opening_skipped", "pickup", "playback_end", "reply_cut", "resume_resay",
-    "resume_resay dropped", "route", "speaker off", "speaker on", "speculation discarded", "speculation kept",
-    "speculation start", "speculation start on_pause", "still_there", "stt_activity_end sent", "stt_final",
-    "stt_final_from_interim", "stt_final_piece", "stt_interim", "stt_set_up_wait", "stt_warm replaced", "timed_out",
-    "tone", "tone_guard", "tool", "tool_answer", "tts_first_text", "tts_socket replaced", "turn_dropped",
-    "turn_end_check_failed", "turn_let_go", "turn_listener_failed", "turn_over", "turn_start", "typed_turn", "user_cue",
-    "vendor_failed",
+    "resume_resay dropped", "route", "silence_cut", "speaker off", "speaker on", "speculation discarded",
+    "speculation kept", "speculation start", "speculation start on_pause", "still_there", "stt_activity_end sent",
+    "stt_final", "stt_final_from_interim", "stt_final_piece", "stt_flush answered", "stt_flush sent", "stt_interim",
+    "stt_set_up_wait", "stt_warm replaced", "timed_out", "tone", "tone_guard", "tool", "tool_answer", "tts_first_text",
+    "tts_socket replaced", "turn_dropped", "turn_end_check", "turn_end_check_failed", "turn_let_go",
+    "turn_listener_failed", "turn_over", "turn_start", "typed_turn", "user_cue", "vendor_failed",
 })
 
 
@@ -88,10 +98,12 @@ class Turn:
     reason: str
     last_word: int
     end: int
+    behind: int | None = None
     final: int | None = None
     ack: int | None = None
     text: int | None = None
     audio: int | None = None
+    silence_cut: int | None = None
     saved: int | None = None
     guesses: int = 0
     model_answered: bool = False
@@ -169,6 +181,11 @@ def came_before_the_words(asked: Asked, turn: Turn) -> bool:
     return asked.first_chunk is not None and turn.text is not None and asked.at <= turn.text
 
 
+def behind_the_microphone(end: Line) -> int | None:
+    heard = end.ms("silence_ms")
+    return None if heard is None else end.ms("after_last_word_ms") - heard
+
+
 def turns(lines: list[Line]) -> list[Turn]:
     found: list[Turn] = []
     turn: Turn | None = None
@@ -183,7 +200,8 @@ def turns(lines: list[Line]) -> list[Turn]:
             if turn and line.kind == "speculation start":
                 turn.guesses = guesses
         elif line.kind == "end_of_turn":
-            turn = Turn(line.values["reason"], line.at - line.ms("after_last_word_ms"), line.at, guesses=guesses)
+            last_word = line.at - line.ms("after_last_word_ms")
+            turn = Turn(line.values["reason"], last_word, line.at, behind_the_microphone(line), guesses=guesses)
             found.append(turn)
         elif line.kind in NOT_SPOKEN:
             turn = None
@@ -208,6 +226,8 @@ def turns(lines: list[Line]) -> list[Turn]:
             (turn.tools if turn.model_answered else turn.ahead).append(line.values.get("name", ""))
         elif line.kind == "tts_first_text" and turn.text is None:
             turn.text = turn.last_word + line.ms("after_last_word_ms")
+        elif line.kind == "silence_cut" and turn.text is not None and turn.audio is None:
+            turn.silence_cut = line.ms("ms")
         elif line.kind == "first_audio" and turn.audio is None:
             turn.audio = turn.last_word + line.ms("after_last_word_ms") + (line.ms("behind_sound_ms") or 0)
     sent = requests(lines)
@@ -229,7 +249,9 @@ def shown(name: str, number: int, turn: Turn) -> str:
     looked_up = "".join(f" {when}={'+'.join(names)}" for when, names in (("ahead", turn.ahead), ("tools", turn.tools)) if names)
     return (
         f"{name} turn={number} audio={audio} ack={ack} {spent} end={turn.end - turn.last_word}/{turn.reason} "
-        f"last_words={final} guesses={turn.guesses} saved={'-' if turn.saved is None else turn.saved} cached={cached} connection={connection}{looked_up}"
+        f"behind={'-' if turn.behind is None else turn.behind} last_words={final} guesses={turn.guesses} "
+        f"saved={'-' if turn.saved is None else turn.saved} cached={cached} connection={connection} "
+        f"silence_cut={'-' if turn.silence_cut is None else turn.silence_cut}{looked_up}"
         f"{' by=stand_in' if turn.by_stand_in else ''}"
         f"{'' if turn.let_go is None else f' let_go={turn.let_go}'}"
         f"{'' if turn.nod_waited is None else f' nod_waited={turn.nod_waited}'}"

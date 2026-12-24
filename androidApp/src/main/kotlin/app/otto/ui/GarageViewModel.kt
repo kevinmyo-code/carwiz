@@ -240,7 +240,5 @@ class GarageViewModel(
 private val CarLeftover.trouble: CarPhotoTrouble?
     get() = when (this) {
         CarLeftover.Photo -> CarPhotoTrouble.NotRemoved
-        CarLeftover.Model3d -> CarPhotoTrouble.ModelNotRemoved
-        CarLeftover.Walk -> CarPhotoTrouble.WalkNotRemoved
         CarLeftover.Notes, CarLeftover.Drives, CarLeftover.Reports -> null
     }

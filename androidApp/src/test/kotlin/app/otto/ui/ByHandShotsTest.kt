@@ -90,9 +90,9 @@ class ByHandShotsTest(private val look: String, private val dark: Boolean, priva
 
     @Test fun toolsSheet() = sheet("memory-tools-sheet", "Tools")
 
-    @Test fun shopSheet() = sheet("memory-shop-sheet", "Your shop")
+    @Test fun shopSheet() = sheet("memory-shop-sheet", "Shop")
 
-    @Test fun rememberSheet() = sheet("memory-remember-sheet", "Add something to remember") {
+    @Test fun rememberSheet() = sheet("memory-remember-sheet", "Add note") {
         compose.onNode(hasSetTextAction()).performTextReplacement("Call me on 555 123 4567 8901")
         compose.onNodeWithText("Save").performClick()
     }

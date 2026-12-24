@@ -14,7 +14,9 @@
     "IdleGoodbye": 1,
     "WrapUp": 1,
     "OutOfMinutes": 1,
-    "ResetTime": 1
+    "ResetTime": 1,
+    "OutOfMonth": 1,
+    "CannotTalk": 1
   },
   "gates_ms": {
     "Pickup": [400, 4000],
@@ -31,7 +33,9 @@
     "IdleGoodbye": [1000, 5000],
     "WrapUp": [2500, 9000],
     "OutOfMinutes": [1200, 5000],
-    "ResetTime": [700, 3500]
+    "ResetTime": [700, 3500],
+    "OutOfMonth": [1200, 6000],
+    "CannotTalk": [1200, 6000]
   },
   "tones": {
     "Pickup": "Relaxed",
@@ -48,7 +52,9 @@
     "IdleGoodbye": "Relaxed",
     "WrapUp": "Relaxed",
     "OutOfMinutes": "Sorry",
-    "ResetTime": "Sorry"
+    "ResetTime": "Sorry",
+    "OutOfMonth": "Sorry",
+    "CannotTalk": "Sorry"
   },
   "lines": [
     {"kind": "Pickup", "words": "Hey, it's Otto."},
@@ -106,6 +112,8 @@
     {"kind": "ResetTime", "words": "They reset at 8 PM."},
     {"kind": "ResetTime", "words": "They reset at 9 PM."},
     {"kind": "ResetTime", "words": "They reset at 10 PM."},
-    {"kind": "ResetTime", "words": "They reset at 11 PM."}
+    {"kind": "ResetTime", "words": "They reset at 11 PM."},
+    {"kind": "OutOfMonth", "words": "Sorry, you're out of talk time until next month. Call me back then."},
+    {"kind": "CannotTalk", "words": "Sorry, I can't talk right now. Try me again in a little while."}
   ]
 }

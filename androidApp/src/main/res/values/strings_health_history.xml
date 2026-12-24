@@ -37,11 +37,11 @@
     <string name="health_spoken_on">On</string>
     <string name="health_spoken_day">%1$s %2$s</string>
     <string name="health_spoken_days">%1$s %2$s to %3$s</string>
-    <string name="health_stayed_away">Fixed it. %1$s stayed away.</string>
-    <string name="health_came_back">Didn\'t fix it. %1$s came back %2$s.</string>
-    <string name="health_came_back_later">It worked at first. %1$s came back %2$s.</string>
+    <string name="health_stayed_away">Fixed. No %1$s since.</string>
+    <string name="health_came_back">Not fixed. %1$s came back %2$s.</string>
+    <string name="health_came_back_later">Fixed at first. %1$s came back %2$s.</string>
     <string name="health_you_said_worked">You said it worked.</string>
     <string name="health_you_said_failed">You said it didn\'t work.</string>
     <string name="health_too_soon">Too soon to tell.</string>
-    <string name="health_too_soon_scans">Too soon to tell. Otto checks it with each scan.</string>
+    <string name="health_too_soon_scans">Too soon to tell. Each scan checks it.</string>
 </resources>
