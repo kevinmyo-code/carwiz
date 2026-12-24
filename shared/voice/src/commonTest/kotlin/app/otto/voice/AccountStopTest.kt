@@ -73,6 +73,18 @@ internal class AccountStopTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun theAccountThatStopsACallIsReportedOnceBeforeOttoSaysGoodbye() = runTest {
+        val stops = mutableListOf<Pair<AccountStop, List<String>>>()
+        lateinit var parts: OttoCallParts
+        parts = OttoCallParts(this, AudioMode.ChatOnly, failingRounds = mapOf(0 to refused(AccountStop.BedrockCredits)), accounts = { stops += it to parts.call.transcript.value.map { line -> line.text } })
+
+        parts.call.run(CallAsk.findCause(listOf("P0420")))
+
+        assertEquals(listOf(AccountStop.BedrockCredits to listOf("Help me find the cause of P0420.")), stops)
+        assertEquals(AccountStop.BedrockCredits, parts.call.stop.value)
+    }
+
+    @Test
     fun theStopIsLoggedWithItsAccountAndReason() {
         val lines = mutableListOf<String>()
         TurnMarkLog { lines += it }.mark(TurnMark.CallStopped(AccountStop.CartesiaCredits))

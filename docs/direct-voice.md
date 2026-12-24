@@ -200,7 +200,7 @@ The dry run lists the stale clips and their cost, and the cost if every clip nee
 
 On 2026-12-18 the Cartesia account ran out of credits mid-call. Every turn failed, and Otto apologised on each one. Now a refusal that means the account itself cannot serve calls ends the call at once, with no apology. Otto says one fixed clip, "Sorry, I can't talk right now. Try me again in a little while." The clip plays from the phone's own files, so it needs no vendor. The call screen on both apps shows "Otto can't talk right now" with the screen line from the table. A user cannot fix a vendor's account, so neither the clip nor the screen names a vendor or its credits. The voice log names both.
 
-Anthropic is not in the table. When its account is out of credit, or its workspace is at the monthly limit, [the stand-in](#when-anthropic-is-away) takes the call. The Bedrock rows count only while the stand-in answers.
+Anthropic's row ends no call. When its account is out of credit, or its workspace is at the monthly limit, [the stand-in](#when-anthropic-is-away) takes the call, and the user notices nothing. The Bedrock rows end a call only while the stand-in answers.
 
 | Vendor | Refusal | Stop | Screen line |
 | --- | --- | --- | --- |
@@ -208,13 +208,26 @@ Anthropic is not in the table. When its account is out of credit, or its workspa
 | Bedrock | HTTP 402 | `BedrockCredits` | "Try again in a little while." |
 | Bedrock | A service quota, or a daily token limit such as "Too many tokens per day" | `BedrockQuota` | "Try again in a little while." |
 | Bedrock | HTTP 403 or `accessDeniedException` | `BedrockAccess` | "Try again in a little while." |
+| Anthropic | HTTP 402, HTTP 400 with "credit balance is too low" or "API usage limits", or HTTP 429 with `enforced_spend_limit_reached` | `AnthropicCredits` | None, because the call goes on |
 | Otto's backend | HTTP 403 with `why: app_check`, again after a new proof | `AppUnconfirmed` | "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again." |
 
 `CartesiaAccount` in `shared/cartesia` and `BedrockAccount` in `shared/bedrock` read the refusal and throw `AccountRefused` with an `AccountStop` from `shared/voice`. A call part or a warm-up that fails this way ends the call, as `DailyLimitReached` does, and `OttoCall.stop` holds the reason for the screens. Any other failure, such as a timeout, a closed socket, or throttling that clears, still costs only its turn and an apology. `AppUnconfirmed` is not about a vendor's account. `BackendVoiceKeys` in `shared/backend` throws it when the backend refuses the phone's [app check](app-check.md), which it does only once Kevin turns that on. A check that a passing trouble cut short costs only its turn.
 
 A Cartesia 401 or 403 stays a passing failure. The phone's Cartesia token comes from the backend, so a 401 there means the token, not the account. When the backend's own Cartesia key is refused, `POST /voice_tokens` fails, and the call fails at its warm-up with `BackendRefused`.
 
-The voice log gets `call_stopped` with the account and the reason, such as `call_stopped account=cartesia reason=credits`, and then `goodbye why=cannot_talk`. Once the account has credits or access again, the same build works with no reinstall.
+The voice log gets `call_stopped` with the account and the reason, such as `call_stopped account=cartesia reason=credits`, and then `goodbye why=cannot_talk`. For Anthropic it gets the `model_stand_in` line instead. Once the account has credits or access again, the same build works with no reinstall.
+
+### How Kevin hears about it
+
+Users see no vendor's name, so the phone tells the backend, and the backend opens a GitHub issue that says which account stopped and where to top it up. [The email](../backend/README.md#send-the-email) about each issue is off for now. Each kind of stop opens at most one issue a day, for all phones together. See [account stops](../backend/README.md#account-stops).
+
+The phone reports a stop through the `AccountWatch` port of `shared/voice` in three cases:
+
+- The account ends a call. `CallCoordinator` reports it before Otto says goodbye.
+- Anthropic refuses because of money. `AnthropicAccount` in `shared/anthropic` reads the refusal, `ModelAway` carries the stop, and `ModelWithStandIn` reports it once in a call.
+- Bedrock refuses [the notes after a call](#the-memory-distil) because of the account. The notes fail as before, and `BedrockCallDistiller` reports it.
+
+`BackendAccountStops` in `shared/backend` posts the service and the reason to `POST /account_stops`, and nothing about the user, the car, or the call. `DirectVoice` builds one for both apps, on the scope that outlives calls, so hanging up does not lose a report. It never sends `AppUnconfirmed`, because that is no vendor's account. A report that fails leaves an `account_stop report failed` or `account_stop report refused` line in the app's log, and the next stop tries again.
 
 ## Set it up
 

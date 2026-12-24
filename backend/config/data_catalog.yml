@@ -12,6 +12,11 @@ in_every_table:
   usage: [created_at, updated_at]
 
 tables:
+  account_stops:
+    gone: never
+    fields:
+      usage: [service, reason, filed_at]
+
   app_checks:
     gone: { with: installs }
     fields:

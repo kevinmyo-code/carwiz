@@ -39,6 +39,7 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Bedrock short-term key in `bedrock.key` with its `bedrock.region`, an Anthropic access token in `anthropic.token` when Anthropic gave one, `voice_keys_today`, `daily_voice_key_limit`, `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. A minted answer also holds `spend_cents_this_month` and `monthly_spend_cap_cents`, and `app_check` with a `challenge` and its `nonce` when the backend wants an [app check](#app-check). `403` with `why: app_check` and the same `app_check` when the app check refuses the install. `429` with `why` once this month's estimated spend reaches the cap (`spend_limit`), today's talk reaches the daily minutes (`talk_limit`), after 48 keys in a UTC day (`daily_limit`), after 500 keys for all installs together in a UTC day (`all_installs_limit`), or after 120 requests from one address in a clock hour (`address_limit`), each with `resets_at`. `502` when Cartesia refuses or does not answer. `503` naming the missing secrets when the deploy lacks `CARTESIA_API_KEY` or the Bedrock secrets. See [direct voice keys](#direct-voice-keys). |
 | `POST /app_checks` with `platform`, `challenge`, and a proof | `200` with `outcome`, `passed`, `failed`, or `undecided`. `400` with `error` when the body is not valid, or when the challenge is another install's or more than 10 minutes old. `429` with `error: too_many_app_checks` after 20 in an hour from the install or 60 from one address. See [app check](#app-check). |
 | `POST /voice_talk` with `call_id` and `seconds` | `200` with `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. The phone reports how long a direct voice call has talked so far. See [direct voice keys](#direct-voice-keys). |
+| `POST /account_stops` with `service` and `reason` | `204` once the report is read, whether or not it opened an issue. `400` for a body that is not exactly one known pair. `403` with `why: test_device` for an install that [says it is a test device](#robots), or `why: app_check` when the [app check](#app-check) refuses the install. The phone reports that a vendor's account refuses to serve calls. See [account stops](#account-stops). |
 | `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, how often Otto's diagnoses were right, how many cases are open, what the repair data holds and allows, feedback counts, the app check, [who opened the data](#who-opened-the-data), and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
 | `GET /admin/bills` with `X-Otto-Admin-Key` | `200` with this month's Cartesia credits and AWS costs, each `ok`, `not_set_up`, or `unavailable` with its reason, and a `spend_url` for Anthropic and for Gemini. `404` without the key. See [the business dashboard](#the-business-dashboard). |
 | `GET /admin/open_cases` with `X-Otto-Admin-Key` | `200` with `open_cases`, every case that still waits for a repair or its proof, oldest first. `404` without the key. See [the business dashboard](#the-business-dashboard). |
@@ -460,7 +461,7 @@ Kevin ruled on 2026-12-13, in #158, that Otto may send a hard diagnosis to a str
 
 - Rails sends the facts and the question to Claude Opus 5.6 with Anthropic's Messages API, at `POST https://api.anthropic.com/v1/messages`. It asks for the low effort level, with `max_tokens` 8,192 and the instruction that the timing run in #158 used. The model always thinks first, and Rails answers with the model's text, without its thinking.
 - When one of Anthropic's safety checks declines a consult, Anthropic runs it again on another Claude in the same request, because Rails sends `fallbacks: "default"`. When that Claude declines too, the stop reason is `refusal`. The consult then gets `502` and counts toward the caps.
-- Rails sends the API key in `ANTHROPIC_CONSULT_API_KEY`. The phones never get it, so a phone cannot call Opus around the daily cap. See [how to set the key](../docs/direct-voice.md#the-deeper-look-on-anthropic). When Anthropic answers with any error status, such as when the account has no credit left, or when the deploy has no key, Rails asks `gemini-4-neon` instead through `NeonConsult`. It logs `consult_fallback model=gemini-4-neon why=<opus_refused|opus_unconfigured>`. A reply from Opus that holds no whole answer is a failure, not a fallback.
+- Rails sends the API key in `ANTHROPIC_CONSULT_API_KEY`. The phones never get it, so a phone cannot call Opus around the daily cap. See [how to set the key](../docs/direct-voice.md#the-deeper-look-on-anthropic). When Anthropic answers with any error status, such as when the account has no credit left, or when the deploy has no key, Rails asks `gemini-4-neon` instead through `NeonConsult`. It logs `consult_fallback model=gemini-4-neon why=<opus_refused|opus_unconfigured>`. A refusal because of credit or a spend limit also [tells Kevin](#account-stops). A reply from Opus that holds no whole answer is a failure, not a fallback.
 - Rails waits up to 5 s to connect and 30 s for the answer. A dropped connection or a timeout gets `504`. The phone gives up after 40 s, so the fallback waits only for what is left of 36 s, `ConsultRun::ANSWER_WITHIN_S`. When nothing is left, Rails does not ask the fallback.
 - At most 5 consults run at once, `ConsultRun::AT_ONCE`. Each one holds a Puma thread, and the other 11 threads go on serving voice keys and `/up`. A sixth gets `503`.
 - A stop reason other than `end_turn` is a failure, and so is a blank answer. A `max_tokens` stop with a cut off answer is a failure too, so a partial diagnosis is never spoken. An error status from the last model asked and a reply that is not HTTP are failures as well. A failure gets `502`. [KEVIN: any stop reason other than `end_turn` fails, not only `max_tokens`.]
@@ -550,6 +551,58 @@ python tools/feedback/read_feedback.py              # the last 30 days
 python tools/feedback/read_feedback.py --days 7
 python tools/feedback/read_feedback.py --since 2026-12-01T00:00:00Z
 ```
+
+## Account stops
+
+When a vendor's account runs out, users hear only a polite line, so the backend tells Kevin. It opens a GitHub issue in the private repository that `FEEDBACK_ISSUES_REPO` names, with the token of [feedback issues](#feedback-issues). A workflow in that repository can [turn the issue into an email](#send-the-email), which is off for now.
+
+A stop is one of these pairs. `AccountStopNotice`, in `app/models/`, holds the title and the text of each issue.
+
+| `service` | `reason` | What it means |
+| --- | --- | --- |
+| `cartesia` | `credits` | The Cartesia plan has no credits left, so every call ends. |
+| `bedrock` | `credits` | AWS refuses Bedrock requests because of payment. |
+| `bedrock` | `quota` | A service quota or a daily token limit on Bedrock is used up. |
+| `bedrock` | `access` | Bedrock refuses the key or the model. |
+| `anthropic` | `credits` | The Anthropic account has no credit, or the organization or a workspace is at its spend limit. |
+
+- Two sources report a stop: the phones, through `POST /account_stops`, and [the consult](#consults), when Anthropic refuses Claude Opus. `AnthropicBilling`, in `app/anthropic/`, says which refusals are about money, by [Anthropic's error list](https://platform.claude.com/docs/en/api/errors): any `402`, a `400` whose message names the credit balance or the API usage limits, and a `429` with the error code `enforced_spend_limit_reached`. [Direct voice](../docs/direct-voice.md#when-an-account-runs-out) says when a phone reports.
+- Each pair opens at most one issue in 24 hours, `AccountStop::REPEATS_AFTER`, for all installs together. While calls still report the stop, a new issue comes each day.
+- `AccountStopFiling`, in `app/github/`, locks the pair's row in `account_stops` while GitHub answers. A report that finds the row locked skips it and does not wait. The row gets its `filed_at` only after GitHub opened the issue, so the next report tries again after a failure. A server that stops between the two can open the issue twice.
+- The row holds the service, the reason, and `filed_at`, and nothing about an install. The issue holds fixed text and the time, and nothing that a phone sent. So its only label is `account-stop`, without the `untrusted` label of feedback.
+- A phone can be wrong, or lie, so the issue tells Kevin to check the account first.
+- A GitHub failure changes no answer. The consult still asks Gemini, after at most the 3 and 5 seconds of `GithubIssues`.
+- Each report logs `account_stop filed service=<service> reason=<reason> issue=<number>`, or `skipped` with `why=already_filed` or `why=not_configured`, or `failed` with `why`. A refused install logs `account_stop refused why=<test_device|app_check>`. `already_filed` also covers a report that came while another one was being filed.
+
+### Send the email
+
+The email is off since 2026-12-24, when Kevin parked it. GitHub refused to run the workflow in the private repository most likely because the month's free Actions minutes for private repositories were used up, so the workflow is there but disabled. The issues still open. To turn the email on, check that [the free minutes](https://github.com/settings/billing) are back, then enable the workflow on the repository's **Actions** tab.
+
+The backend opens the issue with Kevin's own token, and GitHub does not email people about their own activity. So the private repository needs a workflow that comments on the issue as the GitHub bot. GitHub then emails Kevin about the comment, because the issue is his. His [notification settings](https://github.com/settings/notifications) must send email for **Participating, @mentions and custom**.
+
+1. In the private repository, make the label `account-stop`.
+2. Save this file as `.github/workflows/account-stop-email.yml` on its default branch.
+
+	```yaml
+	name: account-stop-email
+	on:
+	  issues:
+	    types: [opened]
+	permissions:
+	  issues: write
+	jobs:
+	  tell-kevin:
+	    if: contains(github.event.issue.labels.*.name, 'account-stop')
+	    runs-on: ubuntu-latest
+	    timeout-minutes: 5
+	    steps:
+	      - env:
+	          GH_TOKEN: ${{ github.token }}
+	          ISSUE: ${{ github.event.issue.number }}
+	          REPO: ${{ github.repository }}
+	          TITLE: ${{ github.event.issue.title }}
+	        run: gh api "repos/$REPO/issues/$ISSUE/comments" -f body="$TITLE. Open the issue to see what to do."
+	```
 
 ## Call transcripts
 
@@ -836,7 +889,7 @@ The test cannot tell whether a label is right. It also takes the catalog's word 
 | `GEMINI_API_KEY` | The Gemini key of the consult fallback to `gemini-4-neon`. Production fails to boot without it. |
 | `FEEDBACK_READ_KEY` | The admin key for every request that takes `X-Otto-Admin-Key`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, they all answer `404`. See [read the feedback](#read-the-feedback). |
 | `CAR_BUILDER_URL`, `CAR_BUILDER_SECRET` | The address of [the 3D car builder](#build-a-3d-car), and the 64 hex characters that it shares with this backend, from `openssl rand -hex 32`. Optional. Without both, `POST /car_builds` answers `503`. The server refuses to boot with only one of the two. |
-| `FEEDBACK_ISSUES_TOKEN`, `FEEDBACK_ISSUES_REPO` | A GitHub token with **Issues** and **Administration** read and write, and the repository as `owner/name`, for [feedback issues](#feedback-issues). Optional. Without both, feedback is stored and not filed. Only one of the two, or a repository that is not `owner/name`, refuses to boot. Set them with `gh secret set FEEDBACK_ISSUES_TOKEN --repo kevinmyo-code/carwiz` and `gh variable set FEEDBACK_ISSUES_REPO --repo kevinmyo-code/carwiz --body <owner>/<name>`, then run **Deploy backend**. GitHub refuses secret and variable names that start with `GITHUB_`. |
+| `FEEDBACK_ISSUES_TOKEN`, `FEEDBACK_ISSUES_REPO` | A GitHub token with **Issues** and **Administration** read and write, and the repository as `owner/name`, for [feedback issues](#feedback-issues) and [account stops](#account-stops). Optional. Without both, feedback is stored and not filed, and nobody is told when a vendor's account runs out. Only one of the two, or a repository that is not `owner/name`, refuses to boot. Set them with `gh secret set FEEDBACK_ISSUES_TOKEN --repo kevinmyo-code/carwiz` and `gh variable set FEEDBACK_ISSUES_REPO --repo kevinmyo-code/carwiz --body <owner>/<name>`, then run **Deploy backend**. GitHub refuses secret and variable names that start with `GITHUB_`. |
 | `CARTESIA_API_KEY` | The Cartesia API key for voice keys. Optional. Without it, `POST /voice_tokens` answers `503`. See [direct voice](../docs/direct-voice.md#set-it-up). |
 | `BEDROCK_TOKEN_ACCESS_KEY_ID`, `BEDROCK_TOKEN_SECRET_ACCESS_KEY` | The access key of the IAM user that signs Bedrock keys. Optional. Without both, `POST /voice_tokens` answers `503`. |
 | `ANTHROPIC_CONSULT_API_KEY` | The Anthropic API key of [consults](#consults) on Claude Opus 5.6. Optional. Without it, every consult goes to `gemini-4-neon`. See [direct voice](../docs/direct-voice.md#the-deeper-look-on-anthropic). |

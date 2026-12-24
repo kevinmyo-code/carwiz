@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 class ModelWithStandIn(
     private val first: LanguageModel,
     private val standIn: LanguageModel,
+    private val accounts: AccountWatch,
     private val log: VoiceLog,
     private val patience: Duration = ModelAway.PATIENCE,
 ) : LanguageModel {
@@ -74,7 +75,9 @@ class ModelWithStandIn(
 
     private suspend fun turnToStandIn(away: ModelAway) {
         currentCoroutineContext().ensureActive()
-        if (!standInHoldsTheCall) log.write("model_stand_in why=${away.why} for=${away.until.wire}")
+        if (standInHoldsTheCall) return
+        log.write("model_stand_in why=${away.why} for=${away.until.wire}")
+        away.stop?.let(accounts::stopped)
     }
 
     private fun standInWorked(away: ModelAway) {

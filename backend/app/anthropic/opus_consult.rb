@@ -31,6 +31,7 @@ class OpusConsult
     response = post(request_body(prompt))
     reply = parsed(response.body)
     log(started, response.code, model: answered_by(reply), **usage(reply))
+    AccountStopFiling.report(AccountStopNotice::ANTHROPIC_CREDITS) if AnthropicBilling.refused?(response.code.to_i, reply)
     text_of(response.code.to_i, reply)
   rescue Net::HTTPBadResponse => e
     log(started, "none", failed: e.class.name)

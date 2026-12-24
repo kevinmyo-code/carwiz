@@ -23,6 +23,7 @@ class ModelWithStandInTest {
     private class LostConnection : Exception("the connection was lost")
 
     private val lines = mutableListOf<String>()
+    private val stops = mutableListOf<AccountStop>()
     private val state = BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)
     private val start = PromptStart.of(state, emptyList())
     private val firstWords = listOf(ModelEvent.Text("From "), ModelEvent.Text("the first."), ModelEvent.Finished(ModelFinish.Stop))
@@ -48,7 +49,7 @@ class ModelWithStandInTest {
 
     private fun away(why: String, until: ModelAway.Until): Nothing = throw ModelAway(why, until)
 
-    private fun model(first: LanguageModel, standIn: LanguageModel = this.standIn) = ModelWithStandIn(first, standIn, { lines += it })
+    private fun model(first: LanguageModel, standIn: LanguageModel = this.standIn) = ModelWithStandIn(first, standIn, { stops += it }, { lines += it })
 
     private suspend fun LanguageModel.answers(request: ModelRequest) = stream(request).toList()
 
@@ -114,6 +115,23 @@ class ModelWithStandInTest {
         assertEquals(1, standIn.warmUps)
         assertEquals(listOf(start), standIn.primed)
         assertEquals(listOf("model_stand_in why=status_429 for=call"), lines)
+    }
+
+    @Test
+    fun aModelWhoseAccountIsOutOfCreditsIsReportedOnceInACallThatTheStandInCarriesOn() = runTest {
+        val model = model(ScriptedModel { throw ModelAway("status_402", ModelAway.Until.TheCall, stop = AccountStop.AnthropicCredits) })
+
+        assertEquals(standInWords, model.answers(request))
+        assertEquals(standInWords, model.answers(nextRequest))
+
+        assertEquals(listOf(AccountStop.AnthropicCredits), stops)
+    }
+
+    @Test
+    fun aModelAwayForAnyOtherReasonReportsNoAccount() = runTest {
+        model(ScriptedModel { away("status_429", ModelAway.Until.TheCall) }).answers(request)
+
+        assertEquals(emptyList(), stops)
     }
 
     @Test
@@ -227,14 +245,14 @@ class ModelWithStandInTest {
         }
         val answering = ScriptedModel(reply = talking)
         val replacing = ScriptedModel(reply = talking)
-        val stops = mutableListOf<Throwable>()
+        val endings = mutableListOf<Throwable>()
 
         for (model in listOf(model(answering, standIn), model(ScriptedModel { away("no_token", ModelAway.Until.TheCall) }, replacing))) {
             val asking = launch {
                 try {
                     model.answers(request)
                 } catch (stopped: Throwable) {
-                    stops += stopped
+                    endings += stopped
                     throw stopped
                 }
             }
@@ -244,7 +262,7 @@ class ModelWithStandInTest {
         }
 
         assertEquals(1 to 1, answering.cut to replacing.cut)
-        assertEquals(listOf(true, true), stops.map { it is CancellationException })
+        assertEquals(listOf(true, true), endings.map { it is CancellationException })
         assertEquals(emptyList(), standIn.asked)
     }
 
