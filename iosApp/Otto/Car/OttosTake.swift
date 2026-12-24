@@ -66,7 +66,7 @@ struct OttosTakeSection: View {
     let onAsk: ((CallAsk) -> Void)?
 
     var body: some View {
-        Block(head: TakeWords.head, note: note, spacing: 0) {
+        Block(head: TakeWords.head, note: note, spacing: 0, tone: .otto) {
             switch take {
             case .needsScan:
                 quiet(TakeWords.needsScan)
@@ -88,7 +88,7 @@ struct OttosTakeSection: View {
     }
 
     private func quiet(_ text: String) -> some View {
-        OttoText(text, .small, color: OttoColors.muted)
+        OttoText(text, .small, color: OttoColors.onCall)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, OttoSpace.tight)
     }
@@ -102,10 +102,10 @@ private struct StepRow: View {
     var body: some View {
         VStack(spacing: 0) {
             if ruled {
-                RowRule()
+                RowRule(color: OttoColors.callKey)
             }
             HStack(spacing: OttoSpace.row) {
-                OttoText(TakeWords.line(row.step), .body)
+                OttoText(TakeWords.line(row.step), .body, color: OttoColors.onCall)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let onAsk {
@@ -124,9 +124,9 @@ private struct AskKey: View {
     var body: some View {
         Button(action: action) {
             Punched(icon: .dial, size: OttoSize.cardDotIcon)
-                .foregroundStyle(OttoColors.ink)
+                .foregroundStyle(OttoColors.onCall)
                 .frame(width: OttoSize.cardDot, height: OttoSize.cardDot)
-                .background(OttoColors.sunk, in: Circle())
+                .background(OttoColors.callKey, in: Circle())
                 .frame(width: OttoSize.touch, height: OttoSize.touch)
                 .contentShape(Circle())
         }

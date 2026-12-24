@@ -85,12 +85,12 @@ Each screen has one element that is larger than everything else. The rest of the
 
 ### Colour budget
 
-Colour is for status, for the call, and for a scan. Everything else is ink on a grey-green page and on white blocks.
+Colour is for status, for the call, for what Otto says to do next, and for a scan. Everything else is ink on a grey-green page and on white blocks.
 
 | Colour | Allowed for | Never for |
 | --- | --- | --- |
 | Amber (`alert`, `fault`, `warning`) | A fault, or a service that needs attention | Anything else |
-| Jade (`call`, `callPage`, `callKey`) | Starting a call, returning to one, and the call screen | Success, selected, or confirm states |
+| Jade (`call`, `callPage`, `callKey`) | Starting a call, returning to one, the call screen, and the Otto's take block | Success, selected, or confirm states |
 | Red (`hangUp`) | Hanging up | Delete, error, or cancel |
 | Blue (`scan`) | The Scan codes button and the scan sweep | Links, selected states, or any other button |
 | Ink and greys | Everything else | None |
@@ -127,7 +127,7 @@ Amber has three values, and each has one job.
 
 Jade and red keep one value in both themes.
 
-- Jade fills the call pill, the call bar, and the call screen. Nothing else is jade.
+- Jade fills the call pill, the call bar, the call screen, and the Otto's take block. Nothing else is jade. Kevin asked on 2026-12-24 for Otto's take to stand out more, "maybe a green otto fill".
 - Kevin asked on 2026-12-22 for scan and clear buttons in a colour of their own, because they were hard to find. Scan codes is `scan` blue, and Clear codes beside it is the solid `ink` button.
 - Red is the icon and the word of the Hang up pill, on a white pill. The pill is white on jade and says "Hang up", so a driver who cannot tell red from green still finds it.
 
@@ -216,10 +216,10 @@ In Compose, prefix each hex with `0xFF`. The Cluster column says what the name w
 | `fault` | Kept | Amber text and icons | `#8A4B00` | `#F5B546` |
 | `warning` | Kept | Bright amber fill. The Overdue chip, overdue segments, the misfiring cylinder, and Health history marks | `#F5A524` | `#F5A524` |
 | `onWarning` | Kept | Text on `warning` | `#14110A` | `#14110A` |
-| `call` | Kept | The call pill, the call bar | `#1E8469` | `#1E8469` |
+| `call` | Kept | The call pill, the call bar, the Otto's take block | `#1E8469` | `#1E8469` |
 | `onCall` | Kept | Text and icons on jade. The fill of a key that is on, and of the Hang up pill | `#FFFFFF` | `#FFFFFF` |
 | `callPage` | Changed | The call screen | `#1E8469` | `#1E8469` |
-| `callKey` | New | A call key and a card dot on the call screen | `#17705A` | `#17705A` |
+| `callKey` | New | A call key and a card dot on the call screen, and the keys and rules of Otto's take | `#17705A` | `#17705A` |
 | `hangUp` | Kept | The icon and the word of the Hang up pill | `#C92A2A` | `#C92A2A` |
 | `scan` | New | The Scan codes button, and the scan sweep's bar and the part of the car it has passed | `#1D5FC4` | `#8AB8FF` |
 | `onScan` | New | Text on `scan` | `#FFFFFF` | `#0B100F` |
@@ -523,7 +523,7 @@ The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on 
 
 | Component | Size | Shape | Colour | Type | States |
 | --- | --- | --- | --- | --- | --- |
-| Block | The screen width less 12 dp on each side. 20 dp padding. 10 dp to the next block. | 28 dp, no edge | `card` on `page` | A head, when the block has one: a `label` in `muted` at the left and a `small` note in `muted` at the right, 4 dp above the first row | Rows inside are split by a 1 dp `quiet` rule. A block that opens one thing is one target. |
+| Block | The screen width less 12 dp on each side. 20 dp padding. 10 dp to the next block. | 28 dp, no edge | `card` on `page`. Otto's take is `call`. | A head, when the block has one: a `label` in `muted` at the left and a `small` note in `muted` at the right, 4 dp above the first row | Rows inside are split by a 1 dp `quiet` rule. A block that opens one thing is one target. |
 | Screen title | Under the top bar, 24 dp from each screen edge, 10 dp above the first block. An optional line 2 dp under the title. | none | `ink` on `page`. The line is `muted`. | `title`, the line in `small` | It wraps and never shrinks. It is a heading. The top bar above it holds only the back button and any action icons. `ScreenTitle` on both apps. |
 | Status block | A block with 20 dp padding, 22 dp at the sides. A 30 dp icon, the word 10 dp below, a line 4 dp below, and the stats 18 dp below. | 28 dp, no edge | `alert` with `onAlert` content when the car or its maintenance needs attention. Otherwise `card` with `ink` content. | The word in `state`. The line in `body`. A stat is a `small` label over a `subtitle` value. | Up to three stats in one row, from the left, 24 dp apart. Each stat after the first has 14 dp of left padding and a 1.5 dp rule on its left, in the content colour. A stat with no value is left out. |
 | Tile | 16 dp padding above, 18 dp at the sides and below. Two tiles share a row, 10 dp apart. One tile takes the whole row. | 24 dp, no edge | `card` | A `small` label in `muted`, the value 6 dp below, and a line 2 dp below in `small` | A tile opens the screen that holds its value. A tile with no value is left out. |
@@ -1207,6 +1207,8 @@ Otto's quick check offer is a proposal too. The instructions give it as an examp
 
 Kevin asked on 2026-12-20 for a short list of next steps on each car's Car screen, such as what to fix next and which service is coming up. The block sits under the Missing details marker and the repair card, above Codes, on both apps. `SavedCar.ottosTake` in `shared/garage` builds it from data the app already saves: the last scan's codes, the diagnoses that Otto saved after code calls, the service due rows, and the open issues that Otto remembers. It makes no model call. Open issues are left out while Call memory is off.
 
+The block has a `call` fill in every state, with its text in `onCall` and its rules in `callKey`, so that it stands out from the white blocks.
+
 The block shows at most three steps, one `body` line each, split by rules, in this order. For each code, only its newest diagnosis counts.
 
 | Step | When | Text |
@@ -1221,7 +1223,7 @@ The block shows at most three steps, one `body` line each, split by rules, in th
 
 A fix logged as "something else" drops the fix's name, as in "P0171 came back after the fix." With no step, the block says "No action needed." when the car is clear, "Nothing to fix so far. Scan again later." when it is [still checking itself](#a-car-that-is-still-checking-itself), and "Scan the car to get advice." otherwise. These words are proposals that Kevin has not signed off.
 
-Kevin asked on 2026-12-20 for a call button on each step. Each step row ends in a call key: a 44 dp `sunk` disc in a 48 dp target, with the 22 dp dial in `ink`. It stays off jade, because the colour budget keeps jade to the call surfaces. Its spoken label is "Call Otto about this". A tap selects the car and starts a call that opens with the step's ask in place of the greeting. The ask shows as the user's first line, and Otto answers it by voice. While the keys show, the head carries the note "Tap to call Otto". The keys and the note hide while a call is live, when the foot says "Return to call". The all clear and scan lines have no key. `TakeStep.callAsk` in `shared/cartools` picks the ask, and `CallAsk` in `shared/voice` holds its words.
+Kevin asked on 2026-12-20 for a call button on each step. Each step row ends in a call key: a 44 dp `callKey` disc in a 48 dp target, with the 22 dp dial in `onCall`. Its spoken label is "Call Otto about this". A tap selects the car and starts a call that opens with the step's ask in place of the greeting. The ask shows as the user's first line, and Otto answers it by voice. While the keys show, the head carries the note "Tap to call Otto". The keys and the note hide while a call is live, when the foot says "Return to call". The all clear and scan lines have no key. `TakeStep.callAsk` in `shared/cartools` picks the ask, and `CallAsk` in `shared/voice` holds its words.
 
 | Step | Ask |
 | --- | --- |
@@ -1460,9 +1462,9 @@ The standard is WCAG 2.1 AA. Text needs 4.5 to 1. The edge or the icon that a co
 | `onAlert` on `alert` | A status block in trouble, and the Due, Stored, and Permanent chips | 4.5 | 12.74 | 10.61 |
 | `onWarning` on `warning` | Overdue chip text | 4.5 | 9.23 | 9.23 |
 | `onInk` on `ink` | Solid button, Selected chip, ticked box, menu, toast | 4.5 | 18.46 | 17.24 |
-| `onCall` on `call` | The call pill, the call bar | 4.5 | 4.60 | 4.60 |
+| `onCall` on `call` | The call pill, the call bar, and the text of Otto's take | 4.5 | 4.60 | 4.60 |
 | `onCall` on `callPage` | Text and icons on the call screen | 4.5 | 4.60 | 4.60 |
-| `onCall` on `callKey` | Icon on a call key and on a card dot | 4.5 | 5.99 | 5.99 |
+| `onCall` on `callKey` | Icon on a call key, on a card dot, and on a key of Otto's take | 4.5 | 5.99 | 5.99 |
 | `hangUp` on `onCall` | The icon and the word of the Hang up pill | 4.5 | 5.45 | 5.45 |
 | `onPaper` on `paper` | Shared logbook text | 4.5 | 18.77 | 18.77 |
 | `paperMuted` on `paper` | Shared logbook secondary text | 4.5 | 8.84 | 8.84 |
