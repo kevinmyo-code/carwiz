@@ -66,8 +66,9 @@ Anthropic, Bedrock, Cartesia, Cloudflare, Gemini, and Vertex bill the owner's ow
 
 - Ask the owner first. Name the run, what it checks, and its estimated cost in US dollars.
 - Start it only after he says yes. His yes covers that run, not the next one. A request from another agent is not his approval.
-- Pass `--confirm-spend` to a Python runner, or `-Potto.confirmSpend` to `./gradlew :androidApp:simulateCalls` or `:androidApp:talkToOtto`. Without the flag each runner stops before it reads a key. `tools/checks/repo_check.py` fails any script under `tools/` that reads a key and does not require the flag.
+- Pass `--confirm-spend` to a Python runner, or `-Potto.confirmSpend` to `./gradlew :androidApp:simulateCalls` or `:androidApp:talkToOtto`. Without the flag each runner stops before it reads a key or calls the server. `tools/checks/repo_check.py` fails any script under `tools/` that reads a key and does not require the flag.
 - Never run the gates or the simulations for each pull request. A batch over what landed on `dev` needs his approval too.
+- `talkToOtto` also registers pretend phones on the live server. They count as users in `/admin` until the run deletes them. Ask the owner to approve the phones as well as the cost, and see [how to delete the ones that a stopped run leaves](../tools/sims/README.md#pretend-phones).
 
 The per-run costs and the spend caps are in [the gates cost rule](../tools/gates/README.md#cost).
 
