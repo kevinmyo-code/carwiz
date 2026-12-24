@@ -77,6 +77,8 @@
     <string name="check_ad_same">Compare with the ad.</string>
     <string name="check_plug_in">Plug in the adapter to read its codes, mileage, and VIN. Otto never clears its codes.</string>
     <string name="check_codes_now">Codes now</string>
+    <string name="check_repair">Repair cost and causes</string>
+    <string name="check_repair_hide">Hide repair</string>
     <string name="check_stored_codes">Stored codes</string>
     <string name="check_no_codes">None</string>
     <string name="check_self_checks">Self-checks</string>

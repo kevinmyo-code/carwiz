@@ -57,7 +57,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         carName = carName,
         callTime = rememberCallTime(state.length),
         mic = mic,
-        notificationsOff = rememberNotificationsOff(),
+        notificationsOff = rememberNotificationsOff() && !viewModel.notificationsNotAsked,
         onOpenAppSettings = activity::openAppSettings,
         demoVoice = (activity.application as OttoApplication).vendorWiring.demoVoice,
         photoButton = { CallPhotoButton(viewModel::photoChosen, viewModel::photoFailed) },

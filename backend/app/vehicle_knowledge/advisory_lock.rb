@@ -1,9 +1,17 @@
 module AdvisoryLock
   def self.try_hold(name)
-    ActiveRecord::Base.transaction do
-      sql = ActiveRecord::Base.sanitize_sql_array([ "SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))", name ])
-      next :busy unless ActiveRecord::Base.connection.select_value(sql)
-      yield
+    ActiveRecord::Base.with_connection do |connection|
+      next :busy unless ask(connection, "pg_try_advisory_lock", name)
+      begin
+        yield
+      ensure
+        ask(connection, "pg_advisory_unlock", name)
+      end
     end
   end
+
+  def self.ask(connection, function, name)
+    connection.uncached { connection.select_value("SELECT #{function}(hashtextextended(#{connection.quote(name)}, 0))") }
+  end
+  private_class_method :ask
 end

@@ -186,13 +186,21 @@ private extension CheckShown.VinSays {
     init(view: VinSaysView) {
         vin = view.vin
         decoded = view.decoded.map { CheckShown.Decoded(build: CarBuild(view: $0.build), trim: $0.trim, warnings: $0.warnings) }
+        lookupTrouble = view.lookupTrouble.map { CheckShown.named($0) }
+        canLookUpAgain = view.canLookUpAgain
+    }
+}
+
+private extension CheckShown.CodeRepair {
+    init(view: CodeRepairView) {
+        self.init(causes: view.causes, fix: view.fix, costLow: Int(view.costLow), costHigh: Int(view.costHigh))
     }
 }
 
 private extension CheckShown.CarSays {
     init(view: CarSaysView) {
         codes = view.codes.map { codes in
-            codes.map { CheckShown.FoundCode(code: $0.code, pending: $0.pending, meaning: CheckShown.meaning($0.meaning)) }
+            codes.map { CheckShown.FoundCode(code: $0.code, pending: $0.pending, meaning: CheckShown.meaning($0.meaning), repair: $0.repair.map(CheckShown.CodeRepair.init(view:))) }
         }
         storedNotRead = view.storedNotRead
         bmwNotRead = view.bmwNotRead

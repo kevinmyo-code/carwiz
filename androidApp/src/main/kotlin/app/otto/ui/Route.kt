@@ -49,9 +49,7 @@ sealed interface Route {
         override val back: Route
     }
 
-    data class TroubleCode(override val car: CarId, val code: DtcCode) : CheckPage {
-        override val back: Route = Car(car)
-    }
+    data class TroubleCode(override val car: CarId, val code: DtcCode, override val back: Route = Car(car)) : CheckPage
 
     data class Recalls(override val car: CarId) : CheckPage {
         override val back: Route = Car(car)
@@ -75,9 +73,7 @@ sealed interface Route {
         override val back: Route = Home
     }
 
-    data object Adapter : Route {
-        override val back: Route = Home
-    }
+    data class Adapter(override val back: Route = Home) : Route
 
     data object Settings : Route {
         override val back: Route = Home
@@ -166,6 +162,7 @@ sealed interface Route {
         private const val HEALTH_HISTORY = "health-history:"
         private const val CODES = "codes:"
         private const val TROUBLE_CODE = "trouble-code:"
+        private const val ADAPTER = "adapter:"
         private const val RECALLS = "recalls:"
         private const val TEST_RESULTS = "test-results:"
         private const val LEAK_CHECK = "leak-check:"
@@ -174,7 +171,7 @@ sealed interface Route {
         private const val REPAIR_GUIDES = "repair-guides:"
         private const val REPAIR_GUIDE = "open-repair-guide:"
         private const val TAKE_CAR = "take-car:"
-        private val savedNames: Map<String, Route> = mapOf("home" to Home, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls, "notices" to Notices)
+        private val savedNames: Map<String, Route> = mapOf("home" to Home, "add-car" to AddCar, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls, "notices" to Notices)
 
         val Saver: Saver<Route, String> = Saver(save = { saved(it) }, restore = { restored(it) })
 
@@ -192,7 +189,8 @@ sealed interface Route {
             is DriveHistory -> DRIVE_HISTORY + route.car.value
             is HealthHistory -> HEALTH_HISTORY + route.car.value
             is Codes -> CODES + route.car.value
-            is TroubleCode -> TROUBLE_CODE + route.code.value + ":" + route.car.value
+            is TroubleCode -> TROUBLE_CODE + listOf(route.car.value, route.code.value, saved(route.back)).joined()
+            is Adapter -> ADAPTER + saved(route.back)
             is Recalls -> RECALLS + route.car.value
             is TestResults -> TEST_RESULTS + route.car.value
             is LeakCheck -> LEAK_CHECK + route.car.value
@@ -218,7 +216,8 @@ sealed interface Route {
             saved.startsWith(SHARE_HISTORY) -> ShareHistory(restored(saved.removePrefix(SHARE_HISTORY)) as SharesHistory)
             saved.startsWith(GIVE_CAR) -> GiveCar(restored(saved.removePrefix(GIVE_CAR)) as ShareHistory)
             saved.startsWith(SHARE_SCAN) -> ShareScan(restored(saved.removePrefix(SHARE_SCAN)) as SharesScan)
-            saved.startsWith(TROUBLE_CODE) -> troubleCodeRoute(saved.removePrefix(TROUBLE_CODE))
+            saved.startsWith(TROUBLE_CODE) -> saved.removePrefix(TROUBLE_CODE).parts().let { (car, code, back) -> restored(back)?.let { TroubleCode(CarId(car), codeIn(code), it) } }
+            saved.startsWith(ADAPTER) -> restored(saved.removePrefix(ADAPTER))?.let(::Adapter)
             saved.startsWith(RECALLS) -> Recalls(CarId(saved.removePrefix(RECALLS)))
             saved.startsWith(TEST_RESULTS) -> TestResults(CarId(saved.removePrefix(TEST_RESULTS)))
             saved.startsWith(LEAK_CHECK) -> LeakCheck(CarId(saved.removePrefix(LEAK_CHECK)))
@@ -239,9 +238,6 @@ sealed interface Route {
             return LogbookEntry(CarId(names[0]), EntryName(names[1]), names.getOrNull(2)?.let(::EntryName))
         }
 
-        private fun troubleCodeRoute(saved: String): TroubleCode {
-            val (code, car) = saved.split(":", limit = 2)
-            return TroubleCode(CarId(car), checkNotNull(DtcCode.parse(code)) { "no trouble code in $saved" })
-        }
+        private fun codeIn(saved: String): DtcCode = checkNotNull(DtcCode.parse(saved)) { "no trouble code in $saved" }
     }
 }

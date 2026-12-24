@@ -24,6 +24,7 @@ import app.otto.voice.check.canEdit
 import app.otto.voice.check.canFixMismatch
 import app.otto.voice.check.headlineFix
 import app.otto.voice.check.isBusy
+import app.otto.voice.check.troubleUnderHeadline
 
 private val reasons = listOf(GuestReason.Buying, GuestReason.Friend)
 
@@ -63,11 +64,11 @@ private fun KnownCarBlocks(check: CarCheck.Known, scan: ScanState, units: Units,
     check.entry?.takeIf { editing }?.let { VinEntryBlock(it, canKeep = check.guest.vin != null, actions) }
     if (headline is CheckHeadline.VinsDiffer) VinsBlock(headline, check.reason, onFix = actions.onFixVin.takeIf { check.canFixMismatch(callLive) })
     if (check.guest.scan == null) {
-        VinSaysBlock(check.guest)
+        VinSaysBlock(check.guest, check.troubleUnderHeadline, onLookUpAgain = actions.onLookUpAgain.takeIf { editing })
         CarSaysBlock(check, scan, units, callLive, actions)
     } else {
         CarSaysBlock(check, scan, units, callLive, actions)
-        VinSaysBlock(check.guest)
+        VinSaysBlock(check.guest, check.troubleUnderHeadline, onLookUpAgain = actions.onLookUpAgain.takeIf { editing })
     }
     ReportsBlock(check.model, onAgain = actions.onReportsAgain)
     when (check.reason) {

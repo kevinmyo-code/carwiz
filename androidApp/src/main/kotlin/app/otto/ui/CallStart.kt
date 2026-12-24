@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
 import app.otto.voice.CallCar
+import app.otto.voice.MIC_PERMISSION
 import app.otto.voice.callPermissions
 import app.otto.voice.micAllowed
 
@@ -19,8 +20,8 @@ fun rememberCallStart(calls: CallViewModel): (CallCar, CallAsk?) -> Unit {
     }
     return remember(calls, ask) {
         { car, callAsk ->
-            val missing = context.missing(callPermissions())
-            calls.askedToCall(car, callAsk)
+            val missing = context.missing(callPermissions(context.micAllowed()))
+            calls.askedToCall(car, callAsk, onlyForMic = MIC_PERMISSION in missing)
             if (missing.isEmpty()) calls.start(AudioMode.Speaker, car, callAsk) else ask.launch(missing.toTypedArray())
         }
     }

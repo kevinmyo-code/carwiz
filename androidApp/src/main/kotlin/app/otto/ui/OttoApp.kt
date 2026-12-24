@@ -83,6 +83,7 @@ fun OttoApp(
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     val carToOpen by viewModel.carToOpen.collectAsStateWithLifecycle()
     val recallTapped by viewModel.recallTapped.collectAsStateWithLifecycle()
+    val hotCar by viewModel.hotCar.collectAsStateWithLifecycle()
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
@@ -167,6 +168,7 @@ fun OttoApp(
         scan = scan,
         link = link,
         held = held,
+        hotCar = hotCar,
         photos = photos,
         openIssues = openIssues,
         pastCalls = pastCalls,

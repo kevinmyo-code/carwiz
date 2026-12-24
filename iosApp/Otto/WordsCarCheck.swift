@@ -64,6 +64,8 @@ extension Words {
     static let checkAdSame = "Compare with the ad."
     static let checkPlugIn = "Plug in the adapter to read its codes, mileage, and VIN. Otto never clears its codes."
     static let checkCodesNow = "Codes now"
+    static let checkRepair = "Repair cost and causes"
+    static let checkRepairHide = "Hide repair"
     static let checkStoredCodes = "Stored codes"
     static let checkNoCodes = "None"
     static let checkSelfChecks = "Self-checks"

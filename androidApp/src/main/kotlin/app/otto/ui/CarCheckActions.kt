@@ -40,7 +40,7 @@ internal fun rememberCarCheckActions(checker: CarChecker, viewModel: GarageViewM
             onOpenCar = { onGo(Route.Car(it)) },
             onOpenAdapter = {
                 checker.closeNotice()
-                onGo(Route.Adapter)
+                onGo(Route.Adapter())
             },
             read = read,
         )

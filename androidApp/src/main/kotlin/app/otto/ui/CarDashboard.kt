@@ -56,6 +56,8 @@ class CarActions(
     val onDelete: () -> Unit,
 )
 
+private const val HOT_ENGINE = "hot engine"
+
 private enum class CarSheet { Rename, Vin, Delete }
 
 @Composable
@@ -65,6 +67,7 @@ fun CarDashboard(
     openIssues: List<String>,
     photo: CarPhoto?,
     units: Units,
+    hotAt: Double?,
     scan: ScanState,
     callLive: Boolean,
     synced: Boolean,
@@ -88,6 +91,7 @@ fun CarDashboard(
         contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.section),
     ) {
         item { CarStage(car.name, photo, actions.photo) }
+        hotAt?.let { item(key = HOT_ENGINE) { HotEngineBlock(it, units, below) } }
         item { CarHealth(car, units, below) }
         item { MissingDetailsMarker(gaps, onOpen = { onGo(Route.EditDetails(car.id)) }, below) }
         asks?.let { item { Box(below) { it() } } }
@@ -182,6 +186,7 @@ private fun CarPreview() {
             openIssues = emptyList(),
             photo = null,
             units = Units.UsCustomary,
+            hotAt = null,
             scan = ScanState.Idle,
             callLive = false,
             synced = false,

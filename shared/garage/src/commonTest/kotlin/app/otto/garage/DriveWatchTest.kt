@@ -39,6 +39,30 @@ internal class DriveWatchTest : WatchedDriveTest() {
     }
 
     @Test
+    fun theEngineIsHotUntilTheCoolantFallsToTheCooledLimit() = runTest {
+        val watch = connectedWatch()
+        carSays(coolantAt116)
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals(EngineHeat.Hot(116.0), watch.heat.value)
+        carSays("0105" to "410598")
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals(EngineHeat.Hot(112.0), watch.heat.value)
+        carSays(coolantAt103)
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals(EngineHeat.Cool, watch.heat.value)
+    }
+
+    @Test
+    fun anAdapterThatIsLetGoSaysNothingAboutHeat() = runTest {
+        val watch = connectedWatch()
+        carSays(coolantAt116)
+        testScheduler.advanceTimeBy(1.minutes)
+        watch.disconnect()
+        runCurrent()
+        assertEquals(EngineHeat.NotRead, watch.heat.value)
+    }
+
+    @Test
     fun nothingIsReadWhileTheLinkIsNotConnected() = runTest {
         watch()
         testScheduler.advanceTimeBy(10.minutes)

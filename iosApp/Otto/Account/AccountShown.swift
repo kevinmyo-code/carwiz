@@ -17,6 +17,10 @@ struct AccountShown: Equatable {
     var signingIn: SignInProvider?
     var deleting = DeleteAccount.closed
 
+    func hidden(canSignIn: Bool) -> Bool {
+        holder == .signedOut && !canSignIn
+    }
+
     var synced: Bool {
         guard case let .signedIn(_, _, sync) = holder else { return false }
         return sync.sharesWithAccount

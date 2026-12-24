@@ -19,6 +19,7 @@ import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.AccountStop
 import app.otto.voice.AudioMode
+import app.otto.voice.CallBreak
 import app.otto.voice.CallCard
 import app.otto.voice.CallState
 import app.otto.voice.CardDeck
@@ -66,7 +67,7 @@ fun CallScreen(
         TranscriptRoom(
             stateBlock = { CallStateBlock(look, holdHint(state)) },
             transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails, state.deck.webPages, Modifier.padding(top = OttoSpace.row)) },
-            notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, state.stop, onOpenAppSettings) },
+            notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, state.stop, state.broken, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
         )
         if (state.typing) MessageField(onType, Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.near))
@@ -88,9 +89,10 @@ fun CallScreen(
 }
 
 @Composable
-private fun Notices(mic: MicAccess, bluetoothInSettings: Boolean, notificationsOff: Boolean, photoTrouble: PhotoTrouble?, stop: AccountStop?, onOpenAppSettings: () -> Unit) {
+private fun Notices(mic: MicAccess, bluetoothInSettings: Boolean, notificationsOff: Boolean, photoTrouble: PhotoTrouble?, stop: AccountStop?, broken: CallBreak?, onOpenAppSettings: () -> Unit) {
     Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
         stop?.let { Banner(stringResource(R.string.call_account_stopped), line = stringResource(stopText(it))) }
+        broken?.let { Banner(stringResource(breakText(it)), line = stringResource(breakLine(it))) }
         MicNotice(mic, onOpenAppSettings)
         if (bluetoothInSettings) BluetoothNotice(onOpenAppSettings)
         if (notificationsOff) NotificationsOffNotice(onOpenAppSettings)
@@ -107,6 +109,18 @@ private fun stopText(stop: AccountStop): Int = when (stop) {
     AccountStop.AnthropicCredits,
     -> R.string.call_account_try_later
     AccountStop.AppUnconfirmed -> R.string.call_account_app_unconfirmed
+}
+
+@StringRes
+private fun breakText(broken: CallBreak): Int = when (broken) {
+    CallBreak.NeverConnected -> R.string.call_never_connected
+    CallBreak.BrokeOff -> R.string.call_broke_off
+}
+
+@StringRes
+private fun breakLine(broken: CallBreak): Int = when (broken) {
+    CallBreak.NeverConnected -> R.string.call_never_connected_line
+    CallBreak.BrokeOff -> R.string.call_broke_off_line
 }
 
 @StringRes

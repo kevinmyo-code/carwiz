@@ -114,7 +114,7 @@ class MemoryByHandTest {
     @Test
     fun everyPartOfTheProfileIsListedEvenWhenNothingIsSet() {
         show()
-        listOf("Your name", "DIY experience", "Tools", "Answers", "Repairs", "Repair budget", "Shop").forEach { assertRow(it, "Not set") }
+        listOf("Your name", "DIY experience", "Tools", "Answer style", "DIY or shop", "Repair budget", "Shop").forEach { assertRow(it, "Not set") }
     }
 
     @Test
@@ -148,24 +148,24 @@ class MemoryByHandTest {
         open("Tools")
         compose.onNodeWithText("Remove").assertDoesNotExist()
         compose.onNodeWithText("Save").assertIsNotEnabled()
-        compose.onNode(isSelectable() and hasText("Has basic hand tools")).performClick()
+        compose.onNode(isSelectable() and hasText("Basic hand tools")).performClick()
         save()
         assertEquals(ProfileChoice.HandTools, kept().profile[ProfileSlot.Tools]?.answer)
-        assertRow("Tools", "Has basic hand tools")
+        assertRow("Tools", "Basic hand tools")
     }
 
     @Test
     fun aRemovedAnswerCanBePutBack() {
         show()
         open("Tools")
-        compose.onNodeWithText("Has basic hand tools").performClick()
+        compose.onNodeWithText("Basic hand tools").performClick()
         save()
         open("Tools")
         compose.onNodeWithText("Remove").performClick()
         assertRow("Tools", "Not set")
         compose.onNodeWithText("Saved").assertDoesNotExist()
         compose.onNodeWithText("Undo").performClick()
-        assertRow("Tools", "Has basic hand tools")
+        assertRow("Tools", "Basic hand tools")
     }
 
     @Test
@@ -246,7 +246,7 @@ class MemoryByHandTest {
         show()
         full = true
         open("Tools")
-        compose.onNodeWithText("Has basic hand tools").performClick()
+        compose.onNodeWithText("Basic hand tools").performClick()
         save()
         compose.onNodeWithText("Couldn't save. Try again.").assertExists()
         assertNull(kept().profile[ProfileSlot.Tools])

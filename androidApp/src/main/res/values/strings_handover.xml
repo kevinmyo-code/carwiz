@@ -31,6 +31,7 @@
     <string name="take_title">Car transfer</string>
     <string name="take_intro">The seller sent you this car\'s history.</string>
     <string name="take_opening">Opening link</string>
+    <string name="take_added">Car added</string>
     <string name="take_no_vin">No VIN from the seller</string>
     <string name="take_compare">Compare the VIN with the one on the car. The seller typed in the services and repairs, and Otto did not check them.</string>
     <plurals name="take_entries">

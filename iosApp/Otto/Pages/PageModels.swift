@@ -85,7 +85,7 @@ struct PageModels: ViewModifier {
         case .recalls: carChecks.showRecalls(car)
         case .ownTests: carChecks.showOwnTests(car)
         case .leaks, .leakPlaces: break
-        case let .troubleCode(code):
+        case let .troubleCode(code, _):
             carChecks.showCodeFacts(car, code: code)
             driveHistory.showTrend(car, code: code)
         }

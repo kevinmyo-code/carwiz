@@ -9,7 +9,7 @@ extension AppScreen {
             return garage.car(id)?.healthHistory == nil ? .home : self
         case let .repairGuide(id, guide, _):
             return garage.car(id)?.guides.contains { $0.id == guide } == true ? self : .home
-        case let .check(id, .troubleCode(code)):
+        case let .check(id, .troubleCode(code, _)):
             guard let car = garage.car(id) else { return .home }
             return car.codes?.rows.contains { $0.code == code } == true ? self : .car(id)
         case let .check(id, _):

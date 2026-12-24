@@ -21,7 +21,7 @@ private fun Route.needsCar(): CarId? = when (this) {
     is Route.HealthHistory -> car
     is Route.CheckPage -> car
     is Route.CarPage -> car
-    is Route.LiveData, is Route.Transcript, is Route.TakeCar, Route.Home, Route.AddCar, Route.Adapter, Route.Settings, Route.Memory, Route.PastCalls, Route.Notices -> null
+    is Route.LiveData, is Route.Transcript, is Route.TakeCar, Route.Home, Route.AddCar, is Route.Adapter, Route.Settings, Route.Memory, Route.PastCalls, Route.Notices -> null
 }
 
 val Route.scansFor: CarId?
@@ -33,7 +33,7 @@ val Route.scansFor: CarId?
     }
 
 val Route.showsScan: Boolean
-    get() = this == Route.Home || this is Route.Car || this == Route.AddCar || this == Route.Adapter
+    get() = this == Route.Home || this is Route.Car || this == Route.AddCar || this is Route.Adapter
 
 val Route.place: String
     get() = if (this is Route.Car) Route.saved(Route.Home) else Route.saved(this)

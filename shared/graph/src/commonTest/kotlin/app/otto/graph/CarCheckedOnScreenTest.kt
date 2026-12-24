@@ -66,7 +66,7 @@ class CarCheckedOnScreenTest {
     private fun CallPhone.known() = assertIs<CarCheck.Known>(graph.carChecker.state.value)
 
     private fun TestScope.makesAlertedOn(phone: CallPhone): List<String?> =
-        mutableListOf<String?>().also { makes -> backgroundScope.launch { phone.graph.driveAlerts { _, make, _ -> makes += make }.run() } }
+        mutableListOf<String?>().also { makes -> backgroundScope.launch { phone.graph.driveAlerts { _, car, _ -> makes += car?.make }.run() } }
 
     private suspend fun CallPhone.driveThenUnplug() {
         wait(20.minutes)

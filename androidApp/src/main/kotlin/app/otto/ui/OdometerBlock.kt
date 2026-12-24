@@ -41,6 +41,7 @@ fun OdometerBlock(car: SavedCar, units: Units, onUpdate: () -> Unit) {
                     }
                     SecondButton(stringResource(R.string.odometer_update), onUpdate)
                 }
+                car.odometers.conflict?.let { Muted(stringResource(R.string.odometer_car_wins, distanceText(it.told.miles, units))) }
                 if (reading.source == OdometerSource.Estimated) Muted(stringResource(R.string.odometer_estimated_why))
             }
         }

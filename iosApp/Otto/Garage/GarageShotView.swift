@@ -29,9 +29,9 @@ struct GarageShotView: View {
             }
             .background(OttoColors.page.ignoresSafeArea())
         case let .codes(car, step):
-            CodesScreen(car: car, step: step, onScan: {}, onClear: {}, onConfirm: {}, onCancel: {}, onOpenCode: { _ in }, onShareScan: {}, onBack: {})
+            CodesScreen(car: car, step: step, onScan: {}, onClear: {}, onConfirm: {}, onCancel: {}, onOpenCode: { _ in }, onShareScan: {}, onAdapter: {}, onBack: {})
         case let .maintenance(car):
-            MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, odometerCheck: { _ in "Empty" }, onOdometer: { _ in }, onLogbook: {}, onIntervals: {}, onShare: {}, onBack: {})
+            MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, mileageTooHigh: { _ in false }, onLog: { _ in }, odometerCheck: { _ in "Empty" }, onOdometer: { _ in }, onLogbook: {}, onIntervals: {}, onShare: {}, onBack: {})
         case let .intervals(car):
             ServiceIntervalsScreen(car: car, distanceSymbol: "mi", distances: 100...100_000, problems: { _ in [] }, onSave: { _ in }, onBack: {})
         case let .guides(car):
@@ -39,10 +39,10 @@ struct GarageShotView: View {
         case let .guide(car, guide):
             RepairGuideScreen(car: car, guide: guide, onBack: {})
         case let .logbook(car, adding):
-            LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onOpen: { _ in }, onShare: {}, onBack: {}, startsAdding: adding)
+            LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, mileageTooHigh: { _ in false }, onLog: { _ in }, onOpen: { _ in }, onShare: {}, onBack: {}, startsAdding: adding)
         case let .logbookEntry(car, asking):
             if let entry = car.maintenance.log.first, let stored = entry.stored {
-                LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", synced: true, wrongFields: { _, _ in [] }, onEditing: { _ in }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
+                LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", synced: true, wrongFields: { _, _ in [] }, mileageTooHigh: { _ in false }, onEditing: { _ in }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
             }
         case let .addCar(scan):
             AddCarScreen(distanceSymbol: "mi", wrongFields: { _ in [] }, scan: scan, scanActions: .ignored, onAdd: { _ in }, onNotMine: {}, onBack: {})

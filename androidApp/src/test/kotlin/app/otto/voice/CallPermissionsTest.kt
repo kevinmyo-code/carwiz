@@ -7,20 +7,20 @@ import kotlin.test.assertEquals
 
 class CallPermissionsTest {
     @Test
-    fun android12AndLaterAskForAllOfNearbyDevicesAtCallStartSoTheAdapterSearchNeedsNoSecondPrompt() {
+    fun theFirstCallAsksOnlyForTheMic() {
+        assertEquals(listOf(Manifest.permission.RECORD_AUDIO), callPermissions(micAllowed = false, Build.VERSION_CODES.TIRAMISU))
+    }
+
+    @Test
+    fun aLaterCallAsksForAllOfNearbyDevicesAtOnceSoTheAdapterSearchNeedsNoSecondPrompt() {
         assertEquals(
-            listOf(
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.BLUETOOTH_SCAN,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ),
-            callPermissions(Build.VERSION_CODES.TIRAMISU),
+            listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS),
+            callPermissions(micAllowed = true, Build.VERSION_CODES.TIRAMISU),
         )
     }
 
     @Test
     fun olderAndroidNeedsNoBluetoothPermissionToRouteTheCall() {
-        assertEquals(listOf(Manifest.permission.RECORD_AUDIO), callPermissions(Build.VERSION_CODES.R))
+        assertEquals(emptyList(), callPermissions(micAllowed = true, Build.VERSION_CODES.R))
     }
 }

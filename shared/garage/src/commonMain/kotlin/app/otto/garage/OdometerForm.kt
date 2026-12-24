@@ -15,6 +15,9 @@ sealed interface OdometerFormRead {
     data class Ready(val miles: Miles, val check: OdometerCheck) : OdometerFormRead
 }
 
+fun mileageTooHigh(typed: String, last: OdometerReading?, units: Units, now: Instant): Boolean =
+    (readOdometerForm(typed, last, units, now) as? OdometerFormRead.Ready)?.check is OdometerCheck.TooFarAboveLast
+
 fun readOdometerForm(typed: String, last: OdometerReading?, units: Units, now: Instant): OdometerFormRead {
     if (typed.isBlank()) return OdometerFormRead.Empty
     val miles = typedDistance(typed)?.let(units.distance::toMiles) ?: return OdometerFormRead.Wrong

@@ -71,6 +71,13 @@ struct CheckShown {
     struct VinSays {
         let vin: String
         let decoded: Decoded?
+        var lookupTrouble: LookupTrouble? = nil
+        var canLookUpAgain = false
+    }
+
+    enum LookupTrouble: String {
+        case noAnswer = "NoAnswer"
+        case noSuchVin = "NoSuchVin"
     }
 
     struct Decoded {
@@ -93,6 +100,14 @@ struct CheckShown {
         let code: String
         let pending: Bool
         let meaning: String
+        var repair: CodeRepair? = nil
+    }
+
+    struct CodeRepair {
+        let causes: [String]
+        let fix: String
+        let costLow: Int
+        let costHigh: Int
     }
 
     struct SelfChecks {

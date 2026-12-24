@@ -94,8 +94,19 @@ class FixedClipsTest {
     }
 
     @Test
-    fun aClipTheManifestNamesButTheAppLacksFailsTheLoad() {
-        assertFailsWith<NoSuchElementException> { load(manifest(fillers), mapOf("filler_one_sec_0.m4a" to first)) }
+    fun aClipTheManifestNamesButTheAppLacksFailsTheDecode() {
+        val clips = load(manifest(fillers), mapOf("filler_one_sec_0.m4a" to first))
+        assertFailsWith<NoSuchElementException> { clips.decodeAll() }
+    }
+
+    @Test
+    fun loadingDecodesNothingAndTheOpeningOfACallIsDecodedFirst() {
+        val decoded = mutableListOf<String>()
+        val ring = """{"id": "ring", "kind": "Ring", "words": "", "take": 0, "file": "ring.m4a", "ms": 0, "sha256": ""}"""
+        val clips = FixedClips.load(OttoVoice.Standard, files(manifest("$fillers, $ring")), { file -> DecodedClip(first, ReplyAudio.SAMPLE_RATE_HZ).also { decoded += file } }, VoiceLog {})
+        assertEquals(emptyList(), decoded)
+        clips.decodeAll()
+        assertEquals(listOf("ring.m4a", "filler_one_sec_0.m4a", "filler_one_sec_1.m4a"), decoded)
     }
 
     @Test
@@ -104,7 +115,8 @@ class FixedClipsTest {
     }
 
     @Test
-    fun aClipThatDecodesToNoAudioFailsTheLoad() {
-        assertFailsWith<IllegalStateException> { load(manifest(fillers), bothFillers + ("filler_one_sec_0.m4a" to ShortArray(0))) }
+    fun aClipThatDecodesToNoAudioFailsTheDecode() {
+        val clips = load(manifest(fillers), bothFillers + ("filler_one_sec_0.m4a" to ShortArray(0)))
+        assertFailsWith<IllegalStateException> { clips.decodeAll() }
     }
 }

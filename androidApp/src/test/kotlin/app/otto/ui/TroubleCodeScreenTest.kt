@@ -88,7 +88,7 @@ class TroubleCodeScreenTest {
         show(FrameLookup.NoneForCode)
         compose.onNodeWithText("Freeze frame").assertExists()
         compose.onNodeWithText("No freeze frame saved for this code.").assertExists()
-        compose.onNodeWithText("Readings").assertDoesNotExist()
+        compose.onNodeWithText("Readings when the code set").assertDoesNotExist()
     }
 
     @Test

@@ -28,6 +28,7 @@ import app.otto.garage.intervalDistances
 import app.otto.garage.intervals
 import app.otto.garage.lastScanGuesses
 import app.otto.garage.logService
+import app.otto.garage.mileageTooHigh
 import app.otto.garage.newCarId
 import app.otto.garage.read
 import app.otto.garage.readOdometerForm
@@ -102,7 +103,7 @@ class PhoneGarage internal constructor(
     fun watch(onChange: (GaragePageView) -> Unit): CallWatch = CallWatch(
         scope.launch {
             val inputs = combine(saved.garage.filterNotNull(), watch.state, watch.held, watch.scanning.state, saved.problems, ::GarageInputs)
-            val notices = combine(actions.notesNotCleared, saved.notSaved, ::GarageNotices)
+            val notices = combine(actions.notesNotCleared, saved.notSaved, watch.hotCar, ::GarageNotices)
             combine(inputs, callUp, notices, openIssues) { now, calling, told, issues -> garagePage(now, calling, told, issues, Clock.System.now(), units) }.collect { onChange(it) }
         },
     )
@@ -181,11 +182,16 @@ class PhoneGarage internal constructor(
         }
     }
 
-    fun saveOdometer(car: GarageCarView, typed: String) {
+    fun saveOdometer(car: GarageCarView, typed: String): Boolean {
         val read = readOdometer(car, typed)
         check(read is OdometerFormRead.Ready) { "the odometer does not read: $read" }
-        edit { it.readOdometer(car.id, OdometerReading(read.miles, Clock.System.now(), OdometerSource.Told)) }
+        val told = OdometerReading(read.miles, Clock.System.now(), OdometerSource.Told)
+        edit { it.readOdometer(car.id, told) }
+        return saved.garage.value?.car(car.id)?.odometers?.goesByTheCarOver(told) == true
     }
+
+    fun mileageTooHigh(car: GarageCarView, typed: String): Boolean =
+        mileageTooHigh(typed, saved.garage.value?.car(car.id)?.odometers?.lastRead, units, Clock.System.now())
 
     fun answerRepair(car: GarageCarView, tap: RepairTapView, worked: RepairWorked) = edit { it.repairTapped(car.id, tap.tap, worked, Clock.System.now()) }
 

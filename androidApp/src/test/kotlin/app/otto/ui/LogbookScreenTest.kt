@@ -83,6 +83,12 @@ class LogbookScreenTest {
     }
 
     @Test
+    fun codesThatAScanFoundCountAsEntries() {
+        show(car("GTI", reads(stored = codes("P0420"))))
+        compose.onNodeWithText("GTI · 1 entry").assertExists()
+    }
+
+    @Test
     fun anEmptyLogbookSaysHowEntriesGetThereAndHasNoFilters() {
         show(car("GTI"))
         compose.onNodeWithText("GTI").assertExists()

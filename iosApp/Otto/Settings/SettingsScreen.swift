@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsScreen: View {
     let account: AccountShown
     let accountActions: AccountActions
+    var canSignIn = true
     let appearance: Appearance
     let onChoose: (Appearance) -> Void
     let voice: OttoVoice
@@ -51,7 +52,9 @@ struct SettingsScreen: View {
             ScreenTitle(Words.settings)
             ScrollView {
                 VStack(spacing: OttoSpace.apart) {
-                    AccountBlock(shown: account, actions: accountActions)
+                    if !account.hidden(canSignIn: canSignIn) {
+                        AccountBlock(shown: account, actions: accountActions)
+                    }
                     Block {
                         PastCallsRow(last: lastCall, onOpen: onPastCalls)
                     }

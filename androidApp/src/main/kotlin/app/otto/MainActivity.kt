@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                AccountViewModel(app.account, app.phoneSync.state, app.phoneSync::signOut, app.phoneSync::addToThisAccount, app.phoneSync::deleteAccount)
+                AccountViewModel(app.account, app.phoneSync.state, app.phoneSync::signOut, app.phoneSync::addToThisAccount, app.phoneSync::deleteAccount, canSignIn = BuildConfig.OTTO_GOOGLE_WEB_CLIENT_ID.isNotEmpty())
             }
         }
     }

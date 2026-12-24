@@ -277,6 +277,15 @@ class GarageViewModelTest {
     }
 
     @Test
+    fun aTypedOdometerThatTheCarsReadingOverrulesSaysSo() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        saved.update { garage -> garage.copy(cars = garage.cars.map { it.drivenTo(97_182) }) }
+        viewModel.saveOdometer(gti, Miles(20_000))
+        runCurrent()
+        assertEquals(LogbookChange.OdometerCarWins, viewModel.logbookNotice.value?.change)
+    }
+
+    @Test
     fun aChosenPhotoIsSavedAndShownForItsCar() = runTest(main) {
         val viewModel = viewModelWithTheGti()
         assertEquals(emptyMap(), viewModel.photos.value)

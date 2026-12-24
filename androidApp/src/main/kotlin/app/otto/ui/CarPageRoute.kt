@@ -104,6 +104,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
                     onBack = back,
                     modifier = modifier,
                     problems = car.fixProblems(),
+                    lastOdometer = car.odometers.lastRead,
                 )
             }
         }

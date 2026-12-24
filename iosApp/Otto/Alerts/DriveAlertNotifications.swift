@@ -19,11 +19,20 @@ final class DriveAlertNotifications: NSObject, DriveAlertPoster {
         }
     }
 
+    func takeDown(slot: String) {
+        let center = UNUserNotificationCenter.current()
+        center.removeDeliveredNotifications(withIdentifiers: [slot])
+        center.removePendingNotificationRequests(withIdentifiers: [slot])
+    }
+
     private static func request(_ notice: DriveAlertNotice) -> UNNotificationRequest {
         let words = DriveAlertWords(notice.view)
         let content = UNMutableNotificationContent()
         content.title = words.title
         content.body = words.text
+        if let car = notice.car {
+            content.subtitle = car
+        }
         content.sound = notice.silent ? nil : .default
         content.interruptionLevel = notice.silent ? .passive : .active
         return UNNotificationRequest(identifier: notice.view.slot, content: content, trigger: nil)

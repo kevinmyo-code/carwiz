@@ -9,6 +9,7 @@ struct CodesScreen: View {
     let onCancel: () -> Void
     let onOpenCode: (CarCodes.Row) -> Void
     let onShareScan: () -> Void
+    let onAdapter: () -> Void
     let onBack: () -> Void
 
     var body: some View {
@@ -24,7 +25,7 @@ struct CodesScreen: View {
                             Block { ScanSweep() }
                         }
                         if case let .told(told) = step {
-                            ToldBlock(told: told)
+                            ToldBlock(told: told, onAdapter: onAdapter)
                         }
                         CodesSection(codes: car.codes, onOpen: onOpenCode)
                         if car.lastScan != nil {
@@ -39,7 +40,7 @@ struct CodesScreen: View {
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.bottom, OttoSpace.section)
                 }
-                CodesButtons(enabled: step.free, onScan: onScan, onClear: car.selected ? onClear : nil)
+                CodesButtons(enabled: step.free, onScan: onScan, onClear: car.selected && car.lastScan != nil ? onClear : nil)
                 .environment(\.footButtons, true)
                 .padding(.horizontal, OttoSpace.edge)
                 .padding(.top, OttoSpace.near)
@@ -69,6 +70,7 @@ struct CodesScreen: View {
 
 private struct ToldBlock: View {
     let told: CodesStep.Told
+    let onAdapter: () -> Void
 
     var body: some View {
         Block {
@@ -76,6 +78,9 @@ private struct ToldBlock: View {
                 .accessibilityAddTraits(.isHeader)
             OttoText(told.body, .body)
                 .fixedSize(horizontal: false, vertical: true)
+            if told.needsAdapter {
+                TonalButton(text: Words.adapterTitle, action: onAdapter)
+            }
         }
         .onAppear { AccessibilityNotification.Announcement(told.body).post() }
     }

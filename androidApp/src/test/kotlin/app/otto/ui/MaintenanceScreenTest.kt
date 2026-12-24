@@ -209,6 +209,18 @@ class MaintenanceScreenTest {
     }
 
     @Test
+    fun anEntryFarAboveTheLastMileageWarnsButStillSaves() {
+        show(car("GTI").drivenTo(97_182))
+        find("Add entry")
+        compose.onNodeWithText("Add entry").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Work done")).performTextReplacement("Oil change")
+        compose.onNode(hasSetTextAction() and hasText("Mileage")).performTextReplacement("990,000")
+        compose.onNodeWithText("Too far above the last reading. Check it, then save.").assertExists()
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("log Oil change on $phoneToday at 990000 by App"), taps)
+    }
+
+    @Test
     fun tickingAnUpcomingServiceLogsThatItemTodayAtTheOdometer() {
         show(logged(done(ServiceItem.OilChange, daysAgo = 200)).drivenTo(93_342))
         tickBox("Oil change").assertIsOff().performClick()

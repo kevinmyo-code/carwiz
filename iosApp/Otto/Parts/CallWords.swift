@@ -38,6 +38,14 @@ enum CallWords {
         }
     }
 
+    static func broken(_ broken: CallBreak) -> String {
+        broken == CallBreak.neverconnected ? Words.callNeverConnected : Words.callBrokeOff
+    }
+
+    static func brokenLine(_ broken: CallBreak) -> String {
+        broken == CallBreak.neverconnected ? Words.callNeverConnectedLine : Words.callBrokeOffLine
+    }
+
     static func stopped(_ stop: AccountStop) -> String {
         switch stop {
         case AccountStop.appunconfirmed: Words.callAccountAppUnconfirmed

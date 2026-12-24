@@ -66,6 +66,8 @@ data class OdometerReadings private constructor(
         OdometerSource.Estimated -> error("an estimate is worked out from the told reading and never saved as one")
     }
 
+    fun goesByTheCarOver(told: OdometerReading): Boolean = (this + told).conflict != null
+
     fun movedByService(reading: OdometerReading): OdometerReadings = (this + reading).copy(beforeService = beforeService ?: BeforeService(told))
 
     fun correctedByService(reading: OdometerReading): OdometerReadings = (this + reading).copy(beforeService = beforeService)

@@ -3,6 +3,7 @@ package app.otto.ui
 import app.otto.cartools.BluetoothAsk
 import app.otto.voice.AccountStop
 import app.otto.voice.AudioMode
+import app.otto.voice.CallBreak
 import app.otto.voice.CallControls
 import app.otto.voice.CallFace
 import app.otto.voice.CallState
@@ -25,6 +26,7 @@ data class CallScreenState(
     val deck: CardDeck = CardDeck.Empty,
     val chatOpen: Boolean = false,
     val stop: AccountStop? = null,
+    val broken: CallBreak? = null,
 ) {
     private val controls: CallControls get() = CallControls(call, mode, hold, muted, voiceMode, chatOpen)
 

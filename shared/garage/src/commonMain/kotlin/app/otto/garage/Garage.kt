@@ -139,7 +139,7 @@ data class Garage(
     fun returnToOwnCar(): Garage = copy(selected = selected.kept?.let(SelectedCar::Own))
 
     fun receive(scan: Scan, target: FilingTarget?): Received {
-        val filing = filingFor(scan.vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(scan.vin) })
+        val filing = filingFor(scan.vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(scan.vin) || scan.vin?.let(it::hasMistyped) == true })
         val owner = filing.car.id
         val garage = change(owner) { filing.filed(scan) }
         return Received.Saved(garage.copy(selected = scannedSelection(owner)), owner)

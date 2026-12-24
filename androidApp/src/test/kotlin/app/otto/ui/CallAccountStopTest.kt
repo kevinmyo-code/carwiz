@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import app.otto.voice.AccountStop
+import app.otto.voice.CallBreak
 import app.otto.voice.CallState
 import kotlin.test.Test
 
@@ -33,6 +34,19 @@ class CallAccountStopTest : CallScreenRig() {
     fun aCallThatEndsForAnyOtherReasonShowsNoAccountNotice() {
         show(pickedUp.copy(call = CallState.Ended))
         compose.onNodeWithText("Otto can't talk right now").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCallThatNeverConnectedSaysWhyItEnded() {
+        show(pickedUp.copy(call = CallState.Ended, broken = CallBreak.NeverConnected))
+        compose.onNodeWithText("Couldn't connect to Otto").assertIsDisplayed()
+        compose.onNodeWithText("Check your connection, then call again.").assertIsDisplayed()
+    }
+
+    @Test
+    fun aCallThatBrokeOffSaysToCallAgain() {
+        show(pickedUp.copy(call = CallState.Dropped, broken = CallBreak.BrokeOff))
+        compose.onNodeWithText("Something went wrong on this call").assertIsDisplayed()
     }
 
     private fun saysToTryLaterAndNamesNoVendor(stop: AccountStop) {

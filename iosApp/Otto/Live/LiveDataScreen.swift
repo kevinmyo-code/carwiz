@@ -12,22 +12,28 @@ struct LiveDataScreen: View {
             TopBar(onBack: onBack) {
                 Spacer(minLength: 0)
             }
-            ScreenTitle(LiveWords.title, line: LiveWords.line(shown.status), lamp: lamp)
-            ScrollView {
-                VStack(spacing: OttoSpace.apart) {
-                    if let focus = shown.focus {
-                        FocusBlock(value: focus, windowMinutes: shown.windowMinutes)
-                    }
-                    ForEach(rows, id: \.first?.id) { row in
-                        HStack(spacing: OttoSpace.apart) {
-                            ForEach(row) { value in
-                                ValueTile(value: value, windowMinutes: shown.windowMinutes) { onFocus(value) }
+            ScreenTitle(LiveWords.title, line: LiveWords.line(shown.status, paused: paused), lamp: lamp)
+            ScrollViewReader { page in
+                ScrollView {
+                    VStack(spacing: OttoSpace.apart) {
+                        if let focus = shown.focus {
+                            FocusBlock(value: focus, windowMinutes: shown.windowMinutes)
+                        }
+                        ForEach(rows, id: \.first?.id) { row in
+                            HStack(spacing: OttoSpace.apart) {
+                                ForEach(row) { value in
+                                    ValueTile(value: value, windowMinutes: shown.windowMinutes) {
+                                        onFocus(value)
+                                        withAnimation { page.scrollTo(LiveDataScreen.top, anchor: .top) }
+                                    }
+                                }
                             }
                         }
                     }
+                    .padding(.horizontal, OttoSpace.edge)
+                    .padding(.bottom, OttoSpace.section)
+                    .id(LiveDataScreen.top)
                 }
-                .padding(.horizontal, OttoSpace.edge)
-                .padding(.bottom, OttoSpace.section)
             }
             if shown.focus != nil {
                 SolidButton(text: paused ? LiveWords.resume : LiveWords.pause, action: onPause)
@@ -48,13 +54,14 @@ struct LiveDataScreen: View {
 
     private var lamp: Color? {
         switch shown.status {
-        case .reading: OttoColors.ink
+        case .reading: paused ? OttoColors.muted : OttoColors.ink
         case .starting: OttoColors.muted
         case .noAdapter, .carSilent, .nothingSupported: nil
         }
     }
 
     private static let tilesInARow = 2
+    private static let top = "top"
 }
 
 private struct FocusBlock: View {

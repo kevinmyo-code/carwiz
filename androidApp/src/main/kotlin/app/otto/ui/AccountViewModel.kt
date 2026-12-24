@@ -36,7 +36,10 @@ data class AccountView(
     val work: AccountWork = AccountWork.None,
     val delete: DeleteAccount = DeleteAccount.Closed,
     val sync: SyncState = SyncState.Off,
-)
+    val canSignIn: Boolean = true,
+) {
+    val hidden: Boolean get() = !canSignIn && state == AccountState.SignedOut
+}
 
 class AccountViewModel(
     private val session: AccountLink,
@@ -44,13 +47,14 @@ class AccountViewModel(
     private val signOutInStep: suspend () -> Boolean,
     private val addToAccount: suspend () -> Unit,
     private val deleteAccount: suspend () -> Boolean,
+    private val canSignIn: Boolean = true,
 ) : ViewModel() {
     private val working = MutableStateFlow(AccountWork.None)
     private val deleting = MutableStateFlow<DeleteAccount>(DeleteAccount.Closed)
     private val shownNotice = MutableStateFlow<AccountNotice?>(null)
 
-    val view: StateFlow<AccountView> = combine(session.state, working, deleting, sync, ::AccountView)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AccountView(session.state.value, sync = sync.value))
+    val view: StateFlow<AccountView> = combine(session.state, working, deleting, sync) { state, work, delete, step -> AccountView(state, work, delete, step, canSignIn) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AccountView(session.state.value, sync = sync.value, canSignIn = canSignIn))
 
     val notice: StateFlow<AccountNotice?> = shownNotice.asStateFlow()
 

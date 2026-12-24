@@ -3,13 +3,16 @@ package app.otto.ios
 import app.otto.garage.Garage
 import app.otto.garage.GarageProblem
 import app.otto.garage.Health
+import app.otto.garage.HotCar
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.SelectedCar
 import app.otto.garage.VinSource
+import app.otto.garage.alertTemperature
 import app.otto.garage.criticalGaps
+import app.otto.garage.hasMistyped
 import app.otto.garage.health
 import app.otto.garage.lamp
 import app.otto.garage.vinSource
@@ -31,7 +34,10 @@ class GaragePageView internal constructor(
     val problems: List<GarageProblemView>,
     val notesNotCleared: Long?,
     val notSaved: Long?,
+    val hot: HotCarView?,
 )
+
+class HotCarView internal constructor(val carKey: String, val coolant: String)
 
 class GarageCarView internal constructor(
     internal val id: CarId,
@@ -111,7 +117,7 @@ class FoundAdapterView internal constructor(internal val adapter: NearbyAdapter)
 
 class NewCarView internal constructor(val vin: String?, val couldBe: List<CouldBeCarView>)
 
-class CouldBeCarView internal constructor(internal val id: CarId, val name: String) {
+class CouldBeCarView internal constructor(internal val id: CarId, val name: String, val mistyped: Boolean) {
     val key: String get() = id.value
 }
 
@@ -125,7 +131,7 @@ class DetailsNotReadView internal constructor(val carName: String, val savedText
 
 internal class GarageInputs(val garage: Garage, val link: LinkState, val held: NearbyAdapter?, val scan: ScanState, val problems: List<GarageProblem>)
 
-internal class GarageNotices(val notesNotCleared: Long?, val notSaved: Long?)
+internal class GarageNotices(val notesNotCleared: Long?, val notSaved: Long?, val hot: HotCar?)
 
 internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notices: GarageNotices, openIssues: Map<CarId, List<String>>, now: Instant, units: Units): GaragePageView {
     val cars = inputs.garage.cars.map { carView(it, inputs.garage.selected == SelectedCar.Own(it.id), openIssues[it.id].orEmpty(), now, units) }
@@ -138,10 +144,11 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notices: Garage
         heldKey = inputs.held?.address,
         scan = scanView(inputs.scan),
         foundCar = (inputs.scan as? ScanState.Found)?.car?.value,
-        newCar = (inputs.scan as? ScanState.NewCar)?.let { offer -> NewCarView(offer.vin?.value, offer.couldBe.map { CouldBeCarView(it.id, it.name) }) },
+        newCar = (inputs.scan as? ScanState.NewCar)?.let { offer -> NewCarView(offer.vin?.value, offer.couldBe.map { CouldBeCarView(it.id, it.name, offer.vin?.let(it::hasMistyped) == true) }) },
         problems = inputs.problems.map(::problemView),
         notesNotCleared = notices.notesNotCleared,
         notSaved = notices.notSaved,
+        hot = notices.hot?.let { HotCarView(it.car.value, alertTemperature(it.celsius, units)) },
     )
 }
 

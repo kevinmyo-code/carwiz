@@ -48,6 +48,7 @@ struct AboutCar {
     let lastRead: Odometer?
     let reportsNoOdometer: Bool
     var fromEarlierOwner: Date? = nil
+    var outvoted: Odometer? = nil
 }
 
 extension AboutCar {
@@ -57,6 +58,7 @@ extension AboutCar {
         odometer = view.odometer.map(AboutCar.odometer)
         lastRead = view.lastRead.map(AboutCar.odometer)
         reportsNoOdometer = view.reportsNoOdometer
+        outvoted = view.outvoted.map(AboutCar.odometer)
         fromEarlierOwner = view.fromEarlierOwnerSeconds.map { Date(timeIntervalSince1970: $0.doubleValue) }
     }
 

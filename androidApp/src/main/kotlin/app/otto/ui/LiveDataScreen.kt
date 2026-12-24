@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,6 +36,7 @@ import app.otto.obd.LivePid
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
+import kotlinx.coroutines.launch
 
 @Composable
 fun LiveDataRoute(viewModel: GarageViewModel, units: Units, onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -67,16 +70,23 @@ fun LiveDataScreen(
 ) {
     val shown = board.focus(focus)
     val inARow = tilesInARow()
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val focusAtTheTop: (LivePid) -> Unit = { pid ->
+        onFocus(pid)
+        scope.launch { list.animateScrollToItem(0) }
+    }
     Column(modifier) {
         TopBar(onBack)
-        StatusTitle(board.status)
+        StatusTitle(board.status, paused)
         LazyColumn(
+            state = list,
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
             shown?.let { item { FocusBlock(it) } }
-            items(board.others(focus).chunked(inARow)) { row -> TileRow(row, onFocus) }
+            items(board.others(focus).chunked(inARow)) { row -> TileRow(row, focusAtTheTop) }
         }
         if (shown != null) {
             Foot {
@@ -89,10 +99,10 @@ fun LiveDataScreen(
 }
 
 @Composable
-private fun StatusTitle(status: BoardStatus) {
+private fun StatusTitle(status: BoardStatus, paused: Boolean) {
     val colors = OttoTheme.colors
     val look: Pair<String, Color?> = when (status) {
-        is BoardStatus.Reading -> readingLine(status) to colors.ink
+        is BoardStatus.Reading -> if (paused) stringResource(R.string.live_paused) to colors.muted else readingLine(status) to colors.ink
         BoardStatus.Starting -> stringResource(R.string.live_starting) to colors.muted
         BoardStatus.NoAdapter -> stringResource(R.string.live_no_adapter) to null
         BoardStatus.CarSilent -> stringResource(R.string.live_car_silent) to null
