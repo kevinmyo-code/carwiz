@@ -101,6 +101,30 @@ class ConsultOfferCallTest {
     }
 
     @Test
+    fun anOfferInOttosOwnWordsCutOffByABargeInIsVoidedSoTheYeahRunsNoConsult() = runTest {
+        val call = Call(
+            this,
+            firstTurn + yeahAt(3_000, bargeIn = true),
+            listOf("What's wrong with it?", "Yeah."),
+            listOf(listOf(ModelEvent.Text("Want me to take a deeper look?")), listOf(consult)),
+        )
+        call.coordinator.call()
+        assertEquals(emptyList(), call.consultant.asked)
+    }
+
+    @Test
+    fun anOfferInOttosOwnWordsHeardToTheEndAndAYesRunsOneConsult() = runTest {
+        val call = Call(
+            this,
+            firstTurn + yeahAt(8_000, bargeIn = false),
+            listOf("What's wrong with it?", "Yes."),
+            listOf(listOf(ModelEvent.Text("Want me to take a deeper look?")), listOf(consult), listOf(ModelEvent.Text("I think it is the injector."))),
+        )
+        call.coordinator.call()
+        assertEquals(1, call.consultant.asked.size)
+    }
+
+    @Test
     fun anOfferHeardToTheEndAndAYesRunsOneConsult() = runTest {
         val call = Call(
             this,

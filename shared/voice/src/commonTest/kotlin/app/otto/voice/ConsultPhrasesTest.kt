@@ -116,6 +116,28 @@ class ConsultPhrasesTest {
     }
 
     @Test
+    fun onlyAClosingQuestionThatOffersADeeperLookIsAnOffer() {
+        val offers = listOf(
+            "Next I'd check the fuel filter. Want me to take that deeper look?",
+            "I can get a deeper look at this one, want me to run it?",
+            "Want a deeper look on this one?",
+            "Would you like a second opinion on that?",
+            "I can take a deeper look. Want me to go ahead?",
+        )
+        val notOffers = listOf(
+            "I can get a deeper look if you want one.",
+            "Want me to take a deeper look? First, tell me the mileage.",
+            "I took a deeper look. Want me to pull up the leak check?",
+            "Did the shop take a closer look?",
+            "Want a deeper look, or should we read the codes first?",
+            "I can't take a deeper look. Want me to try?",
+            "Want me to read the codes?",
+            "",
+        )
+        assertEquals(offers, (offers + notOffers).filter(ConsultPhrases::offersADeeperLook))
+    }
+
+    @Test
     fun noWordsHeardIsNeitherGroundsNorAYes() {
         assertEquals(false, ConsultPhrases.mentionsADeeperLook(null))
         assertEquals(null, ConsultPhrases.deeperLookAsk(null))
