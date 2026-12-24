@@ -20,7 +20,14 @@ class AppControlTool(
             override val name get() = "remember_off"
             override val yes get() = PlainYes.StopRemembering
         }
+
+        data object HelpImprove : Step {
+            override val name get() = "help_improve_on"
+            override val yes get() = PlainYes.HelpImprove
+        }
     }
+
+    private data class Asking(val step: Step, val ask: String)
 
     private val questions = OpenQuestions<Step>()
 
@@ -109,7 +116,8 @@ class AppControlTool(
 
     private suspend fun switch(change: SettingChange.Switched, turn: Int, userSaid: String?): String {
         if (app.isOn(change.switch) == change.on) return AppControlWords.alreadySo(change)
-        if (change == STOP_REMEMBERING && !agreed(Step.StopRemembering, turn, userSaid)) return AppControlWords.REMEMBER_OFF_ASK
+        val asking = ASKED_FIRST[change]
+        if (asking != null && !agreed(asking.step, turn, userSaid)) return asking.ask
         app.change(change)
         return if (app.isOn(change.switch) == change.on) AppControlWords.switched(change) else AppControlWords.SETTING_STUCK
     }
@@ -121,6 +129,9 @@ class AppControlTool(
     }
 
     private companion object {
-        val STOP_REMEMBERING = SettingChange.Switched(AppSwitch.Remembers, on = false)
+        val ASKED_FIRST = mapOf(
+            SettingChange.Switched(AppSwitch.Remembers, on = false) to Asking(Step.StopRemembering, AppControlWords.REMEMBER_OFF_ASK),
+            SettingChange.Switched(AppSwitch.HelpImprove, on = true) to Asking(Step.HelpImprove, AppControlWords.HELP_IMPROVE_ON_ASK),
+        )
     }
 }
