@@ -12,6 +12,7 @@ import app.otto.voice.MisfireLook
 import app.otto.voice.MisfireMap
 import app.otto.voice.Sketch
 import app.otto.voice.StepLook
+import app.otto.voice.WebPage
 import app.otto.voice.readAmount
 
 class DeckView internal constructor(val cards: List<CardView>, val front: Int, val shows: Int) {
@@ -33,6 +34,8 @@ class GuidedTestCardView internal constructor(val code: String, val name: String
 class LeakHuntCardView internal constructor(val engine: String, val sketch: Sketch, val caption: String, val spots: List<LeakSpot>, val sites: List<String>) : CardView()
 
 class MisfireCardView internal constructor(val look: MisfireLook) : CardView()
+
+class WebPagesCardView internal constructor(val pages: List<WebPage>) : CardView()
 
 class AdapterCardView internal constructor(val name: String, val dollars: Int, val note: String, val listing: String) : CardView()
 
@@ -61,6 +64,7 @@ private fun cardView(card: CallCard): CardView = when (card) {
     is CallCard.GuidedTest -> GuidedTestLook.of(card.test).let { GuidedTestCardView(card.code, it.name, it.steps, it.result) }
     is CallCard.LeakHunt -> leakHuntView(card.map)
     is CallCard.Misfire -> misfireView(card.map)
+    is CallCard.WebPages -> WebPagesCardView(card.pages)
     is CallCard.Adapter -> AdapterCardView(card.pick.name, card.pick.dollars, card.pick.note.replaceFirstChar { it.titlecase() }, card.pick.listing)
 }
 

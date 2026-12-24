@@ -21,6 +21,7 @@ import app.otto.voice.CallCard
 import app.otto.voice.GuidedTest
 import app.otto.voice.TestRun
 import app.otto.voice.TestStep
+import app.otto.voice.WebPage
 import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -44,6 +45,10 @@ class HelpCardShotsTest {
     private val n52 = CallCard.LeakHunt(GarageLeakMaps.of(CarDetails("BMW", "328i", 2010, Engine.Combustion(3.0, 6), Fuel.Gasoline)))
     private val ecoBoost = CallCard.LeakHunt(
         GarageLeakMaps.of(CarDetails("Ford", "F-150", 2019, Engine.Combustion(3.5, 6, induction = Induction.Turbocharged), Fuel.Gasoline)),
+    )
+
+    private val pages = CallCard.WebPages(
+        listOf(WebPage("Rough idle when cold", "https://www.example.com/rough-idle"), WebPage("Cold start shake on a 2.0 engine that a new coil did not fix", "https://forum.example.org/t/1")),
     )
 
     private fun palette(dark: Boolean) = if (dark) OttoColors.Dark else OttoColors.Light
@@ -73,4 +78,8 @@ class HelpCardShotsTest {
     @Test fun ecoBoostLeaksInLight() { shot("leak-hunt-ford-ecoboost", ecoBoost, dark = false, OttoColors::sunk) }
 
     @Test fun ecoBoostLeaksInDark() { shot("leak-hunt-ford-ecoboost", ecoBoost, dark = true, OttoColors::sunk) }
+
+    @Test fun webPagesInLight() { shot("web-pages", pages, dark = false, OttoColors::muted) }
+
+    @Test fun webPagesInDark() { shot("web-pages", pages, dark = true, OttoColors::muted) }
 }

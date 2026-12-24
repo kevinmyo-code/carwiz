@@ -19,7 +19,10 @@ module ConsultRequests
   end
 
   def opus_answers(text = ANSWER, stop: "end_turn", status: 200, usage: nil, model: "claude-opus-5-6")
-    content = [ { type: "thinking", thinking: "Weighing the trims against the misfire.", signature: "c2lnbmVk" }, *([ { type: "text", text: } ] if text) ]
+    opus_replies([ { type: "thinking", thinking: "Weighing the trims against the misfire.", signature: "c2lnbmVk" }, *([ { type: "text", text: } ] if text) ], stop:, status:, usage:, model:)
+  end
+
+  def opus_replies(content, stop: "end_turn", status: 200, usage: nil, model: "claude-opus-5-6")
     vendor_replies({ type: "message", role: "assistant", model:, content:, stop_reason: stop, usage: }.compact.to_json, status:)
   end
 

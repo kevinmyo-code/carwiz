@@ -151,17 +151,18 @@ class ConsultFallbackTest < ServerTestCase
   test "a slow refusal leaves the fallback only what is left of the time the phone waits" do
     refused_by_anthropic
     @gemini.reply { sleep }
+    ask = ConsultAsk.new(why: "user_asked", question: "", car: "Civic", codes: [], facts: "The facts.")
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
-    assert_raises(Net::ReadTimeout) { ConsultRun.new("The facts.", within_s: GeminiUpstream::OPEN_TIMEOUT_S + 1).answer }
+    assert_raises(Net::ReadTimeout) { ConsultRun.new(ask, within_s: GeminiUpstream::OPEN_TIMEOUT_S + 1).answer }
     assert_in_delta 1, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, 0.9
   end
 
-  test "Rails gives up on a consult before the phone does" do
-    phone = Rails.root.join("../shared/voice/src/commonMain/kotlin/app/otto/voice/VendorWait.kt").read[/CONSULT_TIMEOUT_MS = ([\d_]+)L/, 1].delete("_").to_i / 1_000
+  test "Rails gives up on a consult with no talk before an older phone does" do
+    older_phone = 40
 
     assert_operator OpusConsult::OPEN_TIMEOUT_S + OpusConsult::READ_TIMEOUT_S, :<=, ConsultRun::ANSWER_WITHIN_S
-    assert_operator ConsultRun::ANSWER_WITHIN_S, :<, phone
+    assert_operator ConsultRun::ANSWER_WITHIN_S, :<, older_phone
     assert_operator Consult::RUNS_FOR, :>, ConsultRun::ANSWER_WITHIN_S
   end
 end

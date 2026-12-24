@@ -65,7 +65,7 @@ fun CallScreen(
         if (demoVoice) Chip(stringResource(R.string.call_demo_voice), ChipTone.Neutral, Modifier.padding(horizontal = OttoSpace.section))
         TranscriptRoom(
             stateBlock = { CallStateBlock(look, holdHint(state)) },
-            transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails, Modifier.padding(top = OttoSpace.row)) },
+            transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails, state.deck.webPages, Modifier.padding(top = OttoSpace.row)) },
             notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, state.stop, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
         )

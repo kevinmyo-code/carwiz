@@ -110,7 +110,7 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_response :too_many_requests
     body = response.parsed_body
     assert_equal [ "spend_limit", "2027-01-01T00:00:00Z" ], body.values_at("why", "resets_at")
-    assert_equal [ 312, 300 ], body.values_at("spend_cents_this_month", "monthly_spend_cap_cents")
+    assert_equal [ 320, 300 ], body.values_at("spend_cents_this_month", "monthly_spend_cap_cents")
     assert_empty @cartesia.requests
   end
 

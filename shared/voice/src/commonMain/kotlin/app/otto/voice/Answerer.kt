@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 
 interface Answerer {
+    val lookingUp: Boolean get() = false
+
     suspend fun warmUp()
 
     suspend fun prime() = Unit

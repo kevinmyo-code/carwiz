@@ -46,7 +46,7 @@ class ChatLineMotionTest {
         compose.setContent {
             OttoTheme {
                 CompositionLocalProvider(LocalReducedMotion provides still) {
-                    Box(Modifier.fillMaxSize().background(OttoTheme.colors.callPage)) { CallTranscript(lines, remember { Thumbnails() }, Modifier.fillMaxSize()) }
+                    Box(Modifier.fillMaxSize().background(OttoTheme.colors.callPage)) { CallTranscript(lines, remember { Thumbnails() }, emptyList(), Modifier.fillMaxSize()) }
                 }
             }
         }

@@ -130,7 +130,7 @@ class CallCoordinator(
         val feed = SpeechToTextFeed(speechToText, timer)
         val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
         val guarding = launch { guard?.watch(timer::callTime, ::activity, said::askStillThere) }
-        val leaving = launch { hangUp.watch { !userBusy() && activity() == LineActivity.Quiet } }
+        val leaving = launch { hangUp.watch { !userBusy() && activity().mayLeave } }
         val saying = launch { speechToText.heardSoFar.collect { this@converse.heardSoFar(it) } }
         val showing = launch { shown.followVoice() }
         val following = Job(coroutineContext[Job]).also { replies.playedSoFar = it }
@@ -227,6 +227,7 @@ class CallCoordinator(
         turn is UserTurn.Talking -> LineActivity.User
         speechOut.playing -> if (reply?.asker == TurnAsker.Drive) LineActivity.Alert else LineActivity.Otto
         reply?.active == true || turn is UserTurn.Settling -> LineActivity.Answering
+        answerer.lookingUp -> LineActivity.LookingUp
         else -> LineActivity.Quiet
     }
 

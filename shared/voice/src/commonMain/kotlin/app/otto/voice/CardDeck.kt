@@ -2,6 +2,7 @@ package app.otto.voice
 
 data class CardDeck(val cards: List<CallCard>, val front: Int, val shows: Int, val owner: CardOwner = CardOwner.NoCar) {
     val shown: CallCard? get() = cards.getOrNull(front)
+    val webPages: List<CallCard.WebPages> get() = cards.filterIsInstance<CallCard.WebPages>()
 
     fun showing(card: CallCard): CardDeck {
         val at = cards.indexOfFirst { it.subject == card.subject && it::class == card::class }

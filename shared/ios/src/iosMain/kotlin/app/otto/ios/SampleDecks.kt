@@ -14,6 +14,7 @@ import app.otto.voice.CardDeck
 import app.otto.voice.GuidedTest
 import app.otto.voice.TestRun
 import app.otto.voice.TestStep
+import app.otto.voice.WebPage
 
 object SampleDecks {
     internal val crv = CarDetails("Honda", "CR-V", 2009, Engine.Combustion(2.4, 4), Fuel.Gasoline)
@@ -26,6 +27,12 @@ object SampleDecks {
         }
 
     val leaks: DeckView get() = DeckView(CardDeck.Empty.showing(CallCard.LeakHunt(GarageLeakMaps.of(crv))))
+
+    val pages: DeckView
+        get() {
+            val pages = listOf(WebPage("Rough idle when cold", "https://www.example.com/rough-idle"), WebPage("Cold start shake on a 2.0 engine", "https://forum.example.org/t/1"))
+            return DeckView(CardDeck.Empty.showing(CallCard.WebPages(pages)))
+        }
 
     val guidedTest: DeckView
         get() {

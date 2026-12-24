@@ -59,6 +59,8 @@ class ModelAndTools(
     private var cue: CueRead? = null
     private var roundWords: RoundWords? = null
 
+    override val lookingUp: Boolean get() = background.lookingUp
+
     override suspend fun warmUp() = model.warmUp()
 
     override suspend fun prime() = model.prime(PromptStart.of(BriefState(tools.car(), tools.adapter(), tools.units(), voice()), conversation))
@@ -79,7 +81,7 @@ class ModelAndTools(
         val live = LiveBlock.of(tools.live(), guess.text, heard)
         val cue = UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue
         val ahead = lookAhead.ahead(cue, guess.text, heard)
-        return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ahead))
+        return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ottoSpoke = false, ahead))
     }
 
     override fun answers(turn: ModelMessage.AppNoticed): Boolean = when (turn) {
@@ -176,7 +178,7 @@ class ModelAndTools(
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
         var refused: String? = null
-        val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue)()
+        val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue, ottoSpokeThisTurn)()
         val modelWords = ModelWords()
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
@@ -265,21 +267,20 @@ class ModelAndTools(
         conversation += ModelMessage.OttoSaid(text)
     }
 
-    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?, ahead: LookUpsAhead = LookUpsAhead.None): suspend () -> ModelRequest {
+    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?, ottoSpoke: Boolean, ahead: LookUpsAhead = LookUpsAhead.None): suspend () -> ModelRequest {
         val car = quickCheck.seen(tools.car())
         val state = BriefState(car, tools.adapter(), tools.units(), voice())
         val knownIssues = issues.glance(car)
         val zone = zone()
         val today = CalendarDay.todayFact(now(), zone)
+        val hardCase = if (toolUse != ToolUse.Allowed || ottoSpoke || cue?.line != null) null else consult.hardCase(conversation)
         return {
             val facts = listOfNotNull(OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone), name.facts(), today).joinToString("\n")
             val asked = conversation + ahead.messages()
             val start = PromptStart.of(state, asked)
-            ModelRequest(car, start.brief, facts, start.units, asked, live, start.tools, toolUse, cue)
+            ModelRequest(car, start.brief, facts, start.units, asked, live, start.tools, toolUse, cue, hardCase)
         }
     }
-
-    private fun userLines(): List<String> = conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
 
     override fun interrupted() {
         voidQuestions()
@@ -306,7 +307,7 @@ class ModelAndTools(
         try {
             return coroutineScope {
                 val switchesFirst = calls.withIndex().sortedBy { !it.value.switchesCar }.map { (at, call) ->
-                    at to background.answering(this, call, userSaid, carBefore.name) { scope -> toolAnswers.start(scope, call, ottoSpokeThisTurn, userTurns, userSaid, userLines(), photoInTurn = conversation.any { it is ModelMessage.UserShowed }) }
+                    at to background.answering(this, call, userSaid, carBefore.name) { scope -> toolAnswers.start(scope, call, ottoSpokeThisTurn, userTurns, userSaid, heardTurn.trimmed(conversation)) }
                         .also { if (call.switchesCar) awaitSwitch(it) }
                 }
                 sayOutcomes(calls, switchesFirst.sortedBy { it.first }.mapTo(answers) { it.second }, carBefore)
