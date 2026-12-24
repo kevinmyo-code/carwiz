@@ -22,14 +22,17 @@ class EndOfTurnPolicyTest {
     }
 
     private fun silence(policy: EndOfTurnPolicy, ms: Int, over: Float? = null): List<Action> =
-        (0 until ms step AudioWindow.MS).flatMap { policy.onWindow(quiet, over) }
+        (0 until ms step AudioWindow.MS).flatMap { policy.onWindow(quiet, over.takeIf { policy.asksTheListenerAtThePause(quiet) }) }
+
+    private fun verdict(policy: EndOfTurnPolicy, checkId: Int, score: Float, over: Float?): List<Action> =
+        policy.onCheckResult(checkId, score, over.takeIf { policy.asksTheListenerAboutTheCheck(checkId, score) })
 
     private fun ended(policy: EndOfTurnPolicy, ms: Int): Action.EndActivity =
         silence(policy, ms).filterIsInstance<Action.EndActivity>().single()
 
     private fun firstVerdict(policy: EndOfTurnPolicy, arriveMs: Int, score: Float, over: Float? = null): List<Action> {
         val check = silence(policy, arriveMs, over).filterIsInstance<Action.RequestCheck>().single()
-        return policy.onCheckResult(check.checkId, score)
+        return verdict(policy, check.checkId, score, over)
     }
 
     @Test
@@ -339,8 +342,8 @@ class EndOfTurnPolicyTest {
     @Test
     fun aListenerThatHearsTheEndMarksThePauseAt64MsNotBefore() {
         val policy = said()
-        assertEquals(emptyList(), policy.onWindow(quiet, 0.9f))
-        assertEquals(listOf(Action.Paused(64)), policy.onWindow(quiet, 0.1f))
+        assertTrue(silence(policy, 32, over = 0.9f).isEmpty())
+        assertEquals(listOf(Action.Paused(64)), silence(policy, 32, over = 0.1f))
     }
 
     @Test
@@ -350,17 +353,42 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
-    fun aListenerThatReachesTheFlushBarLateMarksThePauseThen() {
+    fun theListenerIsAskedOnceInEachSilenceAt64Ms() {
         val policy = said()
-        assertTrue(silence(policy, 96, over = 0.05f).isEmpty())
-        assertEquals(listOf(Action.Paused(128)), policy.onWindow(quiet, 0.3f))
+        fun askedAt(silenceMs: Int) = (AudioWindow.MS..silenceMs step AudioWindow.MS).filter { policy.asksTheListenerAtThePause(quiet).also { policy.onWindow(quiet) } }
+        assertEquals(listOf(64), askedAt(416))
+        policy.onWindow(speech)
+        assertEquals(listOf(64), askedAt(416))
+        policy.onWindow(speech)
+        policy.onWindow(quiet)
+        assertFalse(policy.asksTheListenerAtThePause(speech))
+    }
+
+    @Test
+    fun theListenerIsAskedAboutAVerdictOnlyWhenItCouldKeepALongTurnOpen() {
+        val long = said(windows = 47)
+        val check = silence(long, 256).filterIsInstance<Action.RequestCheck>().single().checkId
+        assertTrue(long.asksTheListenerAboutTheCheck(check, 0.5f))
+        assertFalse(long.asksTheListenerAboutTheCheck(check, 0.49f))
+        assertFalse(long.asksTheListenerAboutTheCheck(check + 1, 0.99f))
+        val short = said(windows = 46)
+        val shortCheck = silence(short, 256).filterIsInstance<Action.RequestCheck>().single().checkId
+        assertFalse(short.asksTheListenerAboutTheCheck(shortCheck, 0.99f))
+    }
+
+    @Test
+    fun aVerdictThatComesAfterTheUserSpeaksAgainAsksTheListenerNothing() {
+        val policy = said(windows = 47)
+        val check = silence(policy, 256).filterIsInstance<Action.RequestCheck>().single().checkId
+        policy.onWindow(speech)
+        assertFalse(policy.asksTheListenerAboutTheCheck(check, 0.99f))
     }
 
     @Test
     fun anEarlyPauseIsMarkedOnceAndTheCheckStillStartsAtTheGate() {
         val policy = said()
         assertEquals(listOf(Action.Paused(64)), silence(policy, 160, over = 0.5f))
-        assertIs<Action.RequestCheck>(policy.onWindow(quiet, 0.5f).single())
+        assertIs<Action.RequestCheck>(policy.onWindow(quiet).single())
         assertTrue(silence(policy, 320, over = 0.5f).isEmpty())
     }
 
@@ -377,7 +405,7 @@ class EndOfTurnPolicyTest {
         val policy = said(windows = 47)
         val next = assertIs<Action.RequestCheck>(firstVerdict(policy, 256, 0.99f, over = 0.07f).single())
         assertTrue(silence(policy, 640, over = 0.07f).none { it is Action.EndActivity })
-        assertIs<Action.RequestCheck>(policy.onCheckResult(next.checkId, 0.99f).single())
+        assertIs<Action.RequestCheck>(verdict(policy, next.checkId, 0.99f, over = 0.07f).single())
         assertEquals(TurnEndReason.Cap, silence(policy, 600, over = 0.07f).filterIsInstance<Action.EndActivity>().single().reason)
     }
 
@@ -391,8 +419,8 @@ class EndOfTurnPolicyTest {
     fun aRecheckEndsTheTurnOnceTheListenerAgrees() {
         val policy = said(windows = 47)
         val next = assertIs<Action.RequestCheck>(firstVerdict(policy, 256, 0.99f, over = 0.01f).single())
-        policy.onWindow(quiet, 0.08f)
-        assertTrue(policy.onCheckResult(next.checkId, 0.99f).isEmpty())
+        policy.onWindow(quiet)
+        assertTrue(verdict(policy, next.checkId, 0.99f, over = 0.08f).isEmpty())
         val end = silence(policy, 96, over = 0.08f).filterIsInstance<Action.EndActivity>().single()
         assertEquals(Action.EndActivity(TurnEndReason.Finished, 352), end)
     }

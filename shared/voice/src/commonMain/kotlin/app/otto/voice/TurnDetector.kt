@@ -26,7 +26,7 @@ class TurnDetector(
     private sealed interface Input {
         class Window(val window: AudioWindow, val afterMicGap: Boolean) : Input
 
-        class Checked(val checkId: Int, val score: Float) : Input
+        class Checked(val checkId: Int, val score: Float, val took: Duration) : Input
 
         class CheckFailed(val checkId: Int, val cause: String) : Input
 
@@ -49,7 +49,7 @@ class TurnDetector(
         for (input in inputs) {
             when (input) {
                 is Input.Window -> turn.hear(input.window, playing(), input.afterMicGap)
-                is Input.Checked -> turn.checked(input.checkId, input.score)
+                is Input.Checked -> turn.checked(input.checkId, input.score, input.took)
                 is Input.CheckFailed -> turn.checkFailed(input.checkId, input.cause)
                 Input.MicCut -> turn.micCut()
             }
@@ -72,11 +72,13 @@ class TurnDetector(
         private var echoTailAt = Duration.ZERO
         private var carried: EchoTailStart? = null
         private var bargeInOff = false
-        private var over: OverScore? = null
+        private var overAtThePause: OverScore? = null
+        private var heardUpTo: ComparableTimeMark? = null
         private var windowsUnderHisEcho = 0
 
         suspend fun hear(window: AudioWindow, playing: Boolean, afterMicGap: Boolean) {
             if (afterMicGap) forgetEchoTail()
+            heardUpTo = window.capturedAt
             if (playing) lastPlayed = window.capturedAt
             val sincePlayed = lastPlayed?.let { window.capturedAt - it }
             quiet = sincePlayed
@@ -93,7 +95,7 @@ class TurnDetector(
             markBargeInSwitch()
             followHisEcho(level, playing)
             val usersProb = if (windowsUnderHisEcho >= WINDOWS_WITHOUT_THE_USER) 0f else prob
-            over = if (policy.hearsSilence(usersProb)) overWatch.score() else null
+            val over = if (policy.asksTheListenerAtThePause(usersProb)) overWatch.score().also { overAtThePause = it } else null
             if (!audible || policy.inActivity) handle(policy.onWindow(usersProb, over?.score))
             if (policy.speaking) words.speechHeard()
             if (prob < EndOfTurnPolicy.END_PROB && !policy.inActivity) carried = null
@@ -107,7 +109,11 @@ class TurnDetector(
             out.send(TurnEvent.MicCut)
         }
 
-        suspend fun checked(checkId: Int, score: Float) = handle(policy.onCheckResult(checkId, score))
+        suspend fun checked(checkId: Int, score: Float, took: Duration) {
+            val over = if (policy.asksTheListenerAboutTheCheck(checkId, score)) overWatch.score()?.score else null
+            timer.turnEndChecked(score, over, took)
+            handle(policy.onCheckResult(checkId, score, over))
+        }
 
         suspend fun checkFailed(checkId: Int, cause: String) {
             timer.turnEndCheckFailed(cause)
@@ -214,9 +220,11 @@ class TurnDetector(
 
         private fun check(checkId: Int) {
             val turnSoFar = audio.toList()
+            val asked = timer.stopwatch()
             out.launch {
                 val result = try {
-                    Input.Checked(checkId, turnEndModel.finishedScore(turnSoFar))
+                    val score = turnEndModel.finishedScore(turnSoFar)
+                    Input.Checked(checkId, score, asked.elapsedNow())
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -227,16 +235,20 @@ class TurnDetector(
         }
 
         private suspend fun paused(silenceMs: Int) {
-            timer.userPaused(silenceMs.milliseconds)
-            over?.let { timer.turnOver(it.score, silenceMs.milliseconds, it.took) }
+            val silence = silenceMs.milliseconds
+            timer.userPaused(sinceLastWord(silence))
+            overAtThePause?.let { timer.turnOver(it.score, silence, it.took) }
             out.send(TurnEvent.UserPaused)
         }
 
         private suspend fun finish(end: Action.EndActivity) {
             gate.onUserTurnEnd()
-            timer.turnEnded(end.reason, end.silenceMs.milliseconds)
+            val silence = end.silenceMs.milliseconds
+            timer.turnEnded(end.reason, sinceLastWord(silence), silence)
             out.send(TurnEvent.UserFinished(end.reason))
         }
+
+        private fun sinceLastWord(silence: Duration): Duration = silence + (heardUpTo?.elapsedNow() ?: Duration.ZERO)
 
         private fun windowsMs(windows: Int): Duration = (windows * AudioWindow.MS).milliseconds
 

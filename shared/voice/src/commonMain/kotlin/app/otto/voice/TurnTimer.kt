@@ -31,21 +31,23 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun turnEndCheckFailed(cause: String) = marks.mark(TurnMark.TurnEndCheckFailed(cause))
 
+    fun turnEndChecked(score: Float, over: Float?, took: Duration) = marks.mark(TurnMark.TurnEndChecked(score, over, took))
+
     fun turnListenerFailed(cause: String) = marks.mark(TurnMark.TurnListenerFailed(cause))
 
     fun turnOver(score: Float, silence: Duration, took: Duration) = marks.mark(TurnMark.TurnOver(score, silence, took))
 
-    fun userPaused(silence: Duration) {
-        pausedLastWord = clock.markNow() - silence
+    fun userPaused(afterLastWord: Duration) {
+        pausedLastWord = clock.markNow() - afterLastWord
     }
 
-    fun turnEnded(reason: TurnEndReason, silence: Duration) {
+    fun turnEnded(reason: TurnEndReason, afterLastWord: Duration, silenceHeard: Duration = afterLastWord) {
         pausedLastWord = null
         val ended = clock.markNow()
         turnEnd = ended
-        lastWord = ended - silence
+        lastWord = ended - afterLastWord
         textDueFrom = lastWord
-        marks.mark(TurnMark.EndOfTurn(reason, silence))
+        marks.mark(TurnMark.EndOfTurn(reason, afterLastWord, silenceHeard))
     }
 
     fun typedTurnStarted() {
