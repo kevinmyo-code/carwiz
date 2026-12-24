@@ -554,7 +554,7 @@ python tools/feedback/read_feedback.py --since 2026-12-01T00:00:00Z
 
 ## Account stops
 
-When a vendor's account runs out, users hear only a polite line, so the backend tells Kevin. It opens a GitHub issue in the private repository that `FEEDBACK_ISSUES_REPO` names, with the token of [feedback issues](#feedback-issues). A workflow in that repository [turns the issue into an email](#send-the-email).
+When a vendor's account runs out, users hear only a polite line, so the backend tells Kevin. It opens a GitHub issue in the private repository that `FEEDBACK_ISSUES_REPO` names, with the token of [feedback issues](#feedback-issues). A workflow in that repository can [turn the issue into an email](#send-the-email), which is off for now.
 
 A stop is one of these pairs. `AccountStopNotice`, in `app/models/`, holds the title and the text of each issue.
 
@@ -575,6 +575,8 @@ A stop is one of these pairs. `AccountStopNotice`, in `app/models/`, holds the t
 - Each report logs `account_stop filed service=<service> reason=<reason> issue=<number>`, or `skipped` with `why=already_filed` or `why=not_configured`, or `failed` with `why`. A refused install logs `account_stop refused why=<test_device|app_check>`. `already_filed` also covers a report that came while another one was being filed.
 
 ### Send the email
+
+The email is off since 2026-12-24, when Kevin parked it. GitHub refused to run the workflow in the private repository because of a failed payment or a spending limit, so the workflow is there but disabled. The issues still open. To turn the email on, clear the [billing problem](https://github.com/settings/billing) and enable the workflow on the repository's **Actions** tab.
 
 The backend opens the issue with Kevin's own token, and GitHub does not email people about their own activity. So the private repository needs a workflow that comments on the issue as the GitHub bot. GitHub then emails Kevin about the comment, because the issue is his. His [notification settings](https://github.com/settings/notifications) must send email for **Participating, @mentions and custom**.
 

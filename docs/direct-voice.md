@@ -219,7 +219,7 @@ The voice log gets `call_stopped` with the account and the reason, such as `call
 
 ### How Kevin hears about it
 
-Users see no vendor's name, so the phone tells the backend, and the backend opens a GitHub issue that says which account stopped and where to top it up. A workflow in the private repository turns the issue into an email. Each kind of stop opens at most one issue a day, for all phones together. See [account stops](../backend/README.md#account-stops).
+Users see no vendor's name, so the phone tells the backend, and the backend opens a GitHub issue that says which account stopped and where to top it up. [The email](../backend/README.md#send-the-email) about each issue is off for now. Each kind of stop opens at most one issue a day, for all phones together. See [account stops](../backend/README.md#account-stops).
 
 The phone reports a stop through the `AccountWatch` port of `shared/voice` in three cases:
 
