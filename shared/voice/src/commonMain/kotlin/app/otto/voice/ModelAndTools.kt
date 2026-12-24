@@ -40,7 +40,7 @@ class ModelAndTools(
     private val clearCodes = ClearCodesTool(tools, log)
     private val asking = AskingTools(clearCodes, DeleteServiceTool(tools, zone, log), SetIntervalTool(tools, log), ManageCarTool(tools, log), control, ForgetTool(forget, zone, log))
     private val background = BackgroundTools(log)
-    private val playbooks = PlaybookLookUps(tools, issues, timer, cards)
+    private val lookAhead = LookAhead(tools, issues, timer, cards)
     private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, asking)
     private val conversation = mutableListOf<ModelMessage>()
     private val heardTurn = HeardThisTurn()
@@ -78,7 +78,7 @@ class ModelAndTools(
         val heard = heardTurn.trimmed(conversation)
         val live = LiveBlock.of(tools.live(), guess.text, heard)
         val cue = UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue
-        val ahead = playbooks.ahead(cue, guess.text, heard)
+        val ahead = lookAhead.ahead(cue, guess.text, heard)
         return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ahead))
     }
 
@@ -138,8 +138,8 @@ class ModelAndTools(
         carried?.let { conversation += it }
         val live = if (carried == null) heardLive else LiveBlock.of(tools.live(), userSaid, before)
         timer.liveInTurn(live)
-        val ahead = speculation?.playbooksFor(turn)?.takeIf { carried == null } ?: playbooks.ahead(cue?.cue, userSaid.orEmpty(), conversation)
-        conversation += playbooks.told(ahead)
+        val ahead = speculation?.lookUpsFor(turn)?.takeIf { carried == null } ?: lookAhead.ahead(cue?.cue, userSaid.orEmpty(), conversation)
+        conversation += lookAhead.told(ahead)
         try {
             if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
             if (answeredThisTurn) userSaid?.let { cards.answeredFromLive(tools.live(), it) }
@@ -265,7 +265,7 @@ class ModelAndTools(
         conversation += ModelMessage.OttoSaid(text)
     }
 
-    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?, ahead: PlaybooksAhead = PlaybooksAhead.None): suspend () -> ModelRequest {
+    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?, ahead: LookUpsAhead = LookUpsAhead.None): suspend () -> ModelRequest {
         val car = quickCheck.seen(tools.car())
         val state = BriefState(car, tools.adapter(), tools.units(), voice())
         val knownIssues = issues.glance(car)
