@@ -27,14 +27,14 @@ import app.otto.theme.OttoTheme
 @Composable
 fun OttosTakeSection(take: OttosTake, units: Units, onAsk: ((TakeStep) -> Unit)?, modifier: Modifier = Modifier) {
     val note = stringResource(R.string.take_tap_to_call).takeIf { take is OttosTake.Steps && onAsk != null }
-    ListBlock(modifier, head = stringResource(R.string.ottos_take), note = note) {
+    ListBlock(modifier, head = stringResource(R.string.ottos_take), note = note, tone = BlockTone.Otto) {
         when (take) {
-            OttosTake.NeedsScan -> BlockLine(stringResource(R.string.take_needs_scan))
-            OttosTake.AllClear -> BlockLine(stringResource(R.string.take_all_clear))
-            OttosTake.StillChecking -> BlockLine(stringResource(R.string.take_still_checking))
-            is OttosTake.Steps -> Ruled(take.steps) { step ->
+            OttosTake.NeedsScan -> BlockLine(stringResource(R.string.take_needs_scan), OttoTheme.colors.onCall)
+            OttosTake.AllClear -> BlockLine(stringResource(R.string.take_all_clear), OttoTheme.colors.onCall)
+            OttosTake.StillChecking -> BlockLine(stringResource(R.string.take_still_checking), OttoTheme.colors.onCall)
+            is OttosTake.Steps -> Ruled(take.steps, rule = OttoTheme.colors.callKey) { step ->
                 BlockRow {
-                    Text(stepLine(step, units), Modifier.weight(1f), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+                    Text(stepLine(step, units), Modifier.weight(1f), style = OttoTheme.type.body, color = OttoTheme.colors.onCall)
                     onAsk?.let { ask -> AskKey { ask(step) } }
                 }
             }
@@ -53,8 +53,8 @@ private fun AskKey(onClick: () -> Unit) {
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(OttoSize.cardDot).background(OttoTheme.colors.sunk, OttoTheme.shapes.key), contentAlignment = Alignment.Center) {
-            Icon(OttoIcons.Dial, contentDescription = null, modifier = Modifier.size(OttoSize.cardDotIcon), tint = OttoTheme.colors.ink)
+        Box(Modifier.size(OttoSize.cardDot).background(OttoTheme.colors.callKey, OttoTheme.shapes.key), contentAlignment = Alignment.Center) {
+            Icon(OttoIcons.Dial, contentDescription = null, modifier = Modifier.size(OttoSize.cardDotIcon), tint = OttoTheme.colors.onCall)
         }
     }
 }
