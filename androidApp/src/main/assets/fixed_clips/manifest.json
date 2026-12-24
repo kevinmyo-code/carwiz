@@ -742,6 +742,26 @@
       "file": "reset_time_they_reset_at_11_pm_0.m4a",
       "ms": 1726,
       "sha256": "62dba261f09c6d06c624feba2c4b8dc523dda02e7e3e078524e594e2f6a432ac"
+    },
+    {
+      "id": "out_of_month_sorry_you_re_out_of_talk_0",
+      "kind": "OutOfMonth",
+      "words": "Sorry, you're out of talk time until next month. Call me back then.",
+      "take": 0,
+      "style": "{\"emotion\":\"apologetic\",\"speed\":1.5}",
+      "file": "out_of_month_sorry_you_re_out_of_talk_0.m4a",
+      "ms": 3560,
+      "sha256": "0478410a5142205d31e057fa68e051dad9af43a98ef55cbb5b4f230e7e8a3324"
+    },
+    {
+      "id": "cannot_talk_sorry_i_can_t_talk_right_0",
+      "kind": "CannotTalk",
+      "words": "Sorry, I can't talk right now. Try me again in a little while.",
+      "take": 0,
+      "style": "{\"emotion\":\"apologetic\",\"speed\":1.5}",
+      "file": "cannot_talk_sorry_i_can_t_talk_right_0.m4a",
+      "ms": 3414,
+      "sha256": "3736fb9a3804180614978030554e562139ff522fe5d3e7065c6b617299df988c"
     }
   ]
 }
