@@ -37,9 +37,7 @@ class ConsultAsk < Data.define(:why, :question, :car, :codes, :facts, :talk)
 
   def instruction = talk ? ConsultTalk::INSTRUCTION : INSTRUCTION
 
-  def prompt = "#{facts}\n\n#{asked}"
-
-  def prompt_with_talk = [ facts, talk&.prompt, asked ].compact.join("\n\n")
+  def prompt = [ facts, talk&.prompt, asked ].compact.join("\n\n")
 
   private
 

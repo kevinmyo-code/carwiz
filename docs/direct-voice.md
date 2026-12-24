@@ -256,7 +256,7 @@ gcloud iam service-accounts keys list --iam-account=otto-token-minter@<project i
 gcloud iam service-accounts keys disable <key id> --iam-account=otto-token-minter@<project id>.iam.gserviceaccount.com
 ```
 
-A variable that was never set makes its delete fail, which is harmless. `GEMINI_API_KEY` stays, because the consult falls back to `gemini-4-neon` when Anthropic refuses the request or the deploy has no Anthropic key.
+A variable that was never set makes its delete fail, which is harmless.
 
 ### Amazon Bedrock
 
@@ -342,7 +342,7 @@ To replace the key, run `make` again, put the new key set into the issuer `otto-
 
 ### The deeper look on Anthropic
 
-The backend runs [a deeper look](architecture.md#a-deeper-look-on-claude-opus) on Claude Opus 5.6 with an Anthropic API key that only the backend holds. A phone's Bedrock key cannot call Opus, so a phone cannot get around the backend's cap of 3 consults a day. Calls work without the Anthropic key, and every consult then goes to `gemini-4-neon`.
+The backend runs [a deeper look](architecture.md#a-deeper-look-on-claude-opus) on Claude Opus 5.6 with an Anthropic API key that only the backend holds. A phone's Bedrock key cannot call Opus, so a phone cannot get around the backend's cap of 3 consults a day. Calls work without the Anthropic key, but every consult then fails, and Otto says so.
 
 1. In the [Anthropic Console](https://platform.claude.com), make a workspace for the consult alone, and give it a monthly spend limit. The limit then stops the consult and nothing else.
 2. Make an API key in that workspace.
@@ -354,7 +354,15 @@ The backend runs [a deeper look](architecture.md#a-deeper-look-on-claude-opus) o
 
 4. Run the **Deploy backend** workflow.
 
-After a consult, the backend's log holds an `anthropic_consult` line with `status=200`. A `consult_fallback` line means that Gemini was asked instead, and its `why` says the reason. See [consults](../backend/README.md#consults).
+After a consult, the backend's log holds an `anthropic_consult` line with `status=200`. A `consult` line with `outcome=failed` says in `failed` what went wrong. See [consults](../backend/README.md#consults).
+
+#### Remove the old Gemini key
+
+`gemini-4-neon` stood in for Claude until 2026-12-24. Nothing in the repository reads the key now. Once a release without it is live and a consult has answered, delete the secret, and delete the key itself in Google AI Studio if nothing else uses it.
+
+```sh
+gh secret delete GEMINI_API_KEY --repo kevinmyo-code/carwiz
+```
 
 #### Remove the old Bedrock consult key
 

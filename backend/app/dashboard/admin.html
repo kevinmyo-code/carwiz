@@ -231,7 +231,6 @@
     bill($("bills"), "Cartesia credits used", b.cartesia, (c) => Math.round(c.credits / 1000) + "K");
     bill($("bills"), "AWS usage before credits", b.aws, (a) => dollars(a.cents));
     link($("bills"), "Anthropic (not set up)", "Open Console cost", b.anthropic.spend_url);
-    link($("bills"), "Gemini (no spend API)", "Open AI Studio spend", b.gemini.spend_url);
     $("aws-services").replaceChildren();
     if (b.aws.status === "ok" && b.aws.services.length) {
       const list = document.createElement("p");

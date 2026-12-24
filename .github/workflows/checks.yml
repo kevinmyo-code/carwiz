@@ -215,7 +215,6 @@ jobs:
             --env SECRET_KEY_BASE=ci-only-not-a-secret \
             --env DAILY_TURN_LIMIT=5 \
             --env VIN_HASH_KEY=ci-only-not-a-secret-ci-only-not-a-secret-ci-only-not-a-secret-ci-only \
-            --env GEMINI_API_KEY=ci-only-not-a-key \
             otto-backend
           for _ in $(seq 30); do curl --fail --silent localhost:3000/up && break; sleep 2; done
           curl --fail --silent --request POST localhost:3000/installs || { docker logs otto-backend; exit 1; }

@@ -3,7 +3,6 @@ require "test_helper"
 class ConsultTalkTest < ServerTestCase
   include ConsultRequests
 
-  NEON_PATH = "/v1beta/models/gemini-4-neon:generateContent".freeze
   VIN_LINE = "My VIN is 1HGCM82633A004352.".freeze
   TALK = [
     { who: "owner", said: "It shakes badly\nwhen it is cold." },
@@ -20,8 +19,6 @@ class ConsultTalkTest < ServerTestCase
   ).freeze
 
   def sent_to_opus = JSON.parse(opus_requests.sole.body)
-
-  def neon_answers = vendor_replies({ candidates: [ { content: { role: "model", parts: [ { text: "The hose." } ] }, finishReason: "STOP" } ] }.to_json)
 
   test "an app that sends no talk gets the request and the answer it always got, with no web search" do
     token = register
@@ -117,21 +114,6 @@ class ConsultTalkTest < ServerTestCase
 
       assert_equal "201", consult(Install.register.last, talk:).code
     end
-  end
-
-  test "Gemini gets the facts and the question, and never the talk or its instruction" do
-    token = register
-    vendor_replies({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }.to_json, status: 529)
-    neon_answers
-
-    response = consult(token, talk: TALK)
-
-    assert_equal [ "The hose.", [] ], json(response).values_at("answer", "sources")
-    asked = opus_requests.find { it.target == NEON_PATH }
-    sent = JSON.parse(asked.body)
-    assert_equal "Car: Civic.\nFreeze frame: idle, cold engine.\n\nOwner asks: Why does it shake at idle?", sent.dig("contents", 0, "parts", 0, "text")
-    assert_equal ConsultAsk::INSTRUCTION, sent.dig("systemInstruction", "parts", 0, "text")
-    TALK.each { |line| assert_not_includes asked.body, line[:said].lines.first.strip }
   end
 
   test "the log holds nothing of the talk, and the log filter hides all of it" do

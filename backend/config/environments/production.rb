@@ -11,5 +11,4 @@ Rails.application.configure do
   config.active_record.dump_schema_after_migration = false
   config.active_record.attributes_for_inspect = [ :id ]
   config.x.vin_hash_key = VinHash.key(ENV.fetch("VIN_HASH_KEY"))
-  config.x.gemini_api_key = ENV.fetch("GEMINI_API_KEY").presence || raise(KeyError, "GEMINI_API_KEY is empty")
 end

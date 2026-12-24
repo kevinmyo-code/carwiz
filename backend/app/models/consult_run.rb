@@ -6,8 +6,8 @@ class ConsultRun
 
   Full = Class.new(StandardError)
 
-  FAILED = [ Full, OpusConsult::NoAnswer, NeonConsult::NoAnswer, *VendorHttp::UPSTREAM_DOWN ].freeze
-  NOT_BILLED = [ Full, OpusConsult::Refused, NeonConsult::Refused, *VendorHttp::NEVER_CONNECTED ].freeze
+  FAILED = [ Full, OpusConsult::NoAnswer, *VendorHttp::UPSTREAM_DOWN ].freeze
+  NOT_BILLED = [ Full, OpusConsult::Refused, *VendorHttp::NEVER_CONNECTED ].freeze
 
   def self.answer(ask) = ROOM.try_acquire { new(ask).answer } || raise(Full)
 
@@ -18,22 +18,5 @@ class ConsultRun
     @deadline = ConsultDeadline.after(within_s)
   end
 
-  def answer
-    opus = OpusConsult.configured
-    return fall_back("opus_unconfigured") unless opus
-    opus.answer(@ask, @deadline)
-  rescue OpusConsult::Refused
-    raise unless time_to_read.positive?
-    fall_back("opus_refused")
-  end
-
-  private
-
-  def fall_back(why)
-    Rails.logger.info("consult_fallback model=#{NeonConsult::MODEL} why=#{why}")
-    text = NeonConsult.new.answer(@ask.prompt, read_timeout_s: [ time_to_read, GeminiUpstream::READ_TIMEOUT_S ].min)
-    ConsultAnswer.new(text:, sources: [])
-  end
-
-  def time_to_read = @deadline.left_s - GeminiUpstream::OPEN_TIMEOUT_S
+  def answer = OpusConsult.from_config.answer(@ask, @deadline)
 end

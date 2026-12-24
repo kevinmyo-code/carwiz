@@ -30,7 +30,7 @@ class AdminBillsTest < ActionDispatch::IntegrationTest
     response.parsed_body
   end
 
-  test "cartesia credits and aws costs for the month so far, with gemini as a link" do
+  test "cartesia credits and aws costs for the month so far" do
     set_up_vendors
     @cartesia.reply(200, { data: [ { start_ts: "2026-12-01T00:00:00Z", credits: 30_000 }, { start_ts: "2026-12-02T00:00:00Z", credits: 12_800 } ] }.to_json)
     @aws.reply(200, { ResultsByTime: [ { Groups: [
@@ -45,7 +45,6 @@ class AdminBillsTest < ActionDispatch::IntegrationTest
     assert_equal [ "ok", 42_800, 214 ], body["cartesia"].values_at("status", "credits", "cents")
     assert_equal [ "ok", 463 ], body["aws"].values_at("status", "cents")
     assert_equal [ { "name" => "Amazon Lightsail", "cents" => 340 }, { "name" => "Amazon Bedrock", "cents" => 123 } ], body["aws"]["services"]
-    assert_equal "no_api", body.dig("gemini", "status")
     asked = @cartesia.requests.pop
     assert_equal "/usage/credits?start_ts=2026-12-01T00%3A00%3A00Z&end_ts=2026-12-20T00%3A00%3A00Z&interval=day", asked.target
     assert_equal "Bearer sk_car_admin_test", asked.headers["authorization"]
