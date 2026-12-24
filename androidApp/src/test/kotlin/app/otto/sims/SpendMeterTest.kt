@@ -12,6 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
@@ -21,10 +22,10 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SpendMeterTest {
     private val haikuBody = """{"model":"claude-haiku-5-5","max_tokens":800}"""
-    private val opusBody = """{"model":"claude-opus-5-6","max_tokens":5000}"""
-    private val opusWorst = PricedRequest.of(opusBody).worst
+    private val look = PricedRequest("a deeper look", NanoUsd.ofUsd(0.03))
     private val reply = listOf(
         """event: message_start""" + "\n" + """data: {"type":"message_start","message":{"usage":{"input_tokens":1000,"cache_creation_input_tokens":2000,"cache_read_input_tokens":4000,"output_tokens":1}}}""",
         """data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"It's 38 °C."}}""",
@@ -64,21 +65,21 @@ class SpendMeterTest {
 
     @Test
     fun aRequestThatCouldPassTheCapIsNeverSent() = runTest {
-        val meter = SpendMeter(opusWorst - NanoUsd(1))
+        val meter = SpendMeter(look.worst - NanoUsd(1))
         val budget = TalkBudget(meter)
         var sent = false
-        assertFailsWith<SpendCapReached> { budget.spending(opusBody) { sent = true } }
+        assertFailsWith<SpendCapReached> { budget.spending(look) { sent = true } }
         assertFalse(sent)
         assertNotNull(budget.refusal)
     }
 
     @Test
     fun aRequestWaitsForTheMoneyThatAnotherHoldsAndIsSentOnceItIsBack() = runTest {
-        val meter = SpendMeter(opusWorst + opusWorst - NanoUsd(1))
+        val meter = SpendMeter(look.worst + look.worst - NanoUsd(1))
         val answered = CompletableDeferred<Unit>()
         var secondSent = false
-        launch { TalkBudget(meter).spending(opusBody) { answered.await(); it.used = TokensUsed.NONE } }
-        launch { TalkBudget(meter).spending(opusBody) { secondSent = true } }
+        launch { TalkBudget(meter).spending(look) { answered.await(); it.cost = NanoUsd.NONE } }
+        launch { TalkBudget(meter).spending(look) { secondSent = true } }
         runCurrent()
         assertFalse(secondSent)
         answered.complete(Unit)
@@ -88,12 +89,12 @@ class SpendMeterTest {
 
     @Test
     fun aTalkThatGivesUpWaitingForMoneyIsStoppedByTheCap() = runTest {
-        val meter = SpendMeter(opusWorst)
+        val meter = SpendMeter(look.worst)
         val patient = TalkBudget(meter)
         val waiting = TalkBudget(meter)
-        val first = launch { patient.spending(opusBody) { CompletableDeferred<Unit>().await() } }
+        val first = launch { patient.spending(look) { CompletableDeferred<Unit>().await() } }
         runCurrent()
-        val second = launch { waiting.spending(opusBody) { } }
+        val second = launch { waiting.spending(look) { } }
         runCurrent()
         second.cancel()
         first.cancel()
@@ -104,10 +105,10 @@ class SpendMeterTest {
 
     @Test
     fun manyTalksAtOnceNeverPassTheCap() = runBlocking {
-        val meter = SpendMeter(NanoUsd(opusWorst.nanos * 7 + 1))
-        val sent = (1..60).map { async(Dispatchers.Default) { runCatching { TalkBudget(meter).spending(opusBody) { } }.isSuccess } }.awaitAll()
+        val meter = SpendMeter(NanoUsd(look.worst.nanos * 7 + 1))
+        val sent = (1..60).map { async(Dispatchers.Default) { runCatching { TalkBudget(meter).spending(look) { } }.isSuccess } }.awaitAll()
         assertEquals(7, sent.count { it })
-        assertEquals(NanoUsd(opusWorst.nanos * 7), meter.spent)
+        assertEquals(NanoUsd(look.worst.nanos * 7), meter.spent)
     }
 
     @Test

@@ -19,9 +19,9 @@ class OpusConsultant(private val link: ModelLink, private val key: String, priva
     override suspend fun consult(request: ConsultRequest): ConsultReply {
         val body = consult.body(request).toString()
         return try {
-            budget.spending(body) { bill ->
+            budget.spending(PricedRequest.of(body)) { bill ->
                 val reply = whole(body)
-                bill.used = (reply?.get("usage") as? JsonObject)?.let(::tokens)
+                bill.cost = (reply?.get("usage") as? JsonObject)?.let { ModelPrices.of("claude-opus-5-6").cost(tokens(it)) }
                 reply?.let(::answer) ?: ConsultReply.Failed("anthropic answered something that is not a JSON object")
             }
         } catch (refused: ModelLinkRefused) {

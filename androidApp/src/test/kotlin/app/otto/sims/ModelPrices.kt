@@ -23,11 +23,7 @@ value class NanoUsd(val nanos: Long) : Comparable<NanoUsd> {
     }
 }
 
-data class TokensUsed(val input: Int, val cacheWrite: Int, val cacheRead: Int, val output: Int) {
-    companion object {
-        val NONE = TokensUsed(0, 0, 0, 0)
-    }
-}
+data class TokensUsed(val input: Int, val cacheWrite: Int, val cacheRead: Int, val output: Int)
 
 class ModelPrices private constructor(private val inputUsd: Double, private val cacheWriteUsd: Double, private val cacheReadUsd: Double, private val outputUsd: Double) {
     fun cost(used: TokensUsed) =

@@ -14,7 +14,7 @@ import kotlinx.serialization.json.putJsonObject
 
 class SpendCapReached(message: String) : Exception(message)
 
-class PricedRequest private constructor(val model: String, val worst: NanoUsd) {
+class PricedRequest(val what: String, val worst: NanoUsd) {
     companion object {
         private const val FEWEST_BYTES_A_TOKEN = 2
 
@@ -39,16 +39,16 @@ class SpendMeter(val cap: NanoUsd) {
     suspend fun hold(request: PricedRequest) {
         while (true) {
             val now = books.value
-            if (now.total + request.worst > cap) throw SpendCapReached("$spent of the $cap cap is spent, and one more ${request.model} request could cost ${request.worst}")
+            if (now.total + request.worst > cap) throw SpendCapReached("$spent of the $cap cap is spent, and one more ${request.what} request could cost ${request.worst}")
             val fits = now.total + now.held + request.worst <= cap
             if (fits && books.compareAndSet(now, now.copy(held = now.held + request.worst))) return
             if (!fits) books.first { it != now }
         }
     }
 
-    fun settle(request: PricedRequest, used: TokensUsed?) {
-        val cost = used?.let(ModelPrices.of(request.model)::cost) ?: request.worst
-        books.update { it.copy(spent = it.spent + (request.model to (it.spent[request.model] ?: NanoUsd.NONE) + cost), held = it.held - request.worst) }
+    fun settle(request: PricedRequest, cost: NanoUsd?) = books.update {
+        val spent = (it.spent[request.what] ?: NanoUsd.NONE) + (cost ?: request.worst)
+        it.copy(spent = it.spent + (request.what to spent), held = it.held - request.worst)
     }
 
     fun json(): JsonObject {
@@ -56,13 +56,13 @@ class SpendMeter(val cap: NanoUsd) {
         return buildJsonObject {
             put("cap_usd", cap.usd)
             put("spent_usd", now.total.usd)
-            putJsonObject("by_model") { now.spent.forEach { (model, spent) -> put(model, spent.usd) } }
+            putJsonObject("spent_on") { now.spent.forEach { (what, spent) -> put(what, spent.usd) } }
         }
     }
 }
 
 class Bill {
-    var used: TokensUsed? = null
+    var cost: NanoUsd? = null
 }
 
 class TalkBudget(private val meter: SpendMeter) {
@@ -70,17 +70,16 @@ class TalkBudget(private val meter: SpendMeter) {
     var refusal: SpendCapReached? = null
         private set
 
-    suspend fun <T> spending(body: String, send: suspend (Bill) -> T): T {
-        val request = PricedRequest.of(body)
+    suspend fun <T> spending(request: PricedRequest, send: suspend (Bill) -> T): T {
         hold(request)
         val bill = Bill()
         try {
             return send(bill)
         } catch (refused: ModelLinkRefused) {
-            bill.used = TokensUsed.NONE
+            bill.cost = NanoUsd.NONE
             throw refused
         } finally {
-            meter.settle(request, bill.used)
+            meter.settle(request, bill.cost)
         }
     }
 

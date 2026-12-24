@@ -11,12 +11,13 @@ import kotlinx.coroutines.flow.flow
 
 class MeteredModelLink(private val link: ModelLink, private val budget: TalkBudget) : ModelLink by link {
     override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> = flow {
-        budget.spending(body) { bill ->
+        val request = PricedRequest.of(body)
+        budget.spending(request) { bill ->
             val events = ServerSentEvents()
             val reply = MessagesReply()
             link.chunks(url, headers, body, packing).collect { bytes ->
                 val finished = events.feed(bytes).flatMap(reply::take).any { it is ModelEvent.Finished }
-                if (finished) bill.used = reply.usage?.let(::tokens)
+                if (finished) bill.cost = reply.usage?.let { ModelPrices.of(request.what).cost(tokens(it)) }
                 emit(bytes)
             }
         }
