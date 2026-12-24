@@ -38,11 +38,10 @@ Otto collects no location, contacts, health, financial, browsing, search, purcha
 
 ## The privacy manifest
 
-`iosApp/Otto/PrivacyInfo.xcprivacy` is the app's privacy manifest. It says that Otto does not track, and it gives Apple's reason for each API that needs one: UserDefaults (CA92.1), file timestamps (C617.1), and system boot time (35F9.1). It also declares Crash Data, not linked and not tracking, for Firebase Crashlytics, and Device ID, linked and not tracking, for the recall alerts push token. Firebase ships its own privacy manifests for its SDKs. After the first upload, App Store Connect emails Kevin if any linked code, such as ONNX Runtime, calls an API that the manifest does not list. Add that API and its reason, then upload again.
+`iosApp/Otto/PrivacyInfo.xcprivacy` is the app's privacy manifest. It says that Otto does not track, and it gives Apple's reason for each API that needs one: UserDefaults (CA92.1), file timestamps (C617.1), and system boot time (35F9.1). It also declares each type of [the table above](#data-types), with the same link to the user and the same purposes. When a row of the table changes, change the manifest too. Firebase ships its own privacy manifests for its SDKs. After the first upload, App Store Connect emails Kevin if any linked code, such as ONNX Runtime, calls an API that the manifest does not list. Add that API and its reason, then upload again.
 
 ## Open questions for Kevin
 
 - Does the user's email address count as collected? The sign-in answer from Google, and sometimes from Apple, carries it to the server, which reads and keeps none of it. Apple counts data as collected only when it is kept longer than the request needs, so this page does not list **Contact Info: Email Address**. Kevin decides.
-- [The privacy policy's iPhone section](../privacy-policy.md#the-iphone-app) says that the iPhone app sends no photos and no transcripts. The iPhone app now has the Photo key and **Help improve Otto**, so that section must be updated before submission.
 - The diagnostic log names the user's adapter and the identifier iOS gives it. That identifier belongs to the adapter, not to the iPhone, so this page does not count it as a device id. Kevin decides.
 - A repair case holds what a repair cost, if the user logged it. Does Apple count that as **Purchases** or **Financial Info**? This page counts it with the logbook, under **Other User Content**. Kevin decides.
