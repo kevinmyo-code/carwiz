@@ -31,6 +31,7 @@ class OttoTalksTest {
     private val out: File = createTempDirectory("talks").toFile()
     private val limits = TalkLimits(ownerWait = 20.seconds, lookEvery = 5.milliseconds)
     private val key = "example-key-123"
+    private val secrets = Secrets().apply { add(key) }
 
     @AfterTest
     fun deleteTheTalks() {
@@ -49,7 +50,8 @@ class OttoTalksTest {
         ownerIsLive,
     )
 
-    private fun talks(meter: SpendMeter = SpendMeter(NanoUsd.ofUsd(0.25)), brain: (TalkBudget) -> Brain) = OttoTalks(out, meter, limits, key) { _, budget -> brain(budget) }
+    private suspend fun talks(scenarios: List<SimScenario>, meter: SpendMeter = SpendMeter(NanoUsd.ofUsd(0.25)), brain: (TalkBudget) -> Brain) =
+        OttoTalks(out, meter, limits, secrets).all(scenarios, parallel = scenarios.size) { _, budget -> brain(budget) }
 
     private fun brain(model: LanguageModel, consultant: Consultant = SimConsultant(null)) = Brain(model, consultant)
 
@@ -68,7 +70,7 @@ class OttoTalksTest {
     @Test
     fun twoOwnersTalkAtOnceThroughTheirOwnMailboxes() = runBlocking {
         val names = listOf("shaky_civic", "loud_civic")
-        val run = async { talks { brain(EchoModel) }.all(names.map { scenario(it) }, parallel = 2) }
+        val run = async { talks(names.map { scenario(it) }) { brain(EchoModel) } }
         for (name in names) {
             assertContains(ottoSaid(name, 1), "You said: It shakes at idle. What is it?")
             assertEquals(1, said(record(name), "user").size)
@@ -104,7 +106,7 @@ class OttoTalksTest {
             delay(1_500)
             ConsultReply.Answered("The coil on cylinder 2.", reused = false)
         }
-        val run = async { talks { brain(model, slow) }.all(listOf(scenario("shaky_civic")), parallel = 1) }
+        val run = async { talks(listOf(scenario("shaky_civic"))) { brain(model, slow) } }
         ottoSaid("shaky_civic", 1)
         ownerSays("shaky_civic", 2, "Can you take a deeper look?")
         assertContains(ottoSaid("shaky_civic", 2), "It's most likely the coil.")
@@ -124,7 +126,7 @@ class OttoTalksTest {
             """{"type":"message_stop"}""",
         ).joinToString("") { "data: $it\n\n" }.encodeToByteArray()
         val link = FakeModelLink(listOf(dear))
-        val run = async { talks { budget -> brain(AnthropicHaiku.model(MeteredModelLink(link, budget), key)) }.all(listOf(scenario("shaky_civic")), parallel = 1) }
+        val run = async { talks(listOf(scenario("shaky_civic"))) { budget -> brain(AnthropicHaiku.model(MeteredModelLink(link, budget), key)) } }
         assertContains(ottoSaid("shaky_civic", 1), "Cylinder 2 misfires.")
         ownerSays("shaky_civic", 2, "Why?")
         assertContains(run.await().single().trouble.orEmpty(), "the talk stopped in turn 2")
@@ -141,21 +143,20 @@ class OttoTalksTest {
                 listOf(ModelEvent.ToolCall("consult", mapOf("question" to "What is behind P0302?")), ModelEvent.Finished(ModelFinish.Stop)),
             ),
         )
-        val link = FakeModelLink(emptyList())
+        val neverAsked = Consultant { error("the backend was asked") }
         val run = async {
-            talks(SpendMeter(NanoUsd.ofUsd(0.05))) { budget -> brain(model, OpusConsultant(link, key, OpusConsult.fromBackend(), budget)) }.all(listOf(scenario("shaky_civic")), parallel = 1)
+            talks(listOf(scenario("shaky_civic")), SpendMeter(NanoUsd.ofUsd(0.02))) { budget -> brain(model, MeteredConsultant(neverAsked, budget)) }
         }
         ottoSaid("shaky_civic", 1)
         ownerSays("shaky_civic", 2, "Can you take a deeper look?")
         assertContains(run.await().single().trouble.orEmpty(), "cap is spent")
         assertEquals(2, said(record("shaky_civic"), "user").size)
-        assertEquals(0, link.asked.size)
     }
 
     @Test
     fun theKeyIsInNoFileAfterAFailureThatNamesIt() = runBlocking {
         val link = FakeModelLink(emptyList()).apply { failure = IllegalArgumentException("Unexpected char in x-api-key value: $key") }
-        val run = talks { budget -> brain(AnthropicHaiku.model(MeteredModelLink(link, budget), key)) }.all(listOf(scenario("shaky_civic")), parallel = 1)
+        val run = talks(listOf(scenario("shaky_civic"))) { budget -> brain(AnthropicHaiku.model(MeteredModelLink(link, budget), key)) }
         assertContains(run.single().trouble.orEmpty(), "the talk stopped in turn 1")
         val files = out.walk().filter(File::isFile).toList()
         assertEquals(setOf("over.txt", "shaky_civic.json", "spend.json"), files.map { it.name }.toSet())
@@ -165,7 +166,7 @@ class OttoTalksTest {
     @Test
     fun aFolderThatHoldsAnEarlierRunIsLeftAlone() = runBlocking {
         val earlier = File(out, "shaky_civic.json").apply { writeText("paid for") }
-        assertFailsWith<IllegalArgumentException> { talks { brain(EchoModel) }.all(listOf(scenario("shaky_civic")), parallel = 1) }
+        assertFailsWith<IllegalArgumentException> { talks(listOf(scenario("shaky_civic"))) { brain(EchoModel) } }
         assertEquals("paid for", earlier.readText())
     }
 }

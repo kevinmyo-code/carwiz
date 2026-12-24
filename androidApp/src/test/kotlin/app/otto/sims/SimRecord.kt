@@ -58,7 +58,10 @@ data class SimRecord(
         put("question", consult.request.question)
         put("facts", consult.request.facts)
         when (val reply = consult.reply) {
-            is ConsultReply.Answered -> put("answer", reply.answer)
+            is ConsultReply.Answered -> {
+                put("answer", reply.answer)
+                put("reused", reply.reused)
+            }
             is ConsultReply.Failed -> put("failed", reply.reason)
             ConsultReply.DailyCapReached, ConsultReply.StillRunning -> put("failed", reply.toString())
             null -> put("failed", "no answer yet")
