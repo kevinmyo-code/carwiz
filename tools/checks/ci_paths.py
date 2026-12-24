@@ -21,6 +21,7 @@ GRADLE_PATHS = (
 BACKEND_PATHS = (
     "backend/",
     "docs/privacy-policy.md",
+    "shared/voice/src/commonMain/kotlin/app/otto/voice/ConsultWhy.kt",
     "tools/evals/repair_cases_answer.json",
     "tools/evals/score_cases.json",
     ".github/workflows/checks.yml",
