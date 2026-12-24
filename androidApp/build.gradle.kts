@@ -174,6 +174,8 @@ val simulateCallsTest = "**/sims/SimulateCalls.class"
 val simulateCallsTask = "simulateCalls"
 val simJourneys = rootProject.layout.projectDirectory.dir("tools/sims/journeys")
 val simFeatures = rootProject.layout.projectDirectory.file("tools/sims/features.json")
+val opusConsult = rootProject.layout.projectDirectory.file("backend/app/anthropic/opus_consult.rb")
+val consultAsk = rootProject.layout.projectDirectory.file("backend/app/models/consult_ask.rb")
 val promoCars = rootProject.layout.projectDirectory.dir("tools/promo")
 val syncVectors = rootProject.layout.projectDirectory.file("tools/sync/vectors.json")
 val androidSources = layout.projectDirectory.dir("src/main")
@@ -190,6 +192,13 @@ class SimJourneysFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.R
 
 class SimFeaturesFile(@get:InputFile @get:PathSensitive(PathSensitivity.RELATIVE) val file: RegularFile) : CommandLineArgumentProvider {
     override fun asArguments() = listOf("-Dotto.sims.features=${file.asFile.absolutePath}")
+}
+
+class ConsultSources(
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val opus: RegularFile,
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val ask: RegularFile,
+) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.consult.opus=${opus.asFile.absolutePath}", "-Dotto.consult.ask=${ask.asFile.absolutePath}")
 }
 
 class PromoCarsFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
@@ -216,6 +225,7 @@ tasks.withType<Test>().configureEach {
     jvmArgumentProviders += GateCasesFolder(gateCases)
     jvmArgumentProviders += SimJourneysFolder(if (name == simulateCallsTask) simCases else simJourneys)
     jvmArgumentProviders += SimFeaturesFile(simFeatures)
+    jvmArgumentProviders += ConsultSources(opusConsult, consultAsk)
     jvmArgumentProviders += PromoCarsFolder(promoCars)
     jvmArgumentProviders += SyncVectorsFile(syncVectors)
     jvmArgumentProviders += ScreenSources(androidSources, iphoneSources)

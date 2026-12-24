@@ -12,6 +12,8 @@ GRADLE_PATHS = (
     "gradlew",
     ".github/workflows/checks.yml",
     "tools/checks/ci_paths.py",
+    "backend/app/anthropic/opus_consult.rb",
+    "backend/app/models/consult_ask.rb",
     "tools/gates/cases/",
     "tools/promo/",
     "tools/sims/",
