@@ -179,7 +179,7 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 
 The new lines are in `lines.json`: one each for `StillThere`, `IdleGoodbye`, `WrapUp`, and `OutOfMinutes`, and 24 `ResetTime` lines, one for each hour. They were rendered on 2026-12-18 for about $0.02.
 
-Two more lines came on 2026-12-23: `OutOfMonth` for [the monthly cap](#talk-minutes), and `CannotTalk` for [an account that runs out](#when-an-account-runs-out). They are not rendered yet. Until they are, each plays as a placeholder chime from `PlaceholderClips`, its words still show in the transcript, and `FixedClipsAssetsTest` and `PrivateFilesBackupTest` fail. The second one fails because the app logs the missing clips at its start.
+Two more lines came on 2026-12-23: `OutOfMonth` for [the monthly cap](#talk-minutes), and `CannotTalk` for [an account that runs out](#when-an-account-runs-out). Kevin approved the words, and both were rendered in both voices on 2026-12-24 for about $0.02.
 
 ### Render the Sonic clips
 
@@ -190,7 +190,7 @@ python tools/fixed_clips/render_fixed_clips.py --dry-run
 python tools/fixed_clips/render_fixed_clips.py --confirm-spend
 ```
 
-The set holds 74 clips in each voice. On 2026-12-23, 40 of Wade's were rendered again for about $0.04, because their words, their tones, or their number of takes had changed. The same day, 7 new quick sounds were rendered in both voices, two takes each, for $0.034. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
+The set holds 76 clips in each voice. On 2026-12-23, 40 of Wade's were rendered again for about $0.04, because their words, their tones, or their number of takes had changed. The same day, 7 new quick sounds were rendered in both voices, two takes each, for $0.034. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
 
 A line in `lines.json` can have `leads_into`, such as "So," with "probably not." The script then sends the whole sentence and keeps the sound before the first pause, because a word spoken alone falls like the end of a sentence.
 
