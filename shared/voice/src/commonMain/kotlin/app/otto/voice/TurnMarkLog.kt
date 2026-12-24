@@ -12,9 +12,10 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.GreetingHeard -> "greeting_heard after_call_start_ms=${mark.afterCallStart.inWholeMilliseconds}"
             is TurnMark.OpeningSkipped -> "opening_skipped wait=${mark.wait.wire}"
             is TurnMark.TurnEndCheckFailed -> "turn_end_check_failed cause=${mark.cause}"
+            is TurnMark.TurnEndChecked -> "turn_end_check score=${score(mark.score)}${mark.over?.let { " over_score=${score(it)}" } ?: ""} took_ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.TurnListenerFailed -> "turn_listener_failed cause=${mark.cause}"
-            is TurnMark.TurnOver -> "turn_over score=${mark.score.toDouble().rounded(2)} silence_ms=${mark.silence.inWholeMilliseconds} took_ms=${mark.took.inWholeMilliseconds}"
-            is TurnMark.EndOfTurn -> "end_of_turn reason=${mark.reason.wire} after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
+            is TurnMark.TurnOver -> "turn_over score=${score(mark.score)} silence_ms=${mark.silence.inWholeMilliseconds} took_ms=${mark.took.inWholeMilliseconds}"
+            is TurnMark.EndOfTurn -> "end_of_turn reason=${mark.reason.wire} after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds} silence_ms=${mark.silenceHeard.inWholeMilliseconds}"
             is TurnMark.SpeechToTextSetUpWait -> "stt_set_up_wait ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.SpeechToTextTail -> tail(mark.step, mark.afterTurnEnd.inWholeMilliseconds)
             is TurnMark.ModelRequest -> "model_request start ms=${mark.afterTurnEnd.inWholeMilliseconds}"
@@ -73,6 +74,8 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.UserCueRead -> "user_cue cue=${mark.cue.wire} source=${mark.source.wire}"
         },
     )
+
+    private fun score(score: Float) = score.toDouble().rounded(2)
 
     private fun resetHour(goodbye: Goodbye) = (goodbye as? Goodbye.OutOfMinutes)?.let { " reset_hour=${it.resetsAt?.hour ?: "none"}" } ?: ""
 

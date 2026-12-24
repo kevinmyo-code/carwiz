@@ -43,6 +43,49 @@ class TurnDetectorListenerTest {
     }
 
     @Test
+    fun theListenerIsAskedAtThePauseAndOnceMoreBeforeALongTurnEnds() = runTest {
+        for ((speechMs, asks) in listOf(640 to 1, 1_600 to 2)) {
+            val listener = FakeTurnListener()
+            heard(ScriptedVoice(speech(speechMs), quiet(1_000)), listener)
+            assertEquals(asks, listener.scored, "after $speechMs ms of speech")
+        }
+    }
+
+    @Test
+    fun aListenerSlowerThanTheMicrophoneDoesNotHoldUpTheEndOfTheTurn() = runTest {
+        heard(ScriptedVoice(speech(1_600), quiet(3_000)), FakeTurnListener(takesMs = 40), FakeTurnEndModel(takesMs = 150))
+        assertEquals(TurnMark.EndOfTurn(TurnEndReason.Early, afterLastWord = 382.milliseconds, silenceHeard = 320.milliseconds), marks.all<TurnMark.EndOfTurn>().single())
+    }
+
+    @Test
+    fun aGuessAtThePauseIsTimedFromTheLastWordHoweverLateThePauseWasHeard() = runTest {
+        val timer = TurnTimer(testScheduler.timeSource, marks)
+        val voice = ScriptedVoice(speech(640), quiet(1_000))
+        TurnDetector(voice, FakeTurnEndModel(), timer, listener = FakeTurnListener(takesMs = 40))
+            .events(voice.windows()) { false }
+            .collect { if (it == TurnEvent.UserPaused) timer.speculationStarted(chars = 12) }
+        assertEquals(TurnMark.SpeculationOnPause(afterLastWord = 104.milliseconds, chars = 12), marks.all<TurnMark.SpeculationOnPause>().single())
+    }
+
+    @Test
+    fun ottosEchoAfterTheUsersLastWordIsSilenceToTheListenerToo() = runTest {
+        val echoThatSoundsLikeSpeech = Heard(1_000, 0.9f, 1_000)
+        val events = heard(ScriptedVoice(echo(3_200), speech(640, level = 25_000), echoThatSoundsLikeSpeech), FakeTurnListener(), playing = { true })
+        assertTrue(TurnEvent.UserPaused in events)
+        assertEquals(64.milliseconds, marks.all<TurnMark.TurnOver>().single().silence)
+    }
+
+    @Test
+    fun eachCheckIsMarkedWithTheScoresOfBothModelsAndTheTimeSmartTurnTook() = runTest {
+        heard(ScriptedVoice(speech(1_600), quiet(1_000)), FakeTurnListener(score = 0.3f, takesMs = 9))
+        heard(ScriptedVoice(speech(640), quiet(1_000)), FakeTurnListener(score = 0.3f, takesMs = 9))
+        assertEquals(
+            listOf(TurnMark.TurnEndChecked(0.97f, over = 0.3f, took = 100.milliseconds), TurnMark.TurnEndChecked(0.97f, over = null, took = 100.milliseconds)),
+            marks.all<TurnMark.TurnEndChecked>(),
+        )
+    }
+
+    @Test
     fun eachTurnIsHeardAfreshFromTheMomentBeforeItStartedWithNoWindowLostOrRepeated() = runTest {
         val listener = FakeTurnListener()
         heard(ScriptedVoice(quiet(320), speech(640), quiet(1_000), speech(320), quiet(1_000)), listener)

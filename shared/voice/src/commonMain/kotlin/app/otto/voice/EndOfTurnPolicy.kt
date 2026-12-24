@@ -27,7 +27,6 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
     private var extendedThisTurn = false
     private var checkId = 0
     private var inFlight: Int? = null
-    private var over: Float? = null
     private var paused = false
 
     val inActivity: Boolean get() = phase == Phase.Speaking || phase == Phase.Silence
@@ -38,6 +37,11 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
         Phase.Speaking -> prob < END_PROB
         Phase.Silence -> prob < START_PROB
     }
+
+    fun asksTheListenerAtThePause(prob: Float): Boolean = hearsSilence(prob) && silenceMs + AudioWindow.MS == EARLY_QUIET_MS
+
+    fun asksTheListenerAboutTheCheck(id: Int, score: Float): Boolean =
+        awaits(id) && score >= THRESHOLD && speechMs >= AGREE_SPEECH_MS
 
     fun onWindow(prob: Float, over: Float? = null): List<Action> = when (phase) {
         Phase.Idle -> if (prob >= START_PROB) {
@@ -97,12 +101,12 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
         return Action.StartActivity(0)
     }
 
-    fun onCheckResult(id: Int, score: Float): List<Action> {
-        if (id != inFlight || phase != Phase.Silence) return emptyList()
+    fun onCheckResult(id: Int, score: Float, over: Float? = null): List<Action> {
+        if (!awaits(id)) return emptyList()
         inFlight = null
         val first = !anyResult
         anyResult = true
-        val done = score >= THRESHOLD && listenerAgrees()
+        val done = score >= THRESHOLD && listenerAgrees(over)
         val beforeBase = silenceMs < BASE_MS
         return when {
             done && beforeBase && (first || hold) -> finish(clear = first && clearlyDone(score))
@@ -143,13 +147,12 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
     }
 
     private fun advanceSilence(over: Float?): List<Action> {
-        this.over = over
         val before = silenceMs
         silenceMs += AudioWindow.MS
         if (hold && before < BASE_MS && silenceMs >= BASE_MS) extendedThisTurn = true
         val out = mutableListOf<Action>()
         if (crossedGate(before)) out += request()
-        if (!paused && pauseDue()) {
+        if (!paused && pauseDue(over)) {
             paused = true
             out += Action.Paused(silenceMs)
         }
@@ -157,9 +160,11 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
         return out
     }
 
-    private fun pauseDue(): Boolean = silenceMs >= QUIET_MS || silenceMs >= EARLY_QUIET_MS && over.let { it != null && it >= FLUSH_THRESHOLD }
+    private fun awaits(id: Int): Boolean = id == inFlight && phase == Phase.Silence
 
-    private fun listenerAgrees(): Boolean = speechMs < AGREE_SPEECH_MS || over.let { it == null || it >= AGREE_THRESHOLD }
+    private fun pauseDue(over: Float?): Boolean = silenceMs >= QUIET_MS || over != null && over >= FLUSH_THRESHOLD
+
+    private fun listenerAgrees(over: Float?): Boolean = over == null || over >= AGREE_THRESHOLD
 
     private fun finish(clear: Boolean): List<Action> {
         hold = false
@@ -226,7 +231,6 @@ internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.
         finishAtMs = null
         anyResult = false
         inFlight = null
-        over = null
         paused = false
     }
 

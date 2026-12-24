@@ -61,6 +61,17 @@ class TurnTimerTest {
     }
 
     @Test
+    fun anEndThatThePhoneNoticedLateIsStillTimedFromTheUsersLastWord() {
+        timer.turnEnded(TurnEndReason.Early, afterLastWord = 640.milliseconds, silenceHeard = 352.milliseconds)
+        clock += 200.milliseconds
+        timer.answerAudioHanded(behindSound = Duration.ZERO)
+        assertEquals(
+            listOf(TurnMark.EndOfTurn(TurnEndReason.Early, afterLastWord = 640.milliseconds, silenceHeard = 352.milliseconds), TurnMark.FirstAudio(840.milliseconds, behindSound = Duration.ZERO)),
+            recorded.marks,
+        )
+    }
+
+    @Test
     fun modelAndToolTimesRunFromTheirOwnStart() {
         val sent = timer.stopwatch()
         clock += 350.milliseconds
