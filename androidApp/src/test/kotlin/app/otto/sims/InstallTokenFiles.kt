@@ -17,6 +17,7 @@ class InstallTokenFile(val file: File) : TokenStore {
 
     override fun write(token: String) {
         this.token = token
+        Files.createDirectories(file.absoluteFile.parentFile.toPath())
         file.writeText(token)
     }
 
