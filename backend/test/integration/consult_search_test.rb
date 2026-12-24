@@ -70,6 +70,29 @@ class ConsultSearchTest < ServerTestCase
     assert_equal [ "201", "Test the purge valve first.", [] ], [ response.code, *json(response).values_at("answer", "sources") ]
   end
 
+  def refuses(message) = vendor_replies({ type: "error", error: { type: "invalid_request_error", message: } }.to_json, status: 400)
+
+  test "with web search switched off at Anthropic, Claude answers from the talk without it" do
+    refuses("Web search is not enabled for this organization.")
+    opus_replies([ said("Test the purge valve first.") ])
+
+    response = deeper
+
+    assert_equal [ "201", "Test the purge valve first.", [] ], [ response.code, *json(response).values_at("answer", "sources") ]
+    first, second = opus_requests.map { JSON.parse(it.body) }
+    assert_equal first.except("tools", "system"), second.except("system")
+    assert_equal "#{first["system"]} #{WebSearch::WITHOUT}", second["system"]
+    assert_equal 1, ConsultDay.used_on(Date.current)
+  end
+
+  test "any other refusal goes to Gemini at once" do
+    refuses("max_tokens is too large.")
+    vendor_replies({ candidates: [ { content: { role: "model", parts: [ { text: "The hose." } ] }, finishReason: "STOP" } ] }.to_json)
+
+    assert_equal "The hose.", json(deeper)["answer"]
+    assert_equal 2, opus_requests.size
+  end
+
   test "a reply that ends on its search has no answer" do
     opus_replies([ PREAMBLE, SEARCH, FOUND ])
 

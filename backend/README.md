@@ -492,7 +492,7 @@ The phone sends the talk of the call so that Claude knows what the owner already
 - When Anthropic pauses a long answer with the stop reason `pause_turn`, Rails sends it back once to get the rest. A second pause, no time left, or an error on the second request gets `502` and counts toward the caps, because the first part was paid for.
 - Rails waits up to 45 s for each reply from Anthropic, and 52 s in all, `ConsultRun::ANSWER_WITH_TALK_WITHIN_S`. The 52 s cover the connection, the rest of a paused answer, and the Gemini fallback.
 - `findings_hmac` also covers the question and the owner's lines, so a saved answer is never reused once the owner has said something new. The sources are saved and sealed beside the answer, and a reuse returns them.
-- Web search must stay on for the organization in the [Claude Console](https://platform.claude.com/settings/capabilities). With it off, Anthropic answers `400`, and each consult with a talk goes to Gemini.
+- Web search must stay on for the organization in the [Claude Console](https://platform.claude.com/settings/capabilities). With it off, Anthropic answers `400`, and Rails asks Claude once more with the talk and no search. The log then shows a `status=400` line before the answer.
 
 ## Repeated turn ids
 

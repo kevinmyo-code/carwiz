@@ -17,6 +17,7 @@ class OpusConsult
 
   NoAnswer = Class.new(StandardError)
   Refused = Class.new(NoAnswer)
+  SearchOff = Class.new(Refused)
 
   def self.configured(config = Rails.configuration.x)
     return nil if config.anthropic_consult_api_key.blank?
@@ -30,19 +31,27 @@ class OpusConsult
 
   def answer(ask, deadline)
     messages = [ { role: "user", content: ask.prompt_with_talk } ]
-    reply = reply_to(ask, messages, deadline)
+    reply = first_reply(ask, messages, deadline)
     reply = continued(reply, ask, messages, deadline) if ask.talk && reply["stop_reason"] == PAUSED
     answer_in(reply)
   end
 
   private
 
-  def reply_to(ask, messages, deadline)
+  def first_reply(ask, messages, deadline)
+    reply_to(ask, messages, deadline)
+  rescue SearchOff
+    raise unless deadline.left_s > OPEN_TIMEOUT_S
+    reply_to(ask, messages, deadline, search: false)
+  end
+
+  def reply_to(ask, messages, deadline, search: ask.talk.present?)
     started = now
-    response = post(request_body(ask, messages), deadline, longest_read_s: ask.talk ? READ_WITH_TALK_TIMEOUT_S : READ_TIMEOUT_S)
+    response = post(request_body(ask, messages, search:), deadline, longest_read_s: ask.talk ? READ_WITH_TALK_TIMEOUT_S : READ_TIMEOUT_S)
     reply = parsed(response.body)
     log(started, response.code, model: answered_by(reply), **usage(reply))
     AccountStopFiling.report(AccountStopNotice::ANTHROPIC_CREDITS) if AnthropicBilling.refused?(response.code.to_i, reply)
+    raise SearchOff, "anthropic refused the web search" if search && WebSearch.off?(response.code.to_i, reply)
     raise Refused, "anthropic answered #{response.code}" unless response.code.to_i == 200
     raise NoAnswer, "anthropic answered something that is not a JSON object" unless reply.is_a?(Hash)
     reply
@@ -62,15 +71,15 @@ class OpusConsult
     raise NoAnswer, "the rest of a paused answer failed with #{e.class.name}"
   end
 
-  def request_body(ask, messages)
+  def request_body(ask, messages, search:)
     {
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      system: ask.instruction,
+      system: ask.talk && !search ? "#{ask.instruction} #{WebSearch::WITHOUT}" : ask.instruction,
       messages:,
       output_config: { effort: EFFORT },
       fallbacks: FALLBACKS,
-      tools: ([ WebSearch::TOOL ] if ask.talk)
+      tools: ([ WebSearch::TOOL ] if search)
     }.compact.to_json
   end
 
