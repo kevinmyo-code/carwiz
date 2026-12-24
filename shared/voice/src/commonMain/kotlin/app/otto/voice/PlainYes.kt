@@ -53,6 +53,12 @@ internal enum class PlainYes(private val yeses: Set<String>) {
             "okay", "ok", "yup", "go ahead", "yeah go ahead", "yes go ahead",
         ),
     ),
+    HelpImprove(
+        setOf(
+            "turn it on", "yes turn it on", "yeah turn it on", "please turn it on", "yes please turn it on", "yes do it", "yeah do it",
+            "okay", "ok", "yup", "go ahead", "yeah go ahead", "yes go ahead",
+        ),
+    ),
     HearMore(
         setOf(
             "okay", "ok", "yup", "please", "alright", "all right", "absolutely", "definitely", "of course", "sounds good", "go for it", "uh huh",

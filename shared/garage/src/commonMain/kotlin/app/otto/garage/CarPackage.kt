@@ -3,11 +3,14 @@ package app.otto.garage
 import app.otto.model.CarId
 import app.otto.model.EntryDetails
 import app.otto.model.ServiceEntry
+import app.otto.model.oneLine
 import app.otto.sync.PartKey
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
@@ -47,13 +50,21 @@ internal fun unpacked(plain: ByteArray, id: CarId, sentAt: Instant): SavedCar? {
     if (sent.format != PACKAGE_FORMAT || sent.pieces.size > CarPackageLimits.MOST_PIECES || sent.name?.let { CarPackageLimits.textFits(JsonPrimitive(it)) } == false) return null
     val pieces = sent.pieces.map { (key, body) ->
         val part = readPart(PartKey(CAR_IN_PACKAGE.key.names + key), body) as? GaragePart.OfCar
-        part?.piece?.takeIf { it.goesToTheNewOwner() && CarPackageLimits.textFits(body) } ?: return null
+        part?.piece?.takeIf { it.goesToTheNewOwner() && CarPackageLimits.textFits(body) }?.onOneLine() ?: return null
     }
     val identity = pieces.filterIsInstance<CarPiece.Identity>().singleOrNull() ?: return null
     if (pieces.sumOf { (it as? CarPiece.Logged)?.copies ?: 0 } > CarPackageLimits.MOST_ENTRIES) return null
     val car = SavedCar(id, UNNAMED_CAR, identity.vin, scans = emptyList()).placing(pieces.filter { CarPackageLimits.couldHaveHappened(it, sentAt) })
-    return Garage(listOf(car)).underOwnRules().cars.single().let { it.named(nameFor(it.details) ?: sent.name ?: UNNAMED_CAR, byOtto = true) }
+    return Garage(listOf(car)).underOwnRules().cars.single().let { it.named(nameFor(it.details) ?: sent.name?.let(::oneLine)?.ifEmpty { null } ?: UNNAMED_CAR, byOtto = true) }
 }
+
+private fun onOneLine(body: JsonElement): JsonElement = when (body) {
+    is JsonPrimitive -> if (body.isString) JsonPrimitive(oneLine(body.content)) else body
+    is JsonArray -> JsonArray(body.map(::onOneLine))
+    is JsonObject -> JsonObject(body.mapValues { onOneLine(it.value) })
+}
+
+private fun CarPiece.onOneLine(): CarPiece? = readPiece(names(), onOneLine(body()))
 
 internal fun Garage.alreadyHolding(sent: SavedCar): SavedCar? = sent.vin?.let(::carWith) ?: car(sent.id)
 
