@@ -38,6 +38,13 @@ class VehicleKnowledgeLookupTest < ActiveSupport::TestCase
     end
   end
 
+  class ModelsOnlyNhtsa < NhtsaFixtures
+    def get(path, ...)
+      raise NhtsaApi::Unavailable, "NHTSA #{path} did not answer" if %w[recalls complaints].any? { path.start_with?(it) }
+      super
+    end
+  end
+
   teardown { [ PackRecall, PackComplaintCount, VehicleKnowledgePack, NhtsaModelList ].each(&:delete_all) }
 
   def look_up(api, **options) = VehicleKnowledgeLookup.new(api, **options).call(make: "BMW", model: "M3", model_year: 2011)
@@ -94,6 +101,25 @@ class VehicleKnowledgeLookupTest < ActiveSupport::TestCase
     assert_match "was not asked: the lookup used its 0.12 s", answer.reason
     assert_operator nhtsa.request_paths.length, :<, M3_PATHS.length
     assert_equal 0, VehicleKnowledgePack.count
+  end
+
+  test "a fetch that gets only the model list keeps it, so the next one starts further on" do
+    look_up(ModelsOnlyNhtsa.new.api)
+    nhtsa = NhtsaFixtures.new
+
+    assert_kind_of VehicleKnowledgeLookup::Found, look_up(nhtsa.api)
+    assert_equal %w[complaints/complaintsByVehicle recalls/recallsByVehicle], nhtsa.request_paths.sort
+  end
+
+  test "recalls and complaints are asked for at once, because each can take many seconds" do
+    look_up(ModelsOnlyNhtsa.new.api)
+    nhtsa = GatedNhtsa.new
+    fetching = Thread.new { look_up(nhtsa.api, answer_wait_s: 60) }
+
+    2.times { wait_until_asked(nhtsa) }
+  ensure
+    nhtsa.open
+    fetching.join
   end
 
   test "a fetch that runs out of its budget serves the kept copy with its date" do
