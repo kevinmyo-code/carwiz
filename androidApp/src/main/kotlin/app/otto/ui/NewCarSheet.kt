@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.garage.SavedCar
+import app.otto.garage.hasMistyped
 import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.theme.OttoTheme
@@ -32,21 +33,25 @@ fun NewCarSheet(vin: Vin?, couldBe: List<SavedCar>, onClaim: (CarId) -> Unit, on
             }
         },
     ) {
-        Text(body(vin, addIsMain), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+        Text(body(vin, couldBe), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
         couldBe.forEach { car ->
             val text = stringResource(R.string.new_car_is_mine, car.name)
             val wide = Modifier.fillMaxWidth()
             if (couldBe.size == 1) MainButton(text, { onClaim(car.id) }, wide) else SecondButton(text, { onClaim(car.id) }, wide)
         }
         Field(name, { name = it }, label = stringResource(R.string.car_name_optional), help = stringResource(R.string.car_name_help))
-        onJustCheck?.let { SecondButton(stringResource(R.string.new_car_just_check), it, Modifier.fillMaxWidth()) }
+        onJustCheck?.let {
+            SecondButton(stringResource(R.string.new_car_just_check), it, Modifier.fillMaxWidth())
+            Muted(stringResource(R.string.new_car_just_check_help))
+        }
     }
 }
 
 @Composable
-private fun body(vin: Vin?, addOnly: Boolean): String = when {
-    addOnly && vin != null -> stringResource(R.string.new_car_body, vin.value)
-    addOnly -> stringResource(R.string.new_car_body_no_vin)
+private fun body(vin: Vin?, couldBe: List<SavedCar>): String = when {
+    vin != null && couldBe.any { it.hasMistyped(vin) } -> stringResource(R.string.new_car_mistyped, vin.value, couldBe.first { it.hasMistyped(vin) }.name)
+    couldBe.isEmpty() && vin != null -> stringResource(R.string.new_car_body, vin.value)
+    couldBe.isEmpty() -> stringResource(R.string.new_car_body_no_vin)
     vin != null -> stringResource(R.string.new_car_pick, vin.value)
     else -> stringResource(R.string.new_car_pick_no_vin)
 }

@@ -220,7 +220,7 @@ class OttoAppTest {
     }
 
     @Test
-    fun callingOttoAsksToPostNotifications() {
+    fun aCallAfterTheMicIsAllowedAsksToPostNotifications() {
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         val activity = launch()

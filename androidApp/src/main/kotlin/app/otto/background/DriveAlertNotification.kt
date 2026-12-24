@@ -12,6 +12,7 @@ import app.otto.R
 import app.otto.garage.DriveAlert
 import app.otto.garage.alertTemperature
 import app.otto.garage.alertTrim
+import app.otto.graph.AlertedCar
 import app.otto.model.Units
 import app.otto.obd.CodeKind
 import app.otto.obd.DebugLog
@@ -33,7 +34,9 @@ fun Context.createDriveAlertChannel() {
     )
 }
 
-fun Context.postDriveAlert(alert: DriveAlert, make: String?, units: Units, log: DebugLog, silent: Boolean = false) {
+fun Context.takeDownHotEngineAlert() = NotificationManagerCompat.from(this).cancel(HOT_NOTIFICATION_ID)
+
+fun Context.postDriveAlert(alert: DriveAlert, car: AlertedCar?, units: Units, log: DebugLog, silent: Boolean = false) {
     val manager = NotificationManagerCompat.from(this)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -41,11 +44,12 @@ fun Context.postDriveAlert(alert: DriveAlert, make: String?, units: Units, log: 
         return log.write(LogTopic.Live, "alert not shown: notifications are not allowed: $alert")
     }
     hiddenBecause(manager)?.let { return log.write(LogTopic.Live, "alert not shown: $it: $alert") }
-    val (title, text) = wordsFor(alert, make, units)
+    val (title, text) = wordsFor(alert, car?.make, units)
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_otto_dial)
         .setContentTitle(title)
         .setContentText(text)
+        .setSubText(car?.name)
         .setStyle(NotificationCompat.BigTextStyle().bigText(text))
         .setCategory(NotificationCompat.CATEGORY_STATUS)
         .setPriority(NotificationCompat.PRIORITY_HIGH)

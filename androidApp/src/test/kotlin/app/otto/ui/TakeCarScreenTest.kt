@@ -96,4 +96,11 @@ class TakeCarScreenTest {
         show(Taking.Ended(TakeEnd.Own))
         compose.onNodeWithText("It still works for them", substring = true).assertExists()
     }
+
+    @Test
+    fun anAddedCarNoLongerSaysTheLinkIsOpening() {
+        show(Taking.Added(mine))
+        compose.onNodeWithText("Car added").assertExists()
+        compose.onNodeWithText("Opening link").assertDoesNotExist()
+    }
 }

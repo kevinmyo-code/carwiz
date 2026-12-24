@@ -5,11 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.otto.R
+import app.otto.cartools.CodeRepair
+import app.otto.cartools.codeRepair
 import app.otto.garage.ScanState
 import app.otto.model.CarDetails
 import app.otto.model.Units
@@ -79,9 +86,24 @@ private fun CodeRows(read: GuestScan, car: CarDetails) {
         CodeLines(code.code, foundMeaning(code, car), OttoTheme.colors.ink) {
             if (code.pendingOnly) Chip(stringResource(R.string.code_kind_pending), ChipTone.Neutral)
         }
+        codeRepair(code.code, car)?.let { CodeRepairLines(it) }
     }
     if (read.missesStoredCodes) FactRow(stringResource(R.string.check_stored_codes), stringResource(R.string.share_scan_not_read))
     if (read.bmwCodes is BmwEngineCodes.NotRead) FactRow(stringResource(R.string.bmw_codes), stringResource(R.string.share_scan_not_read))
+}
+
+@Composable
+private fun CodeRepairLines(repair: CodeRepair) {
+    var open by rememberSaveable(repair.fix) { mutableStateOf(false) }
+    QuietButton(stringResource(if (open) R.string.check_repair_hide else R.string.check_repair), { open = !open }, Modifier.wordsAtStart())
+    if (!open) return
+    Column(Modifier.padding(bottom = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
+        Text(stringResource(R.string.code_fix_cost, repair.costLowUsd, repair.costHighUsd), style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
+        Muted(stringResource(R.string.code_causes))
+        repair.causes.forEachIndexed { at, cause -> NumberedRow(at + 1, cause.replaceFirstChar { it.titlecase() }, detail = null) }
+        Muted(stringResource(R.string.code_fix))
+        Text(repair.fix, style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+    }
 }
 
 @Composable

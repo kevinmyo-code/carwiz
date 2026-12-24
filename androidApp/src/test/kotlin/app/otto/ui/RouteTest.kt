@@ -20,7 +20,7 @@ class RouteTest {
     @Test
     fun everyRouteSurvivesBeingSaved() {
         listOf(
-            Route.Home, Route.AddCar, Route.Adapter, Route.Settings, Route.Notices, Route.Car(CarId("car:1")), Route.TroubleCode(CarId("car:1"), DtcCode.parse("P0171")!!), Route.Recalls(CarId("recalls:car")), Route.TestResults(CarId("test-results:car")),
+            Route.Home, Route.AddCar, Route.Adapter(), Route.Settings, Route.Notices, Route.Car(CarId("car:1")), Route.TroubleCode(CarId("car:1"), DtcCode.parse("P0171")!!), Route.TroubleCode(CarId("car:1"), DtcCode.parse("P0171")!!, Route.Codes(CarId("car:1"))), Route.Adapter(Route.TestResults(CarId("[a:1]"))), Route.Recalls(CarId("recalls:car")), Route.TestResults(CarId("test-results:car")),
             Route.LeakCheck(CarId("leak-check:car")), Route.LeakPlaces(CarId("leak:car:1"), LeakingFluid.Coolant), Route.EditDetails(CarId("car:1")), Route.EditDetails(CarId("[\"car\"]"), Route.Home), Route.EditDetails(CarId("car:1"), Route.Recalls(CarId("car:1"))),
             Route.RepairGuide(CarId("car:1"), "n52-coolant", Route.LeakPlaces(CarId("car:1"), LeakingFluid.Coolant)), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
             Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), belt), Route.ServiceIntervals(CarId("car:1")), Route.DriveHistory(CarId("drive-history:car")), Route.Codes(CarId("codes:car")), Route.HealthHistory(CarId("health-history:car")),
@@ -61,7 +61,7 @@ class RouteTest {
         assertEquals(null, Route.Home.back)
         assertEquals(Route.Home, Route.Car(CarId("a")).back)
         assertEquals(Route.Home, Route.Settings.back)
-        assertEquals(Route.Home, Route.Adapter.back)
+        assertEquals(Route.Home, Route.Adapter().back)
         assertEquals(Route.Home, Route.AddCar.back)
         assertEquals(Route.Settings, Route.PastCalls.back)
         assertEquals(Route.Settings, Route.Notices.back)
@@ -71,6 +71,8 @@ class RouteTest {
         assertEquals(Route.Car(CarId("a")), Route.Codes(CarId("a")).back)
         assertEquals(Route.Car(CarId("a")), Route.HealthHistory(CarId("a")).back)
         assertEquals(Route.Car(CarId("a")), Route.TroubleCode(CarId("a"), DtcCode.parse("P0171")!!).back)
+        assertEquals(Route.Codes(CarId("a")), Route.TroubleCode(CarId("a"), DtcCode.parse("P0171")!!, back = Route.Codes(CarId("a"))).back)
+        assertEquals(Route.TestResults(CarId("a")), Route.Adapter(back = Route.TestResults(CarId("a"))).back)
     }
 
     @Test

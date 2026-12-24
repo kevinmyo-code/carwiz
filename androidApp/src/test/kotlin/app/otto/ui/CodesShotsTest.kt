@@ -38,7 +38,7 @@ class CodesShotsTest {
         compose.setContent {
             CompositionLocalProvider(LocalReducedMotion provides true) {
                 OttoTheme(dark) {
-                    CodesScreen(car, picked = true, step, CodesActions({}, {}, {}, {}), onOpenCode = {}, onShare = {}, onBack = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page))
+                    CodesScreen(car, picked = true, step, CodesActions({}, {}, {}, {}), onOpenCode = {}, onShare = {}, onAdapter = {}, onBack = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page))
                 }
             }
         }

@@ -7,7 +7,7 @@ import app.otto.voice.AskedScreen
 
 internal fun AskedPage.route(): Route = when (this) {
     AskedScreen.Home -> Route.Home
-    AskedScreen.Adapter -> Route.Adapter
+    AskedScreen.Adapter -> Route.Adapter()
     AskedScreen.Settings -> Route.Settings
     AskedScreen.Memory -> Route.Memory
     AskedScreen.PastCalls -> Route.PastCalls

@@ -19,13 +19,15 @@ import app.otto.voice.GuestCar
 import app.otto.voice.GuestReason
 import app.otto.voice.VinLookup
 import app.otto.voice.check.CheckHeadline
+import app.otto.voice.check.LookupTrouble
 
 @Composable
-fun VinSaysBlock(guest: GuestCar) {
+fun VinSaysBlock(guest: GuestCar, trouble: LookupTrouble?, onLookUpAgain: (() -> Unit)?) {
     val vin = guest.vin ?: return
     val decoded = vin.lookup as? VinLookup.Decoded
     ListBlock(head = stringResource(R.string.check_vin_says)) {
         FactRow(stringResource(R.string.detail_vin), vin.vin.value, style = OttoTheme.type.code)
+        trouble?.let { LookupTroubleLine(it, onLookUpAgain) }
         if (decoded == null) return@ListBlock
         val build = decoded.details.build
         decoded.details.engine?.let { FactRow(stringResource(R.string.detail_engine), builtEngine(it, BuildFacts(null, it, build).engineKind)) }
@@ -35,6 +37,15 @@ fun VinSaysBlock(guest: GuestCar) {
         build.plant?.let { FactRow(stringResource(R.string.build_plant), it.place) }
         decoded.warnings.sorted().forEach { BlockLine(stringResource(warningText(it))) }
         if (guest.reason == GuestReason.Buying) BlockLine(stringResource(R.string.check_ad_same))
+    }
+}
+
+@Composable
+private fun LookupTroubleLine(trouble: LookupTrouble, onLookUpAgain: (() -> Unit)?) = when (trouble) {
+    LookupTrouble.NoSuchVin -> BlockLine(stringResource(R.string.check_vin_unknown))
+    LookupTrouble.NoAnswer -> {
+        BlockLine(stringResource(R.string.check_lookup_failed))
+        onLookUpAgain?.let { QuietButton(stringResource(R.string.try_again), it, Modifier.wordsAtStart()) }
     }
 }
 

@@ -358,7 +358,7 @@ class HomeScreenTest {
             shown = lamp
             compose.onNodeWithContentDescription(word).performClick()
         }
-        assertEquals(List<Route>(words.size) { Route.Adapter }, went)
+        assertEquals(List<Route>(words.size) { Route.Adapter() }, went)
     }
 
     @Test

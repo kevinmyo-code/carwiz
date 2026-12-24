@@ -45,6 +45,7 @@ fun CodesRoute(
     onStarted: () -> Unit,
     onOpenCode: (DtcCode) -> Unit,
     onShare: () -> Unit,
+    onAdapter: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -55,7 +56,7 @@ fun CodesRoute(
         onStarted()
     }
     val actions = remember(page) { CodesActions(page::scan, page::askToClear, page::confirm, page::cancel) }
-    CodesScreen(car, picked, step, actions, onOpenCode, onShare, onBack, modifier)
+    CodesScreen(car, picked, step, actions, onOpenCode, onShare, onAdapter, onBack, modifier)
 }
 
 @Composable
@@ -66,6 +67,7 @@ fun CodesScreen(
     actions: CodesActions,
     onOpenCode: (DtcCode) -> Unit,
     onShare: () -> Unit,
+    onAdapter: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -80,14 +82,14 @@ fun CodesScreen(
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
             if (step.busy) item { Block { ScanSweep() } }
-            stepNote(step)?.let { item { StepNoteBlock(it) } }
+            stepNote(step)?.let { item { StepNoteBlock(it, onAdapter) } }
             item { CodesSection(last?.reads, car.details.make, onOpenCode) }
             if (last != null) item { ListBlock { ShareScanRow(onShare) } }
             if (!picked) item { Note(stringResource(R.string.clear_only_selected, car.name)) }
         }
         Foot {
             CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) {
-                CodesButtons(actions.onScan, actions.onClear.takeIf { picked }, enabled = free)
+                CodesButtons(actions.onScan, actions.onClear.takeIf { picked && last != null }, enabled = free)
             }
         }
     }
@@ -102,11 +104,11 @@ private fun titleLine(step: CodesStep, last: Scan?): String = when (step) {
     else -> last?.let { stringResource(R.string.codes_scanned, whenText(it.at)) } ?: stringResource(R.string.codes_not_scanned)
 }
 
-private class StepNote(@StringRes val title: Int, @StringRes val body: Int)
+private class StepNote(@StringRes val title: Int, @StringRes val body: Int, val needsAdapter: Boolean = false)
 
 private fun stepNote(step: CodesStep): StepNote? = when (step) {
-    is CodesStep.ScanFailed -> StepNote(R.string.scan_failed_title, missText(step.why))
-    is CodesStep.Refused -> StepNote(R.string.not_cleared_title, refusalText(step.why))
+    is CodesStep.ScanFailed -> StepNote(R.string.scan_failed_title, missText(step.why), needsAdapter = step.why == ScanMiss.NoAdapter)
+    is CodesStep.Refused -> StepNote(R.string.not_cleared_title, refusalText(step.why), needsAdapter = step.why == ClearRefusal.NoAdapter)
     is CodesStep.Ended -> when (step.clear.end) {
         ClearEnd.Cleared -> StepNote(R.string.codes_cleared_title, R.string.codes_cleared)
         is ClearEnd.CameBack -> StepNote(R.string.codes_came_back_title, R.string.codes_came_back)
@@ -138,10 +140,11 @@ private fun refusalText(why: ClearRefusal): Int = when (why) {
 }
 
 @Composable
-private fun StepNoteBlock(note: StepNote) {
+private fun StepNoteBlock(note: StepNote, onAdapter: () -> Unit) {
     Block {
         Text(stringResource(note.title), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
         Text(stringResource(note.body), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+        if (note.needsAdapter) OpenAdapterButton(onAdapter)
     }
 }
 
@@ -174,6 +177,7 @@ private fun CodesPreview() {
             actions = CodesActions({}, {}, {}, {}),
             onOpenCode = {},
             onShare = {},
+            onAdapter = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

@@ -62,7 +62,7 @@ fun LogbookScreen(
                 Icon(OttoIcons.Share, contentDescription = stringResource(R.string.share_history), tint = OttoTheme.colors.ink)
             }
         }
-        ScreenTitle(stringResource(R.string.logbook), line = titleLine(car.name, car.maintenance.entries.size))
+        ScreenTitle(stringResource(R.string.logbook), line = titleLine(car.name, rows.size))
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
@@ -84,7 +84,7 @@ fun LogbookScreen(
             }
         }
     }
-    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false }, car.fixProblems())
+    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false }, car.odometers.lastRead, car.fixProblems())
 }
 
 @Composable

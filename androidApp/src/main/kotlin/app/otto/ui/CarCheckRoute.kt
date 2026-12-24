@@ -15,7 +15,7 @@ fun CarCheckRoute(page: Route.CheckPage, car: SavedCar, view: AppView, actions: 
     val go = actions.onGo
     when (page) {
         is Route.Recalls -> RecallsRoute(car, models.checks, onEditDetails = { go(Route.EditDetails(car.id, page)) }, onBack = onBack, modifier = modifier)
-        is Route.TestResults -> TestResultsRoute(car, models.checks, onBack, modifier)
+        is Route.TestResults -> TestResultsRoute(car, models.checks, onAdapter = { go(Route.Adapter(back = page)) }, onBack, modifier)
         is Route.LeakCheck -> LeakCheckScreen(remember(car.details) { leakCheck(car.details) }, onPick = { go(Route.LeakPlaces(car.id, it)) }, onBack = onBack, modifier = modifier)
         is Route.LeakPlaces -> LeakPlacesScreen(
             car.name,
@@ -56,9 +56,9 @@ private fun RecallsRoute(car: SavedCar, checks: OwnCarCheckPages, onEditDetails:
 }
 
 @Composable
-private fun TestResultsRoute(car: SavedCar, checks: OwnCarCheckPages, onBack: () -> Unit, modifier: Modifier) {
+private fun TestResultsRoute(car: SavedCar, checks: OwnCarCheckPages, onAdapter: () -> Unit, onBack: () -> Unit, modifier: Modifier) {
     val screen = rememberCoroutineScope()
     val page = remember(checks, car.id) { checks.testResults(car.id, screen) }
     val shown by page.shown.collectAsStateWithLifecycle()
-    TestResultsScreen(shown, onReadAgain = page::readAgain, onBack = onBack, modifier = modifier)
+    TestResultsScreen(shown, onReadAgain = page::readAgain, onAdapter = onAdapter, onBack = onBack, modifier = modifier)
 }

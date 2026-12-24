@@ -10,6 +10,7 @@ enum class LogbookChange(@StringRes val text: Int) {
     IntervalsSaved(R.string.intervals_saved),
     DetailsSaved(R.string.details_saved),
     OdometerSaved(R.string.odometer_saved),
+    OdometerCarWins(R.string.odometer_saved_car_wins),
     CodeGone(R.string.repair_tapped_code_gone),
     ProblemGone(R.string.repair_tapped_gone),
     ProblemStillThere(R.string.repair_tapped_still_there),

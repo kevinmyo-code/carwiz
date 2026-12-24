@@ -39,6 +39,7 @@ fun OwnCarShown(
     actions: CarActions = carActions(),
     onGo: (Route) -> Unit = {},
     asks: (@Composable () -> Unit)? = null,
-) = CarDashboard(car, picked, openIssues, photo, Units.UsCustomary, scan, callLive, synced, actions, onGo, modifier, asks)
+    hotAt: Double? = null,
+) = CarDashboard(car, picked, openIssues, photo, Units.UsCustomary, hotAt, scan, callLive, synced, actions, onGo, modifier, asks)
 
 val ownCarShown: OwnCarPage = { car, asks, body -> OwnCarShown(car, body, asks = asks) }

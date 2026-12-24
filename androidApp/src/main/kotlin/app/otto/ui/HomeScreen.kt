@@ -89,7 +89,7 @@ private fun HomeTopBar(cars: List<SavedCar>, car: HomeCar, notMine: HomeCar.Anot
         } else {
             CarNames(cars, car, notMine, onGo, onAddCar = { onGo(Route.AddCar) }.takeUnless { callLive }, start)
         }
-        AdapterLampButton(adapter, onClick = { onGo(Route.Adapter) })
+        AdapterLampButton(adapter, onClick = { onGo(Route.Adapter()) })
         IconButton(onClick = { onGo(Route.Settings) }) {
             Icon(OttoIcons.Settings, contentDescription = stringResource(R.string.settings), tint = OttoTheme.colors.ink)
         }

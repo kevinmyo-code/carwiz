@@ -11,6 +11,7 @@ import app.otto.garage.FixFor
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
 import app.otto.garage.GarageProblem
+import app.otto.garage.HotCar
 import app.otto.garage.LinkState
 import app.otto.garage.LiveBoard
 import app.otto.garage.NearbyAdapter
@@ -80,6 +81,7 @@ class GarageViewModel(
     val scan: StateFlow<ScanState> = watch.scanning.state
     val link: StateFlow<LinkState> = watch.state
     val held: StateFlow<NearbyAdapter?> = watch.held.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val hotCar: StateFlow<HotCar?> = watch.hotCar.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
     val garageNotSaved: StateFlow<Long?> = saved.notSaved
     val memoryNotForgotten: StateFlow<Long?> = actions.notesNotCleared
@@ -150,8 +152,11 @@ class GarageViewModel(
 
     fun setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>) = changeLogbook(LogbookChange.IntervalsSaved) { it.setIntervals(id, intervals) }
 
-    fun saveOdometer(id: CarId, miles: Miles) =
-        changeLogbook(LogbookChange.OdometerSaved) { it.readOdometer(id, OdometerReading(miles, Clock.System.now(), OdometerSource.Told)) }
+    fun saveOdometer(id: CarId, miles: Miles) {
+        val told = OdometerReading(miles, Clock.System.now(), OdometerSource.Told)
+        val carWins = garage.value?.car(id)?.odometers?.goesByTheCarOver(told) == true
+        changeLogbook(if (carWins) LogbookChange.OdometerCarWins else LogbookChange.OdometerSaved) { it.readOdometer(id, told) }
+    }
 
     fun answerRepair(id: CarId, tap: RepairTap, worked: RepairWorked) =
         changeLogbook(tappedChange(tap, worked)) { it.repairTapped(id, tap, worked, Clock.System.now()) }

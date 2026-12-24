@@ -58,7 +58,7 @@ fun SettingsScreen(
         TopBar(onBack)
         ScreenTitle(stringResource(R.string.settings))
         Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
-            AccountBlock(account, accountActions)
+            if (!account.hidden) AccountBlock(account, accountActions)
             ListBlock { PastCallsRow(pastCalls, onPastCalls) }
             ListBlock(head = stringResource(R.string.appearance)) {
                 Column(Modifier.selectableGroup()) {

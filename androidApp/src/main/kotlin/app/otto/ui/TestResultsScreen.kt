@@ -25,7 +25,7 @@ import app.otto.voice.TestResults
 import app.otto.voice.plain
 
 @Composable
-fun TestResultsScreen(shown: TestResultsShown, onReadAgain: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun TestResultsScreen(shown: TestResultsShown, onReadAgain: () -> Unit, onAdapter: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     CheckPageBody(
         stringResource(R.string.own_tests),
         stringResource(R.string.own_tests_line),
@@ -38,7 +38,7 @@ fun TestResultsScreen(shown: TestResultsShown, onReadAgain: () -> Unit, onBack: 
             is TestResultsShown.Shown -> when (val results = shown.results) {
                 TestResults.OlderProtocol -> item { NoTestsBlock(stringResource(R.string.own_tests_older_car)) }
                 TestResults.NoneReported -> item { NoTestsBlock(stringResource(R.string.own_tests_none)) }
-                is TestResults.Unavailable -> item { NoTestsBlock(results.sentence) }
+                is TestResults.Unavailable -> item { NoTestsBlock(results.sentence, onAdapter.takeUnless { shown.canReadAgain }) }
                 is TestResults.Reported -> {
                     if (results.misfires.isNotEmpty() || results.misfireTotal != null) item { MisfireCountsBlock(results) }
                     if (results.tests.isNotEmpty()) item { SystemTestsBlock(results.tests) }
@@ -59,8 +59,11 @@ private fun ReadAgainFoot(enabled: Boolean, onReadAgain: () -> Unit) {
 }
 
 @Composable
-private fun NoTestsBlock(text: String) {
-    Block { Text(text, style = OttoTheme.type.body, color = OttoTheme.colors.ink) }
+private fun NoTestsBlock(text: String, onAdapter: (() -> Unit)? = null) {
+    Block {
+        Text(text, style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+        onAdapter?.let { OpenAdapterButton(it) }
+    }
 }
 
 @Composable

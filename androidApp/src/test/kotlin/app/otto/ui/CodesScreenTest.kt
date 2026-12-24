@@ -43,6 +43,7 @@ class CodesScreenTest {
                 actions = CodesActions({ taps += "scan" }, { taps += "clear" }, { taps += "confirm" }, { taps += "cancel" }),
                 onOpenCode = { taps += "open ${it.value}" },
                 onShare = { taps += "share" },
+                onAdapter = { taps += "adapter" },
                 onBack = {},
             )
         }
@@ -67,6 +68,27 @@ class CodesScreenTest {
     fun aCarThatWasNeverScannedHasNoScanToShare() {
         show(car("GTI"))
         compose.onNodeWithText("Share scan").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCarThatWasNeverScannedHasNoCodesToClear() {
+        show(car("GTI"))
+        compose.onNodeWithText("Clear codes").assertDoesNotExist()
+        compose.onNodeWithText("Scan codes").assertExists()
+    }
+
+    @Test
+    fun withoutAnAdapterAFailedScanAndARefusedClearOpenTheAdapterPage() {
+        step = CodesStep.ScanFailed(ScanMiss.NoAdapter)
+        show()
+        compose.onNodeWithText("OBD adapter").performClick()
+        step = CodesStep.Refused(ClearRefusal.NoAdapter)
+        compose.waitForIdle()
+        compose.onNodeWithText("OBD adapter").performClick()
+        step = CodesStep.ScanFailed(ScanMiss.NoAnswer)
+        compose.waitForIdle()
+        compose.onNodeWithText("OBD adapter").assertDoesNotExist()
+        assertEquals(listOf("adapter", "adapter"), taps)
     }
 
     @Test

@@ -26,7 +26,7 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
             onBack = back,
             modifier = modifier,
         )
-        Route.Adapter -> AdapterScreen(
+        is Route.Adapter -> AdapterScreen(
             link = view.link,
             held = view.held,
             scan = view.scan,
@@ -79,8 +79,9 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
                 open = models.garage::codesPage,
                 start = view.codesStart,
                 onStarted = actions.onCodesStarted,
-                onOpenCode = { go(Route.TroubleCode(car.id, it)) },
+                onOpenCode = { go(Route.TroubleCode(car.id, it, back = route)) },
                 onShare = { go(Route.ShareScan(Route.Codes(car.id))) },
+                onAdapter = { go(Route.Adapter(back = route)) },
                 onBack = back,
                 modifier = modifier,
             )
@@ -208,6 +209,7 @@ private fun OwnCar(car: SavedCar, view: AppView, actions: AppActions, models: Ap
         openIssues = view.openIssues[car.id].orEmpty(),
         photo = view.photos[car.id],
         units = view.choices.units,
+        hotAt = view.hotCar?.takeIf { it.car == car.id }?.celsius,
         scan = view.scan,
         callLive = view.callLive,
         synced = view.synced,

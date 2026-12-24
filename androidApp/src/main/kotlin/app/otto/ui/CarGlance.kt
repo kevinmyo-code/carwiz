@@ -25,6 +25,7 @@ import app.otto.R
 import app.otto.garage.Health
 import app.otto.garage.MaintenanceSummary
 import app.otto.garage.SavedCar
+import app.otto.garage.alertTemperature
 import app.otto.garage.health
 import app.otto.garage.serviceDue
 import app.otto.garage.summary
@@ -54,6 +55,14 @@ fun CarHealth(car: SavedCar, units: Units, modifier: Modifier = Modifier) {
         modifier = modifier,
     )
 }
+
+@Composable
+fun HotEngineBlock(celsius: Double, units: Units, modifier: Modifier = Modifier) = StatusBlock(
+    tone = StatusTone.Alert,
+    word = stringResource(R.string.drive_alert_hot),
+    line = stringResource(R.string.drive_alert_hot_text, alertTemperature(celsius, units)),
+    modifier = modifier,
+)
 
 @Composable
 fun CarTiles(car: SavedCar, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {

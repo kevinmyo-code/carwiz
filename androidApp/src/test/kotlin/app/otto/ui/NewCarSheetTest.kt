@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import app.otto.garage.SavedCar
 import app.otto.model.CarId
+import app.otto.model.Vin
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
@@ -104,5 +105,19 @@ class NewCarSheetTest {
 
     private companion object {
         const val EDGE_INSET_PX = 6
+    }
+
+    @Test
+    fun aVinOneCharacterOffTheTypedOneOffersToFixIt() {
+        show(couldBe = listOf(car("Corolla").copy(vin = Vin.parse("2T1BURHE0JC000007"))))
+        compose.onNodeWithText("VIN 2T1BURHE0JC000001 is one character off the VIN you typed for Corolla. If this is that car, pick it to fix the VIN.").assertExists()
+        compose.onNodeWithText("My Corolla").performClick()
+        assertEquals(listOf(CarId("Corolla")), claimed)
+    }
+
+    @Test
+    fun aCarThatIsNotSavedSaysOttoCanAskAgain() {
+        show(couldBe = emptyList())
+        compose.onNodeWithText("Otto keeps nothing about it, so it can ask again after a restart.").assertExists()
     }
 }

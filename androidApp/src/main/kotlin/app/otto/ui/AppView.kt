@@ -3,6 +3,7 @@ package app.otto.ui
 import app.otto.cartools.callAsk
 import app.otto.garage.CodesStart
 import app.otto.garage.Garage
+import app.otto.garage.HotCar
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanState
@@ -61,6 +62,7 @@ data class AppView(
     val scan: ScanState,
     val link: LinkState,
     val held: NearbyAdapter?,
+    val hotCar: HotCar?,
     val photos: Map<CarId, CarPhoto>,
     val openIssues: Map<CarId, List<String>>,
     val pastCalls: PastCalls,

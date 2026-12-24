@@ -14,7 +14,7 @@ import app.otto.voice.ScreenAsk
 @Composable
 internal fun VoiceScreens(desk: ScreenDesk, calls: CallViewModel, garage: GarageViewModel, companion: DongleCompanion, scan: ScanState, covered: Boolean, onGo: (Route) -> Unit) {
     val photos = rememberCallPhotoPicks(calls::photoChosen, calls::photoFailed)
-    val adapterScan = rememberScanActions(garage, target = Route.Adapter.scansFor, companion)
+    val adapterScan = rememberScanActions(garage, target = Route.Adapter().scansFor, companion)
     val open = { route: Route ->
         calls.hide()
         onGo(route)
@@ -39,7 +39,7 @@ internal fun VoiceScreens(desk: ScreenDesk, calls: CallViewModel, garage: Garage
                 }
                 ScreenAsk.FindAdapter -> {
                     if (scan !is ScanState.Searching) adapterScan.onStart()
-                    open(Route.Adapter)
+                    open(Route.Adapter())
                 }
             }
         }

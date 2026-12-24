@@ -13,7 +13,7 @@ class AskedRouteTest {
     @Test
     fun eachScreenAskedForByVoiceIsTheOneItsButtonOpens() {
         assertEquals(
-            listOf(Route.Home, Route.Adapter, Route.Settings, Route.Memory, Route.PastCalls, Route.AddCar),
+            listOf(Route.Home, Route.Adapter(), Route.Settings, Route.Memory, Route.PastCalls, Route.AddCar),
             AskedScreen.entries.map { it.route() },
         )
         assertEquals(

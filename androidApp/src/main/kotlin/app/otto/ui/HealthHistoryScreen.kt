@@ -86,7 +86,7 @@ private fun HeadlineBlock(timeline: HealthTimeline) {
 @Composable
 private fun ChartBlock(timeline: HealthTimeline, make: String?) {
     Block(spacing = OttoSpace.gutter) {
-        if (timeline.engineLight.isNotEmpty()) EngineLightRow(timeline.engineLight, timeline.window)
+        if (timeline.engineLight.isNotEmpty()) EngineLightRow(timeline.engineLight, timeline.engineLightOnNow, timeline.window)
         timeline.codes.forEach { CodeLaneRow(it, codeMeaning(it.code, make), showMeaning = true, timeline.window) }
         ScansRow(timeline.scans)
         TickRow(timeline.ticks)
