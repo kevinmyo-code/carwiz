@@ -62,11 +62,11 @@ Everyone who uses a cloud environment can read its environment variables. For a 
 
 ## Ask before any paid run
 
-Anthropic, Bedrock, Cartesia, Cloudflare, Gemini, and Vertex bill the owner's own keys. The owner ruled on 2026-12-18 that no run that spends money starts until he approves it. This covers the model gates, the call simulations, the benches in `tools/bench`, the fixed clip renders, and any other script that calls a paid API.
+Anthropic, Bedrock, Cartesia, Cloudflare, Gemini, and Vertex bill the owner's own keys. The owner ruled on 2026-12-18 that no run that spends money starts until he approves it. This covers the model gates, the call simulations, the calls with [a live owner](../tools/sims/README.md#let-a-live-owner-answer), the benches in `tools/bench`, the fixed clip renders, and any other script that calls a paid API.
 
 - Ask the owner first. Name the run, what it checks, and its estimated cost in US dollars.
 - Start it only after he says yes. His yes covers that run, not the next one. A request from another agent is not his approval.
-- Pass `--confirm-spend` to a Python runner, or `-Potto.confirmSpend` to `./gradlew :androidApp:simulateCalls`. Without the flag each runner stops before it reads a key. `tools/checks/repo_check.py` fails any script under `tools/` that reads a key and does not require the flag.
+- Pass `--confirm-spend` to a Python runner, or `-Potto.confirmSpend` to `./gradlew :androidApp:simulateCalls` or `:androidApp:talkToOtto`. Without the flag each runner stops before it reads a key. `tools/checks/repo_check.py` fails any script under `tools/` that reads a key and does not require the flag.
 - Never run the gates or the simulations for each pull request. A batch over what landed on `dev` needs his approval too.
 
 The per-run costs and the spend caps are in [the gates cost rule](../tools/gates/README.md#cost).

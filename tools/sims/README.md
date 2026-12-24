@@ -68,6 +68,44 @@ A paid run ignores `scripted`, because the model writes its own turns.
 
 The task prints one line for each run, with PASS or FAIL and the reasons, the tools that each turn called, and the start of Otto's last reply. At the end it prints the model's ID and a table of passes per journey, and writes both to `build/sims/report.md`. Each run's transcript, with every reply, tool call, tool answer, and failure, is in `build/sims/<journey>-<run>.json`. The task fails when a journey passes fewer runs than it needs.
 
+## Let a live owner answer
+
+`talkToOtto` plays the same calls, but the owner's next words are not fixed. A person or a Claude reads each reply from Otto and then writes what the owner says next. A deeper look asks Claude Opus, with the request that the backend sends.
+
+A paid run bills the owner's Anthropic key, so [ask him first](#run-them-against-the-real-model). The free run needs no key. In it, a fixed model repeats the owner's words, which shows that the files work on your computer.
+
+```
+./gradlew :androidApp:talkToOtto "-Potto.talk.scripted" "-Potto.sims.only=light_on_bmw"
+./gradlew :androidApp:talkToOtto "-Potto.confirmSpend" "-Potto.sims.dir=../otto-evals/cases" "-Potto.talk.capUsd=1.00"
+```
+
+Keep the quotes in PowerShell, which otherwise splits each setting at its dot.
+
+Each call has a mailbox, the folder `build/talks/<name>`.
+
+| File | Who writes it | What it holds |
+| --- | --- | --- |
+| `otto-N.txt` | the runner | Otto's reply to turn N. `otto-0.txt` holds the question that he opens with, if he has one. |
+| `owner-N.txt` | the owner | The owner's words for turn N, in UTF-8. |
+| `end.txt` | the owner | Nothing. It ends the call. |
+| `over.txt` | the runner | Why the call is over. Stop waiting for replies when you see it. |
+
+- The first turn of the case is turn 1, so the owner starts with `owner-2.txt`. The runner ignores the case's later turns. When `turns` is `[]`, the owner starts with `owner-1.txt`.
+- Write each file under another name, and then rename it. The runner could otherwise read half of it.
+- Otto takes a deeper look only when the owner asks for one in words that the app knows, such as "Can you take a deeper look?". It does not know "think deeper".
+- `otto-N.txt` waits for a deeper look that the turn started, and ends with what Otto says about it. In a real call he says it when the look comes back and the user is quiet.
+
+`build/talks/<name>.json` is the call's record. The runner writes it again after every turn, so a stopped run keeps what it paid for. Its `consults` list each deeper look, with the question, the car facts, and the answer. `build/talks/spend.json` holds the money spent so far. The runner refuses a folder that holds an earlier run.
+
+- `otto.talk.capUsd` is the most that a run may spend, $0.25 by default. A request starts only when its worst cost fits under the cap. A deeper look holds about $0.17 until it is answered, although it costs about $0.01. Give a run of 12 calls about $1.00, so that several looks fit at once. A call that the cap stops says so in its record.
+- `otto.talk.turns` is the most turns in a call, 12 by default.
+- `otto.talk.waitMinutes` is how long the runner waits for the owner's next words, 30 by default.
+- `otto.talk.parallel` sets how many calls run at once. By default all of them do.
+- `otto.talk.out` names another folder instead of `build/talks`.
+- `otto.sims.dir` and `otto.sims.only` pick the cases, as they do for `simulateCalls`.
+
+The task fails when a call stops early, such as at the cap. A missed `expect` or `after` check is only noted in the record.
+
 ## Add a journey
 
 1. Find a feature that no journey covers well, or a path through the app that no journey takes, with `python tools/sims/coverage.py`.
