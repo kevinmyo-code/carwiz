@@ -20,5 +20,8 @@ module VinHash
 
   def self.of(vin, key:) = vin && OpenSSL::HMAC.hexdigest("SHA256", key, vin)
 
-  def self.in_text?(value) = value.match?(IN_TEXT) || value.match?(SPLIT_IN_TEXT)
+  def self.in_text?(value)
+    spaced = value.squish
+    spaced.match?(IN_TEXT) || spaced.match?(SPLIT_IN_TEXT)
+  end
 end

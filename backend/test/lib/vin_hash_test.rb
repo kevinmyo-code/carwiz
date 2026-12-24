@@ -39,13 +39,16 @@ class VinHashTest < ActiveSupport::TestCase
     ].each { assert VinHash.in_text?(it), it }
   end
 
+  test "a VIN split by any run of spaces, tabs, or line breaks is found" do
+    [ "1HG  CM826 33A004352", "1HG\tCM826\n33A004352", "My VIN is\n1HGCM8263\r\n3A004352", "1HG\u00A0CM826 \u00A033A004352" ].each { assert VinHash.in_text?(it), it.inspect }
+  end
+
   test "chunks that a VIN cannot hold are not joined into one" do
     [
       "v1.1HG CM826 33A004352",
       "1HG CM826 33A004352B",
       "1HG CM826 33A0043521",
       "1HG CM826 33A00435B",
-      "1HG  CM826 33A004352",
       "1HG.CM826.33A004352",
       "1HG CM826 33AO04352",
       "FORD 1HG CM826 33A00",

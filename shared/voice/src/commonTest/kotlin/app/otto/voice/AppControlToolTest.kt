@@ -207,6 +207,7 @@ class AppControlToolTest {
     }
 
     private val rememberOff = set("remember", "off")
+    private val helpImproveOn = set("help_improve", "on")
     private val forget = control("action" to "forget_adapter")
 
     @Test
@@ -219,6 +220,18 @@ class AppControlToolTest {
         talk.say("Yes.")
         assertEquals(listOf<SettingChange>(SettingChange.Switched(AppSwitch.Remembers, false)), app.changes)
         assertEquals(listOf("control_app remember_off asked", "control_app remember_off done"), log)
+    }
+
+    @Test
+    fun turningOnHelpImproveAsksFirstAndRunsOnAPlainYes() = runTest {
+        val app = FakeAppControl(on = emptySet())
+        val talk = Talk(this, helpImproveOn, okay, helpImproveOn, okay, app = app)
+        talk.say("Turn on help improve Otto.")
+        assertEquals(emptyList(), app.changes)
+        assertContains(talk.told().single(), "Nothing has changed yet")
+        talk.say("Yes, turn it on.")
+        assertEquals(listOf<SettingChange>(SettingChange.Switched(AppSwitch.HelpImprove, true)), app.changes)
+        assertEquals(listOf("control_app help_improve_on asked", "control_app help_improve_on done"), log)
     }
 
     @Test
@@ -236,8 +249,8 @@ class AppControlToolTest {
     @Test
     fun anythingButAPlainYesOnTheVeryNextTurnDoesNeither() = runTest {
         listOf(listOf("Yes, but wait."), listOf("Forget it."), listOf("What does that do?", "Yes.")).forEach { turns ->
-            listOf(rememberOff, forget).forEach { ask ->
-                val app = FakeAppControl()
+            listOf(rememberOff, helpImproveOn, forget).forEach { ask ->
+                val app = FakeAppControl(on = setOf(AppSwitch.Remembers))
                 val between = List(turns.size - 1) { okay }.toTypedArray()
                 val talk = Talk(this, ask, okay, *between, ask, okay, app = app)
                 talk.say("Do it.")

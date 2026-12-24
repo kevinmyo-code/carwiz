@@ -87,6 +87,7 @@ class ReportSealsTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal "text/html", response.media_type
     assert_includes response.body, "Check an Otto car history"
+    assert_includes response.body, "The seal does not show that what the report says is true."
   end
 
   private
