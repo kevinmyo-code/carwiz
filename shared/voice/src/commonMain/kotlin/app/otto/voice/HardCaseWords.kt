@@ -20,10 +20,10 @@ internal object HardCaseWords {
         "(idle|idles|idling|runs|running|run) (rough|high|low|funny|bad|badly|weird)|rough idle|los(e|es|ing) (power|coolant|oil|fluid|pressure)|burn(s|ing) oil|no power|act(s|ing) up|cut(s|ting)? out|shut(s|ting)? (off|down)|" +
         "problems?|issues?|trouble|noises?)"
 
-    private const val PART = "((oxygen|o2|ect|iat|maf|map|cam|crank|crankshaft|camshaft|temperature|coolant|speed|knock)( [a-z]+)? sensors?|sensors?|coils?|coil packs?|igniter|ignitor|relays?|alternator|starter|battery|distributor|" +
-        "pump|injectors?|spark plugs?|plugs|wires|thermostat|radiator|hoses?|gaskets?|converter|cat|manifold|valves?|solenoids?|module|computer|ecu|ecm|pcm|tcm|throttle body|maf|regulator|fuses?|switch|actuator|" +
-        "compressor|condenser|blower|motor|mounts?|bearings?|axles?|struts?|shocks?|joints?|tie rods?|control arms?|bushings?|calipers?|booster|master cylinder|clutch|transmission|turbo|intercooler|belt|chain|tensioner|" +
-        "pulley|harness|wiring|gas cap|fuel filter|engine|seals?|canister|egr|pcv|connector|carburetor|carb)(?! (oil|fluid|filter|light|noise|sound|code|problem|issue|in (my|the) (key|fob|remote)))"
+    private const val PART = "((oxygen|o2|ect|iat|maf|map|cam|crank|crankshaft|camshaft|temperature|coolant|speed|knock)( [a-z]+)? sensor|sensor|coil|coil pack|igniter|ignitor|relay|alternator|starter|batter(y|ie)|distributor|" +
+        "pump|injector|spark plug|plugs|wires|thermostat|radiator|hose|gasket|converter|cat|manifold|valve|solenoid|module|computer|ecu|ecm|pcm|tcm|throttle bod(y|ie)|maf|regulator|fuse|switch|actuator|" +
+        "compressor|condenser|blower|motor|mount|bearing|axle|strut|shock|joint|tie rod|control arm|bushing|caliper|booster|master cylinder|clutch|transmission|turbo|intercooler|belt|chain|tensioner|" +
+        "pulley|harness|wiring|(gas|fuel|filler) cap|fuel filter|engine|seal|canister|egr|pcv|connector|carburetor|carb)(e?s)?(?! (oil|fluid|filter|light|noise|sound|code|problem|issue|in (my|the) (key|fob|remote)))"
     private const val ROUTINE = "(oil|filters?|pads?|rotors?|brakes?|tires?|tyres?|wipers?|blades?|bulbs?|fluids?|coolant|antifreeze|floor mats?|windshield|mirrors?|radio|stereo|plates?|car|truck|phone|adapter)"
     private const val REPLACED = "(replaced|replacing|swapped|swapping|changed|changing|installed|installing|rebuilt|new|(put|threw|fitted) (a|an|in|on|another))"
     private val NOT_REPLACED = anyPhrase(
