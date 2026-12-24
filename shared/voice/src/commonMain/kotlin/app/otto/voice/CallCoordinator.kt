@@ -32,6 +32,7 @@ class CallCoordinator(
     private val alertAsked: () -> Unit = {},
     builds: BuildFactsBook = NoBuildFactsBook,
     private val hangUp: CallHangUp = CallHangUp(),
+    private val accounts: AccountWatch = AccountWatch {},
 ) {
     private val shown = ShownState { speechOut.playing }
     val state: StateFlow<CallState> = shown.state
@@ -70,6 +71,7 @@ class CallCoordinator(
         } catch (refused: AccountRefused) {
             timer.callStopped(refused.stop)
             accountStop.value = refused.stop
+            accounts.stopped(refused.stop)
             said.sayGoodbye(Goodbye.CannotTalk)
         } catch (e: Exception) {
             if (e !is CancellationException) end = CallState.Dropped

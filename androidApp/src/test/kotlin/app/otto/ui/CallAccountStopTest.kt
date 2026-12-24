@@ -20,6 +20,9 @@ class CallAccountStopTest : CallScreenRig() {
     fun aCallWhoseModelKeyIsRefusedSaysToTryLaterAndNamesNoVendor() = saysToTryLaterAndNamesNoVendor(AccountStop.BedrockAccess)
 
     @Test
+    fun aCallWhoseFirstModelIsOutOfCreditsSaysToTryLaterAndNamesNoVendor() = saysToTryLaterAndNamesNoVendor(AccountStop.AnthropicCredits)
+
+    @Test
     fun aCallTheBackendRefusesBecauseOfTheAppSaysWhatToTry() {
         show(pickedUp.copy(call = CallState.Ended, stop = AccountStop.AppUnconfirmed))
         compose.onNodeWithText("Otto can't talk right now").assertIsDisplayed()
@@ -37,7 +40,7 @@ class CallAccountStopTest : CallScreenRig() {
         compose.onNodeWithText("Otto can't talk right now").assertIsDisplayed()
         compose.onNodeWithText("Try again in a little while.").assertIsDisplayed()
         compose.onNodeWithText("Call ended").assertIsDisplayed()
-        for (word in listOf("Cartesia", "Bedrock", "credits", "AWS")) {
+        for (word in listOf("Cartesia", "Bedrock", "Anthropic", "credits", "AWS")) {
             compose.onNodeWithText(word, substring = true, ignoreCase = true).assertDoesNotExist()
         }
     }

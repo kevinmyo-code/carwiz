@@ -104,6 +104,7 @@ private fun stopText(stop: AccountStop): Int = when (stop) {
     AccountStop.BedrockCredits,
     AccountStop.BedrockQuota,
     AccountStop.BedrockAccess,
+    AccountStop.AnthropicCredits,
     -> R.string.call_account_try_later
     AccountStop.AppUnconfirmed -> R.string.call_account_app_unconfirmed
 }

@@ -21,8 +21,10 @@ import app.otto.voice.FeedbackSent
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelLink
+import app.otto.voice.ModelLinkRefused
 import app.otto.voice.ModelMessage
 import app.otto.voice.OttoVoice
+import app.otto.voice.PastCall
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
 import app.otto.voice.turn.SileroModel
@@ -38,10 +40,14 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -61,6 +67,7 @@ class DirectVoiceTest {
     private val hostsWarmed = mutableListOf<String>()
     private val hostsAsked = mutableListOf<String>()
     private val hostsOutOfReach = mutableSetOf<String>()
+    private val refusals = mutableMapOf<String, ModelLinkRefused>()
     private val models = object : ModelLink {
         override suspend fun preconnect(url: String) {
             if (hostOf(url) in hostsOutOfReach) awaitCancellation()
@@ -70,6 +77,7 @@ class DirectVoiceTest {
         override fun chunks(url: String, headers: Map<String, String>, body: String, packing: BodyPacking): Flow<ByteArray> {
             val host = hostOf(url)
             hostsAsked += host
+            refusals[host]?.let { refused -> return flow { throw refused } }
             return flowOf(if (host == ANTHROPIC) anthropicAnswer else bedrockAnswer)
         }
     }
@@ -210,6 +218,37 @@ class DirectVoiceTest {
     }
 
     @Test
+    fun anAnthropicAccountOutOfCreditsIsReportedWhileBedrockAnswersEvenWhenTheCallEndsAtOnce() = runTest {
+        answers += HttpAnswer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"},"anthropic":{"token":"a"}}""")
+        answers += HttpAnswer(204, "")
+        refusals[ANTHROPIC] = ModelLinkRefused(402, "")
+
+        val firstWords = vendors(Platform.Android).model.stream(asked(listOf(ModelMessage.UserSaid("Hi")))).first()
+        runCurrent()
+
+        assertEquals(ModelEvent.Text("From Bedrock."), firstWords)
+        assertEquals(STOPS_URL to """{"service":"anthropic","reason":"credits"}""", sent.last().let { it.url to it.json })
+    }
+
+    @Test
+    fun anAccountThatEndsACallOrRefusesTheNotesAfterItIsReportedOnEitherPhone() = runTest {
+        refusals["bedrock-runtime.us-east-2.amazonaws.com"] = ModelLinkRefused(402, "")
+        for (platform in Platform.entries) {
+            answers += listOf(HttpAnswer(204, ""), HttpAnswer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"}}"""), HttpAnswer(204, ""))
+            sent.clear()
+            val direct = direct(platform)
+
+            direct.vendors(TurnModels(quietModels, backgroundScope), { OttoVoice.Standard }, VoiceLog {}).accounts.stopped(AccountStop.CartesiaCredits)
+            runCurrent()
+            direct.distiller(VoiceLog {}).distill(PastCall(Instant.fromEpochSeconds(0), "Civic", 1.minutes, emptyList()), emptyList(), emptyList(), emptyList())
+            runCurrent()
+
+            val reported = sent.filter { it.url == STOPS_URL }.map { it.json }
+            assertEquals(listOf<String?>("""{"service":"cartesia","reason":"credits"}""", """{"service":"bedrock","reason":"credits"}"""), reported, "$platform")
+        }
+    }
+
+    @Test
     fun aPhoneThatCannotReachAnthropicStartsTheCallOnBedrockAfterThreeSeconds() = runTest {
         answers += HttpAnswer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"},"anthropic":{"token":"a"}}""")
         hostsOutOfReach += ANTHROPIC
@@ -246,6 +285,7 @@ class DirectVoiceTest {
     }
 
     private companion object {
+        const val STOPS_URL = "https://otto.test/account_stops"
         const val ANTHROPIC = "api.anthropic.com"
         const val OFFER = """"app_check":{"challenge":"the-challenge","nonce":"the-nonce"}"""
     }
