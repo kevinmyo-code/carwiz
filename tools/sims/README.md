@@ -114,7 +114,7 @@ The task fails when a call stops early, such as at the cap, or when a pretend ph
 
 ### What a run spends
 
-Haiku is counted from the usage in each reply. The backend reports no usage for a deeper look, so the runner holds $0.12 for one and then charges $0.11, a guess that covers up to 2 web searches and the pages they return. A look that fails is charged $0.12, and a reused answer is free. The $0.12 is not a hard limit. Opus may write 8,192 tokens, `OpusConsult::MAX_TOKENS`, which cost about $0.16.
+Haiku is counted from the usage in each reply. The backend reports no usage for a deeper look, so the runner holds $0.20 for one and then charges $0.17. Twelve looks on 2026-12-24 cost $0.145 to $0.166 each, with 2 web searches and the pages they return. A look that fails is charged $0.20, and a reused answer is free. The $0.20 is not a hard limit. Opus may write 8,192 tokens, `OpusConsult::MAX_TOKENS`, which cost about $0.16, besides about $0.13 for what it reads and searches.
 
 ### Pretend phones
 
