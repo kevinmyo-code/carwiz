@@ -576,7 +576,7 @@ A stop is one of these pairs. `AccountStopNotice`, in `app/models/`, holds the t
 
 ### Send the email
 
-The email is off since 2026-12-24, when Kevin parked it. GitHub refused to run the workflow in the private repository because of a failed payment or a spending limit, so the workflow is there but disabled. The issues still open. To turn the email on, clear the [billing problem](https://github.com/settings/billing) and enable the workflow on the repository's **Actions** tab.
+The email is off since 2026-12-24, when Kevin parked it. GitHub refused to run the workflow in the private repository most likely because the month's free Actions minutes for private repositories were used up, so the workflow is there but disabled. The issues still open. To turn the email on, check that [the free minutes](https://github.com/settings/billing) are back, then enable the workflow on the repository's **Actions** tab.
 
 The backend opens the issue with Kevin's own token, and GitHub does not email people about their own activity. So the private repository needs a workflow that comments on the issue as the GitHub bot. GitHub then emails Kevin about the comment, because the issue is his. His [notification settings](https://github.com/settings/notifications) must send email for **Participating, @mentions and custom**.
 
