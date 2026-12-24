@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w360dp-h780dp-xhdpi")
+@Config(qualifiers = "w360dp-h1000dp-xhdpi")
 class OttosTakeShotsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -53,7 +53,7 @@ class OttosTakeShotsTest {
         }
         compose.activity.screen(name).apply {
             assertCorner((if (dark) OttoColors.Dark else OttoColors.Light).page)
-            assertShows((if (dark) OttoColors.Dark else OttoColors.Light).card)
+            assertShows((if (dark) OttoColors.Dark else OttoColors.Light).callKey)
         }
     }
 
