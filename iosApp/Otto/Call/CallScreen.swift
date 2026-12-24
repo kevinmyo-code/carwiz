@@ -72,7 +72,7 @@ struct CallScreen: View {
         if shown.controls.focus {
             FocusStage(deck: shown.deck)
         } else {
-            CallTranscript(lines: shown.lines)
+            CallTranscript(lines: shown.lines, pages: shown.deck.webPages)
         }
     }
 

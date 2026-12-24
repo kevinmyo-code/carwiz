@@ -14,6 +14,7 @@ class ConsultGateTest {
         val consultsBefore: Int = 0,
         val consultedThisTurn: Boolean = false,
         val ottoSpokeThisTurn: Boolean = false,
+        val hardCase: HardCase? = null,
     )
 
     private fun route(why: ConsultWhy) = ConsultGate.Eligible(why)
@@ -49,6 +50,12 @@ class ConsultGateTest {
         Turn("user says yes with no offer spoken, on two codes", "Yes please.", offer(ConsultWhy.OfferAfterCodes)),
         Turn("model consults on two codes when the user asked a small question", "What does P0301 mean?", offer(ConsultWhy.OfferAfterCodes)),
         Turn("user pushes back", "Are you sure?", offer(ConsultWhy.OfferAfterPushback), car = clean, adapter = noAdapter),
+        Turn("model consults on a hard case", "It still won't start.", offer(ConsultWhy.OfferAfterHardCase), car = clean, adapter = noAdapter, hardCase = HardCase.PartDidNotFixIt),
+        Turn("model consults on a hard case before any scan", "It still won't start.", offer(ConsultWhy.OfferAfterHardCase), car = gtiNotSetUp, adapter = noAdapter, hardCase = HardCase.ShopCouldNotFindIt),
+        Turn("model consults on a hard case with two codes", "It still won't start.", offer(ConsultWhy.OfferAfterCodes), hardCase = HardCase.PartDidNotFixIt),
+        Turn("model spoke before it consulted on a hard case", "It still won't start.", doNotRoute(ConsultRefusal.SpokeBeforeOffer), car = clean, adapter = noAdapter, ottoSpokeThisTurn = true, hardCase = HardCase.PartDidNotFixIt),
+        Turn("user says yes after an offer on a hard case", "Yes.", route(ConsultWhy.OfferAfterHardCase), offeredLastTurn = ConsultWhy.OfferAfterHardCase, car = clean, adapter = noAdapter),
+        Turn("user says no after an offer on a hard case", "No.", doNotRoute(ConsultRefusal.OfferNotAccepted), offeredLastTurn = ConsultWhy.OfferAfterHardCase, car = clean, adapter = noAdapter),
         Turn("model spoke before it consulted on two codes", "What is wrong with it?", doNotRoute(ConsultRefusal.SpokeBeforeOffer), ottoSpokeThisTurn = true),
         Turn("model spoke before it consulted on an ask", "Can you take a deeper look?", route(ConsultWhy.UserAsked), car = clean, adapter = noAdapter, ottoSpokeThisTurn = true),
         Turn("model spoke before it consulted on a yes to an offer", "Yes.", route(ConsultWhy.OfferAfterCodes), offeredLastTurn = ConsultWhy.OfferAfterCodes, ottoSpokeThisTurn = true),
@@ -70,7 +77,7 @@ class ConsultGateTest {
     @Test
     fun eachExampleTurnRoutesOnlyWhenTheGateAllowsIt() {
         val wrong = turns.mapNotNull { turn ->
-            val context = ConsultContext(turn.userSaid, turn.car, turn.adapter, turn.consultsBefore, turn.consultedThisTurn, turn.ottoSpokeThisTurn, turn.offeredLastTurn)
+            val context = ConsultContext(turn.userSaid, turn.car, turn.adapter, turn.consultsBefore, turn.consultedThisTurn, turn.ottoSpokeThisTurn, turn.offeredLastTurn, turn.hardCase)
             val gate = ConsultGate.of(context)
             "${turn.turn}: expected ${turn.expected}, got $gate".takeIf { gate != turn.expected }
         }

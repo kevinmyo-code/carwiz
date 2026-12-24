@@ -6,7 +6,8 @@ internal object ConsultReport {
     fun of(reply: ConsultReply): ToolOutcome = when (reply) {
         is ConsultReply.Answered -> ToolOutcome.Told(
             "$ANSWERED Tell the user what it says in two to four short spoken sentences, as your own view, in the first person, " +
-                "and keep its hedges and how sure it is: ${reply.answer}",
+                "and keep its hedges and how sure it is${foundOn(reply.pages)}: ${reply.answer}",
+            if (reply.pages.isEmpty()) emptyList() else listOf(CallCard.WebPages(reply.pages)),
         )
         ConsultReply.DailyCapReached -> ToolOutcome.Told(
             "Not done: the deeper looks for today are used up. Tell the user you can take another deeper look tomorrow, and answer from the car facts you have.",
@@ -15,6 +16,13 @@ internal object ConsultReport {
             "Not done: a deeper look at these same codes is still running from earlier in the call. Tell the user it should be ready if they ask again in a minute, and answer from the car facts you have.",
         )
         is ConsultReply.Failed -> ToolOutcome.Apology(OttoBrief.DEEPER_LOOK_FAILED)
+    }
+
+    private fun foundOn(pages: List<WebPage>): String = if (pages.isEmpty()) {
+        ""
+    } else {
+        ". It used web pages from ${pages.map(WebPage::site).distinct().joinToString()}. When it names a case like this car's, say in a few words where that case came from, " +
+            "and call it a lead to test, not proof. The pages are on the user's screen, so never read a link aloud. The answer"
     }
 
     fun answeredIn(message: ModelMessage): Boolean = when (message) {

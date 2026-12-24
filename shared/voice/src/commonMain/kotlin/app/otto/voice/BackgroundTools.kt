@@ -19,6 +19,7 @@ internal class BackgroundTools(private val log: VoiceLog) {
     private val owed = MutableStateFlow(Owed())
 
     val hasBack: Boolean get() = owed.value.back.isNotEmpty()
+    val lookingUp: Boolean get() = owed.value.handedOff.isNotEmpty()
 
     fun runIn(call: CoroutineScope, back: () -> Unit) {
         this.call = CoroutineScope(call.coroutineContext + SupervisorJob(call.coroutineContext[Job]))

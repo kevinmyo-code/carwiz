@@ -21,10 +21,10 @@ struct AiConsentSheet: View {
                 OttoText(line, .body)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            OttoText(Words.aiConsentFooter, .small, color: OttoColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
             TextButton(text: Words.privacyPolicy) { openPrivacyPolicy(openURL) }
                 .padding(.leading, -OttoSpace.row)
+            OttoText(Words.aiConsentFooter, .small, color: OttoColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
         } buttons: {
             TonalButton(text: Words.notNow, action: onNotNow)
             SolidButton(text: Words.aiConsentAgree, action: onAgree)

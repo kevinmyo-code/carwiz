@@ -35,9 +35,13 @@ object OttoBrief {
 
     private val DEEPER_LOOK_OPEN = "- A deeper look may be offered for these codes: call ${OttoTool.Consult.toolName} to offer one."
 
+    fun hardCaseOpen(case: HardCase): String =
+        "This is a hard case: ${case.said}. A deeper look may be offered for it: call ${OttoTool.Consult.toolName} now to offer one, and say nothing first. " +
+            "If the user just asked for something else, do that instead."
+
     const val DEEPER_LOOK_FAILED = "Sorry, I couldn't get to the bottom of that. I can still go by what the car's telling me."
 
-    const val DEEPER_LOOK_OFFER = "I could dig into this one properly. It takes about ten seconds. Want me to?"
+    const val DEEPER_LOOK_OFFER = "I could dig into this one properly. It can take up to half a minute. Want me to?"
 
     const val FEEDBACK_SENT = "Sent. Thanks, the team reads these."
 
@@ -54,7 +58,7 @@ object OttoBrief {
 
     private const val READS_NO_CAR_YET = "The app has not read yet which car it is plugged into, so give no readings from it for now."
 
-    const val LOOKING_INTO_IT = "Okay, give me about ten seconds to think this through."
+    const val LOOKING_INTO_IT = "Okay, give me up to half a minute to think this through."
 
     fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units, zone: TimeZone): String = buildList {
         add("Car facts for this call:")

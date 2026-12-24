@@ -25,6 +25,7 @@ struct CallCardView: View {
             case let .guidedTest(code, name, steps, result): GuidedTestFace(code: code, name: name, steps: steps, result: result)
             case let .leakHunt(engine, sketch, caption, spots, sites): LeakHuntFace(engine: engine, sketch: sketch, caption: caption, spots: spots, sites: sites)
             case let .misfire(misfire): MisfireFace(misfire: misfire)
+            case let .webPages(pages): WebPagesFace(pages: pages)
             case let .adapter(name, dollars, note, listing): AdapterFace(name: name, dollars: dollars, note: note, listing: listing)
             }
         }
@@ -45,6 +46,7 @@ struct CallCardView: View {
         case .guidedTest: Words.cardTestLabel
         case .leakHunt: Words.cardLeakLabel
         case .misfire: Words.cardMisfireLabel
+        case .webPages: Words.cardPagesLabel
         case .adapter: Words.cardAdapterLabel
         }
     }
@@ -56,6 +58,7 @@ struct CallCardView: View {
         case .serviceHistory: Words.cardFromYourLog
         case .guidedTest: Words.cardFromLiveData
         case .leakHunt: Words.cardFromRepairSites
+        case .webPages: Words.cardFromTheWeb
         case .adapter: Words.cardWorksWithOtto
         }
     }

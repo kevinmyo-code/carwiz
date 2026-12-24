@@ -13,6 +13,12 @@ struct ShownFrameValue: Equatable {
     let amount: String?
 }
 
+struct ShownPage: Equatable {
+    let title: String
+    let site: String
+    let url: String
+}
+
 enum ShownCard: Equatable {
     case code(String, meaning: String, pendingOnly: Bool = false)
     case gauge(String, ShownGauge)
@@ -21,6 +27,7 @@ enum ShownCard: Equatable {
     case guidedTest(String, name: String, steps: [ShownStep], result: [String])
     case leakHunt(String, sketch: ShownSketch, caption: String, spots: [ShownSpot], sites: [String])
     case misfire(ShownMisfire)
+    case webPages([ShownPage])
     case adapter(String, dollars: Int, note: String, listing: String)
 
     var label: String {
@@ -32,6 +39,7 @@ enum ShownCard: Equatable {
         case let .guidedTest(code, _, _, _): "\(Words.cardTestLabel) \(code)"
         case let .misfire(misfire): "\(Words.cardMisfireLabel) \(misfire.code)"
         case let .leakHunt(engine, _, _, _, _): "\(Words.cardLeakLabel) \(engine)"
+        case .webPages: Words.cardPagesLabel
         case let .adapter(name, _, _, _): "\(Words.cardAdapterLabel) \(name)"
         }
     }
@@ -45,7 +53,7 @@ enum ShownCard: Equatable {
         case .guidedTest: .check
         case .leakHunt: .engine
         case .misfire: .engine
-        case .adapter: .link
+        case .webPages, .adapter: .link
         }
     }
 }
@@ -56,6 +64,13 @@ struct ShownDeck: Equatable {
     let shows: Int
 
     static let empty = ShownDeck(cards: [], front: -1, shows: 0)
+
+    var webPages: [[ShownPage]] {
+        cards.compactMap { card -> [ShownPage]? in
+            guard case let .webPages(pages) = card else { return nil }
+            return pages
+        }
+    }
 }
 
 extension ShownDeck {
@@ -83,6 +98,9 @@ extension ShownDeck {
         }
         if let misfire = card as? MisfireCardView {
             return .misfire(ShownMisfire(misfire.look))
+        }
+        if let web = card as? WebPagesCardView {
+            return .webPages(web.pages.map { ShownPage(title: $0.title, site: $0.site, url: $0.url) })
         }
         if let adapter = card as? AdapterCardView {
             return .adapter(adapter.name, dollars: Int(adapter.dollars), note: adapter.note, listing: adapter.listing)

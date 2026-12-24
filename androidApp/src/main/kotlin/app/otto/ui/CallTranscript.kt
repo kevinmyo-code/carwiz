@@ -16,18 +16,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.theme.OttoSpace
+import app.otto.voice.CallCard
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 
 @Composable
-fun CallTranscript(lines: List<TranscriptLine>, thumbnails: Thumbnails, modifier: Modifier = Modifier) {
+fun CallTranscript(lines: List<TranscriptLine>, thumbnails: Thumbnails, pages: List<CallCard.WebPages>, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
+    val items = rememberPagesInPlace(lines.size, pages)
     val still = LocalReducedMotion.current
-    val arrivals = rememberLineArrivals(lines.size, list)
-    val newest by rememberUpdatedState(lines.lastIndex)
-    LaunchedEffect(lines.size, lines.lastOrNull()?.text?.length) {
-        if (lines.isEmpty()) return@LaunchedEffect
-        if (still) list.scrollToItem(lines.lastIndex) else list.animateScrollToItem(lines.lastIndex)
+    val arrivals = rememberLineArrivals(items.size, list)
+    val newest by rememberUpdatedState(items.lastIndex)
+    LaunchedEffect(items.size, lines.lastOrNull()?.text?.length) {
+        if (items.isEmpty()) return@LaunchedEffect
+        if (still) list.scrollToItem(items.lastIndex) else list.animateScrollToItem(items.lastIndex)
     }
     LaunchedEffect(list) {
         snapshotFlow { list.layoutInfo.viewportSize.height }.collect { if (newest >= 0) list.scrollToItem(newest) }
@@ -38,7 +40,13 @@ fun CallTranscript(lines: List<TranscriptLine>, thumbnails: Thumbnails, modifier
         contentPadding = PaddingValues(horizontal = OttoSpace.row, vertical = OttoSpace.near),
         verticalArrangement = Arrangement.spacedBy(OttoSpace.apart, Alignment.Bottom),
     ) {
-        itemsIndexed(lines) { index, line -> Line(line, thumbnails, with(arrivals) { Modifier.arrivingLine(index) }) }
+        itemsIndexed(items) { index, item ->
+            val arriving = with(arrivals) { Modifier.arrivingLine(index) }
+            when (item) {
+                is ChatItem.Said -> Line(lines[item.line], thumbnails, arriving)
+                is ChatItem.Pages -> WebPagesCard(item.card, arriving)
+            }
+        }
     }
 }
 
