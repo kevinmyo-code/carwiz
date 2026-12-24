@@ -83,6 +83,7 @@ class InkTurn(
             if (!open.sendText(InkWire.FINALIZE)) return fail("send_refused")
             flushesOwed++
             windowsSinceFlush = 0
+            log.write("stt_flush sent")
         }
     }
 
@@ -121,6 +122,7 @@ class InkTurn(
             InkMessage.FlushDone -> when {
                 flushesOwed > 0 -> {
                     flushesOwed--
+                    log.write("stt_flush answered")
                     if (ending && !finalizing && flushesOwed == 0) endOnTheFlush()
                 }
                 ending -> flushed()
