@@ -13,7 +13,7 @@ This page holds the text and the screenshots of Otto's App Store listing, so tha
 | Primary category | | Utilities |
 | Secondary category | | Lifestyle |
 | Price | | Free |
-| Availability | | United States, as on Google Play |
+| Availability | | United States and Singapore, as on Google Play |
 | Privacy policy URL | | <https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md> |
 | Support URL | Required | <https://github.com/kevinmyo-code/carwiz/issues>, until Otto has a site |
 | Copyright | | 2026 Kevin's legal name, as the seller name shows it |

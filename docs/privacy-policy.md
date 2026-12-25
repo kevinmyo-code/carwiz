@@ -1,8 +1,8 @@
-> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19, the check that the app is real, added on 2026-12-21, and accounts, shared car histories, cars given to a new owner, the details of how a car was built, build sheets, the photo reader, and the website's sign-up form, added on 2026-12-22, and the counts of repairs that Otto may give other owners, the link from a repair case to its call, deeper looks and calls at Anthropic, and the 3D car, added on 2026-12-23, and what a deeper look sends and its web search, added on 2026-12-24. On 2026-12-24 it also gained the backup of car photos and the name that goes to the language model during a call, which the app already did.
+> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19, the check that the app is real, added on 2026-12-21, and accounts, shared car histories, cars given to a new owner, the details of how a car was built, build sheets, the photo reader, and the website's sign-up form, added on 2026-12-22, and the counts of repairs that Otto may give other owners, the link from a repair case to its call, deeper looks and calls at Anthropic, and the 3D car, added on 2026-12-23, and what a deeper look sends and its web search, added on 2026-12-24. On 2026-12-24 it also gained the backup of car photos and the name that goes to the language model during a call, which the app already did. On 2026-12-25 it gained the section for people in Singapore.
 
 # Otto privacy policy
 
-Effective date: December 24, 2026
+Effective date: December 25, 2026
 
 Otto is an app that turns your phone and an OBD2 adapter into a mechanic that you can talk to. This policy says what Otto collects, where it goes, how long it is kept, and what you can do about it.
 
@@ -251,7 +251,7 @@ The OBD adapter screen has a **Share debug log** button. It opens your phone's s
 Otto's website has a form that asks for a place in the test. It asks for your name, your email address, whether you have an Android phone or an iPhone, and your car's make and year. If you choose, you can also say what brings you there: car owner, mechanic, or recruiter.
 
 - **Why.** We use your answers only to pick testers and to email you about the test. The form does not give you the app. If we pick you, we add your email address to the tester list on Google Play, or in Apple's TestFlight for an iPhone, and email you an invite.
-- **Where.** Your answers go to our server, with the time you sent them. Only Otto's developer can read them, with an admin key. Nothing links them to what the app keeps. We do not sell them. If we pick you, Google or Apple gets your email address for its tester list, and nobody else gets any of your answers.
+- **Where.** Your answers go to our server in the United States, with the time you sent them. Only Otto's developer can read them, with an admin key. Nothing links them to what the app keeps. We do not sell them. If we pick you, Google or Apple gets your email address for its tester list, and nobody else gets any of your answers.
 - **How long.** We delete them when the test ends, or sooner if you email us and ask. A daily job deletes anything older than 1 year. If you ask again with the same email address, we keep your first answers and count the later request. To change an answer, email us. **Delete my data** in the app does not reach them, because they are not linked to the app.
 - **The page itself.** The website sets no cookies and has no analytics. The company that hosts it and our server see your network address, as with any web page. Our server uses it only to limit how many requests one address can send in an hour, and does not store it.
 
@@ -590,6 +590,15 @@ Otto is meant for adults, 18 and older. We do not knowingly collect data from an
 - You can delete everything on the phone by uninstalling Otto. Uninstalling does not delete your data on our server, so use **Delete my data** first.
 - If you uninstalled Otto without **Delete my data**, email us. The app does not show its install id, so we may not be able to tell which records were yours. Tell us roughly when you used Otto, and we will do what we can.
 - You can email us to ask what we keep about you or to delete it. Depending on where you live, the law may give you more rights, such as the right to complain to a data protection regulator.
+
+## If you are in Singapore
+
+The test is open to adults in Singapore. Singapore's Personal Data Protection Act (PDPA) covers the personal data of people there, wherever the organization that handles it is.
+
+- **Your data leaves Singapore.** Our server is in the United States, and so are the companies that run Otto's voice, answers, and crash reports. Some of them may also use computers in other countries. The sections above name each company, what it gets, and why. The United States has no single law like the PDPA, so the protection there comes from each company's terms, from what we send and leave out, and from the steps in [security](#security).
+- **You can say no, or change your mind.** If you do not agree to this, tap **Not now** on the screen before your first call, and do not send the website's form. Turn off **Help improve Otto** in **Settings** to stop sending us your calls' text, repair cases, and logs. It is on until you turn it off. To withdraw your consent later, use **Delete my data**, or email us. Otto cannot take a call without the companies that run his voice and answers.
+- **You can see and correct it.** Email us to ask what we hold about you, how we used it or shared it in the past year, or to correct it.
+- **Who to ask.** Otto's developer answers for how Otto handles personal data. The email address is under [contact](#contact). If our answer does not settle it, you can complain to Singapore's [Personal Data Protection Commission](https://www.pdpc.gov.sg/).
 
 ## Security
 
