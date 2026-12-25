@@ -55,7 +55,9 @@ private fun Thumb(card: CallCard, picked: Boolean, onPick: () -> Unit) {
 private fun cardLabel(card: CallCard): String = when (card) {
     is CallCard.TroubleCode -> "${stringResource(R.string.card_code_label)} ${card.code}"
     is CallCard.Gauge -> "${stringResource(R.string.card_live_label)} ${card.name}"
-    is CallCard.ServiceHistory -> stringResource(R.string.card_service_label)
+    is CallCard.ServiceHistory -> stringResource(R.string.logbook)
+    is CallCard.Upcoming -> stringResource(R.string.maintenance_upcoming)
+    is CallCard.Facts -> "${stringResource(factsLabel(card.topic))} ${card.title}"
     is CallCard.FreezeFrame -> "${stringResource(R.string.card_frame_label)} ${card.frame.code}"
     is CallCard.GuidedTest -> "${stringResource(R.string.card_test_label)} ${card.code}"
     is CallCard.LeakHunt -> "${stringResource(R.string.card_leak_label)} ${card.map.title}"
@@ -69,6 +71,8 @@ private fun glyph(card: CallCard): ImageVector = when (card) {
     is CallCard.TroubleCode -> OttoIcons.Engine
     is CallCard.Gauge -> OttoIcons.Gauge
     is CallCard.ServiceHistory -> OttoIcons.PastCalls
+    is CallCard.Upcoming -> OttoIcons.Check
+    is CallCard.Facts -> factsGlyph(card.topic)
     is CallCard.FreezeFrame -> OttoIcons.Gauge
     is CallCard.GuidedTest -> OttoIcons.Check
     is CallCard.LeakHunt -> OttoIcons.Engine

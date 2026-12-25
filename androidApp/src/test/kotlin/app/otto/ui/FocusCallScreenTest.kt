@@ -67,11 +67,11 @@ class FocusCallScreenTest : CallScreenRig() {
     fun aServiceHistoryCardShowsTheLogInTheUsersUnits() {
         val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(41_000), EntrySource.Call)
         show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.ServiceHistory(listOf(oil), Units.Metric))))
-        compose.onNodeWithText("Service history").assertExists()
+        compose.onNodeWithText("Logbook").assertExists()
         compose.onNodeWithText("From your log").assertExists()
         compose.onNodeWithText("Oil change").assertExists()
         compose.onNodeWithText("65,983 km").assertExists()
-        compose.onNodeWithContentDescription("Service history").assertIsSelected()
+        compose.onNodeWithContentDescription("Logbook").assertIsSelected()
     }
 
     @Test
