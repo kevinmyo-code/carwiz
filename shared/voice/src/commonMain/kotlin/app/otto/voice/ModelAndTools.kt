@@ -84,9 +84,13 @@ class ModelAndTools(
         return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ottoSpoke = false, ahead))
     }
 
+    private val connectedThisTurn: Boolean
+        get() = conversation.takeLastWhile { it !is ModelMessage.FromUser }.any { it is ModelMessage.ToolAnswered && it.tool == OttoTool.ConnectAdapter.toolName }
+
     override fun answers(turn: ModelMessage.AppNoticed): Boolean = when (turn) {
         ModelMessage.AppNoticed.BluetoothAllowed -> tools.setupDue(SetupTrigger.Allowed)
         is ModelMessage.AppNoticed.Drive -> true
+        ModelMessage.AppNoticed.CarMoved -> !connectedThisTurn && tools.adapter().readsAnotherOwnCar && tools.car() !is CarSnapshot.Guest
         ModelMessage.AppNoticed.ToolsBack -> background.hasBack
     }
 
@@ -126,7 +130,7 @@ class ModelAndTools(
         }
         toolsBack?.let { conversation += it }
         cue?.let(timer::userCue)
-        if (turn is ModelMessage.AppNoticed.Drive || turn is ModelMessage.AppNoticed.ToolsBack) {
+        if (turn is ModelMessage.AppNoticed && turn != ModelMessage.AppNoticed.BluetoothAllowed) {
             voidQuestions()
             timer.liveInTurn(heardLive)
             round(1, heardLive, ToolUse.Withheld, speculation = null)

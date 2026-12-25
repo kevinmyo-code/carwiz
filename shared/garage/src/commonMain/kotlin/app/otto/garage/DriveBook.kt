@@ -26,6 +26,14 @@ class DriveBook(private val files: DriveFiles, private val log: DebugLog = Debug
 
     internal suspend fun forget(drive: RecordedDrive) = locked { files.delete(DriveName.of(drive.car, drive.started).text) }
 
+    internal suspend fun move(handover: Handover) = locked {
+        named().filter { it.isOf(handover.from) }.forEach { name ->
+            val drive = read(name)?.getOrNull()?.takeIf(handover::covers) ?: return@forEach
+            files.write(DriveName.of(handover.to, drive.started).text, json.encodeToString(DriveRecord.of(drive.copy(car = handover.to))))
+            files.delete(name.text)
+        }
+    }
+
     suspend fun forgetAll() = locked {
         files.names().forEach { files.delete(it) }
     }

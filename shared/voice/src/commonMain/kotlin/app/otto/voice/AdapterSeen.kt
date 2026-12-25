@@ -11,3 +11,6 @@ sealed interface AdapterSeen {
 }
 
 val AdapterSeen.readsThisCar: Boolean get() = this is AdapterSeen.ConnectedNow && reads == AdapterReads.ThisCar
+
+internal val AdapterSeen.readsAnotherOwnCar: Boolean
+    get() = this is AdapterSeen.ConnectedNow && (reads is AdapterReads.GarageCar || reads is AdapterReads.UnknownCar)

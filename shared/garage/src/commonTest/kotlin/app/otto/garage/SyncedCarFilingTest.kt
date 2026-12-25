@@ -73,7 +73,7 @@ class SyncedCarFilingTest {
         repeat(2) { scanning.refresh(obdLink) }
         assertEquals(listOf(e36), phone.garage().cars)
         assertIs<ScanState.NewCar>(scanning.state.value)
-        assertEquals(AdapterPlace.UnknownCar, scanning.onAdapter.place())
+        assertEquals(AdapterPlace.UnknownCar(), scanning.onAdapter.place())
     }
 
     @Test

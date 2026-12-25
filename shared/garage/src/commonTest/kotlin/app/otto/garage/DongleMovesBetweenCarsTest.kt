@@ -258,12 +258,14 @@ class DongleMovesBetweenCarsTest {
     }
 
     @Test
-    fun scanNowOnThePageOfACarThatIsNotPickedGivesThatCarTheVinItReads() = runTest {
+    fun scanNowOnThePageOfACarThatIsNotPickedAsksBeforeItGivesThatCarTheVinItReads() = runTest {
         val watch = scannedInTheWagon()
         saved.update { it.add(van, "Van").select(wagon) }
         dongleMovesTo(keyOff)
         radio.links.last().replies = carWithNoVin + vinReply(corollaVin) + ("03" to P0420)
-        assertEquals(CodesStep.Idle, scanNowOnThePageOf(van, watch))
+        assertEquals(CodesStep.ScanFailed(ScanMiss.AnotherCar), scanNowOnThePageOf(van, watch))
+        assertEquals(null, saved.load().car(van)!!.vin)
+        watch.scanning.claim(van)
         assertEquals(corollaVin, saved.load().car(van)!!.vin)
         assertEquals(listOf(codes("P0420")), storedCodes(van))
         assertEquals(null, saved.load().car(wagon)!!.vin)

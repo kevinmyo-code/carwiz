@@ -82,6 +82,8 @@ class GarageViewModel(
     val link: StateFlow<LinkState> = watch.state
     val held: StateFlow<NearbyAdapter?> = watch.held.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val hotCar: StateFlow<HotCar?> = watch.hotCar.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val otherCar: StateFlow<SavedCar?> = watch.otherGarageCar.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
     val garageNotSaved: StateFlow<Long?> = saved.notSaved
     val memoryNotForgotten: StateFlow<Long?> = actions.notesNotCleared

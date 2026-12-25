@@ -127,8 +127,11 @@ class GuestCarStaysOutTest {
 
     @Test
     fun theTruckGetsItsOwnVinOnceTheAdapterIsBackInIt() = runTest {
-        friendsCarReadInTheCall().callMovesBackToTheTruck()
+        val watch = friendsCarReadInTheCall()
+        watch.callMovesBackToTheTruck()
         dongleComesBackIn(truckThatGivesItsVin)
+        assertEquals(nothing, savedOn(truck))
+        watch.scanning.claim(truck)
         assertEquals(civicVin to listOf(codes("P0133")), savedOn(truck))
     }
 
@@ -146,6 +149,7 @@ class GuestCarStaysOutTest {
         val watch = friendsCarReadInTheCall()
         watch.callMovesBackToTheTruck()
         dongleComesBackIn(truckThatGivesItsVin)
+        watch.scanning.claim(truck)
         saved.update { it.add(bought, "The car I bought") }
         dongleComesBackIn(friendsCar)
         scanNowOnThePageOf(bought, watch)

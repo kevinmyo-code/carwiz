@@ -58,7 +58,9 @@ struct HomeScreen: View {
 
     @ViewBuilder private var asks: some View {
         if !callLive {
-            if let rateAsk {
+            if ownCar != nil, let otherCar = garage.otherCar {
+                SwitchCarBlock(car: otherCar.name, onSwitch: { onGo(.car(otherCar.id)) })
+            } else if let rateAsk {
                 CallRatingBlock(question: rateAsk.question, onRate: { onRate(rateAsk, $0) })
             } else if let ownCar, let offer = ownCar.buildOffer {
                 BuildOfferBlock(offer: offer, onClose: { onBuildOfferClosed(ownCar) })

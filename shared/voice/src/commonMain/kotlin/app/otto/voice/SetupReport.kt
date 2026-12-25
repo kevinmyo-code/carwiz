@@ -14,7 +14,13 @@ internal object SetupReport {
         "Connected to ${result.adapter ?: "the adapter"}, and the first read worked. Tell the user it is connected, unless it already was. " +
             result.switchedTo?.let { "It is plugged into the $it, so this call is now about the $it. Say so first. " }.orEmpty() + codeWords(result.codes)
 
-    private fun needsName(result: SetupResult.NeedsName): String = when (val codes = result.codes) {
+    private fun needsName(result: SetupResult.NeedsName): String {
+        val found = result.found?.let(MovedCarWords::found) ?: return unknownCar(result)
+        val opening = if (result.found.mayBeThisCar) "The adapter read a car:" else "The adapter read a different car:"
+        return "$opening $found ${codeWords(result.codes)} The read is not saved on a car yet. ${MovedCarWords.ask(result.found)}"
+    }
+
+    private fun unknownCar(result: SetupResult.NeedsName): String = when (val codes = result.codes) {
         null -> "${(result.adapter ?: "the adapter").replaceFirstChar { it.uppercase() }} read the car, but its trouble codes could not be read in this scan. " +
             "$NOT_SAVED, then call ${OttoTool.ConnectAdapter.toolName} again to read the codes."
         else -> "The first read worked, through ${result.adapter ?: "the adapter"}. ${codeWords(codes)} $NOT_SAVED."

@@ -12,6 +12,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import app.otto.garage.SavedCar
+import app.otto.garage.Scan
+import app.otto.garage.ScanState
+import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.theme.OttoColors
@@ -19,6 +22,7 @@ import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,8 +39,12 @@ class NewCarSheetTest {
     private val added = mutableListOf<String>()
     private var justChecked = 0
 
-    private fun show(couldBe: List<SavedCar>, justCheck: (() -> Unit)? = { justChecked++ }) = compose.setContent {
-        OttoTheme(dark = false) { NewCarSheet(corollaVin, couldBe, onClaim = { claimed += it }, onAdd = { added += it }, onJustCheck = justCheck, onDismiss = {}) }
+    private fun offer(couldBe: List<SavedCar>) = ScanState.NewCar(Scan(Instant.fromEpochSeconds(0), reads()), couldBe)
+
+    private fun show(couldBe: List<SavedCar>, justCheck: (() -> Unit)? = { justChecked++ }) = show(offer(couldBe), justCheck)
+
+    private fun show(offer: ScanState.NewCar, justCheck: (() -> Unit)? = { justChecked++ }) = compose.setContent {
+        OttoTheme(dark = false) { NewCarSheet(offer, onClaim = { claimed += it }, onAdd = { added += it }, onJustCheck = justCheck, onDismiss = {}) }
     }
 
     @Test
@@ -62,22 +70,23 @@ class NewCarSheetTest {
     }
 
     @Test
-    fun theOneCarWithoutAVinIsTheMainChoiceAndAddingANewCarComesSecond() {
+    fun aNewVinOffersToAddACarFirstAndKeepsTheCarWithoutAVinAsAChoice() {
         show(couldBe = listOf(car("Toyota Corolla")))
         val claim = compose.onNodeWithText("My Toyota Corolla")
-        assertEquals(ink, claim.fill())
-        assertTrue(claim.top() < compose.onNodeWithText("New car").top())
+        assertTrue(claim.fill() != ink)
+        assertEquals(ink, compose.onNodeWithText("New car").fill())
         claim.performClick()
         assertEquals(listOf(CarId("Toyota Corolla")), claimed)
     }
 
     @Test
-    fun twoCarsWithoutAVinAreBothListedAboveAddingANewCarWithNeitherAsTheMainChoice() {
+    fun twoCarsWithoutAVinAreBothListedAboveAddingANewCarWhichIsTheMainChoice() {
         show(couldBe = listOf(car("Toyota Corolla"), car("New car")))
         val corolla = compose.onNodeWithText("My Toyota Corolla")
         val other = compose.onNodeWithText("My New car")
         assertTrue(listOf(corolla, other).none { it.fill() == ink })
         assertTrue(other.top() < compose.onNodeWithText("New car").top())
+        assertEquals(ink, compose.onNodeWithText("New car").fill())
         other.performClick()
         assertEquals(listOf(CarId("New car")), claimed)
     }
@@ -105,6 +114,26 @@ class NewCarSheetTest {
 
     private companion object {
         const val EDGE_INSET_PX = 6
+    }
+
+    private val readTruck = CarDetails("Ford", "F-150", 2016, engine = null, fuel = null)
+
+    @Test
+    fun aCarThatDoesNotMatchThePickedOneIsNamedAndTheCarItFitsIsTheMainChoice() {
+        val truck = car("Truck")
+        val moose = car("Moose")
+        show(offer(listOf(truck, moose)).copy(read = readTruck, likely = truck, clashes = moose))
+        compose.onNodeWithText("The VIN says 2016 Ford F-150. That doesn't match Moose. Pick the right car or add a new one.").assertExists()
+        assertEquals(ink, compose.onNodeWithText("My Truck").fill())
+        assertTrue(compose.onNodeWithText("My Moose").fill() != ink)
+    }
+
+    @Test
+    fun whenOnlyTheCarThatDoesNotMatchIsLeftAddingIsTheMainChoice() {
+        val moose = car("Moose")
+        show(offer(listOf(moose)).copy(read = readTruck, clashes = moose))
+        compose.onNodeWithText("My Moose").assertExists()
+        assertEquals(ink, compose.onNodeWithText("Add").fill())
     }
 
     @Test

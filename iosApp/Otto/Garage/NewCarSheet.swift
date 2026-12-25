@@ -9,12 +9,11 @@ struct NewCarSheet: View {
     @State private var name = ""
 
     var body: some View {
-        let addIsMain = offer.couldBe.isEmpty
-        Sheet(title: Words.newCarTitle, onDismiss: onDismiss) {
-            OttoText(words(addIsMain), .lead)
+        Sheet(title: offer.clashesWith == nil ? Words.newCarTitle : Words.newCarTitleClash, onDismiss: onDismiss) {
+            OttoText(words, .lead)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(offer.couldBe) { car in
-                if offer.couldBe.count == 1 {
+                if car.main {
                     SolidButton(text: Words.newCarIsMine(car.name)) { onClaim(car) }
                 } else {
                     TonalButton(text: Words.newCarIsMine(car.name)) { onClaim(car) }
@@ -27,27 +26,27 @@ struct NewCarSheet: View {
             }
         } buttons: {
             TonalButton(text: Words.notNow, action: onDismiss)
-            if addIsMain {
-                SolidButton(text: Words.add) { onAdd(name) }
+            if offer.addIsMain {
+                SolidButton(text: offer.mayBeSaved ? Words.newCarAddNew : Words.add) { onAdd(name) }
             } else {
                 TonalButton(text: Words.newCarAddNew) { onAdd(name) }
             }
         }
     }
 
-    private func words(_ addOnly: Bool) -> String {
-        if let vin = offer.vin, let mistyped = offer.couldBe.first(where: { $0.mistyped }) {
+    private var words: String {
+        guard let vin = offer.vin else {
+            return offer.couldBe.isEmpty ? Words.newCarBodyNoVin : Words.newCarPickNoVin
+        }
+        if let mistyped = offer.couldBe.first(where: { $0.mistyped }) {
             return Words.newCarMistyped(vin, mistyped.name)
         }
-        switch (addOnly, offer.vin) {
-        case let (true, vin?):
-            return Words.newCarBody(vin)
-        case (true, nil):
-            return Words.newCarBodyNoVin
-        case let (false, vin?):
-            return Words.newCarPick(vin)
-        case (false, nil):
-            return Words.newCarPickNoVin
+        guard let readAs = offer.readAs else {
+            return offer.mayBeSaved ? Words.newCarPick(vin) : Words.newCarBody(vin)
         }
+        if let clashesWith = offer.clashesWith {
+            return Words.newCarClash(readAs, clashesWith)
+        }
+        return offer.mayBeSaved ? Words.newCarReadPick(readAs) : Words.newCarRead(readAs)
     }
 }

@@ -235,17 +235,8 @@ class GarageTest {
     }
 
     @Test
-    fun aRefreshWithAnUnknownVinIsFiledOnTheSelectedCarWithoutAVinAndGivesItThatVin() {
-        val refreshed = twoCars.refresh(scan(20, carScan(corollaVin, stored = codes("P0171"))), onAdapter = null)
-        assertEquals(corollaVin, refreshed.car(corolla)?.vin)
-        assertEquals(listOf(codes("P0171")), refreshed.car(corolla)?.scans?.map { it.reads.stored })
-        assertEquals(SelectedCar.Own(corolla), refreshed.selected)
-    }
-
-    @Test
-    fun aRefreshWithAnUnknownVinGoesToTheSelectedCarEvenOnceItHasBeenScannedWithoutAVin() {
-        val scanned = Garage().add(corolla, "New car", scans = listOf(scan(10)))
-        assertEquals(corollaVin, scanned.refresh(scan(20, carScan(corollaVin)), onAdapter = corolla).car(corolla)?.vin)
+    fun aRefreshWithAnUnknownVinIsFiledOnNoCarEvenWhenTheSelectedCarHasNoVin() {
+        assertEquals(twoCars, twoCars.refresh(scan(20, carScan(corollaVin, stored = codes("P0171"))), onAdapter = null))
     }
 
     @Test

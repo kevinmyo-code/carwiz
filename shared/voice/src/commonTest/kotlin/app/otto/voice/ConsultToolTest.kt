@@ -110,7 +110,7 @@ class ConsultToolTest {
     fun aConsultHearsThatTheAdapterIsInAnotherCar() = runTest {
         val expected = mapOf(
             AdapterReads.GarageCar("Accord") to "connected now, but the adapter is plugged into another car from the garage, the Accord, so it does not read this car.",
-            AdapterReads.UnknownCar to "connected now, but the adapter is plugged into another car, which is not in the garage, so it does not read this car.",
+            AdapterReads.UnknownCar() to "connected now, but the adapter is plugged into another car, which is not in the garage, so it does not read this car.",
             AdapterReads.NotReadYet to "connected now, but the app has not read yet which car the adapter is plugged into.",
         )
         expected.forEach { (place, line) -> assertContains(factsWithTheAdapterIn(place), "OBD adapter: $line") }

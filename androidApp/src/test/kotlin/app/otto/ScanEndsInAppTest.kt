@@ -67,7 +67,13 @@ class ScanEndsInAppTest {
             shadowOf(Looper.getMainLooper()).idleFor(STEP)
             scan.isCompleted
         }
-        assertIs<ReadEnd.Filed>(runBlocking { scan.await() })
+        assertIs<ReadEnd.Unfiled>(runBlocking { scan.await() })
+        val claim = MainScope().async { app.graph.carWatch.scanning.claim(corolla) }
+        compose.waitUntil(WITHIN) {
+            shadowOf(Looper.getMainLooper()).idleFor(STEP)
+            claim.isCompleted
+        }
+        assertIs<ReadEnd.Filed>(runBlocking { claim.await() })
         compose.waitForIdle()
     }
 

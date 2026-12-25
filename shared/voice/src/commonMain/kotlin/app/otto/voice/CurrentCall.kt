@@ -39,6 +39,10 @@ class CurrentCall(
 
     fun alerted(raised: RaisedAlert): AlertInCall = live.value?.takeIf { onACall }?.alerted(raised) ?: AlertInCall.NotSpoken
 
+    fun carMoved() {
+        live.value?.takeIf { onACall }?.carMoved()
+    }
+
     fun start(mode: AudioMode, car: CallCar = CallCar.Garage, ask: CallAsk? = null) {
         if (onACall) return
         forgetLeftoverShot()

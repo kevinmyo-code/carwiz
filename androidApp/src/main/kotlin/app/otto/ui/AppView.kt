@@ -6,6 +6,7 @@ import app.otto.garage.Garage
 import app.otto.garage.HotCar
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.TakeStep
 import app.otto.garage.Taking
@@ -63,6 +64,7 @@ data class AppView(
     val link: LinkState,
     val held: NearbyAdapter?,
     val hotCar: HotCar?,
+    val otherCar: SavedCar?,
     val photos: Map<CarId, CarPhoto>,
     val openIssues: Map<CarId, List<String>>,
     val pastCalls: PastCalls,

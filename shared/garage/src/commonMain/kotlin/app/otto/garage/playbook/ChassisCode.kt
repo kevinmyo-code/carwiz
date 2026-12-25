@@ -25,4 +25,4 @@ internal fun withoutChassisCode(make: String, model: String, year: Int): String?
 
 internal fun String.sameNameAs(other: String): Boolean = squeezed() == other.squeezed()
 
-private fun String.squeezed(): String = filter { it.isLetterOrDigit() }.uppercase()
+internal fun String.squeezed(): String = filter { it.isLetterOrDigit() }.uppercase()

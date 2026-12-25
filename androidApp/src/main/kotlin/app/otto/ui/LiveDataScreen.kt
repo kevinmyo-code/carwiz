@@ -114,7 +114,7 @@ private fun StatusTitle(status: BoardStatus, paused: Boolean) {
 @Composable
 private fun readingLine(reading: BoardStatus.Reading): String = when (val place = reading.place) {
     is AdapterPlace.GarageCar -> pluralStringResource(R.plurals.live_reading_named_car, reading.values, reading.values, place.car.name)
-    AdapterPlace.GuestCar, AdapterPlace.UnknownCar -> pluralStringResource(R.plurals.live_reading_another_car, reading.values, reading.values)
+    AdapterPlace.GuestCar, is AdapterPlace.UnknownCar -> pluralStringResource(R.plurals.live_reading_another_car, reading.values, reading.values)
     AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin, AdapterPlace.NotReadYet, AdapterPlace.NewCar ->
         pluralStringResource(R.plurals.live_reading, reading.values, reading.values)
 }

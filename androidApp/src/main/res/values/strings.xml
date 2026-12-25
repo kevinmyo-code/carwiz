@@ -405,6 +405,12 @@
     <string name="new_car_pick">VIN %1$s is new. If you already have this car, pick it to save the VIN and scan to it.</string>
     <string name="new_car_pick_no_vin">The car didn\'t give its VIN. If you already have this car, pick it to save the scan to it.</string>
     <string name="new_car_mistyped">VIN %1$s is one character off the VIN you typed for %2$s. If this is that car, pick it to fix the VIN.</string>
+    <string name="new_car_title_clash">Different car</string>
+    <string name="new_car_clash">The VIN says %1$s. That doesn\'t match %2$s. Pick the right car or add a new one.</string>
+    <string name="new_car_read">The VIN says %1$s. Name the car to add it with this scan.</string>
+    <string name="new_car_read_pick">The VIN says %1$s. If you already have this car, pick it to save the VIN and scan to it.</string>
+    <string name="adapter_in_car">Adapter in %1$s</string>
+    <string name="switch_car">Switch</string>
     <string name="new_car_is_mine">My %1$s</string>
     <string name="new_car_add_new">New car</string>
     <string name="new_car_just_check">Other car, don\'t save</string>
