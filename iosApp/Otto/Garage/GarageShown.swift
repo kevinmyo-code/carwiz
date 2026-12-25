@@ -100,11 +100,17 @@ struct GarageShown {
     struct CouldBe: Identifiable {
         let id: String
         let name: String
+        let mistyped: Bool
+        var main = false
         let source: CouldBeCarView?
     }
 
     struct NewCar {
         let vin: String?
+        var readAs: String? = nil
+        var clashesWith: String? = nil
+        var addIsMain = false
+        var mayBeSaved = false
         let couldBe: [CouldBe]
     }
 
@@ -112,6 +118,16 @@ struct GarageShown {
         case unreadable
         case vinNotRead(car: String, saved: String)
         case detailsNotRead(car: String, saved: String)
+    }
+
+    struct OtherCar {
+        let id: String
+        let name: String
+    }
+
+    struct Hot {
+        let car: String
+        let coolant: String
     }
 
     let loaded: Bool
@@ -126,6 +142,8 @@ struct GarageShown {
     let problems: [Problem]
     let notesNotCleared: Int64?
     var notSaved: Int64? = nil
+    var hot: Hot? = nil
+    var otherCar: OtherCar? = nil
 
     static let loading = GarageShown(loaded: false, cars: [], home: .none, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)
 
@@ -149,11 +167,20 @@ extension GarageShown {
         scan = GarageShown.scan(page.scan)
         foundCar = page.foundCar
         newCar = page.newCar.map { offer in
-            NewCar(vin: offer.vin, couldBe: offer.couldBe.map { CouldBe(id: $0.key, name: $0.name, source: $0) })
+            NewCar(
+                vin: offer.vin,
+                readAs: offer.readAs,
+                clashesWith: offer.clashesWith,
+                addIsMain: offer.addIsMain,
+                mayBeSaved: offer.mayBeSaved,
+                couldBe: offer.couldBe.map { CouldBe(id: $0.key, name: $0.name, mistyped: $0.mistyped, main: $0.main, source: $0) }
+            )
         }
         problems = page.problems.map(GarageShown.problem)
         notesNotCleared = page.notesNotCleared?.int64Value
         notSaved = page.notSaved?.int64Value
+        hot = page.hot.map { Hot(car: $0.carKey, coolant: $0.coolant) }
+        otherCar = page.otherCar.map { OtherCar(id: $0.carKey, name: $0.name) }
     }
 
     private static func car(_ car: GarageCarView, photo: (GarageCarView) -> CarPhoto?) -> Car {

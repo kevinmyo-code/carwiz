@@ -37,7 +37,7 @@ struct HomeScreen: View {
     @ViewBuilder private var page: some View {
         if let ownCar {
             KeepsPlace(page: ownCar.id, place: place) {
-                CarDashboard(car: ownCar, scan: garage.scan, callLive: callLive, actions: carActions(ownCar), onSheet: { sheet = $0 }, onGo: onGo) {
+                CarDashboard(car: ownCar, hotAt: garage.hot?.car == ownCar.id ? garage.hot?.coolant : nil, scan: garage.scan, callLive: callLive, actions: carActions(ownCar), onSheet: { sheet = $0 }, onGo: onGo) {
                     asks
                 }
             }
@@ -58,7 +58,9 @@ struct HomeScreen: View {
 
     @ViewBuilder private var asks: some View {
         if !callLive {
-            if let rateAsk {
+            if ownCar != nil, let otherCar = garage.otherCar {
+                SwitchCarBlock(car: otherCar.name, onSwitch: { onGo(.car(otherCar.id)) })
+            } else if let rateAsk {
                 CallRatingBlock(question: rateAsk.question, onRate: { onRate(rateAsk, $0) })
             } else if let ownCar, let offer = ownCar.buildOffer {
                 BuildOfferBlock(offer: offer, onClose: { onBuildOfferClosed(ownCar) })
@@ -102,7 +104,7 @@ private struct HomeTopBar: View {
             names
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, OttoSpace.near)
-            AdapterLampKey(lamp: garage.lamp, connecting: garage.link?.connecting ?? false) { onGo(.adapter) }
+            AdapterLampKey(lamp: garage.lamp, connecting: garage.link?.connecting ?? false) { onGo(.adapter()) }
             IconKey(icon: .settings, label: Words.settings) { onGo(.settings) }
         }
         .padding(.leading, OttoSpace.edge)

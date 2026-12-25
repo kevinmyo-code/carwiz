@@ -47,6 +47,10 @@ struct Logbook {
 
     static let empty = Logbook(all: .empty, service: .empty, codes: .empty)
 
+    var rowCount: Int {
+        all.lines.filter { !$0.isYear }.count
+    }
+
     func table(_ filter: Filter) -> Table {
         switch filter {
         case .all: all

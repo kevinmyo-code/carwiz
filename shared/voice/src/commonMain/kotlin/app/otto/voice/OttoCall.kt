@@ -98,6 +98,7 @@ class OttoCall(
     val car: String? get() = carTools.recorded()
     val state: StateFlow<CallState> = coordinator.state
     val stop: StateFlow<AccountStop?> = coordinator.stop
+    val broken: StateFlow<CallBreak?> = coordinator.broken
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode
     val onHold: StateFlow<HoldCause?> = modes.onHold
@@ -159,6 +160,8 @@ class OttoCall(
     fun show(photo: Photo) = coordinator.show(photo)
 
     fun bluetoothAllowed() = coordinator.notice(ModelMessage.AppNoticed.BluetoothAllowed)
+
+    fun carMoved() = coordinator.carMoved()
 
     fun switchTo(mode: AudioMode) = modes.switchTo(mode)
 

@@ -1,6 +1,7 @@
 package app.otto.graph
 
 import app.otto.garage.DriveAlert
+import app.otto.garage.HotCar
 import app.otto.garage.Scan
 import app.otto.model.CarDetails
 import app.otto.model.CarId
@@ -17,6 +18,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -120,11 +122,24 @@ class TwoSavedCarsTest {
                 .tell(accord, CarDetails.None.copy(make = "HONDA")).tell(gti, CarDetails.None.copy(make = "VOLKSWAGEN"))
         }
         val posted = mutableListOf<Pair<DriveAlert, String?>>()
-        backgroundScope.launch { phone.graph.driveAlerts { alert, make, _ -> posted += alert to make }.run() }
+        backgroundScope.launch { phone.graph.driveAlerts { alert, car, _ -> posted += alert to car?.make }.run() }
         phone.connect()
         advanceTimeBy(2.minutes)
         accordsCar.says("03" to "43010301")
         advanceTimeBy(3.minutes)
         assertEquals(listOf<String?>("HONDA"), posted.filter { it.first is DriveAlert.NewCodes }.map { it.second })
+    }
+
+    @Test
+    fun theCarThatRunsHotIsTheOneTheAdapterIsInAndNotThePickedOne() = runTest {
+        val phone = CallPhone(this, accordsCar.apply { says("0105" to "41057B", "010D" to "410D3C") })
+        phone.graph.garage.load()
+        phone.graph.garage.update { it.add(accord, "Accord", accordVin).add(gti, "GTI", gtiVin).select(gti) }
+        phone.connect()
+        advanceTimeBy(1.minutes)
+        assertEquals(null, phone.graph.carWatch.hotCar.first())
+        accordsCar.says("0105" to "41059C")
+        advanceTimeBy(1.minutes)
+        assertEquals(HotCar(accord, 116.0), phone.graph.carWatch.hotCar.first())
     }
 }

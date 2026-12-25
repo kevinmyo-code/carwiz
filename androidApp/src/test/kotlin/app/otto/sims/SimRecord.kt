@@ -14,7 +14,7 @@ data class SimToolCall(val name: String, val arguments: Map<String, String>)
 
 data class SimTurnRecord(val user: String, val reply: String, val calls: List<SimToolCall>, val answers: List<String>, val failure: String?)
 
-data class SimConsulted(val request: ConsultRequest, val reply: ConsultReply?)
+data class SimConsulted(val request: ConsultRequest, val reply: ConsultReply?, val tookMs: Long? = null)
 
 data class SimRecord(
     val opening: String?,
@@ -57,10 +57,13 @@ data class SimRecord(
         put("why", consult.request.why.wire)
         put("question", consult.request.question)
         put("facts", consult.request.facts)
+        putJsonArray("talk") { consult.request.talk.forEach { line -> addJsonObject { put("who", line.who.wire); put("said", line.said) } } }
+        consult.tookMs?.let { put("took_ms", it) }
         when (val reply = consult.reply) {
             is ConsultReply.Answered -> {
                 put("answer", reply.answer)
                 put("reused", reply.reused)
+                putJsonArray("pages") { reply.pages.forEach { page -> addJsonObject { put("title", page.title); put("url", page.url) } } }
             }
             is ConsultReply.Failed -> put("failed", reply.reason)
             ConsultReply.DailyCapReached, ConsultReply.StillRunning -> put("failed", reply.toString())

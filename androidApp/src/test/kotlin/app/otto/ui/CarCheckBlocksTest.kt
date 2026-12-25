@@ -124,6 +124,23 @@ class CarCheckBlocksTest {
     }
 
     @Test
+    fun aFoundCodeOpensItsRepairCostAndCauses() {
+        show(checked(scan = clearedRecently.copy(codes = listOf(misfireCode), prePurchase = null)))
+        assertNotShown("Usually $")
+        tap("Repair cost and causes")
+        assertShown("Usually $", "Common causes")
+    }
+
+    @Test
+    fun aFailedLookupIsSaidUnderTheCodesToo() {
+        val unread = GuestVin.LookedUp(adVin, VinLookup.Failed(VinLookupProblem.Unreachable))
+        show(checked(given = null, scan = clearedRecently.copy(vin = unread, codes = listOf(misfireCode), prePurchase = null)))
+        assertShown("VIN lookup failed")
+        tap("Try again")
+        assertEquals(listOf("look up again"), taps)
+    }
+
+    @Test
     fun theLinksOpenEachSiteWithNoVinInTheAddress() {
         show(checked())
         listOf("Recalls by VIN", "Theft and salvage", "Title history").forEach(::tap)

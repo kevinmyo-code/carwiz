@@ -39,7 +39,9 @@ fun TakeCarScreen(taking: Taking?, units: Units, nameOf: (CarId) -> String?, act
                     Text(stringResource(taking.why.words.head), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
                     Text(stringResource(taking.why.words.line), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
                 }
-                Taking.Opening, is Taking.Added, null -> Muted(stringResource(R.string.take_opening), Modifier.padding(horizontal = OttoSpace.row))
+                Taking.Opening -> Muted(stringResource(R.string.take_opening), Modifier.padding(horizontal = OttoSpace.row))
+                is Taking.Added -> Muted(stringResource(R.string.take_added), Modifier.padding(horizontal = OttoSpace.row))
+                null -> Unit
             }
         }
         Foot { CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) { TakeButtons(taking, actions) } }

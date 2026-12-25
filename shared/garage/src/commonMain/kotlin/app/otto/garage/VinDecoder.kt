@@ -14,6 +14,8 @@ sealed interface VinDecode {
     data class Failed(val problem: LookupProblem) : VinDecode
 }
 
+internal val VinDecode.details: CarDetails? get() = (this as? VinDecode.Decoded)?.details
+
 internal fun VinDecode.replaces(earlier: VinDecode?): Boolean = earlier == null || worth >= earlier.worth
 
 private val VinDecode.worth: Int

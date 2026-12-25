@@ -42,8 +42,11 @@ struct TakeCarScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Plain(text: why.line)
             }
-        case .opening, .added:
+        case .opening:
             Muted(text: Words.takeOpening)
+                .padding(.horizontal, OttoSpace.row)
+        case .added:
+            Muted(text: Words.takeAdded)
                 .padding(.horizontal, OttoSpace.row)
         }
     }

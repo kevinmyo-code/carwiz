@@ -10,6 +10,7 @@ import app.otto.obd.LogTopic
 import app.otto.obd.Reading
 import app.otto.obd.ScanAsks
 import app.otto.obd.ScanOutcome
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 class Scanning(
     private val radio: AdapterRadio,
@@ -97,14 +99,34 @@ class Scanning(
     }
 
     private suspend fun scanned(outcome: ScanOutcome.Scanned, use: ScanUse, mark: EraseMark, since: CallCarMark, prepare: (Garage) -> Garage): ReadEnd {
-        val scan = heard(outcome.scan)
-        val target = onAdapter.targetOf(use, outcome.scan.vin)
+        val scan = heard(outcome.scan, looksUp = use !is ScanUse.Guest)
+        val target = onAdapter.targetOf(use, outcome.scan.vin).takeIf { scan.vin == null }
         return if (filesOnOwnCar(use, since)) file(scan, target, mark, prepare) else look(scan, mark, prepare)
     }
 
-    private fun heard(reads: CarScan): Scan {
+    private suspend fun heard(reads: CarScan, looksUp: Boolean = true): Scan {
+        if (looksUp && !onAdapter.isCallOnGuest) (reads.vin as? Reading.Read)?.let { lookUpIfNew(it.value) }
         onAdapter.answered(reads.vin)
         return Scan(now(), reads).withVinGivenBy(onAdapter.linked)
+    }
+
+    private suspend fun lookUpIfNew(vin: Vin) {
+        val saved = garage.load()
+        if (saved.carWith(vin) != null || onAdapter.decodeOf(vin) is VinDecode.Decoded) return
+        val decode = saved.cars.firstOrNull { it.vin == vin }?.decode
+            ?: withTimeoutOrNull(LOOK_UP_WITHIN) { decodeVin(vin) }
+            ?: VinDecode.Failed(LookupProblem.Unreachable)
+        onAdapter.lookedUp(vin, decode)
+        log("looked up the VIN of a car that is not in the garage: ${if (decode is VinDecode.Decoded) "Decoded" else decode}")
+    }
+
+    private suspend fun offer(scan: Scan, couldBe: List<SavedCar>): ScanState.NewCar {
+        val decode = scan.vin?.let(onAdapter::decodeOf)
+        val picked = garage.load().ownCar
+        val (clashing, open) = couldBe.partition { it.clashesWith(decode) }
+        val clashes = clashing.firstOrNull { it.vin == scan.vin } ?: clashing.firstOrNull { it.id == picked }
+        val likely = open.onlyOneLike(decode?.details)
+        return ScanState.NewCar(scan, open.sortedBy { it != likely } + listOfNotNull(clashes), decode?.details, likely, clashes)
     }
 
     private fun filesOnOwnCar(use: ScanUse, since: CallCarMark): Boolean {
@@ -131,7 +153,9 @@ class Scanning(
     suspend fun claim(car: CarId): ReadEnd? {
         val offer = current.value as? ScanState.NewCar ?: return null
         log("claimed by car ${car.value}")
-        return file(offer.scan, car)
+        return file(offer.scan, car, prepare = { before ->
+            before.fixMistypedVin(car, offer.vin).changeCar(car) { claimed -> offer.read?.let(claimed::trusting) ?: claimed }
+        })
     }
 
     suspend fun notMine(): ReadEnd.Looked? {
@@ -173,8 +197,8 @@ class Scanning(
     }
 
     private suspend fun readFor(ask: RefreshAsk, adapter: NearbyAdapter): Connection<ScanOutcome> = when (ask) {
-        RefreshAsk.Timer -> readOpenLink(adapter, refreshFrameWanted(ask))
-        is RefreshAsk.User -> read(adapter, garage.load().adapters[adapter.address], ScanAsks(refreshFrameWanted(ask)))
+        RefreshAsk.Timer -> readOpenLink(adapter, refreshFrameWanted())
+        is RefreshAsk.User -> read(adapter, garage.load().adapters[adapter.address], ScanAsks(refreshFrameWanted()))
     }
 
     private suspend fun readAndFile(adapter: NearbyAdapter, mark: EraseMark, ask: RefreshAsk): ScanNow =
@@ -216,9 +240,10 @@ class Scanning(
         val offersAgain = ask is RefreshAsk.User
         if (vin == null || vin == offeredVin && !offersAgain) return log("refresh dropped: no garage car takes it")
         val couldBe = (garage.load().receive(scan, null) as? Received.UnknownCar)?.couldBe.orEmpty()
+        val offer = offer(scan, couldBe)
         val offered = turn.withLock {
             val free = readsInFlight.value == 0 && current.value.let { it is ScanState.Idle || it is ScanState.Found || it is ScanState.Failed }
-            if (free) current.value = ScanState.NewCar(scan, couldBe)
+            if (free) current.value = offer
             free
         }
         if (offered) offeredVin = vin
@@ -259,8 +284,8 @@ class Scanning(
         garage.load().wantsFrame(vin, stored, onAdapter.targetOf(use, vin)?.let(FilingTarget::UserPicked))
     }
 
-    private fun refreshFrameWanted(ask: RefreshAsk) = FrameWanted { vin, stored ->
-        garage.load().let { it.wantsFrame(vin, stored, it.refreshTarget((vin as? Reading.Read)?.value, onAdapter.garageCarGiving(vin), ask)) }
+    private fun refreshFrameWanted() = FrameWanted { vin, stored ->
+        garage.load().let { it.wantsFrame(vin, stored, onAdapter.garageCarGiving(vin)?.let(FilingTarget::OnAdapter)) }
     }
 
     private suspend fun remembered(adapter: NearbyAdapter, profile: AdapterProfile, mark: EraseMark): Boolean =
@@ -281,7 +306,7 @@ class Scanning(
         if (received is Received.Saved) logOdometerWithoutVin(scan, received.car)
         current.value = when (received) {
             is Received.Saved -> ScanState.Found(received.car)
-            is Received.UnknownCar -> ScanState.NewCar(received.scan, received.couldBe)
+            is Received.UnknownCar -> offer(received.scan, received.couldBe)
         }
         return when (received) {
             is Received.Saved -> ReadEnd.Filed(received.car, scan)
@@ -299,5 +324,9 @@ class Scanning(
         log("failed: $problem")
         current.value = ScanState.Failed(problem, target)
         return ReadEnd.Failed(problem)
+    }
+
+    private companion object {
+        val LOOK_UP_WITHIN = 6.seconds
     }
 }

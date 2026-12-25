@@ -58,9 +58,9 @@ fun CodeLaneRow(lane: CodeLane, meaning: String, showMeaning: Boolean, window: H
 }
 
 @Composable
-fun EngineLightRow(spans: List<HealthSpan>, window: HealthWindow, modifier: Modifier = Modifier) {
+fun EngineLightRow(spans: List<HealthSpan>, onNow: Boolean, window: HealthWindow, modifier: Modifier = Modifier) {
     val warning = OttoTheme.colors.warning
-    val end = pluralStringResource(R.plurals.health_light_on, spans.size, spans.size)
+    val end = if (onNow) stringResource(R.string.health_on_now) else pluralStringResource(R.plurals.health_light_on, spans.size, spans.size)
     LaneRow(stringResource(R.string.health_light), OttoTheme.type.strong, end, spokenLight(spans, window), modifier) { Lane(spans.map { it to warning }, emptyList()) }
 }
 

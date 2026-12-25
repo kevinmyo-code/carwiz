@@ -50,4 +50,11 @@ class OdometerFormTest {
     fun aReadingTooFarAboveTheLastOneCarriesTheCheck() {
         assertEquals(OdometerFormRead.Ready(Miles(193_342), OdometerCheck.TooFarAboveLast(lastWeek)), read("193342"))
     }
+
+    @Test
+    fun aMileageFarAboveTheLastReadingIsTooHigh() {
+        assertEquals(true, mileageTooHigh("990,000", lastWeek, Units.UsCustomary, now))
+        assertEquals(false, mileageTooHigh("93,700", lastWeek, Units.UsCustomary, now))
+        assertEquals(false, mileageTooHigh("990,000", last = null, Units.UsCustomary, now))
+    }
 }

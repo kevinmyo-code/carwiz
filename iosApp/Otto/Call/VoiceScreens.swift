@@ -22,7 +22,7 @@ final class VoiceScreens: NSObject, PhoneScreens {
 
     func openHome() -> Bool { show(.home) }
 
-    func openAdapter() -> Bool { show(.adapter) }
+    func openAdapter() -> Bool { show(.adapter()) }
 
     func openSettings() -> Bool { show(.settings) }
 
@@ -80,7 +80,7 @@ final class VoiceScreens: NSObject, PhoneScreens {
     }
 
     func findAdapter() {
-        _ = show(.adapter)
+        _ = show(.adapter())
         if case .searching = garage.shown.scan { return }
         garage.scan(for: nil)
     }

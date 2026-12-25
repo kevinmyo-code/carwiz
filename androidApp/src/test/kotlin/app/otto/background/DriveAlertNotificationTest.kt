@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import app.otto.garage.DriveAlert
 import app.otto.garage.FuelBank
 import app.otto.garage.NewCode
+import app.otto.graph.AlertedCar
 import app.otto.model.Units
 import app.otto.obd.CodeKind
 import app.otto.obd.DebugLog
@@ -64,6 +65,22 @@ class DriveAlertNotificationTest {
     }
 
     @Test
+    fun anAlertNamesItsCar() {
+        allow()
+        app.postDriveAlert(overheating, AlertedCar("Truck", "Ford"), Units.Metric, log)
+        assertEquals("Truck", posted().single().extras.getString(NotificationCompat.EXTRA_SUB_TEXT))
+    }
+
+    @Test
+    fun takingDownTheHotAlertLeavesTheOthersUp() {
+        allow()
+        app.postDriveAlert(overheating, null, Units.Metric, log)
+        app.postDriveAlert(DriveAlert.CarWentSilent, null, Units.Metric, log)
+        app.takeDownHotEngineAlert()
+        assertEquals("Car stopped answering", posted().single().title())
+    }
+
+    @Test
     fun anAlertOttoSpeaksInTheCallPostsSilentlyAndOneHeDoesNotPostsWithSound() {
         allow()
         app.postDriveAlert(overheating, null, Units.Metric, log, silent = true)
@@ -86,7 +103,7 @@ class DriveAlertNotificationTest {
     @Test
     fun aNewMakerCodePostsTheMeaningForTheCarsMake() {
         allow()
-        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P1000"))), "Ford", Units.Metric, log)
+        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P1000"))), AlertedCar("Truck", "Ford"), Units.Metric, log)
         assertEquals("OBD System Readiness Test Not Complete. Source: a public Ford code list.", posted().single().text())
     }
 

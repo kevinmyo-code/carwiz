@@ -21,5 +21,5 @@ fun Garage.readTypedVin(id: CarId, text: String): TypedVin {
 
 fun Garage.typeVin(id: CarId, text: String): Garage {
     val typed = readTypedVin(id, text) as? TypedVin.Ready ?: return this
-    return changeCar(id) { if (it.vinSource == VinSource.Car) it else it.withVin(typed.vin) }
+    return changeCar(id) { if (it.vinSource == VinSource.Car) it else it.withVin(typed.vin) }.handingOver(typed.vin, id)
 }

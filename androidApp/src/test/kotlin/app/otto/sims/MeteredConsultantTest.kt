@@ -25,7 +25,7 @@ class MeteredConsultantTest {
 
     @Test
     fun aNewAnswerIsChargedAndAReusedOneIsFree() = runTest {
-        assertEquals(NanoUsd.ofUsd(0.02), spentOn(ConsultReply.Answered("The coil.", reused = false)))
+        assertEquals(NanoUsd.ofUsd(0.17), spentOn(ConsultReply.Answered("The coil.", reused = false)))
         assertEquals(NanoUsd.NONE, spentOn(ConsultReply.Answered("The coil.", reused = true)))
     }
 
@@ -37,15 +37,15 @@ class MeteredConsultantTest {
 
     @Test
     fun aLookThatMayHaveBeenBilledIsChargedAllThatWasHeld() = runTest {
-        assertEquals(NanoUsd.ofUsd(0.03), spentOn(ConsultReply.Failed("the backend answered 502")))
+        assertEquals(NanoUsd.ofUsd(0.20), spentOn(ConsultReply.Failed("the backend answered 502")))
         val lost = Consultant { throw SocketTimeoutException("timeout") }
         assertFailsWith<SocketTimeoutException> { MeteredConsultant(lost, TalkBudget(meter)).consult(request) }
-        assertEquals(NanoUsd.ofUsd(0.06), meter.spent)
+        assertEquals(NanoUsd.ofUsd(0.40), meter.spent)
     }
 
     @Test
     fun aLookThatDoesNotFitUnderTheCapIsNeverAskedFor() = runTest {
-        val budget = TalkBudget(SpendMeter(NanoUsd.ofUsd(0.029)))
+        val budget = TalkBudget(SpendMeter(NanoUsd.ofUsd(0.199)))
         val refused = assertIs<ConsultReply.Failed>(MeteredConsultant({ error("the look was asked for") }, budget).consult(request))
         assertContains(refused.reason, "cap is spent")
         assertNotNull(budget.refusal)

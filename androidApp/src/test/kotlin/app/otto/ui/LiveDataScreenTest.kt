@@ -4,9 +4,13 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import app.otto.garage.AdapterPlace
 import app.otto.garage.CallLive
 import app.otto.garage.LiveBoard
@@ -74,7 +78,7 @@ class LiveDataScreenTest {
 
     @Test
     fun aScreenThatReadsACarOutsideTheGarageSaysItIsAnotherCar() {
-        show(drive(AdapterPlace.UnknownCar))
+        show(drive(AdapterPlace.UnknownCar()))
         compose.onNodeWithText("7 values from another car, every second").assertExists()
     }
 
@@ -96,6 +100,18 @@ class LiveDataScreenTest {
     fun aPausedScreenOffersResume() {
         show(drive(), paused = true)
         compose.onNodeWithText("Resume").assertExists()
+        compose.onNodeWithText("Paused").assertExists()
+        compose.onNodeWithText("every second", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h500dp-xhdpi")
+    fun tappingAValueFurtherDownScrollsUpToTheBigGraph() {
+        show(drive())
+        compose.onNode(hasScrollAction()).performScrollToIndex(3)
+        compose.onNodeWithText("Low").assertIsNotDisplayed()
+        compose.onNodeWithText("Coolant").performClick()
+        compose.onNodeWithText("Low").assertIsDisplayed()
     }
 
     @Test

@@ -105,8 +105,7 @@ class GuestCallStartTest {
         compose.setContent {
             OttoTheme(dark = false) {
                 NewCarSheet(
-                    offer.vin,
-                    offer.couldBe,
+                    offer,
                     onClaim = {},
                     onAdd = {},
                     onJustCheck = { MainScope().launch { scanning.notMine()?.let { calls.start(AudioMode.ChatOnly, CallCar.Guest(checker.startWith(guestScan(it.scan, it.decode, Units.UsCustomary)))) } } },

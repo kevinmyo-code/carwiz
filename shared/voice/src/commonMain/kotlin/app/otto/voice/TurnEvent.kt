@@ -32,6 +32,8 @@ sealed interface TurnEvent {
 
     data object NoticeDue : Queued
 
+    data object CarMoved : Queued
+
     data object ToolsBack : Queued
 
     data object Held : Queued

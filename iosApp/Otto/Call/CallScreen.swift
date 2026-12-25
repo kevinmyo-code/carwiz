@@ -50,6 +50,11 @@ struct CallScreen: View {
                 .padding(.horizontal, OttoSpace.edge)
                 .padding(.top, OttoSpace.gutter)
         }
+        if let broken = shown.broken {
+            Banner(title: CallWords.broken(broken), line: CallWords.brokenLine(broken)) { EmptyView() }
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.top, OttoSpace.gutter)
+        }
         if mic != .allowed {
             MicNotice(access: mic, onOpenSettings: onOpenSettings)
                 .padding(.horizontal, OttoSpace.edge)

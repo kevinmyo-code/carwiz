@@ -80,7 +80,8 @@ fun accountViewModel(
     sync: StateFlow<SyncState> = MutableStateFlow(SyncState.Off),
     signOut: suspend () -> Boolean = link::signOut,
     addToAccount: suspend () -> Unit = {},
-) = AccountViewModel(link, sync, signOut, addToAccount, link::deleteAccount)
+    canSignIn: Boolean = true,
+) = AccountViewModel(link, sync, signOut, addToAccount, link::deleteAccount, canSignIn)
 
 fun accountLink(server: AccountServer, identity: IdentityTokens, store: AccountStore = MemoryAccountStore()) = AccountLink(
     server,

@@ -39,8 +39,9 @@
   .pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:8px; align-items:start; margin:8px 0; }
   .stack { table-layout:fixed; }
   .stack th:nth-child(-n+5) { width:16%; }
-  .requests th:nth-child(1), .requests th:nth-child(4) { width:11%; }
-  .requests th:nth-child(3) { width:28%; }
+  .requests th:nth-child(1), .requests th:nth-child(2), .requests th:nth-child(5) { width:13%; }
+  .requests th:nth-child(4) { width:11%; }
+  .requests th:nth-child(3) { width:25%; }
   @media (max-width: 760px) {
     .stack thead { display:none; }
     .stack tr { display:block; padding:8px 0; border-bottom:1px solid var(--quiet); }
@@ -59,6 +60,7 @@
   .line summary { cursor:pointer; }
   form { background:var(--card); border-radius:12px; padding:16px; display:flex; gap:8px; flex-wrap:wrap; }
   input { flex:1; min-width:200px; padding:10px; border-radius:8px; border:1px solid var(--muted); background:var(--sunk); color:var(--ink); font:inherit; }
+  input[type=checkbox] { flex:none; min-width:0; width:20px; height:20px; margin:0; }
   button { padding:10px 16px; border-radius:8px; border:0; background:var(--ink); color:var(--page); font:inherit; cursor:pointer; }
   button.link { background:none; color:var(--muted); padding:0; text-decoration:underline; font-size:13px; }
   a { color:inherit; }
@@ -127,10 +129,11 @@
 
     <h2>Tester requests</h2>
     <table class="stack requests">
-      <thead><tr><th>Asked</th><th>Name</th><th>Email</th><th>Phone</th><th>Car</th><th>Here as</th><th>Delete</th></tr></thead>
+      <thead><tr><th>Asked</th><th>Name</th><th>Email</th><th>Phone</th><th>Car</th><th>Here as</th><th>Asked again</th><th>Pick</th></tr></thead>
       <tbody id="tester-requests"></tbody>
     </table>
     <p class="muted">People who asked to join on the website. This list loads when the page opens. Reload the page to see new requests. Add an email to the tester list in Play Console, then send the invite yourself. <button class="link" id="copy-emails" type="button">Copy the Android emails</button></p>
+    <p class="muted">Asked again counts later requests with the same email. Only the first request is kept, so ask that person by email which answers are right. <button class="link" id="pick-all" type="button">Pick all</button> <button class="link" id="delete-picked" type="button">Delete the picked ones</button></p>
 
     <h2>Bills this month</h2>
     <div class="tiles" id="bills"></div>
@@ -187,10 +190,28 @@
 <script>
 (() => {
   const KEY = "otto-admin-key";
+  const KEY_SAVED_AT = "otto-admin-key-saved-at";
+  const KEY_KEPT_MS = 12 * 60 * 60 * 1000;
   const REFRESH_MS = 60000;
   const $ = (id) => document.getElementById(id);
   const dollars = (cents) => (cents < 0 ? "-$" : "$") + (Math.abs(cents) / 100).toFixed(2);
   const fineDollars = (cents) => Math.abs(cents) < 10 ? "$" + (cents / 100).toFixed(3) : dollars(cents);
+
+  function forgetKey() {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(KEY_SAVED_AT);
+  }
+
+  function saveKey(key) {
+    localStorage.setItem(KEY, key);
+    localStorage.setItem(KEY_SAVED_AT, Date.now());
+  }
+
+  function savedKey() {
+    const age = Date.now() - Number(localStorage.getItem(KEY_SAVED_AT));
+    if (age < 0 || age >= KEY_KEPT_MS) forgetKey();
+    return localStorage.getItem(KEY);
+  }
 
   function tile(parent, label, value, warn) {
     const box = document.createElement("div");
@@ -358,7 +379,7 @@
       lastPressed = button;
       button.disabled = true;
       try {
-        const call = await read("/call_transcripts/" + id, "call " + id, localStorage.getItem(KEY));
+        const call = await read("/call_transcripts/" + id, "call " + id, savedKey());
         button.textContent = label;
         if (lastPressed === button) showCall(call);
       } catch (failure) {
@@ -379,35 +400,63 @@
   let testerRequests = [];
   const androidEmails = () => testerRequests.filter((r) => r.phone === "Android").map((r) => r.email);
 
-  function deleteButton(request) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "link";
-    button.textContent = "Delete";
-    button.addEventListener("click", async () => {
-      if (button.textContent !== "Delete for good?") {
-        button.textContent = "Delete for good?";
-        return;
-      }
-      button.disabled = true;
+  const pickBoxes = () => [...$("tester-requests").querySelectorAll("input")];
+  const timesAgain = (count) => count === 0 ? "No" : count === 1 ? "Once" : count + " times";
+  let sureToDelete = false;
+
+  function showPicked() {
+    const picked = pickBoxes().filter((box) => box.checked).length;
+    sureToDelete = false;
+    $("delete-picked").hidden = !picked;
+    $("delete-picked").textContent = "Delete the picked ones (" + picked + ")";
+  }
+
+  function pickBox(request) {
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = request.id;
+    box.setAttribute("aria-label", "Pick the request of " + request.name);
+    box.addEventListener("change", showPicked);
+    return box;
+  }
+
+  async function deletePicked() {
+    const button = $("delete-picked");
+    if (!sureToDelete) {
+      sureToDelete = true;
+      button.textContent = "Delete for good?";
+      return;
+    }
+    button.disabled = true;
+    const gone = new Set();
+    let failed = false;
+    for (const box of pickBoxes().filter((one) => one.checked)) {
       try {
-        const answer = await fetch("/admin/tester_requests/" + request.id, { method: "DELETE", headers: { "X-Otto-Admin-Key": localStorage.getItem(KEY) } });
+        const answer = await fetch("/admin/tester_requests/" + box.value, { method: "DELETE", headers: { "X-Otto-Admin-Key": savedKey() } });
         if (!answer.ok) throw new Error("the backend answered " + answer.status);
-        renderTesterRequests(testerRequests.filter((r) => r.id !== request.id));
+        gone.add(box.value);
+        button.textContent = "Deleted " + gone.size;
       } catch (failure) {
-        button.disabled = false;
-        button.textContent = "Not deleted, try again";
+        failed = true;
+        break;
       }
-    });
-    return button;
+    }
+    button.disabled = false;
+    renderTesterRequests(testerRequests.filter((r) => !gone.has(String(r.id))));
+    if (failed) {
+      $("error").textContent = "Deleted " + gone.size + ", then stopped. Pick the rest and try again.";
+      $("error").hidden = false;
+    }
   }
 
   function renderTesterRequests(requests) {
     testerRequests = requests;
     fill($("tester-requests"), requests.map((r) => [
-      new Date(r.asked_at).toLocaleDateString(), r.name, r.email, r.phone, r.car_year + " " + r.car_make, r.reason ?? "Not said", deleteButton(r)
+      new Date(r.asked_at).toLocaleDateString(), r.name, r.email, r.phone, r.car_year + " " + r.car_make, r.reason ?? "Not said", timesAgain(r.asked_again), pickBox(r)
     ]), "Nobody has asked yet.");
     $("copy-emails").hidden = !androidEmails().length;
+    $("pick-all").hidden = !requests.length;
+    showPicked();
   }
 
   function chart(parent, title, days, field, format) {
@@ -541,12 +590,12 @@
   }
 
   async function load() {
-    const key = localStorage.getItem(KEY);
+    const key = savedKey();
     if (!key) return showSignIn();
     try {
       const answer = await fetch("/admin/metrics", { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
       if (answer.status === 404) {
-        localStorage.removeItem(KEY);
+        forgetKey();
         return showSignIn("That key was refused.");
       }
       if (!answer.ok) throw new Error("the backend answered " + answer.status);
@@ -585,7 +634,7 @@
     event.preventDefault();
     const key = $("key").value.trim();
     if (!key) return;
-    localStorage.setItem(KEY, key);
+    saveKey(key);
     $("key").value = "";
     notLoadedYet = loadedOnce;
     load();
@@ -595,13 +644,18 @@
     ["call-title", "call-facts", "call-lines"].forEach((part) => $(part).replaceChildren());
     lastPressed?.focus();
   });
+  $("pick-all").addEventListener("click", () => {
+    pickBoxes().forEach((box) => { box.checked = true; });
+    showPicked();
+  });
+  $("delete-picked").addEventListener("click", deletePicked);
   $("copy-emails").addEventListener("click", async () => {
     await navigator.clipboard.writeText(androidEmails().join(", "));
     $("copy-emails").textContent = "Copied";
     setTimeout(() => { $("copy-emails").textContent = "Copy the Android emails"; }, 2000);
   });
   $("forget").addEventListener("click", () => {
-    localStorage.removeItem(KEY);
+    forgetKey();
     showSignIn();
   });
 

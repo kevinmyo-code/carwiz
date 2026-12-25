@@ -31,12 +31,12 @@
 <body>
 <main>
   <h1>Check an Otto car history</h1>
-  <p class="muted">Pick the PDF that the seller sent you. This page says whether anyone changed it after Otto made it. The PDF stays on your device.</p>
+  <p class="muted">Pick the PDF that the seller sent you. This page says whether the file changed after it was sealed. The PDF stays on your device.</p>
   <input type="file" id="file" accept="application/pdf,.pdf">
   <label for="file" class="pick">Pick the PDF</label>
   <div id="result" role="status" aria-live="polite"></div>
   <div class="notes muted">
-    <p>An unchanged report can still hold a mistake. Otto did not check the entries that say Added by the owner.</p>
+    <p>An unchanged report can still be wrong. Otto did not check the entries that say Added by the owner.</p>
     <p>Compare the VIN in the report with the one on the car.</p>
   </div>
 </main>
@@ -96,9 +96,10 @@
   }
 
   const SHOWN = {
-    unchanged: found => ["good", "Nobody changed this report", [
+    unchanged: found => ["good", "This file was not changed", [
       `It is exactly as it was when it was sealed on ${when(found.sealed_at)}.`,
-      found.app_confirmed ? "It was sealed from a phone that runs the real Otto app." : "Otto could not confirm that the real Otto app made it, so ask the seller to show you the car in the app.",
+      "The seal does not show that what the report says is true. Check it against the car.",
+      found.app_confirmed ? "A phone that passed the check for the real Otto app asked for the seal." : "Otto could not confirm that a real Otto app asked for the seal, so ask the seller to show you the car in the app.",
     ]],
     changed: () => ["bad", "This report was changed", ["The file is not the one that Otto sealed. Ask the seller to send the original PDF from the app."]],
     unknown_seal: () => ["bad", "Otto does not know this seal", ["The seal is damaged, or it did not come from Otto. Ask the seller to make a new report in the app."]],

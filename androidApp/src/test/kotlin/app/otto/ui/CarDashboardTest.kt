@@ -368,4 +368,10 @@ class CarDashboardTest {
         askToDelete(synced = true)
         compose.onNodeWithText("You're signed in, so this happens on all your phones.").assertExists()
     }
+
+    @Test
+    fun aHotEngineIsSaidOnTheCarsPage() {
+        compose.setContent { OttoTheme { OwnCarShown(car("GTI"), hotAt = 118.0) } }
+        find("Engine running hot")
+    }
 }

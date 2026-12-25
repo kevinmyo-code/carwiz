@@ -44,12 +44,14 @@ class AdapterPlaceTest {
     }
 
     @Test
-    fun aVinOfNoGarageCarIsAnUnknownCarUnlessThePickedCarHasNoVinYet() = runTest {
+    fun aVinOfNoGarageCarIsAnUnknownCarThatMayBeThePickedCarWhenThatOneHasNoVin() = runTest {
         picked(gti)
         gives(strangersVin)
-        assertEquals(AdapterPlace.UnknownCar, onAdapter.place())
+        assertEquals(AdapterPlace.UnknownCar(), onAdapter.place())
         saved.update { it.select(wagon) }
-        assertEquals(AdapterPlace.PickedCar, onAdapter.place())
+        assertEquals(AdapterPlace.NotReadYet, onAdapter.place())
+        onAdapter.lookedUp(strangersVin, VinDecode.Failed(LookupProblem.Unreachable))
+        assertEquals(AdapterPlace.UnknownCar(mayBePicked = true), onAdapter.place())
     }
 
     @Test
@@ -187,7 +189,7 @@ class AdapterPlaceTest {
         gives(corollaVin)
         assertEquals(inTheGarageCar(gti), placeFor(accord))
         gives(strangersVin)
-        assertEquals(AdapterPlace.UnknownCar, placeFor(accord))
+        assertEquals(AdapterPlace.UnknownCar(), placeFor(accord))
     }
 
     @Test
@@ -196,7 +198,7 @@ class AdapterPlaceTest {
         assertEquals(AdapterPlace.PickedCar, placeFor(gti))
         assertEquals(AdapterPlace.NotReadYet, placeFor(wagon))
         gives(strangersVin)
-        assertEquals(AdapterPlace.UnknownCar, placeFor(wagon))
+        assertEquals(AdapterPlace.UnknownCar(), placeFor(wagon))
     }
 
     @Test

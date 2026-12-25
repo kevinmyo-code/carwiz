@@ -63,7 +63,7 @@ class ConsultTalkTest {
     fun aVinSpokenOrTypedIsLeftOutAndTheRestOfTheLineStays() = runTest {
         val answerer = answerer(says("Got it."), says("Got it."), listOf(consult), says("Done."))
         answerer.answer(ModelMessage.UserSaid("The VIN is 1HGCM82633A004352, and it shakes.")).words()
-        answerer.answer(ModelMessage.UserSaid("Again, 1HGCM 82633 A004352.")).words()
+        answerer.answer(ModelMessage.UserSaid("Again, 1HGCM  82633\nA004352.")).words()
         assertEquals(listOf("The VIN is , and it shakes.", "Got it.", "Again, .", "Got it.", askedDeeper), answerer.consultTalk().map { it.said })
     }
 

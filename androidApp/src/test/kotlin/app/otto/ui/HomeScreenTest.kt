@@ -69,7 +69,7 @@ class HomeScreenTest {
     private val truck = car("Weekend truck")
     private val corolla = car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)).drivenTo(84_210)
 
-    private fun show(car: HomeCar, cars: List<SavedCar> = listOf(daily, truck), notMine: HomeCar.Another? = car as? HomeCar.Another, callLive: Boolean = false, rateAsk: RateAsk? = null) = compose.setContent {
+    private fun show(car: HomeCar, cars: List<SavedCar> = listOf(daily, truck), notMine: HomeCar.Another? = car as? HomeCar.Another, callLive: Boolean = false, rateAsk: RateAsk? = null, otherCar: SavedCar? = null) = compose.setContent {
         OttoTheme {
             HomeScreen(
                 cars = cars,
@@ -80,6 +80,7 @@ class HomeScreenTest {
                 adapter = AdapterLamp.NoAdapter,
                 scan = ScanState.Idle,
                 checkActions = noCheckActions,
+                otherCar = otherCar,
                 rateAsk = rateAsk,
                 onRate = { ask, rating -> rated += ask to rating },
                 onBuildOfferClosed = { taps += "offer closed ${it.value}" },
@@ -135,6 +136,14 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("Close").performScrollTo().performClick()
         val whys = listOf(BadCallWhy.Misheard, BadCallWhy.WrongDiagnosis, BadCallWhy.TooSlow, BadCallWhy.SomethingElse, BadCallWhy.NotSaid)
         assertEquals<List<Pair<RateAsk, CallRating>>>(whys.map { whatWentWrong to CallRating.Bad(it) }, rated)
+    }
+
+    @Test
+    fun theCarOnTheAdapterIsOfferedWhileAnotherIsPicked() {
+        show(HomeCar.Own(daily), otherCar = truck)
+        compose.onNodeWithText("Adapter in Weekend truck").assertExists()
+        compose.onNodeWithText("Switch").performClick()
+        assertEquals(listOf<Route>(Route.Car(truck.id)), went)
     }
 
     @Test
@@ -358,7 +367,7 @@ class HomeScreenTest {
             shown = lamp
             compose.onNodeWithContentDescription(word).performClick()
         }
-        assertEquals(List<Route>(words.size) { Route.Adapter }, went)
+        assertEquals(List<Route>(words.size) { Route.Adapter() }, went)
     }
 
     @Test

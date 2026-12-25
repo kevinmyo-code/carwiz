@@ -23,7 +23,7 @@ class GarageAdapterSetup(
 
     fun resultOf(step: GuidedStep): SetupResult = when (step) {
         is GuidedStep.FirstRead -> connected(step, garage()?.car(step.car))
-        is GuidedStep.NeedsName -> SetupResult.NeedsName(step.adapter?.name, step.codes?.map { carCode(it.code, null) })
+        is GuidedStep.NeedsName -> SetupResult.NeedsName(step.adapter?.name, step.codes?.map { carCode(it.code, null) }, step.found?.let(::unknownCar))
         is GuidedStep.CodesNotRead -> SetupResult.Stopped(SetupStop.CodesNotRead)
         is GuidedStep.NoneLikely -> SetupResult.Stopped(SetupStop.NoneNamedLikeAnAdapter)
         is GuidedStep.Stopped -> SetupResult.Stopped(stopFor(step.problem))

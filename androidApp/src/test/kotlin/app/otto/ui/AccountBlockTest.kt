@@ -46,9 +46,9 @@ class AccountBlockTest {
     private val sync = MutableStateFlow(SyncState.Off)
     private var added = 0
 
-    private fun show(saved: Account? = null) {
+    private fun show(saved: Account? = null, canSignIn: Boolean = true) {
         store.saved = saved?.saved()
-        val viewModel = accountViewModel(accountLink(server, identity, store), sync, addToAccount = { added++ })
+        val viewModel = accountViewModel(accountLink(server, identity, store), sync, addToAccount = { added++ }, canSignIn = canSignIn)
         compose.setContent {
             val view by viewModel.view.collectAsStateWithLifecycle()
             OttoTheme {
@@ -90,6 +90,13 @@ class AccountBlockTest {
         val account = compose.onNodeWithText("Account").getUnclippedBoundsInRoot().top
         val pastCalls = compose.onNodeWithText("Past calls").getUnclippedBoundsInRoot().top
         assertTrue(account < pastCalls)
+    }
+
+    @Test
+    fun aBuildThatCannotSignInShowsNoAccountBlock() {
+        show(canSignIn = false)
+        compose.onNodeWithText("Continue with Google").assertDoesNotExist()
+        compose.onNodeWithText("Past calls").assertExists()
     }
 
     @Test

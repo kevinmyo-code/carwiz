@@ -13,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
@@ -21,6 +22,7 @@ class ClipsAheadTest {
     private val log = mutableListOf<String>()
     private val voice = MutableStateFlow(OttoVoice.Standard)
     private val loads = mutableListOf<OttoVoice>()
+    private val decoded = mutableListOf<OttoVoice>()
     private var unreadable = false
 
     private fun fillerIn(voice: OttoVoice) = Clip("${voice.key}_filler", "One sec.")
@@ -30,7 +32,7 @@ class ClipsAheadTest {
     private fun TestScope.clips() = ClipsAhead(CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)), VoiceLog { log += it }, voice, Random(1)) { voice ->
         loads += voice
         check(!unreadable) { "ring.m4a decoded to no audio" }
-        FixedClips(mapOf(ClipKind.Filler to listOf(fillerIn(voice))), mapOf(fillerIn(voice).id to audioIn(voice)))
+        FixedClips(mapOf(ClipKind.Filler to listOf(fillerIn(voice))), mapOf(fillerIn(voice).id to lazy { audioIn(voice).also { decoded += voice } }))
     }
 
     private fun CallClips.filler() = picker.next(ClipKind.Filler)
@@ -44,6 +46,18 @@ class ClipsAheadTest {
         assertEquals(fillerIn(OttoVoice.Standard), waiting.await().filler())
         assertEquals(fillerIn(OttoVoice.Standard), clips.decoded().filler())
         assertEquals(listOf(OttoVoice.Standard), loads)
+    }
+
+    @Test
+    fun aCallIsReadyBeforeAnySoundIsDecodedAndTheRestDecodesInTheBackground() = runTest {
+        val clips = clips()
+        val decodedWhenReady = async(UnconfinedTestDispatcher(testScheduler)) {
+            clips.ready()
+            decoded.toList()
+        }
+        assertEquals(emptyList(), decodedWhenReady.await())
+        runCurrent()
+        assertEquals(listOf(OttoVoice.Standard), decoded)
     }
 
     @Test

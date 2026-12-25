@@ -105,7 +105,7 @@ private fun checkedCarView(check: CarCheck.Known, callLive: Boolean, units: Unit
         fix = check.headlineFix(callLive)?.name,
         differingVins = (headline as? CheckHeadline.VinsDiffer)?.let { DifferingVinsView(it.typed.value, it.fromCar.value, canFix = check.canFixMismatch(callLive)) },
         canKeepVin = guest.vin != null,
-        vinSays = vinSaysView(guest),
+        vinSays = vinSaysView(check, callLive),
         carSays = carSaysView(guest, units),
         reports = checkReportsView(check.model),
         asksReason = check.canEdit(callLive) && check.reason == GuestReason.Other,

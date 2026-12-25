@@ -26,6 +26,8 @@ internal object AppControlWords {
     const val SETTING_STUCK = "Not done: the setting did not change."
     const val REMEMBER_OFF_ASK = "Nothing has changed yet. Tell the user that you would stop using your notes from past calls and take no new ones, " +
         "and that calls you have no notes from yet stay without. Then ask if they want that. $CALL_AGAIN"
+    const val HELP_IMPROVE_ON_ASK = "Nothing has changed yet. Tell the user that the text of later calls, car and repair data, and logs would go to the app's server " +
+        "to improve it, and that they can turn it off at any time. Then ask if they want that. $CALL_AGAIN"
     const val RATE_AFTER = "Not done: a call can only be rated after it ends. The home screen may then ask how it went, and the user taps the answer there."
 
     fun opened(screen: AskedScreen): String = opened(screen.wire)

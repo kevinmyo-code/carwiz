@@ -23,6 +23,7 @@ import app.otto.garage.LogbookFormRead
 import app.otto.garage.MaintenanceSummary
 import app.otto.garage.SavedCar
 import app.otto.garage.fixProblems
+import app.otto.garage.logbook
 import app.otto.garage.serviceDue
 import app.otto.garage.summary
 import app.otto.model.CarId
@@ -65,7 +66,7 @@ fun MaintenanceScreen(
             item { UpcomingService(due, units, ticked, onTick = { ticked = it }, onAdd = { logging = true }) }
             item {
                 ListBlock {
-                    OpenRow(stringResource(R.string.logbook), entryCount(car.maintenance.entries.size), onOpenLogbook)
+                    OpenRow(stringResource(R.string.logbook), entryCount(remember(car) { car.logbook(TimeZone.currentSystemDefault()).size }), onOpenLogbook)
                     Rule()
                     OpenRow(stringResource(R.string.service_intervals), stringResource(R.string.maintenance_intervals_line), onOpenIntervals)
                     Rule()
@@ -76,9 +77,9 @@ fun MaintenanceScreen(
     }
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     if (reading) OdometerSheet(car.odometers.lastRead, units, onSave = { onOdometer(it); reading = false }, onDismiss = { reading = false })
-    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false }, car.fixProblems())
+    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false }, car.odometers.lastRead, car.fixProblems())
     ticked?.let { item ->
-        LogbookEntrySheet(LogbookStart.ServiceDone(item, car.odometers.current?.miles), today, units, onSave = { onLog(it); ticked = null }, onDismiss = { ticked = null })
+        LogbookEntrySheet(LogbookStart.ServiceDone(item, car.odometers.current?.miles), today, units, onSave = { onLog(it); ticked = null }, onDismiss = { ticked = null }, car.odometers.lastRead)
     }
 }
 

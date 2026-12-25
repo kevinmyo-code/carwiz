@@ -25,6 +25,7 @@ import app.otto.garage.LogbookFormRead
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceWork
 import app.otto.model.Units
@@ -49,6 +50,7 @@ fun LogbookEntryScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     problems: List<FixProblem> = emptyList(),
+    lastOdometer: OdometerReading? = null,
 ) {
     var sheet by rememberSaveable { mutableStateOf<EntrySheet?>(null) }
     LaunchedEffect(sheet) { onEditing(sheet == EntrySheet.Edit) }
@@ -74,6 +76,7 @@ fun LogbookEntryScreen(
             units,
             onSave = { onEdit(it); sheet = null },
             onDismiss = { sheet = null },
+            lastOdometer = lastOdometer,
             problems = problems,
         )
         EntrySheet.Delete -> DeleteSheet(

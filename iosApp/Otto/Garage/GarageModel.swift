@@ -153,8 +153,13 @@ final class GarageModel: ObservableObject {
 
     func saveOdometer(_ typed: String, for car: GarageShown.Car) {
         guard let source = car.source else { return }
-        garage.saveOdometer(car: source, typed: typed)
-        logbookChanged(MaintenanceWords.odometerSaved)
+        let carWins = garage.saveOdometer(car: source, typed: typed)
+        logbookChanged(carWins ? Words.odometerSavedCarWins : MaintenanceWords.odometerSaved)
+    }
+
+    func mileageTooHigh(_ typed: String, for car: GarageShown.Car) -> Bool {
+        guard let source = car.source else { return false }
+        return garage.mileageTooHigh(car: source, typed: typed)
     }
 
     func answerRepair(_ ask: RepairAsk, _ worked: RepairWorked, for car: GarageShown.Car) {

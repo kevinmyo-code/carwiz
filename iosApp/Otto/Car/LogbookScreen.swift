@@ -4,6 +4,7 @@ struct LogbookScreen: View {
     let car: GarageShown.Car
     let distanceSymbol: String
     let wrongLogbookFields: (LogbookEntry) -> Set<String>
+    let mileageTooHigh: (String) -> Bool
     let onLog: (LogbookEntry) -> Void
     let onOpen: (LoggedService.Stored) -> Void
     let onShare: () -> Void
@@ -19,7 +20,7 @@ struct LogbookScreen: View {
                     Spacer(minLength: 0)
                     TonalButton(text: ShareHistoryWords.share, wide: false, action: onShare)
                 }
-                ScreenTitle(Words.logbook, line: LogbookWords.titleLine(car.name, entries: car.maintenance.log.count))
+                ScreenTitle(Words.logbook, line: LogbookWords.titleLine(car.name, entries: car.maintenance.logbook.rowCount))
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         if !logbook.all.lines.isEmpty {
@@ -40,6 +41,7 @@ struct LogbookScreen: View {
                     purpose: .add,
                     distanceSymbol: distanceSymbol,
                     wrongFields: wrongLogbookFields,
+                    mileageTooHigh: mileageTooHigh,
                     onSave: { entry in
                         adding = false
                         onLog(entry)

@@ -54,13 +54,14 @@ fun HomeScreen(
     onGo: (Route) -> Unit,
     onShown: () -> Unit,
     modifier: Modifier = Modifier,
+    otherCar: SavedCar? = null,
     ownCar: OwnCarPage,
 ) {
     WhenShown(onShown)
     Column(modifier) {
         HomeTopBar(cars, car, notMine, callLive, adapter, onGo)
         val body = Modifier.fillMaxWidth().weight(1f)
-        val asks = homeAsk(car, rateAsk, onRate, onBuildOfferClosed).takeUnless { callLive }
+        val asks = homeAsk(car, otherCar, rateAsk, onGo, onRate, onBuildOfferClosed).takeUnless { callLive }
         if (car is HomeCar.Own) {
             key(car.car.id) { ownCar(car.car, asks, body) }
         } else {
@@ -89,7 +90,7 @@ private fun HomeTopBar(cars: List<SavedCar>, car: HomeCar, notMine: HomeCar.Anot
         } else {
             CarNames(cars, car, notMine, onGo, onAddCar = { onGo(Route.AddCar) }.takeUnless { callLive }, start)
         }
-        AdapterLampButton(adapter, onClick = { onGo(Route.Adapter) })
+        AdapterLampButton(adapter, onClick = { onGo(Route.Adapter()) })
         IconButton(onClick = { onGo(Route.Settings) }) {
             Icon(OttoIcons.Settings, contentDescription = stringResource(R.string.settings), tint = OttoTheme.colors.ink)
         }
@@ -108,7 +109,15 @@ private fun OnlyCarName(name: String, modifier: Modifier = Modifier) {
     )
 }
 
-private fun homeAsk(car: HomeCar, rateAsk: RateAsk?, onRate: (RateAsk, CallRating) -> Unit, onBuildOfferClosed: (CarId) -> Unit): (@Composable () -> Unit)? {
+private fun homeAsk(
+    car: HomeCar,
+    otherCar: SavedCar?,
+    rateAsk: RateAsk?,
+    onGo: (Route) -> Unit,
+    onRate: (RateAsk, CallRating) -> Unit,
+    onBuildOfferClosed: (CarId) -> Unit,
+): (@Composable () -> Unit)? {
+    if (otherCar != null && car is HomeCar.Own) return { SwitchCarBlock(otherCar.name, onSwitch = { onGo(Route.Car(otherCar.id)) }) }
     if (rateAsk != null) return { CallRatingBlock(rateAsk.question, onRate = { onRate(rateAsk, it) }) }
     val own = (car as? HomeCar.Own)?.car ?: return null
     val facts = own.buildFactsToTell() ?: return null

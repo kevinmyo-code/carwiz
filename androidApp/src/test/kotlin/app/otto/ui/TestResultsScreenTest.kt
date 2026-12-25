@@ -23,8 +23,9 @@ class TestResultsScreenTest {
     val compose = createComposeRule()
 
     private var readAgain = 0
+    private var adapterOpened = 0
 
-    private fun show(shown: TestResultsShown) = compose.setContent { OttoTheme { TestResultsScreen(shown, onReadAgain = { readAgain++ }, onBack = {}) } }
+    private fun show(shown: TestResultsShown) = compose.setContent { OttoTheme { TestResultsScreen(shown, onReadAgain = { readAgain++ }, onAdapter = { adapterOpened++ }, onBack = {}) } }
 
     private fun show(results: TestResults) = show(TestResultsShown.Shown(results, canReadAgain = true))
 
@@ -37,6 +38,13 @@ class TestResultsScreenTest {
     private fun assertLine(text: String) {
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
         compose.onNodeWithText(text).assertExists()
+    }
+
+    @Test
+    fun withoutAnAdapterThePageOpensTheAdapterPage() {
+        show(TestResultsShown.Shown(TestResults.Unavailable("the adapter is not connected"), canReadAgain = false))
+        compose.onNodeWithText("OBD adapter").performClick()
+        assertEquals(1, adapterOpened)
     }
 
     @Test

@@ -83,7 +83,7 @@ class GuidedConnect(
     private fun firstRead(adapter: NearbyAdapter, scan: Scan, car: CarId, picked: CarId?): GuidedStep =
         scan.storedCodes()?.let { GuidedStep.FirstRead(adapter, it, car, switchedCar = picked != null && picked != car) } ?: GuidedStep.CodesNotRead(adapter)
 
-    private fun needsName(adapter: NearbyAdapter?, scan: Scan): GuidedStep = GuidedStep.NeedsName(adapter, scan.storedCodes())
+    private fun needsName(adapter: NearbyAdapter?, scan: Scan): GuidedStep = GuidedStep.NeedsName(adapter, scan.storedCodes(), scanning.onAdapter.place() as? AdapterPlace.UnknownCar)
 
     private fun Scan.storedCodes(): List<ActiveCode>? = if (reads.stored is Reading.Read) reads.activeCodes() else null
 

@@ -22,7 +22,9 @@ enum GarageShot {
         "bluetoothoff": .addCar(.failed(problem: "BluetoothOff")),
         "notallowed": .addCar(.failed(problem: "NotAllowed")),
         "noadapter": .addCar(.failed(problem: "NoAdapterFound")),
-        "newcar": .home(with(scan: .idle, newCar: GarageShown.NewCar(vin: "1HGCM82633A004352", couldBe: []))),
+        "newcar": .home(with(scan: .idle, newCar: GarageShown.NewCar(vin: "1HGCM82633A004352", addIsMain: true, couldBe: []))),
+        "newcar-clash": .home(with(scan: .idle, newCar: otherTruck)),
+        "homeswitch": .home(adapterInTheTruck),
         "addcar": .addCar(.idle),
         "firstrun": .firstRun,
         "homecar": .home(connected),
@@ -189,6 +191,23 @@ enum GarageShot {
         codesRead: true,
         monitors: LastScan.Monitors(complete: 5, supported: 5, rows: [])
     )
+
+    private static let otherTruck = GarageShown.NewCar(
+        vin: "1FTEW1EG0GFA00001",
+        readAs: "2016 Ford F-150",
+        clashesWith: "Daily driver",
+        mayBeSaved: true,
+        couldBe: [
+            GarageShown.CouldBe(id: "c2", name: "Weekend car", mistyped: false, main: true, source: nil),
+            GarageShown.CouldBe(id: "c1", name: "Daily driver", mistyped: false, source: nil),
+        ]
+    )
+
+    private static let adapterInTheTruck: GarageShown = {
+        var shown = connected
+        shown.otherCar = GarageShown.OtherCar(id: "c2", name: "Weekend car")
+        return shown
+    }()
 
     private static let photographed: GarageShown.Car = {
         var car = cars[0]

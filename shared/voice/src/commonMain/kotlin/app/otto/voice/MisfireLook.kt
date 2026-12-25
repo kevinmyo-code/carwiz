@@ -42,7 +42,7 @@ data class MisfireLook(val code: String, val heading: String, val sketch: Sketch
                 },
             )
             is MisfireSpot.Several -> listOf(
-                MisfireStep(null, "More than one cylinder, so one bad coil is less likely", "Look for a vacuum leak or low fuel pressure, then worn spark plugs."),
+                MisfireStep(null, "More than one cylinder, so one bad coil is less likely", "Check the spark plugs first, then look for a vacuum leak or low fuel pressure."),
             )
         }
 

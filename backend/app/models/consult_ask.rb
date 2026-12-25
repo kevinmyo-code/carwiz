@@ -1,5 +1,5 @@
 class ConsultAsk < Data.define(:why, :question, :car, :codes, :facts, :talk)
-  WHY = %w[user_asked offer_after_codes offer_after_pushback offer_after_hard_case].freeze
+  WHY = %w[user_asked offer_after_codes offer_after_pushback offer_after_hard_case offer_in_own_words].freeze
   CODE = /\A[PCBU][0-9A-F]{4}\z/
   MOST_CODES = 50
   CAR_CHARACTERS = 100

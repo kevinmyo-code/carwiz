@@ -33,6 +33,7 @@ extension Words {
     static let takeTitle = "Car transfer"
     static let takeIntro = "The seller sent you this car's history."
     static let takeOpening = "Opening link"
+    static let takeAdded = "Car added"
     static let takeNoVin = "No VIN from the seller"
     static let takeCompare = "Compare the VIN with the one on the car. The seller typed in the services and repairs, and Otto did not check them."
     static func takeEntries(_ count: some BinaryInteger) -> String { count == 1 ? "\(count) service or repair" : "\(count) services and repairs" }

@@ -30,11 +30,13 @@ import app.otto.garage.LogbookFormRead
 import app.otto.garage.LogbookWork
 import app.otto.garage.edit
 import app.otto.garage.mileageText
+import app.otto.garage.mileageTooHigh
 import app.otto.garage.read
 import app.otto.garage.shown
 import app.otto.model.DoneWhen
 import app.otto.model.EntryDetails
 import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import app.otto.model.RepairKind
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
@@ -43,6 +45,7 @@ import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -65,6 +68,7 @@ fun LogbookEntrySheet(
     units: Units,
     onSave: (LogbookFormRead.Ready) -> Unit,
     onDismiss: () -> Unit,
+    lastOdometer: OdometerReading?,
     problems: List<FixProblem> = emptyList(),
 ) {
     val start = startForm(use, today, units)
@@ -120,7 +124,11 @@ fun LogbookEntrySheet(
             { mileage = it },
             label = stringResource(R.string.logbook_mileage),
             isError = mileageWrong,
-            help = if (mileageWrong) stringResource(R.string.logbook_mileage_wrong) else null,
+            help = when {
+                mileageWrong -> stringResource(R.string.logbook_mileage_wrong)
+                mileageTooHigh(mileage, lastOdometer, units, Clock.System.now()) -> stringResource(R.string.odometer_far_above)
+                else -> null
+            },
             unit = units.distance.symbol,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )

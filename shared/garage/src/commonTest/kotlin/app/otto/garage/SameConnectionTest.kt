@@ -120,7 +120,9 @@ class SameConnectionTest {
         saved.update { it.add(truck, "Truck") }
         carAnswers(ScanOutcome.Scanned(cloneProfile, carScan(corollaVin)))
         assertIs<ReadEnd.Looked>(scanning.read(dongle, guest))
+        assertEquals(AdapterPlace.GuestCar, scanning.onAdapter.place())
         scanning.onAdapter.forget()
-        assertIs<ReadEnd.Filed>(scanning.read(dongle, target = truck))
+        scanning.read(dongle, target = truck)
+        assertIs<AdapterPlace.UnknownCar>(scanning.onAdapter.place())
     }
 }

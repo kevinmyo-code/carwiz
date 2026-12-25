@@ -41,6 +41,8 @@ class CallViewModel(
     private val onScreen = MutableStateFlow(current.onACall)
     private var carAsked: CallCar = CallCar.Garage
     private var askedAbout: CallAsk? = null
+    var notificationsNotAsked: Boolean = false
+        private set
 
     val shown: StateFlow<Boolean> = onScreen.asStateFlow()
 
@@ -70,6 +72,7 @@ class CallViewModel(
             screen.copy(muted = muted, voiceMode = voiceMode, bluetooth = ask)
         }.combine(call.deck) { screen, deck -> screen.copy(deck = deck) }
             .combine(call.stop) { screen, stop -> screen.copy(stop = stop) }
+            .combine(call.broken) { screen, broken -> screen.copy(broken = broken) }
 
     fun start(mode: AudioMode, car: CallCar = CallCar.Garage, ask: CallAsk? = null) {
         photoTrouble.value = null
@@ -90,7 +93,8 @@ class CallViewModel(
         held.value = null
     }
 
-    fun askedToCall(car: CallCar, ask: CallAsk?) {
+    fun askedToCall(car: CallCar, ask: CallAsk?, onlyForMic: Boolean = false) {
+        notificationsNotAsked = onlyForMic
         carAsked = car
         askedAbout = ask
     }

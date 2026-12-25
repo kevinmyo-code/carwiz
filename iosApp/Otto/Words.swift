@@ -133,7 +133,7 @@ enum Words {
     static let scanMissedAnotherCar = "The adapter is reading a different car, so this car's codes did not change."
     static let scanMissedVinNotRead = "The car did not give its VIN, so Otto can't tell if it is this one. Forget the adapter on the OBD adapter page, then scan this car."
     static let freezeFrameTitle = "Freeze frame"
-    static let freezeFrameMoment = "Readings"
+    static let freezeFrameMoment = "Readings when the code set"
     static func freezeFrameReadIdle(_ a1: some CustomStringConvertible) -> String { "Idling when the code set. Scanned \(a1)." }
     static func freezeFrameReadDriving(_ a1: some CustomStringConvertible) -> String { "Driving when the code set. Scanned \(a1)." }
     static func freezeFrameReadUnknown(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)." }
@@ -187,6 +187,8 @@ enum Words {
     static let odometerFarAbove = "Too far above the last reading. Check it, then save."
     static let odometerNotNow = "Not now"
     static let odometerSaved = "Odometer saved"
+    static let odometerSavedCarWins = "Saved. Otto goes by the car's reading."
+    static func odometerCarWins(_ a1: some CustomStringConvertible) -> String { "You entered \(a1). Otto goes by the car's reading." }
     static let maintenanceUpcoming = "Upcoming service"
     static func maintenanceMarkDone(_ a1: some CustomStringConvertible) -> String { "Mark \(a1) done" }
     static let serviceNoRecord = "No record yet"
@@ -257,6 +259,7 @@ enum Words {
     static let monitorComplete = "Ready"
     static let monitorIncomplete = "Not ready"
     static let liveData = "Live data"
+    static let livePaused = "Paused"
     static func liveReading(_ count: some BinaryInteger) -> String { count == 1 ? "\(count) value from the car, every second" : "\(count) values from the car, every second" }
     static func liveReadingAnotherCar(_ count: some BinaryInteger) -> String { count == 1 ? "\(count) value from another car, every second" : "\(count) values from another car, every second" }
     static func liveReadingNamedCar(_ count: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { count == 1 ? "\(count) value from another car, \(a2), every second" : "\(count) values from another car, \(a2), every second" }
@@ -363,9 +366,17 @@ enum Words {
     static let newCarBodyNoVin = "The car didn't give its VIN. Name the car to add it with this scan."
     static func newCarPick(_ a1: some CustomStringConvertible) -> String { "VIN \(a1) is new. If you already have this car, pick it to save the VIN and scan to it." }
     static let newCarPickNoVin = "The car didn't give its VIN. If you already have this car, pick it to save the scan to it."
+    static func newCarMistyped(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "VIN \(a1) is one character off the VIN you typed for \(a2). If this is that car, pick it to fix the VIN." }
+    static let newCarTitleClash = "Different car"
+    static func newCarClash(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "The VIN says \(a1). That doesn't match \(a2). Pick the right car or add a new one." }
+    static func newCarRead(_ a1: some CustomStringConvertible) -> String { "The VIN says \(a1). Name the car to add it with this scan." }
+    static func newCarReadPick(_ a1: some CustomStringConvertible) -> String { "The VIN says \(a1). If you already have this car, pick it to save the VIN and scan to it." }
+    static func adapterInCar(_ a1: some CustomStringConvertible) -> String { "Adapter in \(a1)" }
+    static let switchCar = "Switch"
     static func newCarIsMine(_ a1: some CustomStringConvertible) -> String { "My \(a1)" }
     static let newCarAddNew = "New car"
     static let newCarJustCheck = "Other car, don't save"
+    static let newCarJustCheckHelp = "Otto keeps nothing about it, so it can ask again after a restart."
     static let add = "Add"
     static let notNow = "Not now"
     static let callOtto = "Call Otto"
@@ -409,6 +420,10 @@ enum Words {
     static let callApp = "App"
     static let callEnded = "Call ended"
     static let callDropped = "Call dropped"
+    static let callNeverConnected = "Couldn't connect to Otto"
+    static let callNeverConnectedLine = "Check your connection, then call again."
+    static let callBrokeOff = "Something went wrong on this call"
+    static let callBrokeOffLine = "Call Otto again."
     static let callAccountStopped = "Otto can't talk right now"
     static let callAccountTryLater = "Try again in a little while."
     static let callAccountAppUnconfirmed = "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again."
@@ -556,7 +571,7 @@ enum Words {
     static let deleteMyData = "Delete my data"
     static let deleteMyDataAbout = "Deletes your cars, scans, past calls and notes from this phone, and what Otto's server keeps about this phone."
     static let deleteMyDataTitle = "Delete my data?"
-    static let deleteMyDataBody = "Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone's install, voice turn records, uploaded call transcripts, diagnostic logs, diagnoses and fix results from Otto's server. Your appearance, Help improve Otto and Call memory settings stay."
+    static let deleteMyDataBody = "Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone's install, voice turn records, uploaded call transcripts, diagnostic logs, diagnoses and fix results from Otto's server. A car transfer link that nobody has opened stops working. Your appearance, Help improve Otto and Call memory settings stay."
     static let deleteMyDataAccountStays = "Your account keeps its copy of your cars and notes. Delete my account deletes that copy."
     static let deletingMyData = "Deleting"
     static let deleteUploads = "Delete my uploaded transcripts"
@@ -640,8 +655,8 @@ enum Words {
     static let memoryNotChanged = "Couldn't change the notes. Try again."
     static let memoryProfileHandsOn = "DIY experience"
     static let memoryProfileTools = "Tools"
-    static let memoryProfileAnswers = "Answers"
-    static let memoryProfileRepairs = "Repairs"
+    static let memoryProfileAnswers = "Answer style"
+    static let memoryProfileRepairs = "DIY or shop"
     static let memoryProfileBudget = "Repair budget"
     static let memoryProfileShop = "Shop"
     static let memoryAboutYou = "About you"
@@ -714,7 +729,7 @@ enum Words {
     static let aiConsentTitle = "Before you talk to Otto"
     static let aiConsentLead = "Otto's voice and answers come from AI services run by other companies. To talk with Otto, the app sends them:"
     static let aiConsentCartesia = "Cartesia: your voice during a call, to turn it into text, and Otto's replies, to speak them."
-    static let aiConsentClaude = "Anthropic, which runs Claude: what you say or type, photos you send, and your car's details, codes, and readings, to write Otto's answers."
+    static let aiConsentClaude = "Anthropic, which runs Claude: what you say or type, the name you want Otto to use, photos you send, and your car's details, codes, and readings, to write Otto's answers."
     static let aiConsentAmazon = "Amazon Bedrock, which also runs Claude: the same, when Anthropic can't answer, and a call's text after it ends, so Otto can remember it."
     static let aiConsentDeeperLook = "If you say yes to a deeper look, Otto's server sends Claude your car's facts and what you and Otto said in this call. Claude may search the web about your car's problem."
     static let aiConsentFooter = "Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Otto has turned off Cartesia training its models on your calls."

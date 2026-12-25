@@ -14,7 +14,7 @@ enum AppScreen {
     case check(String, Check)
     indirect case editDetails(String, back: AppScreen)
     case addCar
-    case adapter
+    indirect case adapter(back: AppScreen = .home)
     case settings
     case memory
     case notices
@@ -26,7 +26,7 @@ enum AppScreen {
         case ownTests
         case leaks
         case leakPlaces(fluid: String)
-        case troubleCode(String)
+        case troubleCode(String, fromCodes: Bool)
     }
 }
 
@@ -35,14 +35,16 @@ extension AppScreen {
         switch self {
         case .home:
             return nil
-        case .car, .addCar, .adapter, .settings:
+        case .car, .addCar, .settings:
             return .home
         case let .maintenance(id, page):
             return page.back.map { AppScreen.maintenance(id, $0) } ?? AppScreen.car(id)
-        case let .shareScan(_, back), let .shareHistory(_, back), let .giveCar(_, back), let .editDetails(_, back), let .repairGuide(_, _, back):
+        case let .shareScan(_, back), let .shareHistory(_, back), let .giveCar(_, back), let .editDetails(_, back), let .repairGuide(_, _, back), let .adapter(back):
             return back
         case let .liveData(id), let .codes(id), let .driveHistory(id), let .healthHistory(id), let .repairGuides(id):
             return .car(id)
+        case let .check(id, .troubleCode(_, fromCodes)) where fromCodes:
+            return .codes(id)
         case let .check(id, check):
             return check.back.map { AppScreen.check(id, $0) } ?? AppScreen.car(id)
         case .memory, .notices, .pastCalls:
@@ -110,7 +112,7 @@ private extension AppScreen.Check {
         case .ownTests: ["own tests"]
         case .leaks: ["leaks"]
         case let .leakPlaces(fluid): ["leak places", fluid]
-        case let .troubleCode(code): ["trouble code", code]
+        case let .troubleCode(code, _): ["trouble code", code]
         }
     }
 }

@@ -83,6 +83,8 @@ fun OttoApp(
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     val carToOpen by viewModel.carToOpen.collectAsStateWithLifecycle()
     val recallTapped by viewModel.recallTapped.collectAsStateWithLifecycle()
+    val hotCar by viewModel.hotCar.collectAsStateWithLifecycle()
+    val otherCar by viewModel.otherCar.collectAsStateWithLifecycle()
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
@@ -167,6 +169,8 @@ fun OttoApp(
         scan = scan,
         link = link,
         held = held,
+        hotCar = hotCar,
+        otherCar = otherCar,
         photos = photos,
         openIssues = openIssues,
         pastCalls = pastCalls,
@@ -259,8 +263,7 @@ fun OttoApp(
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->
         NewCarSheet(
-            offer.vin,
-            offer.couldBe,
+            offer,
             onClaim = viewModel::claimScannedCar,
             onAdd = viewModel::addScannedCar,
             onJustCheck = { viewModel.notMine { looked -> startCallOn(checked.callInstead(looked), null) } }.takeUnless { callLive },

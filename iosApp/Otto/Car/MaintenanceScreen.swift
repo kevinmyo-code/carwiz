@@ -4,6 +4,7 @@ struct MaintenanceScreen: View {
     let car: GarageShown.Car
     let distanceSymbol: String
     let wrongLogbookFields: (LogbookEntry) -> Set<String>
+    let mileageTooHigh: (String) -> Bool
     let onLog: (LogbookEntry) -> Void
     let odometerCheck: (String) -> String
     let onOdometer: (String) -> Void
@@ -24,10 +25,10 @@ struct MaintenanceScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         summary
-                        OdometerBlock(odometer: car.about.odometer, notReported: car.about.reportsNoOdometer) { reading = true }
+                        OdometerBlock(odometer: car.about.odometer, outvoted: car.about.outvoted, notReported: car.about.reportsNoOdometer) { reading = true }
                         upcoming
                         Block(spacing: 0) {
-                            OpenPageRow(name: Words.logbook, line: MaintenanceWords.entries(car.maintenance.log.count), ruled: false, action: onLogbook)
+                            OpenPageRow(name: Words.logbook, line: MaintenanceWords.entries(car.maintenance.logbook.rowCount), ruled: false, action: onLogbook)
                             OpenPageRow(name: MaintenanceWords.intervals, line: MaintenanceWords.intervalsLine, ruled: true, action: onIntervals)
                             OpenPageRow(name: Words.shareHistory, line: Words.shareHistoryLine, ruled: true, action: onShare)
                         }
@@ -53,6 +54,7 @@ struct MaintenanceScreen: View {
                     purpose: purpose,
                     distanceSymbol: distanceSymbol,
                     wrongFields: wrongLogbookFields,
+                    mileageTooHigh: mileageTooHigh,
                     onSave: { entry in
                         sheet = nil
                         onLog(entry)

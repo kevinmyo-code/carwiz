@@ -39,6 +39,7 @@ class DriveWatch(
     private val carFoundAt = MutableStateFlow<ComparableTimeMark?>(null)
     private val hearing = Mutex()
     private val tripGoing = MutableStateFlow(false)
+    private val engineHeat = MutableStateFlow<EngineHeat>(EngineHeat.NotRead)
     private var trip: Trip? = null
     private var lastReadWithoutTrip: ComparableTimeMark? = null
     private var baselines = CodeBaselines()
@@ -46,6 +47,8 @@ class DriveWatch(
     val alerts: SharedFlow<DriveAlert> = raised.asSharedFlow()
 
     val driving: StateFlow<Boolean> = tripGoing.asStateFlow()
+
+    val heat: StateFlow<EngineHeat> = engineHeat.asStateFlow()
 
     fun carFound() {
         carFoundAt.value = time.markNow()
@@ -157,6 +160,7 @@ class DriveWatch(
                 return null
             }
             recorder.heard(reading, at)
+            engineHeat.value = engineHeat.value.after(reading)
             val alerts = current.hear(reading, at)
             current.silentFor(at) to alerts
         }
@@ -169,6 +173,7 @@ class DriveWatch(
         if (baselines.follow(heard) == CarRead.SameCar) return
         log("the adapter is in another car, so the trip ends and the codes come from that car's own baseline")
         closeTrip()
+        engineHeat.value = EngineHeat.NotRead
     }
 
     private suspend fun tripGoingOn(at: ComparableTimeMark): Trip? {
@@ -197,13 +202,17 @@ class DriveWatch(
     }
 
     private suspend fun endTrip() {
-        hearing.withLock { closeTrip() }
+        hearing.withLock {
+            closeTrip()
+            engineHeat.value = EngineHeat.NotRead
+        }
     }
 
     private suspend fun forgetCar() {
         log("another adapter holds the link, so the trip and the codes it knows start over")
         hearing.withLock {
             closeTrip()
+            engineHeat.value = EngineHeat.NotRead
             baselines = CodeBaselines()
         }
     }

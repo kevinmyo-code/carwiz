@@ -13,6 +13,7 @@ data class HealthTimeline(
     val headline: HealthHeadline,
     val note: HealthNote,
     val engineLight: List<HealthSpan>,
+    val engineLightOnNow: Boolean,
     val codes: List<CodeLane>,
     val scans: List<Double>,
     val repairs: List<HealthRepair>,

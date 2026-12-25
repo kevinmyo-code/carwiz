@@ -51,8 +51,6 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun confirmInGuest(): Boolean = record.getAndUpdate { if (it.ownCarInDoubt(saved) == null) it else it.withGuest(vin = null) }.ownCarInDoubt(saved) != null
 
-    internal fun isLastReadGone(garage: Garage): Boolean = garage.isGone(record.value.lastRead)
-
     internal fun heardCar(): HeardCar? = record.value.heardCar(saved)
 
     internal fun garageCarGiving(vin: Reading<Vin>): CarId? = record.value.hearing(vin, saved).garageCar(saved)
@@ -80,6 +78,10 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         if (last.movedSinceDrop(vin, garage)) movedToAnotherCar()
     }
 
+    internal fun decodeOf(vin: Vin): VinDecode? = record.value.lookup?.takeIf { it.vin == vin }?.decode
+
+    internal fun lookedUp(vin: Vin, decode: VinDecode) = record.update { it.copy(lookup = VinLookup(vin, decode)) }
+
     internal fun readAsGuest(vin: Vin?) = record.update { it.withGuest(vin ?: it.car.givenVin) }
 
     internal fun named(own: CarId) = record.update { it.copy(car = it.car as? LinkedCar.GaveVin ?: LinkedCar.Named(own), lastRead = own, readOnLink = own) }
@@ -100,6 +102,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         val link: Int = 0,
         val car: LinkedCar = LinkedCar.NotHeard,
         val beforeDrop: LinkedCar? = null,
+        val lookup: VinLookup? = null,
         val lastRead: CarId? = null,
         val readOnLink: CarId? = null,
         val guestVins: Set<Vin> = emptySet(),
@@ -131,7 +134,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         }
 
         fun place(garage: Garage): AdapterPlace =
-            if (beforeDrop?.let { garage.placeOf(it, lastRead) } is AdapterPlace.AnotherCar) AdapterPlace.NotReadYet else garage.placeOf(car, lastRead)
+            if (beforeDrop?.let { garage.placeOf(it, lastRead, lookup) } is AdapterPlace.AnotherCar) AdapterPlace.NotReadYet else garage.placeOf(car, lastRead, lookup)
 
         fun placeFor(page: CarId, garage: Garage): AdapterPlace {
             val asPicked = place(garage)
@@ -140,7 +143,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
             return when {
                 on != null -> if (on.id == page) AdapterPlace.PickedCar else AdapterPlace.GarageCar(on)
                 car is LinkedCar.Guest -> AdapterPlace.GuestCar
-                car is LinkedCar.GaveVin -> AdapterPlace.UnknownCar
+                car is LinkedCar.GaveVin -> asPicked as? AdapterPlace.UnknownCar ?: AdapterPlace.UnknownCar(lookup?.takeIf { it.vin == car.vin }?.read)
                 else -> AdapterPlace.NotReadYet
             }
         }

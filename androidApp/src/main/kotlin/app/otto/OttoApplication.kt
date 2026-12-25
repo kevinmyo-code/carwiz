@@ -9,6 +9,7 @@ import app.otto.backend.ShownActivity
 import app.otto.backend.WantedBuildsSource
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
+import app.otto.background.DriveAlertNotifications
 import app.otto.background.LinkGate
 import app.otto.background.backgroundWork
 import app.otto.background.createDriveAlertChannel
@@ -292,7 +293,7 @@ open class OttoApplication : Application(), BackgroundHost {
         createDriveAlertChannel()
         createRecallChannel()
         fetchPushToken(graph.pushToken)
-        scope.launch { graph.driveAlerts { alert, make, silent -> postDriveAlert(alert, make, units, debugLog, silent) }.run() }
+        scope.launch { graph.driveAlerts(DriveAlertNotifications(this@OttoApplication, units, debugLog)).run() }
         scope.launch { dongleCompanion.keepOnlyTheHeldDongle(graph.carWatch.stateOnceRestored) }
         clips.decodeAhead()
         scope.launch { deleteWalkLeftoversAtStart() }

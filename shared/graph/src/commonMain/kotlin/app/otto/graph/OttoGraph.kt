@@ -24,7 +24,6 @@ import app.otto.cartools.adapterSeen
 import app.otto.cartools.callCar
 import app.otto.cartools.carSnapshot
 import app.otto.cartools.guestScan
-import app.otto.garage.AdapterPlace
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarDeletion
 import app.otto.garage.CarLeftover
@@ -232,13 +231,7 @@ class OttoGraph(
 
     fun checkInstead(looked: ReadEnd.Looked): CallCar = CallCar.Guest(carChecker.startWith(guestScan(looked.scan, looked.decode, units())))
 
-    fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, ::makeOnAdapter, units, switches.carAlerts, post, garageLog)
-
-    private fun makeOnAdapter(): String? = when (val place = carWatch.adapterPlace()) {
-        is AdapterPlace.GarageCar -> place.car
-        AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin -> garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }
-        AdapterPlace.NotReadYet, AdapterPlace.NewCar, AdapterPlace.GuestCar, AdapterPlace.UnknownCar -> null
-    }?.details?.make
+    fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, carWatch.heat, { carWatch.carOnAdapter()?.let { AlertedCar(it.name, it.details.make) } }, units, switches.carAlerts, post, garageLog)
 
     fun dataDeletion(token: InstallToken, server: InstallRemoval, sync: PhoneSync?, own: OwnFiles, io: CoroutineDispatcher): DataDeletion = DataDeletion(
         token,
@@ -266,6 +259,7 @@ class OttoGraph(
 
     fun start() {
         scopes.screen.launch { appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, garageLog).run() } }
+        scopes.screen.launch { currentCall.calling.collectLatest { onACall -> if (onACall) carWatch.otherCar.filterNotNull().collect { currentCall.carMoved() } } }
         callMemory.start()
         if (backend.reachable) scopes.work.launch { transcriptUploader.run() }
         if (backend.reachable) scopes.work.launch { ratingUploader.run() }

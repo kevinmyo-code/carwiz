@@ -18,7 +18,7 @@ internal fun readPart(key: PartKey, body: JsonElement): GaragePart? {
     return GaragePart.OfCar(car, piece)
 }
 
-private fun readPiece(names: List<String>, body: JsonElement): CarPiece? {
+internal fun readPiece(names: List<String>, body: JsonElement): CarPiece? {
     if (names.isEmpty()) return body.whole(IdentityRecord.serializer()) { it.identity() }
     val fact = names.last()
     return when (pieceKindNamed(names.first())) {

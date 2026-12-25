@@ -195,7 +195,7 @@ class ScanningSettleAndRefreshTest {
         val scanning = scanning()
         scanning.refresh(obdLink)
         assertIs<ScanState.NewCar>(scanning.state.value)
-        assertEquals(AdapterPlace.UnknownCar, scanning.onAdapter.place())
+        assertEquals(AdapterPlace.UnknownCar(), scanning.onAdapter.place())
         scanning.dismiss()
         scanning.refresh(obdLink)
         assertEquals(ScanState.Idle, scanning.state.value)
@@ -230,21 +230,24 @@ class ScanningSettleAndRefreshTest {
     }
 
     @Test
-    fun aRefreshOfACarAddedByHandFilesItsCodesOnItAndSavesItsVin() = runTest {
+    fun aRefreshOfACarAddedByHandSavesItsCodesAndItsVinOnceTheUserSaysItIsThatCar() = runTest {
         setUpCorolla()
         val scanning = scanning()
         scanning.refresh(obdLink)
+        assertEquals(null, saved.garage.value?.car(corolla)?.vin)
+        assertIs<ScanState.NewCar>(scanning.state.value)
+        scanning.claim(corolla)
         assertEquals(corollaVin, saved.garage.value?.car(corolla)?.vin)
         assertEquals(listOf(codes("P0420")), saved.garage.value?.car(corolla)?.scans?.map { it.reads.stored })
-        assertEquals(ScanState.Idle, scanning.state.value)
-        assertEquals(emptyList(), lines.filter { it.startsWith("Otto/Scan refresh") })
+        assertEquals(ScanState.Found(corolla), scanning.state.value)
     }
 
     @Test
-    fun aRefreshFiledOnTheSelectedCarMakesItTheCarTheLinkReads() = runTest {
+    fun aNewVinThatTheUserPutsOnTheSelectedCarMakesItTheCarTheLinkReads() = runTest {
         setUpCorolla()
         val scanning = scanning()
         scanning.refresh(obdLink)
+        scanning.claim(corolla)
         assertEquals(corolla, scanning.onAdapter.garageCar())
     }
 

@@ -38,7 +38,7 @@ enum MemoryShots {
     ]
 
     private static let answers = [
-        MemoryShown.Answer(slot: .handsOn, text: "Does their own repairs"),
+        MemoryShown.Answer(slot: .handsOn, text: "My own repairs"),
         MemoryShown.Answer(slot: .tools),
         MemoryShown.Answer(slot: .answerStyle),
         MemoryShown.Answer(

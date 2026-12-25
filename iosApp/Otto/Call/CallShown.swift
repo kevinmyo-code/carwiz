@@ -12,6 +12,7 @@ struct CallShown {
     let lines: [Line]
     let deck: ShownDeck
     var stopped: String? = nil
+    var broken: CallBreak? = nil
     var bluetoothInSettings = false
 
     var over: Bool {
@@ -31,7 +32,7 @@ struct CallShown {
     }
 
     func chatting(_ open: Bool) -> CallShown {
-        CallShown(controls: controls.chatting(open: open), lines: lines, deck: deck, stopped: stopped, bluetoothInSettings: bluetoothInSettings)
+        CallShown(controls: controls.chatting(open: open), lines: lines, deck: deck, stopped: stopped, broken: broken, bluetoothInSettings: bluetoothInSettings)
     }
 
     private var look: (String, MeterMotion) {
@@ -56,6 +57,7 @@ extension CallShown {
         }
         deck = ShownDeck(view: view.deck)
         stopped = view.stop.map(CallWords.stopped)
+        broken = view.broken
         bluetoothInSettings = view.bluetoothInSettings
     }
 

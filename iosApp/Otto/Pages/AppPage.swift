@@ -69,8 +69,9 @@ struct AppPage: View {
                     onClear: codes.askToClear,
                     onConfirm: codes.confirm,
                     onCancel: codes.cancel,
-                    onOpenCode: { onGo(.check(id, .troubleCode($0.code))) },
+                    onOpenCode: { onGo(.check(id, .troubleCode($0.code, fromCodes: true))) },
                     onShareScan: { onGo(.shareScan(id, back: .codes(id))) },
+                    onAdapter: { onGo(.adapter(back: screen)) },
                     onBack: onBack
                 )
             }
@@ -147,6 +148,7 @@ struct AppPage: View {
             SettingsScreen(
                 account: account.shown,
                 accountActions: account.actions,
+                canSignIn: GoogleAccountSignIn.isSetUp,
                 appearance: Appearance(rawValue: appearanceKey) ?? .light,
                 onChoose: { appearanceKey = $0.rawValue },
                 voice: ottoVoice.voice,
@@ -307,7 +309,7 @@ struct AppPage: View {
             onOpenCar: { onGo(.car($0)) },
             onOpenAdapter: {
                 carCheck.closeNotice()
-                onGo(.adapter)
+                onGo(.adapter())
             },
             read: ScanActions(
                 onStart: carCheck.read,

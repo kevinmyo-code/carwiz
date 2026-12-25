@@ -1,0 +1,1 @@
+Otto asks before it saves a new VIN, and offers to add the car or switch to it.

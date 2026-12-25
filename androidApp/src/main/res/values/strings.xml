@@ -147,7 +147,7 @@
     <string name="scan_missed_another_car">The adapter is reading a different car, so this car\'s codes did not change.</string>
     <string name="scan_missed_vin_not_read">The car did not give its VIN, so Otto can\'t tell if it is this one. Forget the adapter on the OBD adapter page, then scan this car.</string>
     <string name="freeze_frame_title">Freeze frame</string>
-    <string name="freeze_frame_moment">Readings</string>
+    <string name="freeze_frame_moment">Readings when the code set</string>
     <string name="freeze_frame_read_idle">Idling when the code set. Scanned %1$s.</string>
     <string name="freeze_frame_read_driving">Driving when the code set. Scanned %1$s.</string>
     <string name="freeze_frame_read_unknown">Scanned %1$s.</string>
@@ -201,6 +201,8 @@
     <string name="odometer_far_above">Too far above the last reading. Check it, then save.</string>
     <string name="odometer_not_now">Not now</string>
     <string name="odometer_saved">Odometer saved</string>
+    <string name="odometer_saved_car_wins">Saved. Otto goes by the car\'s reading.</string>
+    <string name="odometer_car_wins">You entered %1$s. Otto goes by the car\'s reading.</string>
     <string name="maintenance_upcoming">Upcoming service</string>
     <string name="maintenance_mark_done">Mark %1$s done</string>
     <string name="service_no_record">No record yet</string>
@@ -281,6 +283,7 @@
     <string name="monitor_incomplete">Not ready</string>
 
     <string name="live_data">Live data</string>
+    <string name="live_paused">Paused</string>
     <plurals name="live_reading">
         <item quantity="one">%1$d value from the car, every second</item>
         <item quantity="other">%1$d values from the car, every second</item>
@@ -401,9 +404,17 @@
     <string name="new_car_body_no_vin">The car didn\'t give its VIN. Name the car to add it with this scan.</string>
     <string name="new_car_pick">VIN %1$s is new. If you already have this car, pick it to save the VIN and scan to it.</string>
     <string name="new_car_pick_no_vin">The car didn\'t give its VIN. If you already have this car, pick it to save the scan to it.</string>
+    <string name="new_car_mistyped">VIN %1$s is one character off the VIN you typed for %2$s. If this is that car, pick it to fix the VIN.</string>
+    <string name="new_car_title_clash">Different car</string>
+    <string name="new_car_clash">The VIN says %1$s. That doesn\'t match %2$s. Pick the right car or add a new one.</string>
+    <string name="new_car_read">The VIN says %1$s. Name the car to add it with this scan.</string>
+    <string name="new_car_read_pick">The VIN says %1$s. If you already have this car, pick it to save the VIN and scan to it.</string>
+    <string name="adapter_in_car">Adapter in %1$s</string>
+    <string name="switch_car">Switch</string>
     <string name="new_car_is_mine">My %1$s</string>
     <string name="new_car_add_new">New car</string>
     <string name="new_car_just_check">Other car, don\'t save</string>
+    <string name="new_car_just_check_help">Otto keeps nothing about it, so it can ask again after a restart.</string>
     <string name="add">Add</string>
     <string name="not_now">Not now</string>
 
@@ -448,6 +459,10 @@
     <string name="call_app">App</string>
     <string name="call_ended">Call ended</string>
     <string name="call_dropped">Call dropped</string>
+    <string name="call_never_connected">Couldn\'t connect to Otto</string>
+    <string name="call_never_connected_line">Check your connection, then call again.</string>
+    <string name="call_broke_off">Something went wrong on this call</string>
+    <string name="call_broke_off_line">Call Otto again.</string>
     <string name="call_account_stopped">Otto can\'t talk right now</string>
     <string name="call_account_try_later">Try again in a little while.</string>
     <string name="call_account_app_unconfirmed">Otto couldn\'t confirm that this copy of the app is genuine. Check your connection, update Otto, and try again.</string>
@@ -596,7 +611,7 @@
     <string name="delete_my_data">Delete my data</string>
     <string name="delete_my_data_about">Deletes your cars, scans, past calls and notes from this phone, and what Otto\'s server keeps about this phone.</string>
     <string name="delete_my_data_title">Delete my data?</string>
-    <string name="delete_my_data_body">Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone\'s install, voice turn records, uploaded call transcripts, diagnostic logs, diagnoses and fix results from Otto\'s server. Your appearance, Help improve Otto and Call memory settings stay.</string>
+    <string name="delete_my_data_body">Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone\'s install, voice turn records, uploaded call transcripts, diagnostic logs, diagnoses and fix results from Otto\'s server. A car transfer link that nobody has opened stops working. Your appearance, Help improve Otto and Call memory settings stay.</string>
     <string name="delete_my_data_account_stays">Your account keeps its copy of your cars and notes. Delete my account deletes that copy.</string>
     <string name="deleting_my_data">Deleting</string>
     <string name="delete_uploads">Delete my uploaded transcripts</string>
@@ -683,8 +698,8 @@
     <string name="memory_not_changed">Couldn\'t change the notes. Try again.</string>
     <string name="memory_profile_hands_on">DIY experience</string>
     <string name="memory_profile_tools">Tools</string>
-    <string name="memory_profile_answers">Answers</string>
-    <string name="memory_profile_repairs">Repairs</string>
+    <string name="memory_profile_answers">Answer style</string>
+    <string name="memory_profile_repairs">DIY or shop</string>
     <string name="memory_profile_budget">Repair budget</string>
     <string name="memory_profile_shop">Shop</string>
     <string name="memory_about_you">About you</string>
@@ -763,7 +778,7 @@
     <string name="ai_consent_title">Before you talk to Otto</string>
     <string name="ai_consent_lead">Otto\'s voice and answers come from AI services run by other companies. To talk with Otto, the app sends them:</string>
     <string name="ai_consent_cartesia">Cartesia: your voice during a call, to turn it into text, and Otto\'s replies, to speak them.</string>
-    <string name="ai_consent_claude">Anthropic, which runs Claude: what you say or type, photos you send, and your car\'s details, codes, and readings, to write Otto\'s answers.</string>
+    <string name="ai_consent_claude">Anthropic, which runs Claude: what you say or type, the name you want Otto to use, photos you send, and your car\'s details, codes, and readings, to write Otto\'s answers.</string>
     <string name="ai_consent_amazon">Amazon Bedrock, which also runs Claude: the same, when Anthropic can\'t answer, and a call\'s text after it ends, so Otto can remember it.</string>
     <string name="ai_consent_deeper_look">If you say yes to a deeper look, Otto\'s server sends Claude your car\'s facts and what you and Otto said in this call. Claude may search the web about your car\'s problem.</string>
     <string name="ai_consent_footer">Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Otto has turned off Cartesia training its models on your calls.</string>

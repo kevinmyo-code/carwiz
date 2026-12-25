@@ -162,4 +162,12 @@ class HealthTimelineTest {
     }
 
     private fun tick(at: Double, day: Int) = HealthTick(at, LocalDate(2026, 12, day))
+
+    @Test
+    fun theEngineLightIsOnNowOnlyWhenTheLastScanThatReadItSaysSo() {
+        val lit = carScan(readiness = readiness(engineLight = true))
+        val unread = carScan(readiness = Reading.NotRead.TimedOut)
+        assertTrue(healthCar(scanOn("2026-07-14", lit), scanOn("2026-07-16", unread)).timeline().engineLightOnNow)
+        assertTrue(!healthCar(scanOn("2026-07-14", lit), scanOn("2026-07-16")).timeline().engineLightOnNow)
+    }
 }

@@ -107,6 +107,7 @@ struct HealthHistoryShown {
     let headline: Headline
     let note: Note
     let engineLight: [Span]
+    let engineLightOnNow: Bool
     let lanes: [Lane]
     let lanesOnCar: Int
     let marks: [Mark]
@@ -127,6 +128,7 @@ extension HealthHistoryShown {
         headline = HealthHistoryShown.headline(view.headline)
         note = Note(at: Date(timeIntervalSince1970: view.note.atSeconds), finding: HealthHistoryShown.finding(view.note))
         engineLight = view.engineLight.map(Span.init(view:))
+        engineLightOnNow = view.engineLightOnNow
         lanes = view.lanes.map(Lane.init(view:))
         lanesOnCar = Int(view.lanesOnCar)
         marks = view.marks.map(HealthHistoryShown.mark)

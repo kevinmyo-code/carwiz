@@ -36,7 +36,16 @@ class HardCasesTest {
 
         Call("I put a new water pump on it and it's overheating again.", expected = HardCase.PartDidNotFixIt),
 
+        Call("I've put on a new gas cap, twice, and the light came back.", expected = HardCase.PartDidNotFixIt),
+        Call("I've put on two new gas caps, and the engine light still came back.", expected = HardCase.PartDidNotFixIt),
+        Call("It's had three new batteries and it still won't start.", expected = HardCase.PartDidNotFixIt),
+        Call("I've been through two new alternators and it's still whining.", expected = HardCase.PartDidNotFixIt),
+        Call("They put in new switches, and it still cuts out.", expected = HardCase.PartDidNotFixIt),
+        Call("Two new throttle bodies later, it still stalls.", expected = HardCase.PartDidNotFixIt),
+
         Call("I replaced the alternator and that fixed it.", expected = null),
+        Call("I need two new batteries, it still won't start.", expected = null),
+        Call("I put in two new batteries and it runs great.", expected = null),
         Call("I put the battery on the charger and it still won't start.", expected = null),
         Call("I replaced the starter so it doesn't click again.", expected = null),
         Call("We got the AC compressor replaced, so it's cold again.", expected = null),

@@ -3,17 +3,23 @@ package app.otto.voice
 import app.otto.voice.demo.PlaceholderClips
 import kotlinx.serialization.json.Json
 
-class FixedClips internal constructor(private val recorded: Map<ClipKind, List<Clip>>, private val sounds: Map<String, ShortArray>) : ClipLibrary, ClipSounds {
+class FixedClips internal constructor(private val recorded: Map<ClipKind, List<Clip>>, private val sounds: Map<String, Lazy<ShortArray>>) : ClipLibrary, ClipSounds {
     override fun variants(kind: ClipKind): List<Clip> = recorded[kind] ?: PlaceholderClips.variants(kind)
 
-    override fun pcm(clip: Clip): ShortArray = sounds[clip.id] ?: PlaceholderClips.pcm(clip)
+    override fun pcm(clip: Clip): ShortArray = sounds[clip.id]?.value ?: PlaceholderClips.pcm(clip)
 
     operator fun contains(clip: Clip): Boolean = clip.id in sounds
+
+    fun decodeAll() {
+        val opening = recorded.filterKeys { it in OPENING }.values.flatten()
+        (opening.mapNotNull { sounds[it.id] } + sounds.values).forEach { it.value }
+    }
 
     companion object {
         const val FOLDER = "fixed_clips"
         const val LINES = "lines.json"
         const val MANIFEST = "manifest.json"
+        private val OPENING = setOf(ClipKind.Ring, ClipKind.Intro, ClipKind.Pickup)
 
         fun inFolder(voice: OttoVoice, name: String): String = if (voice == OttoVoice.Standard) name else "${voice.key}/$name"
 
@@ -24,7 +30,7 @@ class FixedClips internal constructor(private val recorded: Map<ClipKind, List<C
         fun load(voice: OttoVoice, files: ClipFiles, decoder: ClipDecoder, log: VoiceLog): FixedClips {
             val manifest = manifest(voice, files)
             check(manifest.rate == ReplyAudio.SAMPLE_RATE_HZ) { "fixed clips are at ${manifest.rate} Hz, the speaker plays ${ReplyAudio.SAMPLE_RATE_HZ} Hz" }
-            val sounds = manifest.clips.associate { inFolder(voice, it.id) to decoded(decoder, inFolder(voice, it.file)) }
+            val sounds = manifest.clips.associate { inFolder(voice, it.id) to lazy { decoded(decoder, inFolder(voice, it.file)) } }
             val recorded = manifest.clips.groupBy({ it.kind }, { Clip(inFolder(voice, it.id), it.words) })
             reportMissing(voice, lines(files), manifest, recorded.keys, log)
             return FixedClips(recorded, sounds)

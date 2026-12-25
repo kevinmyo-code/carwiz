@@ -26,8 +26,9 @@ enum LiveWords {
         Words.liveWindowStart(minutes)
     }
 
-    static func line(_ status: LiveShown.Status) -> String {
+    static func line(_ status: LiveShown.Status, paused: Bool) -> String {
         switch status {
+        case .reading where paused: Words.livePaused
         case let .reading(count, car): reading(count, from: car)
         case .starting: starting
         case .noAdapter: noAdapter

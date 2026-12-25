@@ -72,6 +72,7 @@ class OttoAppTest {
 
     private fun endTheCall() {
         compose.runOnUiThread { app.graph.currentCall.end() }
+        runMainUntil("the end of the call") { !app.graph.currentCall.onACall }
         compose.waitForIdle()
     }
 
@@ -219,7 +220,7 @@ class OttoAppTest {
     }
 
     @Test
-    fun callingOttoAsksToPostNotifications() {
+    fun aCallAfterTheMicIsAllowedAsksToPostNotifications() {
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         val activity = launch()

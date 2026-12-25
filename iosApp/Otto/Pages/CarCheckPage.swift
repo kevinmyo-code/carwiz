@@ -22,12 +22,12 @@ struct CarCheckPage: View {
                 onBack: onBack
             )
         case .ownTests:
-            OwnTestsScreen(shown: checks.ownTests, canReadAgain: checks.canReadTestsAgain, onReadAgain: checks.readTestsAgain, onBack: onBack)
+            OwnTestsScreen(shown: checks.ownTests, canReadAgain: checks.canReadTestsAgain, onReadAgain: checks.readTestsAgain, onAdapter: { onGo(.adapter(back: .check(car.id, check))) }, onBack: onBack)
         case .leaks:
             LeakCheckScreen(fluids: checks.leakFluids(car), onPick: { onGo(.check(car.id, .leakPlaces(fluid: $0.id))) }, onBack: onBack)
         case let .leakPlaces(fluid):
             leakPlaces(fluid)
-        case let .troubleCode(code):
+        case let .troubleCode(code, _):
             troubleCode(code)
         }
     }

@@ -25,6 +25,7 @@ struct MaintenancePages: View {
                 car: car,
                 distanceSymbol: garage.distanceSymbol,
                 wrongLogbookFields: garage.wrongLogbookFields,
+                mileageTooHigh: { garage.mileageTooHigh($0, for: car) },
                 onLog: { garage.log($0, for: car) },
                 odometerCheck: { garage.odometerCheck($0, for: car) },
                 onOdometer: { garage.saveOdometer($0, for: car) },
@@ -56,6 +57,7 @@ struct MaintenancePages: View {
                     distanceSymbol: garage.distanceSymbol,
                     synced: synced,
                     wrongFields: { garage.wrongLogbookEdit(stored, start: $0, entry: $1) },
+                    mileageTooHigh: { garage.mileageTooHigh($0, for: car) },
                     onEditing: { editing = $0 ? entry : nil },
                     onEdit: { start, entry in
                         if let edited = garage.editEntry(stored, for: car, start: start, entry: entry) {
@@ -79,6 +81,7 @@ struct MaintenancePages: View {
             car: car,
             distanceSymbol: garage.distanceSymbol,
             wrongLogbookFields: garage.wrongLogbookFields,
+            mileageTooHigh: { garage.mileageTooHigh($0, for: car) },
             onLog: { garage.log($0, for: car) },
             onOpen: { onPage(.entry(name: $0.name)) },
             onShare: onShare,

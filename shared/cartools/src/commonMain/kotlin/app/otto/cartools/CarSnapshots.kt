@@ -1,7 +1,6 @@
 package app.otto.cartools
 
 import app.otto.garage.Garage
-import app.otto.garage.VinDecode
 import app.otto.garage.activeCodes
 import app.otto.garage.buildFactsToTell
 import app.otto.garage.criticalGaps
@@ -10,6 +9,7 @@ import app.otto.garage.lastClear
 import app.otto.garage.newestFrame
 import app.otto.garage.notKnownDetails
 import app.otto.garage.openCodedDiagnoses
+import app.otto.garage.ownDecode
 import app.otto.garage.readFirst
 import app.otto.garage.repairToAsk
 import app.otto.garage.scanHistory
@@ -44,7 +44,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         car.notKnownDetails(now),
         car.maintenance.entries,
         car.maintenance.quickCheck(now),
-        decodeWarnings = (car.decode as? VinDecode.Decoded)?.warnings.orEmpty(),
+        decodeWarnings = car.ownDecode?.warnings.orEmpty(),
         quickCheckOfferDue = car.maintenance.offerDue(),
         vinDecodePending = car.decodePending,
         lastClear = car.lastClear?.let(::lastClear),

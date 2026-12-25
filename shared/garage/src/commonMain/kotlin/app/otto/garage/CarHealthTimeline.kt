@@ -25,6 +25,7 @@ fun SavedCar.healthTimeline(now: Instant, zone: TimeZone): HealthTimeline? {
         headline = headline(trails),
         note = note(),
         engineLight = engineLightRuns().mapNotNull { (first, last) -> span.drawn(first, last) },
+        engineLightOnNow = scans.mapNotNull { it.engineLight() }.lastOrNull() == true,
         codes = inWindow.map { lane(it, span) },
         scans = scans.map(Scan::at).filter { it >= span.from }.map(span::x),
         repairs = repairs(trails, span),

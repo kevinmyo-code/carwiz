@@ -64,7 +64,7 @@ Step 4 is built. See [what step 4 built](#what-step-4-built).
 - Android gets the Google ID token from Credential Manager in `GoogleIdentityTokens`, with the Web client id from `OTTO_GOOGLE_WEB_CLIENT_ID`. The saved account is left out of backups, because a restored phone gets a new install.
 - The iPhone gets Apple's token from `ASAuthorizationAppleIDButton` and Google's from GoogleSignIn-iOS, with the iOS client id from `OTTO_GOOGLE_IOS_CLIENT_ID`. It signs out of the Google SDK once it has the token, so no Google token stays on the phone.
 - The install token stays in the Android Keystore and the iPhone Keychain, as before. The Keychain store now throws when a write or a clear fails, so the app never believes it saved a token it lost. A failed read still reads as no token, because Objective-C cannot throw from a method that returns an optional. The new install that follows cannot be saved either, so the old token stays in the Keychain for the next launch.
-- A build with no client id answers "isn't set up yet" and never opens the provider's sheet.
+- A build with no Google client id hides the Account block while the user is signed out, on both apps.
 - `AccountLink.agreeOnName` keeps the name in step, as [the spec](../design/switchboard.md#account) says. The phone remembers the name it last agreed on with the account. Before they first agree, the account's name wins. A phone whose name differs from that one sends its name up, so a name the user gives Otto later reaches the account. A phone whose name did not change takes a name that another phone gave the account. A user who declined to give Otto a name stays declined on that phone.
 
 ## What step 3 built

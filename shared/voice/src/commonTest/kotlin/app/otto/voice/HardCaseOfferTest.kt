@@ -89,5 +89,6 @@ class HardCaseOfferTest {
         assertNull(due(cutOff, "No, just tell me."))
         assertNull(due(cutOff, "Yeah.", "It still won't start."))
         assertEquals(HardCase.PartDidNotFixIt, due("I see. When does it happen?", "After a long drive."))
+        assertNull(due("Want me to take a deeper look?", "What would you check?"))
     }
 }

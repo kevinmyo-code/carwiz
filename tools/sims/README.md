@@ -101,7 +101,7 @@ Each call has a mailbox, the folder `build/talks/<name>`.
 - Otto takes a deeper look only when the owner asks for one in words that the app knows, such as "Can you take a deeper look?". It does not know "think deeper".
 - `otto-N.txt` waits for a deeper look that the turn started, and ends with what Otto says about it. In a real call he says it when the look comes back and the user is quiet.
 
-`build/talks/<name>.json` is the call's record. The runner writes it again after every turn, so a stopped run keeps what it paid for. Its `consults` list each deeper look, with the question, the car facts, the answer, and whether the answer was `reused`. `build/talks/spend.json` holds the money spent so far. The runner refuses a folder that holds an earlier run.
+`build/talks/<name>.json` is the call's record. The runner writes it again after every turn, so a stopped run keeps what it paid for. Its `consults` list each deeper look, with the question, the car facts, the talk, the answer, the web `pages` it cites, how long it took, and whether the answer was `reused`. `build/talks/spend.json` holds the money spent so far. The runner refuses a folder that holds an earlier run.
 
 - `otto.talk.capUsd` is the most that a run may spend by its own count, $0.25 by default. A request starts only when it fits under the cap. A call that the cap stops says so in its record.
 - `otto.talk.turns` is the most turns in a call, 12 by default.
@@ -114,7 +114,7 @@ The task fails when a call stops early, such as at the cap, or when a pretend ph
 
 ### What a run spends
 
-Haiku is counted from the usage in each reply. The backend reports no usage for a deeper look, so the runner holds $0.03 for one and then charges $0.02, the backend's own estimate, `SpendRates::CONSULT_CENTS`. A look that fails is charged $0.03, and a reused answer is free. The $0.03 is not a hard limit. Opus may write 8,192 tokens, `OpusConsult::MAX_TOKENS`, which cost about $0.16. When Opus refuses, the backend asks Gemini instead, and the record cannot show which model answered.
+Haiku is counted from the usage in each reply. The backend reports no usage for a deeper look, so the runner holds $0.20 for one and then charges $0.17. Twelve looks on 2026-12-24 cost $0.145 to $0.166 each, with 2 web searches and the pages they return. A look that fails is charged $0.20, and a reused answer is free. The $0.20 is not a hard limit. Opus may write 8,192 tokens, `OpusConsult::MAX_TOKENS`, which cost about $0.16, besides about $0.13 for what it reads and searches.
 
 ### Pretend phones
 

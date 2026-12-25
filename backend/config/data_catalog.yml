@@ -182,7 +182,7 @@ tables:
     fields:
       identity: [name, email]
       car: [car_make, car_year]
-      usage: [phone, reason, asked_at]
+      usage: [phone, reason, asked_at, asked_again]
       link: [email_digest]
 
   usage_turns:
