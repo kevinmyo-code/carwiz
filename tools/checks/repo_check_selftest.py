@@ -22,6 +22,7 @@ SIM_COVERAGE = CHECKS.parents[1] / "tools" / "sims" / "coverage.py"
 SCRIPTS = (
 	"repo_check.py", "source_reading.py", "kotlin_lexer.py", "third_person.py", "ruby_source.rb",
 	"agent_models.py", "recordings.py", "master_base.py", "paid_runners.py", "shared_words.py", "claude_costs.py",
+	"vendor_names.py",
 )
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
@@ -30,6 +31,11 @@ BEDROCK = "shared/bedrock/src/commonMain/kotlin/app/otto/bedrock"
 VOICE = "shared/voice/src/commonMain/kotlin/app/otto/voice"
 
 CASES = [
+	("site/index.html", "<p>Hi</p>\n<p>His voice comes from Cartesia.</p>\n", {"site/index.html:2"}),
+	("site/README.md", "Otto speaks in his Cartesia voice.\n", set()),
+	("docs/play/whats-new/2026-12-24-looks.txt", "Deeper looks come from Claude.\n", {"docs/play/whats-new/2026-12-24-looks.txt:1"}),
+	("docs/play/store-listing.md", "Kevin approved the Anthropic line.\n\n> Words go to an AI service.\n", set()),
+	("docs/app-store/store-listing.md", "> Words go to Anthropic.\n", {"docs/app-store/store-listing.md:1"}),
 	("tools/bench/unasked.py", 'KEY = "GEMINI_API_KEY"\nif __name__ == "__main__":\n    run()\n', {"tools/bench/unasked.py"}),
 	("tools/bench/asked.py", 'KEY = "GEMINI_API_KEY"\nspend_approval.require(ap, args)\nif __name__ == "__main__":\n    run()\n', set()),
 	("tools/bench/unasked_selftest.py", 'KEY = "GEMINI_API_KEY"\nif __name__ == "__main__":\n    run()\n', set()),

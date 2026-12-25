@@ -42,3 +42,5 @@ Kevin chose `otto.kevinwin.dev` on 2026-12-22. The page is the Cloudflare Pages 
 ## What the page may say
 
 The page makes the same claims as [the Play listing](../docs/play/store-listing.md), so change both together. Show only what the app shows: a real screen, a real line from a call, or a feature that works today.
+
+Kevin asked on 2026-12-25 that the page, the store listings, and the release notes name none of the companies behind Otto's voice and answers. Say "AI service" instead, and never claim that Otto uses no outside service. The app's consent sheet and [the privacy policy](../docs/privacy-policy.md) keep the names, because [Apple's guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/#data-use-and-sharing) asks an app to disclose where personal data goes, and App Review asks it to say who receives the data. `tools/checks/vendor_names.py` checks this.

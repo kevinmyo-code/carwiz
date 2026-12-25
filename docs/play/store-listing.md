@@ -57,7 +57,7 @@ At most 4,000 characters. Remove the last line when Otto leaves testing.
 > GOOD TO KNOW
 > • Otto can be wrong. Ask a mechanic before any repair that affects safety, such as brakes or steering.
 > • Keep your eyes on the road. Park before you look at the screen or run a test.
-> • During a call, your voice goes to Cartesia to become text, and the words go to Anthropic's Claude for an answer, or to Claude on Amazon Bedrock when Anthropic is down. Otto asks for your permission first and keeps no recordings.
+> • During a call, your voice goes to one AI service to become text, and the words go to another for an answer, or to a backup when that one is down. Other companies run these services. Before the first call, Otto names them and asks for your permission. He keeps no recordings.
 > • While Help improve Otto is on, a copy of each call's text also goes to Otto's server. You can turn that off in Settings.
 >
 > Otto is in testing. Tell him what he got wrong, and it helps us fix it.

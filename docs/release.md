@@ -240,6 +240,7 @@ A pull request that changes something a person using the Android app can notice 
 
 - Say what the person can do now, or what works better, in words a driver uses. Write "Otto stops talking right away when you cut in.", not "Fix barge-in".
 - Leave out class names, protocols, and pull request numbers.
+- Leave out the companies behind Otto's voice and answers, as on [the website](../site/README.md#what-the-page-may-say).
 - Add no file for a refactor, a test, a tool, a backend change, or a fix that nobody would notice.
 
 The newest date comes first. Google Play allows 500 characters for each language, so older notes drop off, and the text then ends with `- Plus other fixes and improvements.`
