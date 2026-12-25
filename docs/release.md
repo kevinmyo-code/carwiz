@@ -179,7 +179,7 @@ Otto's Play Console account is a personal account. Google Play lets a personal a
 Otto has two testing tracks:
 
 - **Internal testing**, for Kevin's own phone. Its tester list is "Otto testers". Every merge to `dev` lands here, reaches testers within minutes, and skips review. A build that arrives while Google reviews something else does not restart that review. Google's API documentation says that it cancels the review, but on 2026-12-21 two builds each arrived in the middle of a store listing review, and both reviews still ended after 9 minutes.
-- **Closed testing - Alpha**, for Kevin's friends, in the United States. Its tester list is "Otto friends". The `release` workflow fills it on each merge to `master`, and each release on it goes through Google's review. Google's seven reviews of Otto up to 2026-12-22 took 8 to 11 minutes each. Play Console lists them in Submission activity.
+- **Closed testing - Alpha**, for Kevin's friends, in the United States and Singapore. Its tester list is "Otto friends". The `release` workflow fills it on each merge to `master`, and each release on it goes through Google's review. Google's seven reviews of Otto up to 2026-12-22 took 8 to 11 minutes each. Play Console lists them in Submission activity.
 
 A closed test needs the store listing, the app content declarations, and a privacy policy link before it can go to review. [The store listing](play/store-listing.md) and [the data safety answers](play/data-safety.md) hold what was entered in Play Console.
 
