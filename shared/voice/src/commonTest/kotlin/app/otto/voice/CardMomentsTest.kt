@@ -4,6 +4,7 @@ import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.RepairKind
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
@@ -95,22 +96,48 @@ class CardMomentsTest {
         assertEquals(null, shown)
     }
 
+    private fun clearing(sent: ClearSent) = object : CarTools by FakeCarTools(snapshot = gti, adapter = AdapterSeen.ConnectedNow("OBDLink CX")) {
+        override suspend fun clearCheck() = ClearStart.Ready(listOf("P0420"))
+
+        override suspend fun clearCodes() = ClearOutcome.Sent(sent)
+    }
+
     @Test
-    fun clearedCodesLeaveTheDeckForACardThatSaysSo() {
-        val on = CarOnCall(gti, CardOwner.of(gti))
-        cards.codesToClear(listOf("P0420"), on)
-        assertIs<CallCard.TroubleCode>(shown)
-        cards.codesCleared(checkNotNull(ClearedCard.of(listOf("P0420"), ClearOutcome.Sent(ClearSent.Cleared))), on.owner)
+    fun clearedCodesLeaveTheDeckForACardThatSaysSo() = runTest {
+        val otto = otto(clearing(ClearSent.Cleared), call(OttoTool.ClearCodes))
+        cards.toolShowed(CallCard.Facts(FactTopic.Car, "GTI", listOf(CardLine.Fact("Trouble codes", "P0420"))), CardOwner.of(gti))
+        otto.heardAnswer("Can you clear the code?")
+        assertEquals("P0420", assertIs<CallCard.TroubleCode>(shown).code)
+        otto.heardAnswer("Yes.")
         assertEquals(listOf<CallCard>(CallCard.Facts(FactTopic.CodesCleared, "Cleared", listOf(CardLine.Fact("P0420", "Cleared")))), cards.deck.value.cards)
     }
 
     @Test
-    fun aCodeThatComesBackStaysAndSaysStillStored() {
-        val on = CarOnCall(gti, CardOwner.of(gti))
-        cards.codesToClear(listOf("P0420"), on)
-        cards.codesCleared(checkNotNull(ClearedCard.of(listOf("P0420", "P0301"), ClearOutcome.Sent(ClearSent.CameBack(listOf("P0420"))))), on.owner)
+    fun aCodeThatComesBackStaysAndSaysStillStored() = runTest {
+        val otto = otto(clearing(ClearSent.CameBack(listOf("P0420"))), call(OttoTool.ClearCodes))
+        otto.heardAnswer("Can you clear the code?")
+        otto.heardAnswer("Yes.")
         assertEquals(2, cards.deck.value.cards.size)
-        assertEquals(listOf<CardLine>(CardLine.Fact("P0420", "Still stored"), CardLine.Fact("P0301", "Cleared")), assertIs<CallCard.Facts>(shown).lines)
+        assertEquals(listOf<CardLine>(CardLine.Fact("P0420", "Still stored")), assertIs<CallCard.Facts>(shown).lines)
+    }
+
+    @Test
+    fun openingWithARepairQuestionBringsUpTheOpenProblem() = runTest {
+        val repaired = gti.copy(setup = gti.setup.copy(repairToAsk = RepairDone(RepairKind.IgnitionCoil)))
+        otto(FakeCarTools(snapshot = repaired)).opening()
+        assertEquals(FactTopic.OpenProblem, assertIs<CallCard.Facts>(shown).topic)
+    }
+
+    @Test
+    fun aLookUpThatEndsAfterTheCallMovedCarsShowsNoCard() {
+        val civic = CarOnCall(civicWithTwoCodes, CardOwner.of(civicWithTwoCodes.copy(id = CarId("Civic"))))
+        assertEquals(false, CarCards.fits(OttoTool.LookUpKnownIssues, CarOnCall(gti, CardOwner.of(gti)), civic))
+    }
+
+    @Test
+    fun theAdapterDoesNotTakeCreditForAnEntryLoggedBesideIt() {
+        val owner = CardOwner.of(gti)
+        assertEquals(null, CarCards.changed(OttoTool.ConnectAdapter, CarOnCall(gti, owner), CarOnCall(oilLogged, owner), Units.UsCustomary))
     }
 
     @Test

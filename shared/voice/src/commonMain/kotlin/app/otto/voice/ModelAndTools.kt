@@ -350,7 +350,7 @@ class ModelAndTools(
         val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull()
         if (spoken != null) {
             lastSaveAt?.let { confirmBeside(outcomes.filterIsInstance<ToolOutcome.Saved>(), carBefore, it) }
-            if (spoken is ToolOutcome.ClearAsk) cards.codesToClear(spoken.codes, tools.onCall())
+            if (spoken is ToolOutcome.ClearAsk) cards.ottoSaid(spoken.line, emitted, tools.onCall())
             speak(spoken.line)
             if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
             if (spoken is ToolOutcome.ReadBack) feedback.readBack(userTurns, spoken.feedback)

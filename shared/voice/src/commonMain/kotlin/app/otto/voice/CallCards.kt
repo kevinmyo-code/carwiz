@@ -16,20 +16,24 @@ class CallCards {
 
     private var codes = HeardCodes.TurnStart
     private var gaugeThisTurn = false
-    private var savedThisTurn = false
+    private var shownThisTurn = false
     private var heardChars = 0
     private val spoken = SpokenCards()
 
     fun turnStarted() {
         codes = HeardCodes.TurnStart
         gaugeThisTurn = false
-        savedThisTurn = false
+        shownThisTurn = false
         heardChars = 0
         spoken.turnStarted()
     }
 
     internal fun opened(opening: Opening, on: CarOnCall, recall: Recall, units: Units, zone: TimeZone) {
-        val card = if (opening is Opening.TellsBuild) CarCards.ofCar(on.car, units) else OpenProblemCard.of(opening, on.car, recall, zone)
+        val card = when (opening) {
+            is Opening.OttoAsks -> null
+            is Opening.UserLeads -> OpenProblemCard.of(opening.followUp, on.car, recall, zone)
+            is Opening.TellsBuild -> OpenProblemCard.of(opening.question, on.car, recall, zone) ?: CarCards.ofCar(on.car, units)
+        }
         card?.let { toolShowed(it, on.owner) }
     }
 
@@ -55,23 +59,13 @@ class CallCards {
 
     private fun showSpoken() = spoken.heard(heardChars, held.value.owner).forEach { card ->
         when (card) {
-            is CallCard.Gauge -> if (!gaugeThisTurn) showGauge(card)
-            else -> if (!savedThisTurn) held.update { it.showing(card) }
+            is CallCard.Gauge -> if (!gaugeThisTurn && held.value.shown !is CallCard.GuidedTest) showGauge(card)
+            else -> if (!shownThisTurn) held.update { it.showing(card) }
         }
     }
 
-    internal fun codesToClear(codes: List<String>, on: CarOnCall) {
-        val stored = on.car.codesRead.filter { it.code in codes }
-        held.update { deck -> stored.fold(deck.ownedBy(on.owner)) { next, code -> next.showing(CallCard.TroubleCode(code.code, code.meaning, code.pendingOnly)) } }
-    }
-
     internal fun codesCleared(cleared: ClearedCard, owner: CardOwner) =
-        held.update { deck -> cleared.gone.fold(deck.ownedBy(owner), CardDeck::without).showing(cleared.card) }
-
-    internal fun carChanged(card: CallCard, owner: CardOwner) {
-        savedThisTurn = savedThisTurn || card is CallCard.ServiceHistory
-        toolShowed(card, owner)
-    }
+        held.update { it.ownedBy(owner).withoutCleared(cleared.gone).showing(cleared.card) }
 
     private fun settle(step: (CardDeck) -> Pair<CardDeck, HeardCodes>) {
         while (true) {
@@ -88,7 +82,10 @@ class CallCards {
         if (call.name in READS_LIVE) showGauge(live, words)
     }
 
-    fun toolShowed(card: CallCard, owner: CardOwner) = held.update { it.ownedBy(owner).showing(card) }
+    fun toolShowed(card: CallCard, owner: CardOwner) {
+        shownThisTurn = true
+        held.update { it.ownedBy(owner).showing(card) }
+    }
 
     fun answeredFromLive(live: LiveWindow, words: String) {
         if (!gaugeThisTurn && live.state is LiveState.Sampling) showGauge(live, words)

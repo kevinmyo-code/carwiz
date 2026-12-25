@@ -7,19 +7,31 @@ import app.otto.model.Units
 import app.otto.model.newestFirst
 
 internal object CarCards {
-    fun changed(before: CarOnCall, after: CarOnCall, units: Units, rescanned: Boolean): CallCard? {
-        if (before.owner != after.owner) return ofCar(after.car, units)
-        val logged = after.car.ownSetup?.log
-        val had = before.car.ownSetup?.log
-        val moved = after.car.ownSetup?.intervals.orEmpty().filter { (item, interval) -> before.car.ownSetup?.intervals?.get(item) != interval }.keys
-        return when {
-            logged != null && logged != had -> logbook(after.car, units, logged - had.orEmpty().toSet())
-            moved.isNotEmpty() -> upcoming(after.car, units, moved)
-            before.car.details != after.car.details || before.car.miles != after.car.miles -> ofCar(after.car, units)
-            rescanned && scan(before.car) != scan(after.car) -> ofCar(after.car, units)
-            else -> null
-        }
+    private val MOVES_THE_CALL = setOf(OttoTool.UseAnotherCar, OttoTool.UseGarageCar, OttoTool.ManageCar, OttoTool.ConnectAdapter)
+
+    fun changed(tool: OttoTool?, before: CarOnCall, after: CarOnCall, units: Units): CallCard? = when (tool) {
+        OttoTool.LogService, OttoTool.EditService, OttoTool.DeleteService -> logChanged(before, after, units)
+        OttoTool.SetServiceInterval -> intervalChanged(before, after, units)
+        OttoTool.SaveCarDetails -> ofCar(after.car, units).takeIf { detailsChanged(before.car, after.car) }
+        in MOVES_THE_CALL -> ofCar(after.car, units).takeIf { before.owner != after.owner || scan(before.car) != scan(after.car) || detailsChanged(before.car, after.car) }
+        else -> null
+    }.takeIf { fits(tool, before, after) }
+
+    fun fits(tool: OttoTool?, before: CarOnCall, after: CarOnCall): Boolean = before.owner == after.owner || tool in MOVES_THE_CALL
+
+    private fun logChanged(before: CarOnCall, after: CarOnCall, units: Units): CallCard? {
+        val logged = after.car.ownSetup?.log ?: return null
+        val had = before.car.ownSetup?.log.orEmpty()
+        return if (logged == had) null else logbook(after.car, units, logged - had.toSet())
     }
+
+    private fun intervalChanged(before: CarOnCall, after: CarOnCall, units: Units): CallCard? {
+        val had = before.car.ownSetup?.intervals.orEmpty()
+        val moved = after.car.ownSetup?.intervals.orEmpty().filter { (item, interval) -> had[item] != interval }.keys
+        return if (moved.isEmpty()) null else upcoming(after.car, units, moved)
+    }
+
+    private fun detailsChanged(before: CarSnapshot, after: CarSnapshot): Boolean = before.details != after.details || before.miles != after.miles
 
     fun found(result: SetupResult): List<CallCard> {
         val asking = result as? SetupResult.NeedsName ?: return emptyList()

@@ -52,8 +52,9 @@ class ToolAnswers(
         val before = tools.onCall()
         val answer = answerOf(call, VendorWait.Tool, run)
         val after = tools.onCall()
-        CarCards.changed(before, after, tools.units(), rescanned = call.name == OttoTool.ConnectAdapter.toolName)?.let { cards.carChanged(it, after.owner) }
-        answer.cards.forEach { cards.toolShowed(it, after.owner) }
+        val tool = OttoTool.entries.firstOrNull { it.toolName == call.name }
+        val shown = if (CarCards.fits(tool, before, after)) answer.cards else emptyList()
+        (listOfNotNull(CarCards.changed(tool, before, after, tools.units())) + shown).forEach { cards.toolShowed(it, after.owner) }
         return answer
     }
 

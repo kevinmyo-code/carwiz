@@ -11,7 +11,7 @@ class OpenProblemCardTest {
     private val recall = Recall.Known(emptyList(), mapOf(gtiId to CarRecall(emptyList(), listOf(openIssue("vibration above 60 mph"), squeal), emptyList())), emptyList())
     private val gti = gtiWithACatalystCode.copy(id = gtiId)
 
-    private fun card(followUp: String?, car: CarSnapshot = gti) = OpenProblemCard.of(Opening.UserLeads("GTI", "Maya", followUp), car, recall, TimeZone.UTC)
+    private fun card(followUp: String?, car: CarSnapshot = gti) = OpenProblemCard.of(followUp, car, recall, TimeZone.UTC)
 
     @Test
     fun theProblemOttoAsksAboutIsShownWithItsLastDay() {
