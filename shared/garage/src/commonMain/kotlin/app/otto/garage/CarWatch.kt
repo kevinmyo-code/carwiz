@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.getAndUpdate
@@ -133,6 +134,7 @@ class CarWatch(
         scope.launch { recorder.run(combine(callUp, holds.isHeld(ScreenRead.LiveValues)) { calling, held -> calling || held }, link.ready) }
         scope.launch { reads.run(combine(callUp, holds.isHeld(ScreenRead.MonitorTests), ::testsWantedBy), link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
+        scope.launch { DriveHandovers(garage, drives, log).run() }
         scope.launch { drive.run(link.state, link.ready) }
         scope.launch { callUp.collect { up -> if (!up) onAdapter.callOnOwnCar() } }
         scope.launch { onAdapter.places.collect { if (it == AdapterPlace.NotReadYet) forgetCallReads() } }
@@ -185,8 +187,12 @@ class CarWatch(
     fun carOnAdapter(): SavedCar? = when (val place = adapterPlace()) {
         is AdapterPlace.GarageCar -> place.car
         AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin -> garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }
-        AdapterPlace.NotReadYet, AdapterPlace.NewCar, AdapterPlace.GuestCar, AdapterPlace.UnknownCar -> null
+        AdapterPlace.NotReadYet, AdapterPlace.NewCar, AdapterPlace.GuestCar, is AdapterPlace.UnknownCar -> null
     }
+
+    val otherGarageCar: Flow<SavedCar?> = onAdapter.places.map { (it as? AdapterPlace.GarageCar)?.car }.distinctUntilChanged()
+
+    val otherCar: Flow<OtherCar?> = onAdapter.places.filterNot { it == AdapterPlace.NotReadYet }.map(AdapterPlace::otherCar).distinctUntilChanged()
 
     fun placesFor(car: CarId): Flow<AdapterPlace> = onAdapter.placesFor(car)
 

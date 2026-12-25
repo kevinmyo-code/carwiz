@@ -161,6 +161,8 @@ class OttoCall(
 
     fun bluetoothAllowed() = coordinator.notice(ModelMessage.AppNoticed.BluetoothAllowed)
 
+    fun carMoved() = coordinator.carMoved()
+
     fun switchTo(mode: AudioMode) = modes.switchTo(mode)
 
     fun mute(on: Boolean) = modes.mute(on)

@@ -5,7 +5,7 @@ import app.otto.model.CarId
 sealed interface GuidedStep {
     data class FirstRead(val adapter: NearbyAdapter, val codes: List<ActiveCode>, val car: CarId, val switchedCar: Boolean = false) : GuidedStep
 
-    data class NeedsName(val adapter: NearbyAdapter?, val codes: List<ActiveCode>?) : GuidedStep
+    data class NeedsName(val adapter: NearbyAdapter?, val codes: List<ActiveCode>?, val found: AdapterPlace.UnknownCar? = null) : GuidedStep
 
     data class OwnCar(val adapter: NearbyAdapter, val car: CarId, val codes: List<ActiveCode>?) : GuidedStep
 

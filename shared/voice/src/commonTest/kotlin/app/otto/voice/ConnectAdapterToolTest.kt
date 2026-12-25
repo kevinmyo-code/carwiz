@@ -54,6 +54,17 @@ class ConnectAdapterToolTest {
     }
 
     @Test
+    fun aReadFromADifferentCarSaysWhichCarItIsAndOffersToSwitch() = runTest {
+        assertEquals(
+            "The adapter read a different car: its VIN says 2016 Ford F-150, so it is probably the Truck from the garage. No trouble codes are stored. " +
+                "The read is not saved on a car yet. Tell the user which car it is, and ask if they want to switch to it. " +
+                "If they do, call manage_car with name_found and car Truck. If they say it is the car this call is about after all, call it with name_found and that car. " +
+                "If it is not theirs, call it with not_mine.",
+            answer(FakeAdapterSetup(SetupResult.NeedsName("OBDLink CX", emptyList(), AdapterReads.UnknownCar("2016 Ford F-150", "Truck")))),
+        )
+    }
+
+    @Test
     fun aNewCarWhoseCodesWereNotReadMatchesTheSheetOnScreenAndNeverSaysTheReadFailed() = runTest {
         val said = answer(FakeAdapterSetup(SetupResult.NeedsName(null, codes = null)))
         assertEquals(

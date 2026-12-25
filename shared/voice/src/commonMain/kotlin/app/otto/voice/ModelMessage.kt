@@ -18,6 +18,10 @@ sealed interface ModelMessage {
             override val text get() = DriveNotice.text(alerts)
         }
 
+        data object CarMoved : AppNoticed {
+            override val text = MovedCarWords.NOTICE
+        }
+
         data object ToolsBack : AppNoticed {
             override val text = ToolsBackNotice.UNPROMPTED
         }

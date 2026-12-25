@@ -78,7 +78,7 @@ class LiveDataScreenTest {
 
     @Test
     fun aScreenThatReadsACarOutsideTheGarageSaysItIsAnotherCar() {
-        show(drive(AdapterPlace.UnknownCar))
+        show(drive(AdapterPlace.UnknownCar()))
         compose.onNodeWithText("7 values from another car, every second").assertExists()
     }
 

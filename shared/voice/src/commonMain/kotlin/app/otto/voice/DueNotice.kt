@@ -7,6 +7,10 @@ internal sealed interface DueNotice {
         override val turn = ModelMessage.AppNoticed.BluetoothAllowed
     }
 
+    data object CarMoved : DueNotice {
+        override val turn = ModelMessage.AppNoticed.CarMoved
+    }
+
     data object ToolsBack : DueNotice {
         override val turn = ModelMessage.AppNoticed.ToolsBack
     }

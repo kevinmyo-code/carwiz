@@ -195,7 +195,7 @@ class ScanningSettleAndRefreshTest {
         val scanning = scanning()
         scanning.refresh(obdLink)
         assertIs<ScanState.NewCar>(scanning.state.value)
-        assertEquals(AdapterPlace.UnknownCar, scanning.onAdapter.place())
+        assertEquals(AdapterPlace.UnknownCar(), scanning.onAdapter.place())
         scanning.dismiss()
         scanning.refresh(obdLink)
         assertEquals(ScanState.Idle, scanning.state.value)

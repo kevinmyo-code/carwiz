@@ -47,7 +47,7 @@ class ToolOfferTest {
 
     @Test
     fun theToolThatConnectsAndScansAgainIsOfferedInEveryState() {
-        val inAnotherCar = listOf(AdapterReads.UnknownCar, AdapterReads.GarageCar("Accord")).map { AdapterSeen.ConnectedNow("OBDLink CX", it) }
+        val inAnotherCar = listOf(AdapterReads.UnknownCar(), AdapterReads.GarageCar("Accord")).map { AdapterSeen.ConnectedNow("OBDLink CX", it) }
         everyCar.forEach { car ->
             (everyAdapter + inAnotherCar).forEach { adapter -> assertTrue(OttoTool.ConnectAdapter in offered(car, adapter), "$car $adapter") }
         }

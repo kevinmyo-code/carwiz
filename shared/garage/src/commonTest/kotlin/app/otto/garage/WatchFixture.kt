@@ -17,6 +17,7 @@ internal fun TestScope.carWatch(
     holdFile: MemoryFile = MemoryFile(),
     driveFiles: DriveFiles = MemoryDriveFiles(),
     scope: CoroutineScope = backgroundScope,
+    decoder: VinDecoder = vinNeverDecodes,
 ) = CarWatch(
     scope,
     radio,
@@ -28,6 +29,6 @@ internal fun TestScope.carWatch(
     now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
     time = testScheduler.timeSource,
     newId = { CarId("new") },
-    decoder = vinNeverDecodes,
+    decoder = decoder,
     drives = DriveBook(driveFiles),
 )

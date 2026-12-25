@@ -259,6 +259,7 @@ class OttoGraph(
 
     fun start() {
         scopes.screen.launch { appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, garageLog).run() } }
+        scopes.screen.launch { currentCall.calling.collectLatest { onACall -> if (onACall) carWatch.otherCar.filterNotNull().collect { currentCall.carMoved() } } }
         callMemory.start()
         if (backend.reachable) scopes.work.launch { transcriptUploader.run() }
         if (backend.reachable) scopes.work.launch { ratingUploader.run() }

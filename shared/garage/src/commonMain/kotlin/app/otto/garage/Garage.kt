@@ -39,7 +39,7 @@ data class SavedCar(
     val sent: SentCar? = null,
 ) {
     val details: CarDetails
-        get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).withTurbosFrom(vin)
+        get() = if (holdsAnotherCarsVin) told else told.orElse(decode?.details ?: CarDetails.None).withTurbosFrom(vin)
 
     internal fun scanned(scan: Scan): SavedCar =
         copy(scans = scans + scan.carryingFrameFrom(scans.lastOrNull())).readFromCar(scan).judged(scan)
@@ -94,7 +94,7 @@ data class Garage(
         copy(cars = cars + scans.fold(SavedCar(id, name, vin, emptyList()), SavedCar::scanned), selected = SelectedCar.Own(id))
 
     fun addScanned(id: CarId, name: String, vin: Vin?, scan: Scan): Garage =
-        add(id, name, vin, listOf(scan)).copy(selected = scannedSelection(id))
+        add(id, name, vin, listOf(scan)).handingOver(vin, id).copy(selected = scannedSelection(id))
 
     fun rename(id: CarId, name: String): Garage = change(id) { it.named(name, byOtto = false) }
 
@@ -124,7 +124,7 @@ data class Garage(
 
     internal fun drove(drive: RecordedDrive): Garage = change(drive.car) { it.drove(drive) }
 
-    fun carWith(vin: Vin): SavedCar? = cars.firstOrNull { it.vin == vin }
+    fun carWith(vin: Vin): SavedCar? = cars.firstOrNull { it.vin == vin && !it.holdsAnotherCarsVin }
 
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 
@@ -139,9 +139,9 @@ data class Garage(
     fun returnToOwnCar(): Garage = copy(selected = selected.kept?.let(SelectedCar::Own))
 
     fun receive(scan: Scan, target: FilingTarget?): Received {
-        val filing = filingFor(scan.vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(scan.vin) || scan.vin?.let(it::hasMistyped) == true })
+        val filing = filingFor(scan.vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(scan.vin) || it.vin == scan.vin || scan.vin?.let(it::hasMistyped) == true })
         val owner = filing.car.id
-        val garage = change(owner) { filing.filed(scan) }
+        val garage = change(owner) { filing.filed(scan) }.handingOver(scan.vin, owner)
         return Received.Saved(garage.copy(selected = scannedSelection(owner)), owner)
     }
 
@@ -151,7 +151,7 @@ data class Garage(
         val before = car(saved.car)
         val keepsLastScan = ask == RefreshAsk.Timer && before?.awaitsFirstScanAfterAFix() == false &&
             before.scans.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
-        val filed = if (keepsLastScan) change(saved.car) { it.readFromCar(scan).judged(scan) } else saved.garage
+        val filed = if (keepsLastScan) change(saved.car) { it.readFromCar(scan).judged(scan) }.handingOver(scan.vin, saved.car) else saved.garage
         return filed.copy(selected = selected)
     }
 
@@ -172,6 +172,21 @@ data class Garage(
     }
 
     internal fun ownsVinOf(scan: Scan): Boolean = scan.vin?.let(::carWith) != null
+
+    internal fun handingOver(vin: Vin?, to: CarId): Garage {
+        val mixedUp = cars.filter { vin != null && it.id != to && it.vin == vin && it.holdsAnotherCarsVin }
+        if (vin == null || mixedUp.isEmpty()) return this
+        val moved = mixedUp.flatMap { car -> car.scans.filter { it.vin == vin } }
+        return copy(
+            cars = cars.map {
+                when {
+                    it.id == to -> it.copy(scans = (moved + it.scans).distinct().sortedBy(Scan::at))
+                    it in mixedUp -> it.withoutReadsOf(vin)
+                    else -> it
+                }
+            },
+        )
+    }
 
     private fun scannedSelection(car: CarId): SelectedCar =
         if (selected is SelectedCar.AnotherCar) SelectedCar.AnotherCar(returnsTo = car) else SelectedCar.Own(car)

@@ -6,6 +6,7 @@ import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanProblem
+import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.obd.AdapterProfile
 import app.otto.voice.AdapterReads
@@ -50,7 +51,8 @@ class AdapterSeensTest {
             AdapterPlace.NewCar to AdapterReads.NewCar,
             AdapterPlace.GarageCar(accord) to AdapterReads.GarageCar("Accord"),
             AdapterPlace.GuestCar to AdapterReads.GuestCar,
-            AdapterPlace.UnknownCar to AdapterReads.UnknownCar,
+            AdapterPlace.UnknownCar() to AdapterReads.UnknownCar(),
+            AdapterPlace.UnknownCar(CarDetails("Honda", "Accord", 2019, engine = null, fuel = null), accord) to AdapterReads.UnknownCar("2019 Honda Accord", "Accord"),
         )
         seen.forEach { (place, reads) ->
             assertEquals(AdapterSeen.ConnectedNow("OBDLink CX", reads), adapterSeen(remembered, LinkState.Connected(obdLink), place), "$place")

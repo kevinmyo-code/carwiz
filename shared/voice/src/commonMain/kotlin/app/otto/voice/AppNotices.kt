@@ -22,6 +22,8 @@ internal class AppNotices(
 
     fun allowed() = changing { queue.allowed() }
 
+    fun carMoved() = changing { queue.carMoved() }
+
     fun toolsBack() = changing { queue.toolsBack() }
 
     fun alerted(raised: RaisedAlert, promised: Boolean) = changing { queue.alerted(raised, promised) }

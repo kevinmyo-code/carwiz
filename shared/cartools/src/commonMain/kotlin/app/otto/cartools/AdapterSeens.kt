@@ -20,5 +20,7 @@ internal fun reads(place: AdapterPlace): AdapterReads = when (place) {
     AdapterPlace.NewCar -> AdapterReads.NewCar
     is AdapterPlace.GarageCar -> AdapterReads.GarageCar(place.car.name)
     AdapterPlace.GuestCar -> AdapterReads.GuestCar
-    AdapterPlace.UnknownCar -> AdapterReads.UnknownCar
+    is AdapterPlace.UnknownCar -> unknownCar(place)
 }
+
+internal fun unknownCar(found: AdapterPlace.UnknownCar): AdapterReads.UnknownCar = AdapterReads.UnknownCar(found.readAs, found.likely?.name)

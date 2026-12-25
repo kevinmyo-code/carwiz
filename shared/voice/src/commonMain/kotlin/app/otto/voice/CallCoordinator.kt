@@ -111,6 +111,10 @@ class CallCoordinator(
         holds.send(TurnEvent.Noticed(turn))
     }
 
+    fun carMoved() {
+        holds.send(TurnEvent.CarMoved)
+    }
+
     fun alerted(raised: RaisedAlert, promised: Boolean): Boolean = holds.send(TurnEvent.Alerted(raised, promised))
 
     fun hold() {
@@ -213,6 +217,10 @@ class CallCoordinator(
                     noticed()
                 }
                 TurnEvent.NoticeDue -> noticed()
+                TurnEvent.CarMoved -> {
+                    notices.carMoved()
+                    noticed()
+                }
                 TurnEvent.ToolsBack -> {
                     notices.toolsBack()
                     noticed()

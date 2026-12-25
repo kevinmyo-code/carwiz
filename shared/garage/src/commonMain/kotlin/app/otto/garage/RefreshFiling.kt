@@ -17,7 +17,7 @@ internal fun Garage.refreshFiling(scan: Scan, onAdapter: CarOnAdapter, ask: Refr
     if (!ownsVinOf(scan) && keepsOut(scan, onAdapter, ask)) return this to RefreshFiling.KeptOut
     if (scan.reads.stored !is Reading.Read) return this to RefreshFiling.CodesNotRead
     val linked = onAdapter.garageCar()
-    val target = refreshTarget(scan.vin, linked, ask).takeUnless { onAdapter.linked is LinkedCar.Guest || it is FilingTarget.Selected && onAdapter.isLastReadGone(this) }
+    val target = refreshTarget(scan.vin, linked, ask).takeUnless { onAdapter.linked is LinkedCar.Guest || it is FilingTarget.Selected && onAdapter.isLastReadGone(this) || it != null && !onAdapter.fits(scan, it.car) }
     val owner = filingFor(scan.vin, target)?.car?.id ?: return this to RefreshFiling.NoCarTakesIt
     return refresh(scan, linked, ask) to RefreshFiling.Filed(owner)
 }

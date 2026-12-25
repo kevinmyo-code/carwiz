@@ -21,8 +21,13 @@ sealed interface AdapterReads {
         override val where = "still plugged into the guest car"
     }
 
-    data object UnknownCar : AnotherCar {
-        override val where = "plugged into another car, which is not in the garage"
+    data class UnknownCar(val built: String? = null, val likely: String? = null) : AnotherCar {
+        override val where: String
+            get() = when {
+                likely != null -> "plugged into another car, probably the $likely from the garage"
+                built != null -> "plugged into another car, a $built that is not in the garage"
+                else -> "plugged into another car, which is not in the garage"
+            }
     }
 }
 
