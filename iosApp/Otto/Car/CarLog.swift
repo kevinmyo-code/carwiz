@@ -49,7 +49,7 @@ struct LoggedService: Identifiable, Equatable {
     var details = Details()
 }
 
-struct DueService: Identifiable {
+struct DueService: Identifiable, Equatable {
     enum State {
         case overdue
         case dueSoon

@@ -1,9 +1,11 @@
 package app.otto.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -31,7 +33,9 @@ fun CallCardView(card: CallCard, modifier: Modifier = Modifier) {
     when (card) {
         is CallCard.TroubleCode -> TroubleCodeCard(card, modifier)
         is CallCard.Gauge -> GaugeCard(card, modifier)
-        is CallCard.ServiceHistory -> ServiceHistoryCard(card, modifier)
+        is CallCard.ServiceHistory -> LogbookCard(card, modifier)
+        is CallCard.Upcoming -> UpcomingCard(card, modifier)
+        is CallCard.Facts -> FactsCard(card, modifier)
         is CallCard.FreezeFrame -> FreezeFrameCard(card.frame, modifier)
         is CallCard.GuidedTest -> GuidedTestCard(card, modifier)
         is CallCard.LeakHunt -> LeakHuntCard(card, modifier)
@@ -42,7 +46,7 @@ fun CallCardView(card: CallCard, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CardFrame(label: String, source: String, modifier: Modifier, content: @Composable () -> Unit) {
+internal fun CardFrame(label: String, source: String, modifier: Modifier, content: @Composable () -> Unit) {
     Block(modifier, head = label, note = source) { content() }
 }
 
@@ -81,13 +85,26 @@ private fun GaugeCard(card: CallCard.Gauge, modifier: Modifier) {
 }
 
 @Composable
-private fun ServiceHistoryCard(card: CallCard.ServiceHistory, modifier: Modifier) {
-    CardFrame(stringResource(R.string.card_service_label), stringResource(R.string.card_from_your_log), modifier) {
+private fun LogbookCard(card: CallCard.ServiceHistory, modifier: Modifier) {
+    CardFrame(stringResource(R.string.logbook), stringResource(R.string.card_from_your_log), modifier) {
         if (card.entries.isEmpty()) BlockLine(stringResource(R.string.card_service_empty))
-        Column {
-            Ruled(card.entries) { entry -> LogRow(doneText(entry.done), workText(entry.work), entry.mileage, card.units) }
-        }
+        LitFirst(card.entries, card.lit) { entry -> LogRow(doneText(entry.done), workText(entry.work), entry.mileage, card.units) }
     }
+}
+
+@Composable
+private fun UpcomingCard(card: CallCard.Upcoming, modifier: Modifier) {
+    CardFrame(stringResource(R.string.maintenance_upcoming), stringResource(R.string.card_from_your_log), modifier) {
+        LitFirst(card.due, card.lit) { due -> ServiceDueRow(due, card.units) }
+    }
+}
+
+@Composable
+private fun <T> LitFirst(items: List<T>, lit: Int, row: @Composable (T) -> Unit) {
+    if (lit > 0) {
+        Column(Modifier.background(OttoTheme.colors.sunk, OttoTheme.shapes.card).padding(horizontal = OttoSpace.row)) { Ruled(items.take(lit), rule = OttoTheme.colors.card, row = row) }
+    }
+    if (items.size > lit) Column { Ruled(items.drop(lit), row = row) }
 }
 
 @Composable

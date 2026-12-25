@@ -26,11 +26,15 @@ internal object PlaybookReport {
     fun answer(lookup: PlaybookLookup): ToolAnswer = ToolAnswer.Told(of(lookup), cards(lookup))
 
     private fun cards(lookup: PlaybookLookup): List<CallCard> {
-        val playbook = (lookup as? PlaybookLookup.Found)?.playbook ?: return emptyList()
+        val playbook = when (lookup) {
+            is PlaybookLookup.NotACode -> return emptyList()
+            is PlaybookLookup.NoPlaybook -> return LookUpCards.reports(lookup)
+            is PlaybookLookup.Found -> lookup.playbook
+        }
         val test = playbook.test?.let { CallCard.GuidedTest(playbook.code, it) }
         val misfire = playbook.misfire?.let(CallCard::Misfire)
         val lastInFront = if (playbook.testComesFirst) listOf(misfire, test) else listOf(test, misfire)
-        return (listOf(playbook.leaks?.let(CallCard::LeakHunt)) + lastInFront).filterNotNull()
+        return (listOf(playbook.leaks?.let(CallCard::LeakHunt)) + lastInFront).filterNotNull().ifEmpty { listOf(LookUpCards.causes(playbook)) }
     }
 
     private val PlaybookFacts.testComesFirst: Boolean
@@ -104,5 +108,5 @@ internal object PlaybookReport {
         }
     }
 
-    private fun dollars(usd: Int): String = "$" + usd.toString().reversed().chunked(3).joinToString(",").reversed()
+    fun dollars(usd: Int): String = "$" + usd.toString().reversed().chunked(3).joinToString(",").reversed()
 }

@@ -27,11 +27,12 @@ internal object FluidLeakReport {
     private val OFFER_THE_GUIDE = "When a spot matches and names a guide, offer it, then call ${OttoTool.RepairGuide.toolName} with that id."
     private const val NONE_MATCHES = "If no spot matches, say so, and say a shop can find the leak with UV dye."
 
-    fun of(car: CarSnapshot, book: FluidLeakBook, asked: String?): String {
-        if (asked == NOT_SURE) return report(car, book.forCar(car.details), fluid = null)
+    fun of(car: CarSnapshot, book: FluidLeakBook, asked: String?): ToolAnswer {
+        if (asked == NOT_SURE) return ToolAnswer.Told(report(car, book.forCar(car.details), fluid = null))
         val fluid = LeakingFluid.entries.firstOrNull { it.words.argument == asked }
-            ?: return "No leak check: fluid must be one of ${FLUIDS.joinToString()}."
-        return report(car, book.forCar(car.details).filter { it.fluid == fluid }, fluid)
+            ?: return ToolAnswer.Told("No leak check: fluid must be one of ${FLUIDS.joinToString()}.")
+        val spots = book.forCar(car.details).filter { it.fluid == fluid }
+        return ToolAnswer.Told(report(car, spots, fluid), listOf(LookUpCards.fluidLeak(fluid, spots)))
     }
 
     private fun report(car: CarSnapshot, leaks: List<FluidLeakFacts>, fluid: LeakingFluid?): String = buildList {

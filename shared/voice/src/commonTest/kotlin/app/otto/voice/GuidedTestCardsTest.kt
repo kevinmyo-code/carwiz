@@ -65,8 +65,9 @@ class GuidedTestCardsTest {
     }
 
     @Test
-    fun aPlaybookWithNoTestAndNoLeakCarriesNoCard() = runTest {
-        assertEquals(emptyList(), cardsFor(lean(test = null)))
+    fun aPlaybookWithNoTestAndNoLeakListsItsLikelyCauses() = runTest {
+        val lines = listOf(CardLine.Point("A vacuum leak", number = 1), CardLine.Fact("Cost at a shop", "$20 to $900"))
+        assertEquals(listOf<CallCard>(CallCard.Facts(FactTopic.Causes, "P0171: System Too Lean Bank 1", lines, "Find the leak first.")), cardsFor(lean(test = null)))
     }
 
     @Test

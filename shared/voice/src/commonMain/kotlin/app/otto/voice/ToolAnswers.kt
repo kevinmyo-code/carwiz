@@ -29,9 +29,9 @@ class ToolAnswers(
             ToolRoute.Feedback -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             ToolRoute.WatchDrive -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
             ToolRoute.ClearCodes -> Answering(scope.async { answerOf(call, VendorWait.Tool) { asking.clearCodes.admit() } })
-            ToolRoute.DeleteService -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { asking.deleteService.answer(call.arguments, userTurns, userSaid) }) })
-            ToolRoute.SetServiceInterval -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { asking.setInterval.answer(call.arguments, userTurns, userSaid) }) })
-            ToolRoute.ManageCar -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { asking.manageCar.answer(call.arguments, userTurns, userSaid) }) })
+            ToolRoute.DeleteService -> Answering(scope.async { outcomeOf(changing(call) { asking.deleteService.answer(call.arguments, userTurns, userSaid) }) })
+            ToolRoute.SetServiceInterval -> Answering(scope.async { outcomeOf(changing(call) { asking.setInterval.answer(call.arguments, userTurns, userSaid) }) })
+            ToolRoute.ManageCar -> Answering(scope.async { outcomeOf(changing(call) { asking.manageCar.answer(call.arguments, userTurns, userSaid) }) })
             ToolRoute.ControlApp -> Answering(scope.async { answerOf(call, VendorWait.Tool) { asking.control.answer(call.arguments, userTurns, userSaid) } })
             ToolRoute.Forget -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { asking.forget.answer(call.arguments, userTurns, userSaid) }) })
             is ToolRoute.OnCar, null -> SaidYear.checked(call, conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }, tools.car()).let { year ->
@@ -42,12 +42,21 @@ class ToolAnswers(
 
     private fun CoroutineScope.onCar(checked: YearChecked, userSaid: String?, held: PhotoOdometer?): Answering = Answering(
         async {
-            val answer = answerOf(checked.call, VendorWait.Tool) { tools.run(held?.rest ?: checked.call, issues) }.noted(checked.note)
+            val answer = changing(checked.call) { tools.run(held?.rest ?: checked.call, issues) }.noted(checked.note)
             cards.toolRan(checked.call, tools.live(), userSaid.orEmpty())
-            answer.cards.forEach { card -> cards.toolShowed(card, tools.cardOwner()) }
             held?.let { ToolOutcome.Told("${answer.told} ${it.told}") } ?: outcomeOf(answer)
         },
     )
+
+    private suspend fun changing(call: ModelEvent.ToolCall, run: suspend () -> ToolAnswer): ToolAnswer {
+        val before = tools.onCall()
+        val answer = answerOf(call, VendorWait.Tool, run)
+        val after = tools.onCall()
+        val tool = OttoTool.entries.firstOrNull { it.toolName == call.name }
+        val shown = if (CarCards.fits(tool, before, after)) answer.cards else emptyList()
+        (listOfNotNull(CarCards.changed(tool, before, after, tools.units())) + shown).forEach { cards.toolShowed(it, after.owner) }
+        return answer
+    }
 
     private fun CoroutineScope.consultAnswering(call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?, conversation: List<ModelMessage>): Answering =
         when (val gate = consult.admit(ottoSpoke, userTurns, userSaid, conversation)) {

@@ -282,18 +282,17 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                 CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, car().ownSetup?.openCodedDiagnoses.orEmpty(), units, now, zone)
                 CarTask.EditService -> EditServiceTool.edit(call.arguments, car().ownSetup?.log, maintenance, book, units, now, zone)
                 CarTask.ReadFreezeFrame -> FreezeFrameReport.answer(readings.freezeFrame())
-                CarTask.ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
-                CarTask.ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
-                CarTask.FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
-                CarTask.LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
+                CarTask.ReadMonitorTests -> readings.monitorTests().let { ToolAnswer.Told(MonitorTestsReport.of(it), LookUpCards.monitorTests(it)) }
+                CarTask.ConnectAdapter -> setup.connect().let { ToolAnswer.Told(SetupReport.of(it), CarCards.found(it)) }
+                CarTask.FindObdPort -> PortReport.of(car(), locations)
+                CarTask.LookUpKnownIssues -> issues.answer(car(), zone)
                 CarTask.CodePlaybook -> call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.answer(playbooks.lookUp(it)) } ?: ToolAnswer.Told(PlaybookReport.NO_CODE)
                 CarTask.LinkFix -> LinkFixTool.link(call.arguments, car(), maintenance)
-                CarTask.RepairGuide -> ToolAnswer.Told(RepairGuideReport.of(car(), guides, call.arguments[GUIDE_ARGUMENT]))
-                CarTask.ReadDriveHistory -> ToolAnswer.Told(
-                    historyDays(call.arguments[DAYS_ARGUMENT])?.let { DriveHistoryReport.of(history.lastDays(it), now, zone) }
-                        ?: "No history read: days must be a whole number from ${DAYS.first} to ${DAYS.last}.",
-                )
-                CarTask.CheckFluidLeak -> ToolAnswer.Told(FluidLeakReport.of(car(), leaks, call.arguments[FLUID_ARGUMENT]))
+                CarTask.RepairGuide -> RepairGuideReport.of(car(), guides, call.arguments[GUIDE_ARGUMENT])
+                CarTask.ReadDriveHistory -> historyDays(call.arguments[DAYS_ARGUMENT])
+                    ?.let { days -> history.lastDays(days).let { ToolAnswer.Told(DriveHistoryReport.of(it, now, zone), LookUpCards.drives(it)) } }
+                    ?: ToolAnswer.Told("No history read: days must be a whole number from ${DAYS.first} to ${DAYS.last}.")
+                CarTask.CheckFluidLeak -> FluidLeakReport.of(car(), leaks, call.arguments[FLUID_ARGUMENT])
                 CarTask.TroubleshootApp -> ToolAnswer.Told(TroubleshootAppTool.answer(call.arguments[TroubleshootAppTool.TROUBLE_ARGUMENT], checkup, readings.live(), now))
             }
         }

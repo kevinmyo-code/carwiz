@@ -55,11 +55,11 @@ internal object CodeMention {
         val named = if (plural) joined.dropLast(1) else joined
         return named.toString().takeIf { code.matches(it) }
     }
-
-    private val CarSnapshot.codesRead: List<CarCode>
-        get() = when (this) {
-            is CarSnapshot.Scanned -> codes.orEmpty()
-            is CarSnapshot.Guest -> guest.scan?.codes.orEmpty()
-            CarSnapshot.NoCar, is CarSnapshot.NotScanned -> emptyList()
-        }
 }
+
+internal val CarSnapshot.codesRead: List<CarCode>
+    get() = when (this) {
+        is CarSnapshot.Scanned -> codes.orEmpty()
+        is CarSnapshot.Guest -> guest.scan?.codes.orEmpty()
+        CarSnapshot.NoCar, is CarSnapshot.NotScanned -> emptyList()
+    }

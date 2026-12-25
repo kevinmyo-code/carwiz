@@ -12,7 +12,7 @@ internal object SavedDetailWords {
         if (names.size == 1) names.single() else names.dropLast(1).joinToString(", ") + " and " + names.last()
     }
 
-    private fun engineWords(engine: Engine): String = when (engine) {
+    fun engineWords(engine: Engine): String = when (engine) {
         Engine.ElectricMotor -> "electric motor"
         is Engine.Combustion -> listOfNotNull(
             "${size(engine.liters)} liter" + engine.cylinders?.let { " $it-cylinder" }.orEmpty(),
