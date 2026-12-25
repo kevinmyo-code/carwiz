@@ -63,8 +63,8 @@ object SampleDecks {
     val facts: DeckView
         get() {
             val lines = listOf(
-                CardLine.Fact("Difficulty", "Moderate"),
-                CardLine.Point("Parts", "Crankshaft position sensor\nO-ring"),
+                CardLine.Fact("Time", "2 to 3 hours"),
+                CardLine.Point("New sensor", "With its O-ring"),
                 CardLine.Step(1, "Let the engine cool, and disconnect the battery."),
                 CardLine.Step(2, "Unplug the sensor and look at the plug for oil or broken pins."),
             )
