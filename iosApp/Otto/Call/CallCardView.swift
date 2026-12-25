@@ -3,6 +3,7 @@ import SwiftUI
 struct CallCardView: View {
     let card: ShownCard
     var minHeight: CGFloat = 0
+    var onSendReport: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: OttoSpace.near) {
@@ -23,6 +24,7 @@ struct CallCardView: View {
             case let .misfire(misfire): MisfireFace(misfire: misfire)
             case let .webPages(pages): WebPagesFace(pages: pages)
             case let .adapter(name, dollars, note, listing): AdapterFace(name: name, dollars: dollars, note: note, listing: listing)
+            case let .report(report): ReportFace(report: report, onSend: onSendReport)
             }
         }
         .padding(.top, OttoSpace.gutter)
@@ -46,6 +48,7 @@ struct CallCardView: View {
         case .misfire: Words.cardMisfireLabel
         case .webPages: Words.cardPagesLabel
         case .adapter: Words.cardAdapterLabel
+        case .report: Words.cardReportLabel
         }
     }
 
@@ -59,6 +62,7 @@ struct CallCardView: View {
         case .leakHunt: Words.cardFromRepairSites
         case .webPages: Words.cardFromTheWeb
         case .adapter: Words.cardWorksWithOtto
+        case let .report(report): report.stateWord
         }
     }
 }

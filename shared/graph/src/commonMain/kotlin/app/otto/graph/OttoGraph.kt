@@ -59,7 +59,6 @@ import app.otto.voice.CallSave
 import app.otto.voice.CarTools
 import app.otto.voice.CurrentCall
 import app.otto.voice.DistillJob
-import app.otto.voice.FeedbackBox
 import app.otto.voice.GuestReads
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
@@ -67,6 +66,7 @@ import app.otto.voice.OttoCall
 import app.otto.voice.PastCallDeletion
 import app.otto.voice.PhoneSetup
 import app.otto.voice.RatingUploader
+import app.otto.voice.ReportServer
 import app.otto.voice.SettingChange
 import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
@@ -139,7 +139,9 @@ class OttoGraph(
 
     val outcomeUploader = OutcomeUploader(garage, CasesNameSharedCalls(backend.outcomes, callHistory), drives::newestReadings, switches.helpImprove, garageLog)
 
-    val reports = TypedReports(backend.feedback, voiceLog)
+    private val reportOutbox = ReportOutbox(backend.reports, files.unsentReports, Clock.System::now, voiceLog)
+
+    val reports = TypedReports(reportOutbox, voiceLog)
 
     val pushToken = MutableStateFlow<String?>(null)
 
@@ -225,7 +227,7 @@ class OttoGraph(
         checkup = AppCheckup(phone) { adapterLinkSeen(carWatch.state.value, carWatch.drops.all) },
     )
 
-    private val callParts = CallParts(carTools, guestReads, carChecker, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage), GarageBuildFactsBook(garage, Clock.System::now), GraphAppControl(scopes.screen, screenDesk, switches, garage.garage::value, carWatch), StoredForgetDesk(callMemory, callHistory, pastCallDeletion, { garage.garage.value?.car(it)?.name }, scopes.work))
+    private val callParts = CallParts(carTools, guestReads, carChecker, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage), GarageBuildFactsBook(garage, Clock.System::now), GraphAppControl(scopes.screen, screenDesk, switches, garage.garage::value, carWatch), StoredForgetDesk(callMemory, callHistory, pastCallDeletion, { garage.garage.value?.car(it)?.name }, scopes.work), reportOutbox)
 
     fun callCar(): CallCar = garage.garage.value?.callCar(carChecker.guest) ?: CallCar.Garage
 
@@ -236,8 +238,8 @@ class OttoGraph(
     fun dataDeletion(token: InstallToken, server: InstallRemoval, sync: PhoneSync?, own: OwnFiles, io: CoroutineDispatcher): DataDeletion = DataDeletion(
         token,
         server,
-        SavedPhoneData(carWatch::letGo, carChecker::startOver, heldAdapter, garage, callMemory, callHistory, drives, crashes, { sync?.forgetAccount() }, own, garageLog),
-        GraphUploads(callHistory, transcriptUploader, ratingUploader, outcomeUploader, logUploader, sync),
+        SavedPhoneData(carWatch::letGo, carChecker::startOver, heldAdapter, garage, callMemory, callHistory, drives, crashes, reportOutbox, { sync?.forgetAccount() }, own, garageLog),
+        GraphUploads(callHistory, transcriptUploader, ratingUploader, outcomeUploader, logUploader, reportOutbox, sync),
         callRunning = { currentCall.onACall },
         garage.onAnAccount,
         garageLog,
@@ -264,6 +266,7 @@ class OttoGraph(
         if (backend.reachable) scopes.work.launch { transcriptUploader.run() }
         if (backend.reachable) scopes.work.launch { ratingUploader.run() }
         if (backend.reachable) scopes.work.launch { outcomeUploader.run() }
+        if (backend.reachable) scopes.work.launch { appShown.filter { it }.collectLatest { reportOutbox.run() } }
         if (backend.reachable) logUploader.start(scopes.work)
         if (backend.reachable) scopes.work.launch { garage.load(); pushSync.run() }
     }
@@ -280,7 +283,7 @@ class BackendPorts(
     val transcripts: TranscriptUploads,
     val outcomes: OutcomeUploads,
     val logs: LogUploads,
-    val feedback: FeedbackBox,
+    val reports: ReportServer,
     val push: PushRegistrations,
     val knowledge: VehicleKnowledge,
 )

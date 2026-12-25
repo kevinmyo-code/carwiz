@@ -17,6 +17,7 @@ class PhoneFiles(
     val pastCallsUnreadable: UnreadableCopy,
     val memory: MemoryFiles?,
     val crash: TextFile,
+    val unsentReports: TextFile,
 )
 
 class MemoryFiles(val file: MemoryFile, val unreadable: UnreadableCopy, val distiller: CallDistiller)

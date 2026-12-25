@@ -19,6 +19,7 @@ class SavedPhoneData(
     history: CallHistory,
     drives: DriveBook,
     crashes: CrashKeeper,
+    unsentReports: ReportOutbox,
     forgetAccount: suspend () -> Unit,
     own: OwnFiles,
     private val log: DebugLog,
@@ -32,6 +33,7 @@ class SavedPhoneData(
         EraseStep("past calls") { check(history.deleteAll()) { "past calls not deleted" } },
         EraseStep("drives") { drives.forgetAll() },
         EraseStep("crash report") { crashes.forget() },
+        EraseStep("unsent reports") { unsentReports.forget() },
         EraseStep("account", forgetAccount),
     ) + own.steps + EraseStep("debug log", own.clearDebugLog)
 

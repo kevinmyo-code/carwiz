@@ -1,12 +1,6 @@
 package app.otto.voice
 
 internal enum class PlainYes(private val yeses: Set<String>) {
-    SendFeedback(
-        setOf(
-            "send it", "yes send it", "yeah send it", "yep send it", "please send it", "yes please send it", "sure send it",
-            "okay", "ok", "yup", "send that", "yes send that", "go ahead", "yeah go ahead", "sounds good",
-        ),
-    ),
     ClearCodes(
         setOf(
             "clear it", "clear them", "clear the codes", "yes clear it", "yes clear them", "yeah clear it", "yeah clear them",

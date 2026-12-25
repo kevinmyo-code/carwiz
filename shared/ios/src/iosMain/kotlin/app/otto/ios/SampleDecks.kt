@@ -21,8 +21,10 @@ import app.otto.voice.CallCard
 import app.otto.voice.CardDeck
 import app.otto.voice.CardLine
 import app.otto.voice.FactTopic
+import app.otto.voice.FeedbackType
 import app.otto.voice.GuidedTest
 import app.otto.voice.OttoVoice
+import app.otto.voice.ReportState
 import app.otto.voice.TestRun
 import app.otto.voice.TestStep
 import app.otto.voice.WebPage
@@ -45,6 +47,8 @@ object SampleDecks {
             val pages = listOf(WebPage("Rough idle when cold", "https://www.example.com/rough-idle"), WebPage("Cold start shake on a 2.0 engine", "https://forum.example.org/t/1"))
             return DeckView(CardDeck.Empty.showing(CallCard.WebPages(pages)))
         }
+
+    val report: DeckView get() = DeckView(CardDeck.Empty.showing(CallCard.Report(FeedbackType.Problem, "The map freezes when you rotate your phone", ReportState.Asking)))
 
     val logbook: DeckView
         get() {

@@ -49,6 +49,7 @@ fun CallScreen(
 ) {
     val look = callLook(state)
     val onCall = OttoTheme.colors.onCall
+    val sendReport = { onType(CallCard.Report.SEND_WORDS) }
     Column(modifier.background(OttoTheme.colors.callPage)) {
         TopBar(onLeave, tint = onCall) {
             Column(Modifier.weight(1f).padding(end = OttoSpace.near)) {
@@ -66,10 +67,11 @@ fun CallScreen(
         if (demoVoice) Chip(stringResource(R.string.call_demo_voice), ChipTone.Neutral, Modifier.padding(horizontal = OttoSpace.section))
         TranscriptRoom(
             stateBlock = { CallStateBlock(look, holdHint(state)) },
-            transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails, state.deck.webPages, Modifier.padding(top = OttoSpace.row)) },
+            transcript = { if (state.focus) FocusStage(state.deck, onSendReport = sendReport) else CallTranscript(state.transcript, thumbnails, state.deck.webPages, Modifier.padding(top = OttoSpace.row)) },
             notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, state.stop, state.broken, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
         )
+        state.deck.openReport?.takeIf { !state.focus }?.let { ReportCard(it, sendReport, Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.near)) }
         if (state.typing) MessageField(onType, Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.near))
         CallKeys(
             state = state,

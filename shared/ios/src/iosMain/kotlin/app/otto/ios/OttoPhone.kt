@@ -45,6 +45,7 @@ import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.ReportOutbox
 import app.otto.graph.RecallTap
 import app.otto.graph.SyncPorts
 import app.otto.graph.UpdatePorts
@@ -60,7 +61,6 @@ import app.otto.voice.CallLog
 import app.otto.voice.ClipsAhead
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.Feedback
-import app.otto.voice.FeedbackSent
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.OttoCall
@@ -69,6 +69,7 @@ import app.otto.voice.PastCallEdits
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.Preconnect
+import app.otto.voice.ReportState
 import app.otto.voice.SpeechPreconnect
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
@@ -77,7 +78,7 @@ import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
-import app.otto.voice.demo.NoFeedbackBox
+import app.otto.voice.demo.NoReportServer
 import app.otto.voice.demo.SilentTextToSpeech
 import app.otto.voice.openIssues
 import app.otto.voice.turn.SileroVoiceActivity
@@ -152,7 +153,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             transcripts = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoTranscriptServer,
             outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoOutcomeServer,
             logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoLogServer,
-            feedback = direct?.feedback ?: NoFeedbackBox,
+            reports = direct?.reports ?: NoReportServer,
             push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoPushServer,
             knowledge = knowledge,
         ),
@@ -342,8 +343,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         screen.launch { onFile(sharedDebugLog()) }
     }
 
-    fun sendReport(report: Feedback, onDone: (sent: Boolean) -> Unit) {
-        screen.launch { onDone(graph.reports.send(report) == FeedbackSent.Sent) }
+    fun sendReport(report: Feedback, onDone: (ReportState) -> Unit) {
+        screen.launch { onDone(ReportState.of(graph.reports.send(report))) }
     }
 
     fun homeShown() = homeWarmUp.homeShown()
@@ -418,13 +419,14 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             FoundationUnreadableCopy(pastCalls, UNREADABLE),
             memory,
             FoundationTextFile(PhoneFolder.unbackedUp(LOGS), "crash.json"),
+            FoundationTextFile(PhoneFolder.unbackedUp(ReportOutbox.FOLDER), ReportOutbox.FILE),
         )
     }
 
     private fun vendors(callLog: VoiceLog): VoiceVendors {
         if (direct == null) {
             callLog.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
-            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox, turnListener = TurnOneListener(turnModels.turnOne))
+            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, turnListener = TurnOneListener(turnModels.turnOne))
         }
         callLog.write("voice route=backend")
         return direct.vendors(turnModels, voiceSetting.voice::value, callLog)

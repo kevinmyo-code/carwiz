@@ -91,6 +91,13 @@ class CallCards(private val voice: () -> OttoVoice = { OttoVoice.Standard }) {
         held.update { it.ownedBy(owner).showing(card) }
     }
 
+    fun reportShown(card: CallCard.Report) {
+        shownThisTurn = true
+        held.update { it.showing(card) }
+    }
+
+    fun reportDropped() = held.update { it.withoutReport() }
+
     fun answeredFromLive(live: LiveWindow, words: String) {
         if (!gaugeThisTurn && live.state is LiveState.Sampling) showGauge(live, words)
     }

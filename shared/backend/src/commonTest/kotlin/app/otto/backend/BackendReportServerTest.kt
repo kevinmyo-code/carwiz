@@ -1,7 +1,7 @@
 package app.otto.backend
 
 import app.otto.voice.Feedback
-import app.otto.voice.FeedbackSent
+import app.otto.voice.ReportPost
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -14,9 +14,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
-class BackendFeedbackBoxTest {
+class BackendReportServerTest {
     private val http = FakeHttp()
-    private val box = BackendFeedbackBox(http, "https://otto.test/", appVersion = "0.4.1", Platform.Android)
+    private val server = BackendReportServer(http, "https://otto.test/", appVersion = "0.4.1", Platform.Android)
     private val said = "I have a suggestion: the app should show my fuel economy."
 
     private fun sentBody() = Json.parseToJsonElement(checkNotNull(http.sent.last().json)).jsonObject
@@ -26,7 +26,7 @@ class BackendFeedbackBoxTest {
     @Test
     fun aSuggestionPostsItsSummaryWordsVersionAndPlatformAndNoTurnMarks() = runTest {
         http.answer(201)
-        assertEquals(FeedbackSent.Sent, box.send(Feedback.Suggestion("Show fuel economy in the app.", said)))
+        assertEquals(ReportPost.Kept, server.post("report-1", Feedback.Suggestion("Show fuel economy in the app.", said)))
         val sent = http.sent.single()
         assertEquals(HttpMethod.Post to "https://otto.test/feedback", sent.method to sent.url)
         val expected = buildJsonObject {
@@ -42,7 +42,7 @@ class BackendFeedbackBoxTest {
     @Test
     fun theIphoneNamesItsOwnPlatform() = runTest {
         http.answer(201)
-        BackendFeedbackBox(http, "https://otto.test/", appVersion = "0.4.1", Platform.Iphone).send(Feedback.Suggestion("Show fuel economy.", said))
+        BackendReportServer(http, "https://otto.test/", appVersion = "0.4.1", Platform.Iphone).post("report-1", Feedback.Suggestion("Show fuel economy.", said))
         assertEquals(JsonPrimitive("ios"), sentBody()["platform"])
     }
 
@@ -50,7 +50,7 @@ class BackendFeedbackBoxTest {
     fun aProblemPostsTheTurnMarks() = runTest {
         http.answer(201)
         val marks = listOf(listOf("turn_start state=listening via=vad", "stt_final ms=180 chars=40"), listOf("typed_turn"))
-        box.send(Feedback.Problem("The app keeps disconnecting.", said, marks))
+        server.post("report-1", Feedback.Problem("The app keeps disconnecting.", said, marks))
         val body = sentBody()
         assertEquals(JsonPrimitive("problem"), body["type"])
         assertEquals(JsonArray(marks.map(::strings)), body["turn_marks"])
@@ -59,28 +59,43 @@ class BackendFeedbackBoxTest {
     @Test
     fun aSuggestionSendsNoTurnMarksField() = runTest {
         http.answer(201)
-        box.send(Feedback.Suggestion("Show fuel economy.", said))
+        server.post("report-1", Feedback.Suggestion("Show fuel economy.", said))
         assertFalse("turn_marks" in sentBody())
     }
 
     @Test
-    fun anyAnswerButCreatedIsAFailureNamingOnlyTheStatus() = runTest {
-        listOf(400, 401, 413, 429, 500, 200).forEach { code ->
+    fun aReportTheServerCanNeverTakeIsRefusedNamingOnlyTheStatus() = runTest {
+        listOf(400, 413, 422).forEach { code ->
             http.answer(code)
-            assertEquals(FeedbackSent.Failed("http_$code"), box.send(Feedback.Suggestion("Show fuel economy.", said)))
+            assertEquals(ReportPost.Refused("http_$code"), server.post("report-1", Feedback.Suggestion("Show fuel economy.", said)))
         }
+    }
+
+    @Test
+    fun aReportTheServerMayTakeLaterIsNotRefused() = runTest {
+        listOf(401, 429, 500, 503, 200).forEach { code ->
+            http.answer(code)
+            assertEquals(ReportPost.NotNow("http_$code"), server.post("report-1", Feedback.Suggestion("Show fuel economy.", said)))
+        }
+    }
+
+    @Test
+    fun aPostNamesItsReportSoThatASecondTryIsNotASecondReport() = runTest {
+        http.answer(201)
+        server.post("report-1", Feedback.Suggestion("Show fuel economy.", said))
+        assertEquals("report-1", http.sent.single().headers["Idempotency-Key"])
     }
 
     @Test
     fun aFeedbackPostAsksOnlyForTheStatus() = runTest {
         http.answer(201)
-        box.send(Feedback.Suggestion("Show fuel economy.", said))
+        server.post("report-1", Feedback.Suggestion("Show fuel economy.", said))
         assertEquals(AnswerUse.StatusOnly, http.sent.single().answer)
     }
 
     @Test
     fun aDroppedConnectionIsAFailureNotAnException() = runTest {
         http.unreachable = true
-        assertEquals(FeedbackSent.Failed("network"), box.send(Feedback.Suggestion("Show fuel economy.", said)))
+        assertEquals(ReportPost.NotNow("network"), server.post("report-1", Feedback.Suggestion("Show fuel economy.", said)))
     }
 }

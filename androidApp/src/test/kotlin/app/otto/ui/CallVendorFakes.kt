@@ -32,7 +32,6 @@ fun fakeVendors(model: LanguageModel = ReadsTheCodes()) = VoiceVendors(
     voiceActivity = { 0f },
     turnEndModel = { 0f },
     consultant = { error("this test runs no consult") },
-    feedback = { error("this test sends no feedback") },
 )
 
 fun oneClipEach() = ClipPicker({ kind -> listOf(Clip("${kind.name.lowercase()}_1", "${kind.name} clip")) }, Random(1))

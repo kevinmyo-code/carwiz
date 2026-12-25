@@ -18,11 +18,11 @@ import kotlinx.serialization.json.putJsonObject
 object ConverseRequest {
     const val MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 
-    fun body(request: ModelRequest): JsonObject = body(PromptStart.of(request), ModelPrompt.turns(request), ModelPrompt.MAX_OUTPUT_TOKENS)
+    fun body(request: ModelRequest): JsonObject = body(PromptStart.of(request), ModelPrompt.turns(request), ModelPrompt.MAX_OUTPUT_TOKENS, request.mustCall)
 
     fun primer(start: PromptStart): JsonObject = body(start, ModelPrompt.PRIMER, ModelPrompt.PRIMER_OUTPUT_TOKENS)
 
-    private fun body(start: PromptStart, turns: List<PromptTurn>, maxTokens: Int): JsonObject = buildJsonObject {
+    private fun body(start: PromptStart, turns: List<PromptTurn>, maxTokens: Int, mustCall: OttoTool? = null): JsonObject = buildJsonObject {
         putJsonArray("system") {
             add(buildJsonObject { put("text", start.brief.text) })
             add(ConverseMessages.CACHE_POINT)
@@ -31,6 +31,7 @@ object ConverseRequest {
         if (start.tools.isNotEmpty()) {
             putJsonObject("toolConfig") {
                 put("tools", JsonArray(start.tools.map { tool(it, start.units) } + ConverseMessages.CACHE_POINT))
+                mustCall?.let { tool -> putJsonObject("toolChoice") { putJsonObject("tool") { put("name", tool.toolName) } } }
             }
         }
         putJsonObject("inferenceConfig") { put("maxTokens", maxTokens) }

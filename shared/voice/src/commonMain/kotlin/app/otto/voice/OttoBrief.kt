@@ -45,6 +45,12 @@ object OttoBrief {
 
     const val FEEDBACK_SENT = "Sent. Thanks, the team reads these."
 
+    const val FEEDBACK_SAVED = "I can't reach the team right now. It's saved, and I'll send it once you're back online."
+
+    const val REPORT_ASK = "Okay, what went wrong?"
+
+    const val REPORT_DROPPED = "Okay, I won't send anything."
+
     const val FEEDBACK_NOT_SENT = "Ah, that didn't go through. Ask me again in a bit."
 
     private val NOT_SCANNED = "It has not been scanned yet, so you do not know its trouble codes. Never say it has no codes or scanned " +

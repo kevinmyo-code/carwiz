@@ -75,7 +75,7 @@ struct CallScreen: View {
     @ViewBuilder
     private var stage: some View {
         if shown.controls.focus {
-            FocusStage(deck: shown.deck)
+            FocusStage(deck: shown.deck, onSendReport: sendReport)
         } else {
             CallTranscript(lines: shown.lines, pages: shown.deck.webPages)
         }
@@ -83,6 +83,11 @@ struct CallScreen: View {
 
     @ViewBuilder
     private var keys: some View {
+        if !shown.controls.focus, let report = shown.deck.openReport {
+            CallCardView(card: .report(report), onSendReport: sendReport)
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.top, OttoSpace.near)
+        }
         if shown.controls.typing {
             MessageField(onSend: onType)
                 .padding(.horizontal, OttoSpace.edge)
@@ -94,6 +99,10 @@ struct CallScreen: View {
             .padding(.horizontal, OttoSpace.edge)
             .padding(.top, CallScreen.pillGap)
             .padding(.bottom, CallScreen.pillFoot)
+    }
+
+    private func sendReport() {
+        onType(ShownReport.sendWords)
     }
 
     private var stateBlock: some View {

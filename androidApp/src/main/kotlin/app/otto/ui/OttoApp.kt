@@ -249,7 +249,7 @@ fun OttoApp(
         ReportIssueActions(
             onTalk = {
                 reportIssue.close()
-                if (callLive) calls.showLiveCall() else startCallOn(checked.callCar(), CallAsk.reportIssue())
+                if (callLive) calls.askInLiveCall(CallAsk.reportIssue()) else startCallOn(checked.callCar(), CallAsk.reportIssue())
             },
             onType = reportIssue::type,
             onEdit = reportIssue::edit,

@@ -34,7 +34,7 @@ import app.otto.voice.VoiceSetting
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
-import app.otto.voice.demo.NoFeedbackBox
+import app.otto.voice.demo.NoReportServer
 import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
 import app.otto.voicetest.FakePhoneSetup
@@ -71,12 +71,12 @@ internal class CallPhone(
 
     val graph = OttoGraph(
         GraphScopes(screen = test.backgroundScope, calls = test.backgroundScope, work = test.backgroundScope),
-        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
+        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text(), Text()),
         dongle,
         FakePhoneSetup(),
         OTTO_VERSION,
         vinDecoder,
-        BackendPorts(outcomes != null, CountedUploads(), outcomes ?: OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, knowledge),
+        BackendPorts(outcomes != null, CountedUploads(), outcomes ?: OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoReportServer, NoPushServer, knowledge),
         UserSwitches(remembers, helpImprove, MutableStateFlow(true), MutableStateFlow(true), voice) { change ->
             changes += change
             if (change is SettingChange.Switched && change.switch == AppSwitch.Remembers) remembers.value = change.on
@@ -86,7 +86,7 @@ internal class CallPhone(
         MutableStateFlow(true),
         { Units.Metric },
         { mode, car, parts ->
-            val vendors = VoiceVendors(DemoSpeechToText(), model, SilentTextToSpeech(), { 0f }, { 0f }, NoConsultant, NoFeedbackBox)
+            val vendors = VoiceVendors(DemoSpeechToText(), model, SilentTextToSpeech(), { 0f }, { 0f }, NoConsultant)
             parts.call(mode, CallAudio(Microphone { emptyFlow() }, QuietSpeaker, AnyRoute), vendors, ClipPicker(PlaceholderClips, Random(1)), knowledge, CallLog(VoiceLog {}), car)
         },
         forgetLeftoverShot = {},

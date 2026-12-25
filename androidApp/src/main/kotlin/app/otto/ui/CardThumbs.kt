@@ -64,6 +64,7 @@ private fun cardLabel(card: CallCard): String = when (card) {
     is CallCard.Misfire -> "${stringResource(R.string.card_misfire_label)} ${card.map.code}"
     is CallCard.WebPages -> stringResource(R.string.card_pages_label)
     is CallCard.Adapter -> "${stringResource(R.string.card_adapter_label)} ${card.pick.name}"
+    is CallCard.Report -> stringResource(R.string.card_report_label)
 }
 
 @Composable
@@ -79,4 +80,5 @@ private fun glyph(card: CallCard): ImageVector = when (card) {
     is CallCard.Misfire -> OttoIcons.Engine
     is CallCard.WebPages -> OttoIcons.Link
     is CallCard.Adapter -> OttoIcons.Link
+    is CallCard.Report -> OttoIcons.Send
 }

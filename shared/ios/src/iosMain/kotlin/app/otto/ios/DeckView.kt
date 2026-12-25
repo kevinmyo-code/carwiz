@@ -3,6 +3,7 @@ package app.otto.ios
 import app.otto.voice.CallCard
 import app.otto.voice.CardDeck
 import app.otto.voice.CardLine
+import app.otto.voice.FeedbackType
 import app.otto.voice.FrameValue
 import app.otto.model.LeakSpot
 import app.otto.voice.GaugeReading
@@ -12,6 +13,7 @@ import app.otto.voice.LeakSketch
 import app.otto.voice.MisfireLook
 import app.otto.voice.MisfireMap
 import app.otto.voice.OttoVoice
+import app.otto.voice.ReportState
 import app.otto.voice.Sketch
 import app.otto.voice.StepLook
 import app.otto.voice.WebPage
@@ -53,6 +55,12 @@ class WebPagesCardView internal constructor(val pages: List<WebPage>) : CardView
 
 class AdapterCardView internal constructor(val name: String, val dollars: Int, val note: String, val listing: String) : CardView()
 
+class ReportCardView internal constructor(val type: FeedbackType, val summary: String, val state: ReportState) : CardView() {
+    companion object {
+        const val SEND_WORDS = CallCard.Report.SEND_WORDS
+    }
+}
+
 class FrameValueView internal constructor(val name: String, val amount: String?)
 
 sealed class GaugeView
@@ -82,6 +90,7 @@ private fun cardView(card: CallCard, voice: OttoVoice): CardView = when (card) {
     is CallCard.Misfire -> misfireView(card.map)
     is CallCard.WebPages -> WebPagesCardView(card.pages)
     is CallCard.Adapter -> AdapterCardView(card.pick.name, card.pick.dollars, card.pick.note.replaceFirstChar { it.titlecase() }, card.pick.listing)
+    is CallCard.Report -> ReportCardView(card.type, card.summary, card.state)
 }
 
 private fun lineView(line: CardLine): CardLineView = when (line) {

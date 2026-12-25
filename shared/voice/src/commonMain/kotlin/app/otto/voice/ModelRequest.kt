@@ -13,6 +13,7 @@ data class ModelRequest(
     val toolUse: ToolUse = ToolUse.Allowed,
     val cue: UserCue? = null,
     val hardCase: HardCase? = null,
+    val mustCall: OttoTool? = null,
 ) {
     val toolsAllowed: Boolean get() = toolUse == ToolUse.Allowed
 }
