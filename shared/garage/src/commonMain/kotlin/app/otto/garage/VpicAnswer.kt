@@ -31,6 +31,11 @@ private val warningByErrorCode = mapOf(
     "11" to DecodeWarning.ModelYearWrong,
 )
 
+private const val VIN_DOES_NOT_FIT_THE_MAKERS_PATTERNS = "5"
+private const val NO_DATA_FOR_THIS_VIN = "8"
+
+private val errorCodesThatVouchOnlyForTheMake = setOf(VIN_DOES_NOT_FIT_THE_MAKERS_PATTERNS, NO_DATA_FOR_THIS_VIN)
+
 private val fuelByElectrification = mapOf(
     "BEV" to Fuel.Electric,
     "FCEV" to Fuel.Hydrogen,
@@ -113,18 +118,23 @@ private fun vpicDecode(body: String): VinDecode {
     } catch (_: IllegalArgumentException) {
         null
     } ?: return VinDecode.Failed(LookupProblem.BadAnswer)
-    val electrification = result.field("ElectrificationLevel")?.substringBefore(' ')
-    val details = CarDetails(
-        make = result.field("Make")?.let(::vpicMake),
-        model = result.field("Model"),
-        year = result.field("ModelYear")?.toIntOrNull(),
-        engine = result.engine(electrification),
-        fuel = electrification?.let(fuelByElectrification::get) ?: result.field("FuelTypePrimary")?.let(fuelByPrimary::get),
-        build = result.build(electrification),
-    )
-    if (details.make == null && details.model == null && details.year == null) return VinDecode.UnknownVin
     val errorCodes = result.field("ErrorCode").orEmpty().split(',').map(String::trim)
+    val make = result.field("Make")?.let(::vpicMake)
+    val details = if (errorCodes.any(errorCodesThatVouchOnlyForTheMake::contains)) CarDetails(make, null, null, null, null) else result.details(make)
+    if (details.make == null && details.model == null && details.year == null) return VinDecode.UnknownVin
     return VinDecode.Decoded(details, errorCodes.mapNotNull(warningByErrorCode::get).toSet())
+}
+
+private fun JsonObject.details(make: String?): CarDetails {
+    val electrification = field("ElectrificationLevel")?.substringBefore(' ')
+    return CarDetails(
+        make = make,
+        model = field("Model"),
+        year = field("ModelYear")?.toIntOrNull(),
+        engine = engine(electrification),
+        fuel = electrification?.let(fuelByElectrification::get) ?: field("FuelTypePrimary")?.let(fuelByPrimary::get),
+        build = build(electrification),
+    )
 }
 
 private fun JsonObject.field(name: String): String? =

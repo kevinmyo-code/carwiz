@@ -48,7 +48,28 @@ class VpicAnswerTest {
 
     @Test
     fun aPartialDecodeLeavesTheBlanksUnknown() {
-        assertEquals(VinDecode.Decoded(CarDetails("Volkswagen", null, 1999, null, null, Build(plant = Plant("Wolfsburg", country = "Germany"))), warnings = setOf(DecodeWarning.CheckDigitWrong)), decode(vpicGolf))
+        val honda = """{"Results":[{"Make":"HONDA","Model":"","ModelYear":"2007","PlantCountry":"JAPAN","ErrorCode":"1,14"}]}"""
+        assertEquals(VinDecode.Decoded(CarDetails("Honda", null, 2007, null, null, Build(plant = Plant(country = "Japan"))), warnings = setOf(DecodeWarning.CheckDigitWrong)), decode(honda))
+    }
+
+    @Test
+    fun aVinThatNhtsaCannotReadKeepsOnlyItsMakeSoAnXc60IsNotSavedAsA1985Volvo760() {
+        val xc60 = """{"Results":[{"Make":"VOLVO","Model":"760 Series","ModelYear":"1985","BodyClass":"Wagon","ErrorCode":"1,5,14"}]}"""
+        val peugeot208 = """{"Results":[{"Make":"PEUGEOT","Model":"505","ModelYear":"1987","ErrorCode":"5,14"}]}"""
+        assertEquals(VinDecode.Decoded(CarDetails("Volvo", null, null, null, null), warnings = setOf(DecodeWarning.CheckDigitWrong)), decode(xc60))
+        assertEquals(VinDecode.Decoded(CarDetails("Peugeot", null, null, null, null), warnings = emptySet()), decode(peugeot208))
+        assertEquals(VinDecode.Decoded(CarDetails("Volkswagen", null, null, null, null), warnings = setOf(DecodeWarning.CheckDigitWrong)), decode(vpicGolf))
+    }
+
+    @Test
+    fun aVinThatNhtsaHasNoDataForKeepsOnlyItsMakeSoA2013AudiIsNotSavedAsA1984() {
+        val q3 = """{"Results":[{"Make":"AUDI","Model":"","ModelYear":"1984","ErrorCode":"8"}]}"""
+        assertEquals(VinDecode.Decoded(CarDetails("Audi", null, null, null, null), warnings = emptySet()), decode(q3))
+    }
+
+    @Test
+    fun aGuessedYearWithNoMakeIsAnUnknownVin() {
+        assertEquals(VinDecode.UnknownVin, decode("""{"Results":[{"Make":"","Model":"","ModelYear":"1989","ErrorCode":"1,5,14,400"}]}"""))
     }
 
     private fun buildOf(vararg fields: Pair<String, String>): Build {

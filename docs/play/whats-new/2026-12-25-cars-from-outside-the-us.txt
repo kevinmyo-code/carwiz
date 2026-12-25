@@ -1,0 +1,1 @@
+Otto asks which car you have when a VIN from outside the US can't be read with certainty, instead of guessing.
