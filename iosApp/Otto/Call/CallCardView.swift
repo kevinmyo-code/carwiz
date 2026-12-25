@@ -14,13 +14,9 @@ struct CallCardView: View {
             switch card {
             case let .code(code, meaning, pendingOnly): CodeFace(code: code, meaning: meaning, pendingOnly: pendingOnly)
             case let .gauge(name, reading): GaugeFace(name: name, reading: reading)
-            case let .serviceHistory(log):
-                VStack(alignment: .leading, spacing: 0) {
-                    if log.isEmpty {
-                        OttoText(Words.cardServiceEmpty, .heading, color: OttoColors.muted)
-                    }
-                    MaintenanceRows(log: log)
-                }
+            case let .logbook(log, lit): LogbookFace(log: log, lit: lit)
+            case let .upcoming(services, lit): UpcomingFace(services: services, lit: lit)
+            case let .facts(facts): FactsFace(facts: facts)
             case let .freezeFrame(code, meaning, values): FrameFace(code: code, meaning: meaning, values: values)
             case let .guidedTest(code, name, steps, result): GuidedTestFace(code: code, name: name, steps: steps, result: result)
             case let .leakHunt(engine, sketch, caption, spots, sites): LeakHuntFace(engine: engine, sketch: sketch, caption: caption, spots: spots, sites: sites)
@@ -41,7 +37,9 @@ struct CallCardView: View {
         switch card {
         case .code: Words.cardCodeLabel
         case .gauge: Words.cardLiveLabel
-        case .serviceHistory: Words.cardServiceLabel
+        case .logbook: Words.logbook
+        case .upcoming: Words.maintenanceUpcoming
+        case let .facts(facts): facts.topic.label
         case .freezeFrame: Words.cardFrameLabel
         case .guidedTest: Words.cardTestLabel
         case .leakHunt: Words.cardLeakLabel
@@ -55,7 +53,8 @@ struct CallCardView: View {
         switch card {
         case .code, .freezeFrame, .misfire, .gauge(_, .ended): Words.cardFromTheCar
         case .gauge: Words.cardEachSecond
-        case .serviceHistory: Words.cardFromYourLog
+        case .logbook, .upcoming: Words.cardFromYourLog
+        case let .facts(facts): facts.topic.source
         case .guidedTest: Words.cardFromLiveData
         case .leakHunt: Words.cardFromRepairSites
         case .webPages: Words.cardFromTheWeb

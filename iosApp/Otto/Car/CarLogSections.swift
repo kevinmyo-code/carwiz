@@ -99,18 +99,6 @@ extension DueRow {
     }
 }
 
-struct MaintenanceRows: View {
-    let log: [LoggedService]
-
-    var body: some View {
-        ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
-            LogRow(ruled: index > 0) {
-                LogLine(entry: entry)
-            }
-        }
-    }
-}
-
 struct LogLine: View {
     let entry: LoggedService
 
