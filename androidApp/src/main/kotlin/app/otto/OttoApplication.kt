@@ -66,7 +66,7 @@ import app.otto.settings.SavedRemembers
 import app.otto.settings.SavedVoice
 import app.otto.settings.VoiceSettings
 import app.otto.settings.phoneRegions
-import app.otto.settings.unitsFor
+import app.otto.settings.unitsOn
 import app.otto.setup.AndroidPhoneSetup
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.DriveFolder
@@ -116,7 +116,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private val locale: Locale get() = Locale.getDefault(Locale.Category.FORMAT)
 
-    val units: Units get() = unitsFor(locale)
+    val units: Units get() = unitsOn(this, locale)
 
     val savedAppearance: SavedAppearance by lazy { SavedAppearance(getSharedPreferences("settings", MODE_PRIVATE)) }
 
