@@ -16,8 +16,8 @@ internal object SetupReport {
 
     private fun needsName(result: SetupResult.NeedsName): String {
         val found = result.found?.let(MovedCarWords::found) ?: return unknownCar(result)
-        return "The adapter read a different car: $found ${codeWords(result.codes)} The read is not saved on a car yet. " +
-            "Tell the user which car it is, and ask if they want to switch to it. ${MovedCarWords.answers(result.found.likely)}"
+        val opening = if (result.found.mayBeThisCar) "The adapter read a car:" else "The adapter read a different car:"
+        return "$opening $found ${codeWords(result.codes)} The read is not saved on a car yet. ${MovedCarWords.ask(result.found)}"
     }
 
     private fun unknownCar(result: SetupResult.NeedsName): String = when (val codes = result.codes) {

@@ -70,22 +70,23 @@ class NewCarSheetTest {
     }
 
     @Test
-    fun theOneCarWithoutAVinIsTheMainChoiceAndAddingANewCarComesSecond() {
+    fun aNewVinOffersToAddACarFirstAndKeepsTheCarWithoutAVinAsAChoice() {
         show(couldBe = listOf(car("Toyota Corolla")))
         val claim = compose.onNodeWithText("My Toyota Corolla")
-        assertEquals(ink, claim.fill())
-        assertTrue(claim.top() < compose.onNodeWithText("New car").top())
+        assertTrue(claim.fill() != ink)
+        assertEquals(ink, compose.onNodeWithText("New car").fill())
         claim.performClick()
         assertEquals(listOf(CarId("Toyota Corolla")), claimed)
     }
 
     @Test
-    fun twoCarsWithoutAVinAreBothListedAboveAddingANewCarWithNeitherAsTheMainChoice() {
+    fun twoCarsWithoutAVinAreBothListedAboveAddingANewCarWhichIsTheMainChoice() {
         show(couldBe = listOf(car("Toyota Corolla"), car("New car")))
         val corolla = compose.onNodeWithText("My Toyota Corolla")
         val other = compose.onNodeWithText("My New car")
         assertTrue(listOf(corolla, other).none { it.fill() == ink })
         assertTrue(other.top() < compose.onNodeWithText("New car").top())
+        assertEquals(ink, compose.onNodeWithText("New car").fill())
         other.performClick()
         assertEquals(listOf(CarId("New car")), claimed)
     }

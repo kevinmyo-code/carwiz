@@ -93,7 +93,16 @@ class OttoBriefTest {
     fun aCarOutsideTheGarageIsNamedByWhatItsVinSays() {
         val facts = factsWithTheAdapter(AdapterReads.UnknownCar("2016 Ford F-150"))
         assertTrue("its VIN says 2016 Ford F-150, which is not in the garage yet. So what it reads is not this car's." in facts, facts)
-        assertTrue("ask if they want to switch. If they do, call manage_car with name_found and a name for it." in facts, facts)
+        assertTrue("ask if they want to switch to it. If they do, call manage_car with name_found and a name for it." in facts, facts)
+    }
+
+    @Test
+    fun aNewVinThatMayBeThisCarsIsOfferedAsANewCarOrAsThisOne() {
+        val facts = factsWithTheAdapter(AdapterReads.UnknownCar("2016 Ford F-150", mayBeThisCar = true))
+        assertTrue("the VIN it read is new: no car in the garage has it, and it says 2016 Ford F-150." in facts, facts)
+        assertTrue("offer to add it as a new car, or to save it on this car if it is the same one." in facts, facts)
+        assertFalse("another car" in facts, facts)
+        assertTrue("the VIN it read is new" in factsWithTheAdapter(AdapterReads.UnknownCar(mayBeThisCar = true)))
     }
 
     @Test

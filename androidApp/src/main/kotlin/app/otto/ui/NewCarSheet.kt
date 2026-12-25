@@ -25,7 +25,7 @@ fun NewCarSheet(offer: ScanState.NewCar, onClaim: (CarId) -> Unit, onAdd: (Strin
             SecondButton(stringResource(R.string.not_now), onDismiss, Modifier.weight(1f))
             val add = { onAdd(name.trim()) }
             if (offer.addIsMain) {
-                MainButton(stringResource(R.string.add), add, Modifier.weight(1f))
+                MainButton(stringResource(if (offer.mayBeSaved) R.string.new_car_add_new else R.string.add), add, Modifier.weight(1f))
             } else {
                 SecondButton(stringResource(R.string.new_car_add_new), add, Modifier.weight(1f))
             }
@@ -53,9 +53,9 @@ private fun body(offer: ScanState.NewCar): String {
     val clashes = offer.clashes
     return when {
         readAs != null && clashes != null -> stringResource(R.string.new_car_clash, readAs, clashes.name)
-        readAs != null && offer.addIsMain -> stringResource(R.string.new_car_read, readAs)
+        readAs != null && !offer.mayBeSaved -> stringResource(R.string.new_car_read, readAs)
         readAs != null -> stringResource(R.string.new_car_read_pick, readAs)
-        offer.addIsMain -> stringResource(R.string.new_car_body, vin.value)
+        !offer.mayBeSaved -> stringResource(R.string.new_car_body, vin.value)
         else -> stringResource(R.string.new_car_pick, vin.value)
     }
 }

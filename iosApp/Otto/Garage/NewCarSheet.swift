@@ -27,7 +27,7 @@ struct NewCarSheet: View {
         } buttons: {
             TonalButton(text: Words.notNow, action: onDismiss)
             if offer.addIsMain {
-                SolidButton(text: Words.add) { onAdd(name) }
+                SolidButton(text: offer.mayBeSaved ? Words.newCarAddNew : Words.add) { onAdd(name) }
             } else {
                 TonalButton(text: Words.newCarAddNew) { onAdd(name) }
             }
@@ -42,11 +42,11 @@ struct NewCarSheet: View {
             return Words.newCarMistyped(vin, mistyped.name)
         }
         guard let readAs = offer.readAs else {
-            return offer.addIsMain ? Words.newCarBody(vin) : Words.newCarPick(vin)
+            return offer.mayBeSaved ? Words.newCarPick(vin) : Words.newCarBody(vin)
         }
         if let clashesWith = offer.clashesWith {
             return Words.newCarClash(readAs, clashesWith)
         }
-        return offer.addIsMain ? Words.newCarRead(readAs) : Words.newCarReadPick(readAs)
+        return offer.mayBeSaved ? Words.newCarReadPick(readAs) : Words.newCarRead(readAs)
     }
 }

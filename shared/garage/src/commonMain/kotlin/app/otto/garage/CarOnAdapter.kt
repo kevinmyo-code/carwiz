@@ -51,8 +51,6 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun confirmInGuest(): Boolean = record.getAndUpdate { if (it.ownCarInDoubt(saved) == null) it else it.withGuest(vin = null) }.ownCarInDoubt(saved) != null
 
-    internal fun isLastReadGone(garage: Garage): Boolean = garage.isGone(record.value.lastRead)
-
     internal fun heardCar(): HeardCar? = record.value.heardCar(saved)
 
     internal fun garageCarGiving(vin: Reading<Vin>): CarId? = record.value.hearing(vin, saved).garageCar(saved)
@@ -83,11 +81,6 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
     internal fun decodeOf(vin: Vin): VinDecode? = record.value.lookup?.takeIf { it.vin == vin }?.decode
 
     internal fun lookedUp(vin: Vin, decode: VinDecode) = record.update { it.copy(lookup = VinLookup(vin, decode)) }
-
-    internal fun fits(scan: Scan, car: CarId): Boolean {
-        val vin = scan.vin ?: return true
-        return saved.car(car)?.takes(vin, decodeOf(vin)) != false
-    }
 
     internal fun readAsGuest(vin: Vin?) = record.update { it.withGuest(vin ?: it.car.givenVin) }
 

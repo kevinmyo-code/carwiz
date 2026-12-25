@@ -196,6 +196,7 @@ enum GarageShot {
         vin: "1FTEW1EG0GFA00001",
         readAs: "2016 Ford F-150",
         clashesWith: "Daily driver",
+        mayBeSaved: true,
         couldBe: [
             GarageShown.CouldBe(id: "c2", name: "Weekend car", mistyped: false, main: true, source: nil),
             GarageShown.CouldBe(id: "c1", name: "Daily driver", mistyped: false, source: nil),

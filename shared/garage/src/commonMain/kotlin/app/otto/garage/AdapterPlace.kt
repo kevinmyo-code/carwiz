@@ -19,7 +19,7 @@ sealed interface AdapterPlace {
 
     data object GuestCar : AnotherCar
 
-    data class UnknownCar(val read: CarDetails? = null, val likely: SavedCar? = null) : AnotherCar {
+    data class UnknownCar(val read: CarDetails? = null, val likely: SavedCar? = null, val mayBePicked: Boolean = false) : AnotherCar {
         val readAs: String? get() = read?.let(::nameFor)
     }
 }
@@ -42,12 +42,12 @@ internal fun Garage.placeOf(linked: LinkedCar, lastRead: CarId?, lookup: VinLook
         linked is LinkedCar.GaveVin -> {
             val decode = lookup?.takeIf { it.vin == linked.vin }?.decode
             val details = decode?.details
+            val likely = cars.onlyOneLike(details)
+            val pickedFits = !isGone(lastRead) && picked?.vin == null && picked?.clashesWith(decode) == false
             when {
                 picked == null -> AdapterPlace.NewCar
-                picked.vin != null || isGone(lastRead) -> AdapterPlace.UnknownCar(details, cars.onlyOneLike(details))
-                picked.takes(linked.vin, decode) -> AdapterPlace.PickedCar
-                decode == null -> AdapterPlace.NotReadYet
-                else -> AdapterPlace.UnknownCar(details, cars.onlyOneLike(details))
+                pickedFits && decode == null -> AdapterPlace.NotReadYet
+                else -> AdapterPlace.UnknownCar(details, likely, mayBePicked = pickedFits && (likely ?: picked).id == picked.id)
             }
         }
         linked == LinkedCar.NotHeard || picked == null -> AdapterPlace.PickedCar

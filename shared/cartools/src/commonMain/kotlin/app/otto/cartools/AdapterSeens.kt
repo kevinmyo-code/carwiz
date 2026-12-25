@@ -23,4 +23,5 @@ internal fun reads(place: AdapterPlace): AdapterReads = when (place) {
     is AdapterPlace.UnknownCar -> unknownCar(place)
 }
 
-internal fun unknownCar(found: AdapterPlace.UnknownCar): AdapterReads.UnknownCar = AdapterReads.UnknownCar(found.readAs, found.likely?.name)
+internal fun unknownCar(found: AdapterPlace.UnknownCar): AdapterReads.UnknownCar =
+    AdapterReads.UnknownCar(found.readAs, found.likely?.name.takeUnless { found.mayBePicked }, found.mayBePicked)

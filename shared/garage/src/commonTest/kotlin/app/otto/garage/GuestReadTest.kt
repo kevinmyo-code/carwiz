@@ -264,13 +264,13 @@ class GuestReadTest {
     }
 
     @Test
-    fun theUsersFirstScanFilesAgainOnceTheCallIsBackOnTheUsersCar() = runTest {
+    fun theUsersFirstScanIsOfferedAgainOnceTheCallIsBackOnTheUsersCar() = runTest {
         saved.update { it.hear(pacifica, null, emptySet(), at(500), CarId("told")) }
         val scanning = scanning()
         scanning.onAdapter.callOnGuest()
         scanning.onAdapter.callOnOwnCar()
         scanning.refresh(obdLink)
-        assertEquals(1, saved.load().car(CarId("told"))!!.scans.size)
+        assertEquals(listOf(CarId("told")), assertIs<ScanState.NewCar>(scanning.state.value).couldBe.map { it.id })
     }
 
     @Test

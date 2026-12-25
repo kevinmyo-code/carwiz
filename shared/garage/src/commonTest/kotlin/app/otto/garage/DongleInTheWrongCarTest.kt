@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -105,13 +106,30 @@ class DongleInTheWrongCarTest {
     }
 
     @Test
-    fun aVinThatFitsWhatTheUserToldIsSavedWithoutAsking() = runTest {
+    fun aNewVinThatFitsThePickedCarIsAskedAboutToo() = runTest {
         radio.replies = truckAnswers
         saved.update { it.add(truck, "Truck").tell(truck, truckDetails.copy(model = "F150", year = 2015)) }
         val watch = watch()
         watch.use(dongle)
+        assertNull(car(truck).vin)
+        val offer = assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        assertEquals(truck, offer.mainChoice?.id)
+        assertNull(offer.clashes)
+        assertTrue(assertIs<AdapterPlace.UnknownCar>(watch.adapterPlace()).mayBePicked)
+        watch.scanning.claim(truck)
         assertEquals(truckVin, car(truck).vin)
-        assertEquals(ScanState.Idle, watch.scanning.state.value)
+        assertEquals(AdapterPlace.PickedCar, watch.adapterPlace())
+    }
+
+    @Test
+    fun aNewVinOffersToAddACarFirstWhenThePickedCarIsNotKnownToFit() = runTest {
+        radio.replies = truckAnswers
+        saved.update { it.add(moose, "Moose") }
+        val watch = watch()
+        watch.use(dongle)
+        val offer = assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        assertTrue(offer.addIsMain)
+        assertEquals(listOf(moose), offer.couldBe.map { it.id })
     }
 
     @Test

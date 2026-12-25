@@ -100,7 +100,7 @@ class Scanning(
 
     private suspend fun scanned(outcome: ScanOutcome.Scanned, use: ScanUse, mark: EraseMark, since: CallCarMark, prepare: (Garage) -> Garage): ReadEnd {
         val scan = heard(outcome.scan, looksUp = use !is ScanUse.Guest)
-        val target = onAdapter.targetOf(use, outcome.scan.vin)?.takeIf { onAdapter.fits(scan, it) }
+        val target = onAdapter.targetOf(use, outcome.scan.vin).takeIf { scan.vin == null }
         return if (filesOnOwnCar(use, since)) file(scan, target, mark, prepare) else look(scan, mark, prepare)
     }
 
@@ -123,7 +123,7 @@ class Scanning(
     private suspend fun offer(scan: Scan, couldBe: List<SavedCar>): ScanState.NewCar {
         val decode = scan.vin?.let(onAdapter::decodeOf)
         val picked = garage.load().ownCar
-        val (clashing, open) = couldBe.partition { it.holdsAnotherCarsVin || it.fitOf(decode) == VinFit.Clashes }
+        val (clashing, open) = couldBe.partition { it.clashesWith(decode) }
         val clashes = clashing.firstOrNull { it.vin == scan.vin } ?: clashing.firstOrNull { it.id == picked }
         val likely = open.onlyOneLike(decode?.details)
         return ScanState.NewCar(scan, open.sortedBy { it != likely } + listOfNotNull(clashes), decode?.details, likely, clashes)
@@ -197,8 +197,8 @@ class Scanning(
     }
 
     private suspend fun readFor(ask: RefreshAsk, adapter: NearbyAdapter): Connection<ScanOutcome> = when (ask) {
-        RefreshAsk.Timer -> readOpenLink(adapter, refreshFrameWanted(ask))
-        is RefreshAsk.User -> read(adapter, garage.load().adapters[adapter.address], ScanAsks(refreshFrameWanted(ask)))
+        RefreshAsk.Timer -> readOpenLink(adapter, refreshFrameWanted())
+        is RefreshAsk.User -> read(adapter, garage.load().adapters[adapter.address], ScanAsks(refreshFrameWanted()))
     }
 
     private suspend fun readAndFile(adapter: NearbyAdapter, mark: EraseMark, ask: RefreshAsk): ScanNow =
@@ -284,8 +284,8 @@ class Scanning(
         garage.load().wantsFrame(vin, stored, onAdapter.targetOf(use, vin)?.let(FilingTarget::UserPicked))
     }
 
-    private fun refreshFrameWanted(ask: RefreshAsk) = FrameWanted { vin, stored ->
-        garage.load().let { it.wantsFrame(vin, stored, it.refreshTarget((vin as? Reading.Read)?.value, onAdapter.garageCarGiving(vin), ask)) }
+    private fun refreshFrameWanted() = FrameWanted { vin, stored ->
+        garage.load().let { it.wantsFrame(vin, stored, onAdapter.garageCarGiving(vin)?.let(FilingTarget::OnAdapter)) }
     }
 
     private suspend fun remembered(adapter: NearbyAdapter, profile: AdapterProfile, mark: EraseMark): Boolean =

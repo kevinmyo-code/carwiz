@@ -36,8 +36,8 @@ class OdometerWritePathsTest {
         Path(
             "a refresh whose VIN matches no car, on a selected car with no VIN",
             { it.refresh(scan(10, carScan(strangerVin, stored = codes("P0420"), odometer = odometer)), onAdapter = null) },
-            corolla,
-            mapOf(civic to civicVin, corolla to strangerVin),
+            null,
+            mapOf(civic to civicVin, corolla to null),
         ),
         Path(
             "a refresh whose VIN matches no car, on a selected car with a VIN",
@@ -57,7 +57,7 @@ class OdometerWritePathsTest {
     )
 
     @Test
-    fun aCarReadingLandsOnlyOnACarThatHeldTheVinOrThatTheUserPickedOrSelected() {
+    fun aCarReadingLandsOnlyOnACarThatHeldTheVinOrThatTheUserPicked() {
         paths.forEach { path ->
             val after = path.write(twoCars)
             after.cars.forEach { car ->

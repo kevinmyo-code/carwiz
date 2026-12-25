@@ -52,6 +52,7 @@ class AdapterSeensTest {
             AdapterPlace.GarageCar(accord) to AdapterReads.GarageCar("Accord"),
             AdapterPlace.GuestCar to AdapterReads.GuestCar,
             AdapterPlace.UnknownCar() to AdapterReads.UnknownCar(),
+            AdapterPlace.UnknownCar(likely = accord, mayBePicked = true) to AdapterReads.UnknownCar(mayBeThisCar = true),
             AdapterPlace.UnknownCar(CarDetails("Honda", "Accord", 2019, engine = null, fuel = null), accord) to AdapterReads.UnknownCar("2019 Honda Accord", "Accord"),
         )
         seen.forEach { (place, reads) ->

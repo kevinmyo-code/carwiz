@@ -27,8 +27,9 @@ sealed interface ScanState {
     data class NewCar(val scan: Scan, val couldBe: List<SavedCar>, val read: CarDetails? = null, val likely: SavedCar? = null, val clashes: SavedCar? = null) : ScanState {
         val vin: Vin? get() = scan.vin
         val readAs: String? get() = read?.let(::nameFor)
-        val mainChoice: SavedCar? get() = likely ?: couldBe.singleOrNull { it.id != clashes?.id }
-        val addIsMain: Boolean get() = couldBe.all { it.id == clashes?.id }
+        val mainChoice: SavedCar? get() = likely ?: vin.let { read -> if (read == null) couldBe.singleOrNull() else couldBe.firstOrNull { it.hasMistyped(read) } }
+        val addIsMain: Boolean get() = mainChoice == null && (vin != null || couldBe.isEmpty())
+        val mayBeSaved: Boolean get() = couldBe.any { it.id != clashes?.id }
     }
     data class Failed(val problem: ScanProblem, val target: CarId?) : ScanState
 }

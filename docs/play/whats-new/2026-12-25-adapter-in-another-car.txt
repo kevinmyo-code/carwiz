@@ -1,1 +1,1 @@
-Otto notices when the adapter moves to a different car, and offers to switch to it.
+Otto asks before it saves a new VIN, and offers to add the car or switch to it.

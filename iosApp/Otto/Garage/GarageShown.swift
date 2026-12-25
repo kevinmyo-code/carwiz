@@ -110,6 +110,7 @@ struct GarageShown {
         var readAs: String? = nil
         var clashesWith: String? = nil
         var addIsMain = false
+        var mayBeSaved = false
         let couldBe: [CouldBe]
     }
 
@@ -171,6 +172,7 @@ extension GarageShown {
                 readAs: offer.readAs,
                 clashesWith: offer.clashesWith,
                 addIsMain: offer.addIsMain,
+                mayBeSaved: offer.mayBeSaved,
                 couldBe: offer.couldBe.map { CouldBe(id: $0.key, name: $0.name, mistyped: $0.mistyped, main: $0.main, source: $0) }
             )
         }
