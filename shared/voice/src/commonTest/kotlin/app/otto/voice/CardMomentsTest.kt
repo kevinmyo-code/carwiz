@@ -87,6 +87,20 @@ class CardMomentsTest {
     }
 
     @Test
+    fun ottoNamingThePetrolLevelBringsUpTheFuelLevel() = runTest {
+        val fuel = LiveSeries("fuel level", "%", 0, listOf(LivePoint.Value(secondsIn(9), 40.0)))
+        val tools = FakeCarTools(snapshot = gti, window = still.copy(series = still.series + fuel))
+        otto(tools, listOf(ModelEvent.Text("Your petrol level is at 40 percent."))).heardAnswer("Can I make it home?")
+        assertEquals("fuel level", assertIs<CallCard.Gauge>(shown).name)
+    }
+
+    @Test
+    fun askingForThePetrolLevelBringsUpTheFuelLevel() {
+        val fuel = LiveSeries("fuel level", "%", 0, listOf(LivePoint.Value(secondsIn(9), 40.0)))
+        assertEquals(fuel, GaugeLook.named(still.copy(series = still.series + fuel), "How is my petrol level?"))
+    }
+
+    @Test
     fun cutOffBeforeTheAdviceIsHeardShowsNoUpcomingService() = runTest {
         val tools = FakeCarTools(snapshot = gti)
         val turn = ModelMessage.UserSaid("Anything else?")

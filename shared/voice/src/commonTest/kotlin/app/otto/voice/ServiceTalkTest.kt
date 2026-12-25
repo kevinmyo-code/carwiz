@@ -65,6 +65,21 @@ class ServiceTalkTest {
     }
 
     @Test
+    fun singaporesWordsBringUpTheSameCards() {
+        assertEquals(upcoming(tiresDue, oilDue, padsDue, lit = 1), told("Your tyre rotation is due in about 320 kilometres"))
+        assertEquals(upcoming(tiresDue, oilDue, padsDue, lit = 1), asked("Is my tyre rotation due?"))
+        assertEquals(logbook(tires, oil, crank, bulb, lit = 1), asked("When were the tyres last rotated?"))
+        assertEquals(logbook(tires, oil, crank, bulb, lit = 1), asked("When did the workshop rotate my tyres?"))
+    }
+
+    @Test
+    fun aRepairWrittenInOneCountrysWordsIsFoundInTheOthers() {
+        val windshield = ServiceEntry(checkNotNull(ServiceWork.Described.of("Windshield replaced")), DoneWhen.On(LocalDate.parse("2025-05-01")), null, EntrySource.Call)
+        val fixed = car.copy(setup = car.setup.copy(log = listOf(oil, windshield)))
+        assertEquals(logbook(windshield, oil, lit = 1), ServiceTalk.asked("When did I replace the windscreen?", fixed, Units.UsCustomary))
+    }
+
+    @Test
     fun ottosOtherWordsShowNoUpcomingService() {
         listOf("Got it, oil change on January 9th, at 118,400 miles", "Did you get those brake pads done?", "Check the sensor's plug and wire first", "Let me check when your last oil change was", "Replace the pads at 2 millimeters", "The misfire is due to a bad coil").forEach { assertNull(told(it), it) }
     }
