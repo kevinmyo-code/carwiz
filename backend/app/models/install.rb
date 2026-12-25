@@ -206,7 +206,7 @@ class Install < ApplicationRecord
   def keep_feedback(fields, day:)
     held do
       today = feedbacks.uploaded_on(day)
-      outcome = UploadCount.decide(repeated: false, used: today.count, limit: Feedback::DAILY_LIMIT, all_installs_full: Feedback.all_installs_full?(day))
+      outcome = UploadCount.decide(repeated: fields["report_id"].present? && feedbacks.exists?(report_id: fields["report_id"]), used: today.count, limit: Feedback::DAILY_LIMIT, all_installs_full: Feedback.all_installs_full?(day))
       feedback = feedbacks.create!(fields) if outcome == :stored
       FeedbackCount.new(outcome:, feedback:, used: today.count, limit: Feedback::DAILY_LIMIT)
     end

@@ -520,18 +520,19 @@ Kevin ruled on 2026-12-14, in #53, that the turns in which Otto speaks a driving
 
 ## Feedback
 
-Kevin ruled on 2026-12-13, in #200, that a user can send a suggestion or report a problem by voice. The model calls `send_feedback` with a type and a summary. The app reads the summary back in a fixed line, "Got it: <summary>. Want me to send that to the team?", and posts it only when the user's next turn is a plain yes. Nobody replies to the user.
+Kevin ruled on 2026-12-13, in #200, that a user can send a suggestion or report a problem by voice. The model calls `send_feedback` with a type and a summary. The app reads the summary back, shows it on a card, and posts it only when the user says yes or taps **Send**. See [user feedback](../docs/architecture.md#user-feedback). Nobody replies to the user.
 
 | Field | Type |
 | --- | --- |
 | `type` | `suggestion` or `problem`. |
 | `summary` | The summary that was read back. String, 1 to 1,000 characters, not blank. |
-| `user_said` | The text of the user's turn that led to the read-back. String, 1 to 2,000 characters, not blank. |
+| `user_said` | The text of what the user said about it. String, 1 to 2,000 characters, not blank. |
 | `app_version` | The app's version name, 1 to 40 characters. |
 | `platform` | `android` or `ios`. |
 | `turn_marks` | A problem only, and required for one: the debug-log marks of the last 5 turns, as a list of up to 5 lists of up to 100 strings, each at most 300 characters. A suggestion that sends this field gets `400`. |
 
 - A field outside this table gets `400`. So does a summary or `user_said` that holds a VIN, by [the VIN check](#the-vin-check), whether it is written as one code or split by spaces or dashes. A split VIN is adjacent chunks of VIN characters that join to 17, hold a letter, and end in 4 digits. A word of 4 or more letters is never a chunk, so years, mileage, trouble codes, and phone numbers are not joined into a VIN. No string may hold a null byte.
+- The `Idempotency-Key` header names the report with a UUID that the phone makes. The phone sends the same one on each try. A key that the install already sent gets `201`, stores nothing, counts toward no limit, and logs `feedback repeated`. A key that is not a UUID gets `400`. An app from before 2026-12-25 sends none.
 - An install may send 10 a UTC day, `Feedback::DAILY_LIMIT`. The 11th gets `429` with `feedback_today` and `daily_feedback_limit`, and nothing is stored. The count runs under the install's row lock, as consults do. The phone speaks "Ah, that didn't go through. Ask me again in a bit." for a `429` as for any other failure.
 - All installs together may send 200 feedbacks and 3 MB of them in a UTC day, `Feedback::ALL_INSTALLS_DAILY_LIMIT` and `Feedback::ALL_INSTALLS_DAILY_BYTES`. Past either, a new one gets `429` with `why: all_installs_limit`, and nothing is stored. See [the daily byte limits](#the-daily-byte-limits).
 - The row in `feedbacks` keeps the install id, `kind` (the `type`), the summary, `user_said`, the turn marks or null for a suggestion, the app version, the platform, and the time. The app adds no VIN, name, or place.
