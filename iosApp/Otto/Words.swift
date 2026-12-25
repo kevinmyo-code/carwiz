@@ -232,6 +232,7 @@ enum Words {
     static let entryKeep = "Keep"
     static let serviceOilChange = "Oil change"
     static let serviceTireRotation = "Tire rotation"
+    static let serviceTyreRotation = "Tyre rotation"
     static let serviceBrakePads = "Brake pads"
     static let serviceBrakeCheck = "Brake pad check"
     static func serviceDueIn(_ a1: some CustomStringConvertible) -> String { "Due in about \(a1)" }

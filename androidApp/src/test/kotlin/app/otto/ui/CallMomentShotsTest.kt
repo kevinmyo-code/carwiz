@@ -23,6 +23,7 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.CallCard
 import app.otto.voice.CardLine
 import app.otto.voice.FactTopic
+import app.otto.voice.OttoVoice
 import kotlin.test.Test
 import kotlinx.datetime.LocalDate
 import org.junit.Rule
@@ -73,10 +74,10 @@ class CallMomentShotsTest {
         note = "Check the plug and wire first, then replace the sensor.",
     )
 
-    private fun shot(name: String, card: CallCard, dark: Boolean = false) {
+    private fun shot(name: String, card: CallCard, dark: Boolean = false, voice: OttoVoice = OttoVoice.Standard) {
         compose.setContent {
             OttoTheme(dark) {
-                Box(Modifier.fillMaxSize().background(OttoTheme.colors.page).padding(OttoSpace.row)) { CallCardView(card) }
+                Box(Modifier.fillMaxSize().background(OttoTheme.colors.page).padding(OttoSpace.row)) { CallCardView(card, voice = voice) }
             }
         }
         compose.activity.screen("moment-$name-${if (dark) "dark" else "light"}").assertShows((if (dark) OttoColors.Dark else OttoColors.Light).card)
@@ -96,6 +97,19 @@ class CallMomentShotsTest {
         shot("upcoming", upcoming)
         compose.onNodeWithText("Upcoming service").assertIsDisplayed()
         compose.onNodeWithText("No record yet").assertIsDisplayed()
+    }
+
+    @Test
+    fun theSingaporeanVoicesCardsSayTyre() {
+        shot("upcoming-singapore", upcoming, voice = OttoVoice.Singaporean)
+        compose.onNodeWithText("Tyre rotation").assertIsDisplayed()
+        compose.onNodeWithText("Tire rotation").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSingaporeanVoicesLogbookSaysTyre() {
+        shot("logbook-singapore", logbook, voice = OttoVoice.Singaporean)
+        compose.onNodeWithText("Tyre rotation").assertIsDisplayed()
     }
 
     @Test fun upcomingServiceInDark() { shot("upcoming", upcoming, dark = true) }

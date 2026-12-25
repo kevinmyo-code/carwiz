@@ -15,6 +15,7 @@ import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.DtcCode
+import app.otto.voice.OttoVoice
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
@@ -83,16 +84,22 @@ private fun skeleton(fields: String): DateTimeFormatter {
 }
 
 @Composable
-internal fun workText(work: ServiceWork): String = when (work) {
-    is ServiceWork.Listed -> stringResource(itemName(work.item))
+internal fun workText(work: ServiceWork, voice: OttoVoice = OttoVoice.Standard): String = when (work) {
+    is ServiceWork.Listed -> stringResource(itemName(work.item, voice))
     is ServiceWork.Described -> work.text
 }
 
 @StringRes
-internal fun itemName(item: ServiceItem): Int = when (item) {
+internal fun itemName(item: ServiceItem, voice: OttoVoice = OttoVoice.Standard): Int = when (item) {
     ServiceItem.OilChange -> R.string.service_oil_change
-    ServiceItem.TireRotation -> R.string.service_tire_rotation
+    ServiceItem.TireRotation -> tireRotationName(voice)
     ServiceItem.BrakePads -> R.string.service_brake_pads
+}
+
+@StringRes
+internal fun tireRotationName(voice: OttoVoice): Int = when (voice) {
+    OttoVoice.Standard -> R.string.service_tire_rotation
+    OttoVoice.Singaporean -> R.string.service_tyre_rotation
 }
 
 @StringRes

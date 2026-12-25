@@ -249,6 +249,7 @@
     <string name="entry_keep">Keep</string>
     <string name="service_oil_change">Oil change</string>
     <string name="service_tire_rotation">Tire rotation</string>
+    <string name="service_tyre_rotation">Tyre rotation</string>
     <string name="service_brake_pads">Brake pads</string>
     <string name="service_brake_check">Brake pad check</string>
     <string name="service_due_in">Due in about %1$s</string>
