@@ -84,15 +84,14 @@ class DongleCompanionTest {
     }
 
     @Test
-    fun anAllowedDongleIsWatchedAndTheOldDongleIsLetGo() {
+    fun anAllowedDongleIsWatchedBesideTheOldDongle() {
         shadowOf(manager).addAssociation(association(3, "11:22:33:44:55:66"))
         companion().ask()
         val allowed = association(8, "aa:bb:cc:dd:ee:ff")
         shadowOf(manager).addAssociation(allowed)
         assertNotNull(shadowOf(manager).lastAssociationCallback).onAssociationCreated(allowed)
         assertTrue(shadowOf(manager).isObservingDevicePresence(8))
-        assertTrue(manager.myAssociations.none { it.id == 3 }, "${manager.myAssociations}")
-        assertTrue("Otto/Ble companion 11:22:33:44:55:66 let go" in lines, lines.joinToString("\n"))
+        assertEquals(setOf(3, 8), manager.myAssociations.map { it.id }.toSet())
     }
 
     @Test
@@ -100,14 +99,14 @@ class DongleCompanionTest {
         shadowOf(manager).addAssociation(association(3, "11:22:33:44:55:66"))
         shadowOf(manager).addAssociation(association(7, "aa:bb:cc:dd:ee:ff"))
         val companion = companion()
-        companion.keepOnly("AA:BB:CC:DD:EE:FF")
+        companion.keepOnly(setOf("AA:BB:CC:DD:EE:FF"))
         assertEquals(listOf(7), manager.myAssociations.map { it.id })
-        companion.keepOnly(null)
+        companion.keepOnly(emptySet())
         assertEquals(emptyList(), manager.myAssociations.map { it.id })
         assertEquals(listOf("Otto/Ble companion 11:22:33:44:55:66 let go", "Otto/Ble companion AA:BB:CC:DD:EE:FF let go"), lines)
     }
 
     @Test
     @Config(sdk = [30])
-    fun aPhoneBeforeAndroid13HasNoDongleToLetGo() = companion().keepOnly(null)
+    fun aPhoneBeforeAndroid13HasNoDongleToLetGo() = companion().keepOnly(emptySet())
 }

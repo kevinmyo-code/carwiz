@@ -56,7 +56,7 @@ internal class CoreBluetoothRadio(private val log: DebugLog) : AdapterRadio, Sta
         if (permission() == RadioPermission.Allowed) queue.post { openCentral() }
     }
 
-    fun standFor(adapter: NearbyAdapter?) = queue.post { events.standing.standFor(adapter?.address) }
+    fun standFor(adapters: List<NearbyAdapter>) = queue.post { events.standing.standFor(adapters.mapTo(mutableSetOf()) { it.address }) }
 
     override fun connect(address: String) {
         val manager = central ?: return

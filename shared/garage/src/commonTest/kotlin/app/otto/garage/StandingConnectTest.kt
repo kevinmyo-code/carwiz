@@ -26,7 +26,7 @@ class StandingConnectTest {
 
     private fun standingForTheDongle() {
         standing.powered(true)
-        standing.standFor(DONGLE)
+        standing.standFor(setOf(DONGLE))
     }
 
     private fun attemptThatEnds(inReach: Boolean) {
@@ -81,7 +81,7 @@ class StandingConnectTest {
     fun aReleasedAdapterIsNotLeftConnected() {
         standingForTheDongle()
         standing.connected(DONGLE)
-        standing.standFor(null)
+        standing.standFor(emptySet())
         assertEquals("cancel $DONGLE", central.calls.last())
         assertEquals(emptySet(), central.pending)
     }
@@ -89,7 +89,7 @@ class StandingConnectTest {
     @Test
     fun anotherAdapterReplacesTheOneWaitedFor() {
         standingForTheDongle()
-        standing.standFor(OTHER)
+        standing.standFor(setOf(OTHER))
         assertEquals(setOf(OTHER), central.pending)
     }
 
@@ -98,7 +98,7 @@ class StandingConnectTest {
         standingForTheDongle()
         attempts += DONGLE
         central.calls.clear()
-        standing.standFor(null)
+        standing.standFor(emptySet())
         assertEquals(emptyList(), central.calls)
         attempts -= DONGLE
         standing.attemptEnded(DONGLE, inReach = true)
@@ -107,7 +107,7 @@ class StandingConnectTest {
 
     @Test
     fun nothingIsAskedOfARadioThatIsOffAndTheConnectReturnsWithThePower() {
-        standing.standFor(DONGLE)
+        standing.standFor(setOf(DONGLE))
         assertEquals(emptyList(), central.calls)
         standing.powered(true)
         assertEquals(listOf("connect $DONGLE"), central.calls)
@@ -147,7 +147,7 @@ class StandingConnectTest {
         standing.powered(true)
         standing.connected(DONGLE)
         assertEquals(emptyList(), central.calls)
-        standing.standFor(DONGLE)
+        standing.standFor(setOf(DONGLE))
         assertEquals(emptyList(), central.calls)
     }
 
@@ -155,7 +155,7 @@ class StandingConnectTest {
     fun aRestoredConnectionThatTheLinkDoesNotHoldIsCancelled() {
         standing.restored(DONGLE)
         standing.powered(true)
-        standing.standFor(null)
+        standing.standFor(emptySet())
         assertEquals(listOf("cancel $DONGLE"), central.calls)
     }
 
@@ -165,6 +165,17 @@ class StandingConnectTest {
         standing.connected(DONGLE)
         assertEquals(listOf("cancel $DONGLE"), central.calls)
         assertEquals(emptyList(), arrivals)
+    }
+
+    @Test
+    fun twoAdaptersAreWaitedForAndEachArrivalIsTold() {
+        standing.powered(true)
+        standing.standFor(setOf(DONGLE, OTHER))
+        assertEquals(setOf(DONGLE, OTHER), central.pending)
+        standing.connected(OTHER)
+        assertEquals(listOf(OTHER), arrivals)
+        standing.standFor(setOf(OTHER))
+        assertEquals("cancel $DONGLE", central.calls.last())
     }
 
     private companion object {

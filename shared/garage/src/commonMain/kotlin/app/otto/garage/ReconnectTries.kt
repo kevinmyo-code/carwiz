@@ -5,7 +5,10 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 
 private val FIRST_WAIT = 5.seconds
@@ -17,7 +20,8 @@ internal val SLEEP_AFTER_FAILING_FOR = 10.minutes
 internal class ReconnectTries(private val time: TimeSource) {
     private val asked = Channel<Unit>(Channel.CONFLATED)
     private var failures = 0
-    private var failingSince: TimeMark? = null
+    var failingSince: TimeMark? = null
+        private set
 
     var attempt = 0
         private set
@@ -45,6 +49,22 @@ internal class ReconnectTries(private val time: TimeSource) {
         attempt++
         failures++
         failingSince = failingSince ?: time.markNow()
+    }
+
+    fun goOnFailing(since: TimeMark) {
+        failingSince = since
+    }
+
+    suspend fun <T> untilAsked(work: suspend () -> T): T? = coroutineScope {
+        val working = async { work() }
+        select {
+            working.onAwait { it }
+            asked.onReceive {
+                working.cancel()
+                asked.trySend(Unit)
+                null
+            }
+        }
     }
 
     suspend fun awaitNext() {

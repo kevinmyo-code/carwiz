@@ -30,7 +30,7 @@ fun androidFiles(
         EraseStep("car photos", carPhotos::removeAll),
         EraseStep("walks around the cars") { deleteWalkLeftovers(filesDir) },
         EraseStep("half-written files") { withContext(Dispatchers.IO) { filesDir.deleteNewCopies() } },
-        EraseStep("companion dongle") { withContext(Dispatchers.Main.immediate) { companion.keepOnly(null) } },
+        EraseStep("companion dongle") { withContext(Dispatchers.Main.immediate) { companion.keepOnly(emptySet()) } },
     ),
     clearDebugLog = log::clear,
 )

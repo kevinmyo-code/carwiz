@@ -14,7 +14,7 @@ internal object MovedCarWords {
 
     fun found(reads: AdapterReads.UnknownCar): String? = when {
         reads.mayBeThisCar -> "the VIN it read is new: no car in the garage has it${reads.built?.let { ", and it says $it" }.orEmpty()}."
-        reads.built == null -> null
+        reads.built == null -> reads.likely?.let { "it gives no VIN, and neither does the $it from the garage, so it is probably the $it." }
         reads.likely == null -> "its VIN says ${reads.built}, which is not in the garage yet."
         else -> "its VIN says ${reads.built}, so it is probably the ${reads.likely} from the garage."
     }

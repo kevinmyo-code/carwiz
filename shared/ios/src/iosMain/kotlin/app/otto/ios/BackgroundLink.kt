@@ -11,7 +11,7 @@ internal class BackgroundLink(private val radio: CoreBluetoothRadio, private val
     fun start(main: CoroutineScope) {
         radio.openIfAllowed()
         main.launch { backgroundTime.run(radio.linkChanges) }
-        main.launch { watch.adapterToReach.collect(radio::standFor) }
+        main.launch { watch.adaptersToReach.collect(radio::standFor) }
         main.launch { radio.arrivals.collect(watch::adapterNearby) }
     }
 }

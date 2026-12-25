@@ -8,11 +8,20 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -65,20 +74,51 @@ class GuidedConnect(
     private suspend fun run(use: ScanUse): GuidedStep {
         val since = scanning.onAdapter.callMark
         val picked = garage.load().ownCar
-        if (use is ScanUse.Connect) (scanning.state.value as? ScanState.NewCar)?.let { return needsName(link.value.heldAdapter, it.scan) }
-        val adapter = link.value.heldAdapter ?: when (val end = scanning.search(use.target) { seen -> seen.firstOrNull { it.looksLikeAdapter() } }) {
-            is SearchEnd.Picked -> end.adapter
-            is SearchEnd.Seen -> return GuidedStep.NoneLikely(end.adapters.size)
-            is SearchEnd.Failed -> return GuidedStep.Stopped(end.problem)
-            is SearchEnd.CutShort -> return GuidedStep.CutShort(end.by)
+        if (use is ScanUse.Connect) (scanning.state.value as? ScanState.NewCar)?.takeIf { scanning.onAdapter.isStillIn(it) || link.value.heldAdapter == null }?.let { return needsName(link.value.heldAdapter, it.scan) }
+        val held = link.value.heldAdapter ?: return when (val found = searched(use)) {
+            is SearchEnd.Picked -> stepOf(found.adapter, scanning.read(found.adapter, use, since), use, picked)
+            is SearchEnd.Seen -> GuidedStep.NoneLikely(found.adapters.size)
+            is SearchEnd.Failed -> GuidedStep.Stopped(found.problem)
+            is SearchEnd.CutShort -> GuidedStep.CutShort(found.by)
         }
-        return when (val end = scanning.read(adapter, use, since)) {
+        val end = scanning.read(held, use, since)
+        val another = if (end == ReadEnd.Failed(ScanProblem.CouldNotConnect)) withTimeoutOrNull(FIND_ANOTHER_WITHIN) { searched(use, held) } as? SearchEnd.Picked else null
+        return if (another == null) stepOf(held, end, use, picked) else stepOf(another.adapter, scanning.read(another.adapter, use, since), use, picked)
+    }
+
+    private suspend fun searched(use: ScanUse, held: NearbyAdapter? = null): SearchEnd = coroutineScope {
+        val dongles = scanning.onAdapter.donglesNow
+        val picked = garage.load().ownCar
+        val sighted = MutableStateFlow(emptyList<NearbyAdapter>())
+        val searching = async {
+            val end = scanning.search(use.target) { seen ->
+                sighted.value = seen
+                dongles.pickAtOnce(seen, picked, held)
+            }
+            if (end is SearchEnd.Seen) dongles.pickAfterAll(end.adapters, held)?.let(SearchEnd::Picked) ?: end else end
+        }
+        val settling = async {
+            sighted.first { dongles.pickAfterAll(it, held) != null }
+            delay(BETTER_ONE_WITHIN)
+            SearchEnd.Picked(sighted.map { dongles.pickAfterAll(it, held) }.filterNotNull().first())
+        }
+        val returning = async {
+            link.first { held != null && it is LinkState.Connected && it.adapter.isSameAs(held) }
+            SearchEnd.Picked(checkNotNull(held))
+        }
+        val attempts = listOf(searching, settling, returning)
+        val end = select { attempts.forEach { attempt -> attempt.onAwait { it } } }
+        attempts.forEach { it.cancelAndJoin() }
+        end
+    }
+
+    private fun stepOf(adapter: NearbyAdapter, end: ReadEnd, use: ScanUse, picked: CarId?): GuidedStep =
+        when (end) {
             is ReadEnd.Filed -> if (use is ScanUse.Guest) GuidedStep.OwnCar(adapter, end.car, end.scan.storedCodes()) else firstRead(adapter, end.scan, end.car, picked)
             is ReadEnd.Unfiled -> needsName(adapter, end.scan)
             is ReadEnd.Looked -> GuidedStep.Looked(adapter, end.scan, end.decode)
             is ReadEnd.Failed -> GuidedStep.Stopped(end.problem)
         }
-    }
 
     private fun firstRead(adapter: NearbyAdapter, scan: Scan, car: CarId, picked: CarId?): GuidedStep =
         scan.storedCodes()?.let { GuidedStep.FirstRead(adapter, it, car, switchedCar = picked != null && picked != car) } ?: GuidedStep.CodesNotRead(adapter)
@@ -102,5 +142,7 @@ class GuidedConnect(
 
     private companion object {
         val KEEP_UNHEARD = 1.minutes
+        val BETTER_ONE_WITHIN = 3.seconds
+        val FIND_ANOTHER_WITHIN = 12.seconds
     }
 }
