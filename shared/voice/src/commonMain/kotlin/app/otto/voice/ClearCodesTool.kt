@@ -28,9 +28,10 @@ class ClearCodesTool(private val tools: CarTools, private val log: VoiceLog) {
     }
 
     private suspend fun clear(): Settled {
+        val stored = tools.car().codesRead.map { it.code }
         val outcome = tools.clearCodes()
         log.write("clear_codes outcome=${outcomeName(outcome)}")
-        return Settled(ClearWords.result(outcome), ClearWords.line(outcome))
+        return Settled(ClearWords.result(outcome), ClearWords.line(outcome), ClearedCard.of(stored, outcome))
     }
 
     private fun outcomeName(outcome: ClearOutcome): String = when (outcome) {

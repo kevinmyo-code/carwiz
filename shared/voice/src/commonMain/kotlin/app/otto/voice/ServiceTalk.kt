@@ -1,0 +1,57 @@
+package app.otto.voice
+
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
+import app.otto.model.Units
+
+internal object ServiceTalk {
+    private val ITEMS = mapOf(
+        ServiceItem.OilChange to words("oil (and filter )?(change|service)|chang\\w* (my |the |your |its )?oil|oil (was |got |been )?(last )?changed|oil due"),
+        ServiceItem.TireRotation to words("tires? rotat\\w*|rotat\\w* (my |the |your |its )?tires|tires (were |got |been )?(last )?rotated"),
+        ServiceItem.BrakePads to words("brake pads?|pads"),
+    )
+    private val HISTORY = words("(service|maintenance) (history|records?|log)|log ?book")
+    private val LOOKS_BACK = words("when (did|was|were|is|have)|how long (ago|since)|last time|did (i|we) (ever |already )?(last )?|have (i|we)")
+    private val COMING_UP = words("(over)?due(?! to)|coming up|upcoming")
+    private val SERVICE = words("what|what's|whats|anything|service|maintenance")
+    private val ADVISES = words("(over)?due(?! to)|check|checked|inspect|inspected|replace|worn")
+    private val WORD = Regex("[a-z]+")
+    private val TOO_COMMON = setOf("when", "what", "last", "time", "have", "with", "that", "this", "ever", "long", "been", "change", "changed", "replace", "replaced", "done", "engine", "sensor", "front", "rear")
+    private const val SHORTEST_WORD = 4
+
+    fun asked(words: String, car: CarSnapshot, units: Units): CallCard? {
+        val items = named(words).keys
+        return when {
+            HISTORY in words -> CarCards.logbook(car, units)
+            COMING_UP in words && (items.isNotEmpty() || SERVICE in words) -> CarCards.upcoming(car, units, items)
+            LOOKS_BACK in words -> lookedBack(words, items, car.ownSetup?.log.orEmpty()).takeIf { it.isNotEmpty() }?.let { CarCards.logbook(car, units, it) }
+            else -> null
+        }
+    }
+
+    fun told(words: String, car: CarSnapshot, units: Units): SpokenCard? {
+        val items = named(words)
+        val advice = ADVISES.find(words) ?: return null
+        if (items.isEmpty()) return null
+        val card = CarCards.upcoming(car, units, items.keys) ?: return null
+        return SpokenCard(maxOf(advice.range.last, items.values.minOf { it.range.last }) + 1, card)
+    }
+
+    private fun named(words: String): Map<ServiceItem, MatchResult> =
+        ITEMS.mapNotNull { (item, said) -> said.find(words)?.let { item to it } }.toMap()
+
+    private fun lookedBack(words: String, items: Set<ServiceItem>, log: List<ServiceEntry>): List<ServiceEntry> {
+        val newest = log.sortedByDescending { it.done.roughly }
+        if (items.isNotEmpty()) return items.mapNotNull { item -> newest.firstOrNull { it.listedItem == item } }
+        val said = tellingWords(words)
+        return listOfNotNull(newest.firstOrNull { entry -> (entry.work as? ServiceWork.Described)?.let { tellingWords(it.text).any(said::contains) } == true })
+    }
+
+    private fun tellingWords(text: String): Set<String> =
+        WORD.findAll(text.lowercase()).map { it.value }.filter { it.length >= SHORTEST_WORD && it !in TOO_COMMON }.toSet()
+
+    private fun words(pattern: String) = Regex("\\b($pattern)\\b", RegexOption.IGNORE_CASE)
+
+    private operator fun Regex.contains(text: String): Boolean = containsMatchIn(text)
+}

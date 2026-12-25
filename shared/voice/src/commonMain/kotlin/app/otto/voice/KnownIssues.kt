@@ -30,11 +30,13 @@ class KnownIssues(private val knowledge: VehicleKnowledge, private val clock: Ti
         }
     }
 
-    internal suspend fun report(car: CarSnapshot, zone: TimeZone): String {
-        val vehicle = VehicleKey.of(car.details) ?: return KnownIssuesReport.notLookedUp(car.details)
+    internal suspend fun report(car: CarSnapshot, zone: TimeZone): String = answer(car, zone).told
+
+    internal suspend fun answer(car: CarSnapshot, zone: TimeZone): ToolAnswer {
+        val vehicle = VehicleKey.of(car.details) ?: return ToolAnswer.Told(KnownIssuesReport.notLookedUp(car.details))
         want(car)
         val lookup = withTimeoutOrNull(WAIT_FOR_LOOKUP) { loaded(vehicle) } ?: KnowledgeLookup.Loading
-        return KnownIssuesReport.of(vehicle, lookup, zone)
+        return ToolAnswer.Told(KnownIssuesReport.of(vehicle, lookup, zone), LookUpCards.recalls(vehicle, lookup))
     }
 
     private suspend fun loaded(vehicle: VehicleKey): KnowledgeLookup {

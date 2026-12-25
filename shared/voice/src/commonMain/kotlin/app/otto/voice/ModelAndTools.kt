@@ -68,6 +68,7 @@ class ModelAndTools(
     override suspend fun opening(): Opening {
         val recall = memory.recall()
         return OpeningQuestion.opening(tools.car(), name.read().takeIf { recall != Recall.Off }, recall)
+            .also { cards.opened(it, tools.onCall(), recall, tools.units(), zone()) }
     }
 
     override fun said(words: String) {
@@ -264,7 +265,8 @@ class ModelAndTools(
 
     private fun keep(words: RoundWords) = words.keepOnce { said ->
         addSaid(said, words.from)
-        cards.ottoSaid(said, words.from, tools.onCall())
+        val on = tools.onCall()
+        cards.ottoSaid(said, words.from, on, SpokenCardFinder.find(said, on, tools.live(), tools.units()))
     }
 
     private fun addSaid(text: String, from: Int) {
@@ -302,6 +304,7 @@ class ModelAndTools(
         val running = async { yes.run() }
         checkInIfSlow({ running.await() }) { checkIn(yes.checkIn) }
         val settled = running.await()
+        settled.cleared?.let { cards.codesCleared(it, tools.cardOwner()) }
         ConversationTidy.settle(yes.asked, settled.result, conversation)
         speak(settled.line)
     }
@@ -347,6 +350,7 @@ class ModelAndTools(
         val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull()
         if (spoken != null) {
             lastSaveAt?.let { confirmBeside(outcomes.filterIsInstance<ToolOutcome.Saved>(), carBefore, it) }
+            if (spoken is ToolOutcome.ClearAsk) cards.codesToClear(spoken.codes, tools.onCall())
             speak(spoken.line)
             if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
             if (spoken is ToolOutcome.ReadBack) feedback.readBack(userTurns, spoken.feedback)

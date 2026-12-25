@@ -1,0 +1,120 @@
+package app.otto.voice
+
+import app.otto.model.CarId
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.ServiceDue
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
+import app.otto.model.Units
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+
+class CardMomentsTest {
+    private val cards = CallCards()
+    private val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-01-09")), Miles(118_400), EntrySource.Call)
+    private val tires = ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.On(LocalDate.parse("2025-07-02")), null, EntrySource.App)
+    private val oilDue = ServiceDue.NotDue(ServiceItem.OilChange, Miles(5_000), null)
+    private val gti = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(log = listOf(tires), due = listOf(oilDue)))
+    private val oilLogged = gti.copy(setup = gti.setup.copy(log = listOf(tires, oil)))
+    private val still = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(8 to 0.0, 9 to 0.0)))
+    private val shown get() = cards.deck.value.shown
+
+    private fun TestScope.otto(tools: CarTools, vararg rounds: List<ModelEvent>) = ModelAndTools(
+        FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList()),
+        tools,
+        KnownIssues(FakeVehicleKnowledge()),
+        FakeMemory(),
+        TurnTimer(testScheduler.timeSource, RecordedMarks()),
+        unusedConsultant,
+        {},
+        SaveConfirmations(Random(1)),
+        unusedFeedback,
+        { TimeZone.UTC },
+        cards = cards,
+    )
+
+    private suspend fun ModelAndTools.heardAnswer(words: String) {
+        val turn = ModelMessage.UserSaid(words)
+        played(turn, answer(turn).words().joinToString("").length)
+    }
+
+    private fun call(tool: OttoTool) = listOf(ModelEvent.ToolCall(tool.toolName, emptyMap()))
+
+    @Test
+    fun loggingAServiceBringsUpTheLogbookWithTheNewEntryLit() = runTest {
+        val tools = FakeCarTools(mapOf(OttoTool.LogService.toolName to "Saved."), gti, carAfter = mapOf(OttoTool.LogService.toolName to oilLogged))
+        otto(tools, call(OttoTool.LogService), listOf(ModelEvent.Text("Got it. Your next oil change is due in 5,000 miles."))).heardAnswer("I just changed the oil, at 118,400 miles.")
+        assertEquals(listOf<CallCard>(CallCard.ServiceHistory(listOf(oil, tires), Units.UsCustomary, lit = 1)), cards.deck.value.cards)
+    }
+
+    @Test
+    fun aToolThatChangesNothingBringsUpNoCard() = runTest {
+        val tools = FakeCarTools(mapOf(OttoTool.LogService.toolName to "Not saved."), gti)
+        otto(tools, call(OttoTool.LogService), listOf(ModelEvent.Text("How many miles?"))).heardAnswer("I changed the oil.")
+        assertEquals(CardDeck.Empty.cards, cards.deck.value.cards)
+    }
+
+    @Test
+    fun anotherCarOnTheAdapterBringsUpThatCarWithItsCodes() = runTest {
+        val civic = civicWithTwoCodes.copy(id = CarId("Civic"))
+        val tools = FakeCarTools(mapOf(OttoTool.ConnectAdapter.toolName to "Connected."), gti, carAfter = mapOf(OttoTool.ConnectAdapter.toolName to civic))
+        otto(tools, call(OttoTool.ConnectAdapter), listOf(ModelEvent.Text("That's the Civic."))).heardAnswer("It's plugged in.")
+        val card = assertIs<CallCard.Facts>(shown)
+        assertEquals(FactTopic.Car to civic.details.spoken, card.topic to card.title)
+        assertEquals(CardLine.Fact("Trouble codes", civic.codes.orEmpty().joinToString { it.code }), card.lines.last())
+    }
+
+    @Test
+    fun ottoNamingZeroRpmBringsUpTheEngineSpeedOnceItIsHeard() = runTest {
+        val tools = FakeCarTools(snapshot = gti, window = still)
+        val why = ModelMessage.UserSaid("It cranks but won't start.")
+        val otto = otto(tools, listOf(ModelEvent.Text("While you crank, the car reads zero RPM.")))
+        val said = otto.answer(why).words().joinToString("")
+        otto.played(why, said.length - 8)
+        assertEquals(null, shown)
+        otto.played(why, said.length)
+        assertEquals(0.0, assertIs<GaugeReading.Read>(assertIs<CallCard.Gauge>(shown).reading).fill)
+    }
+
+    @Test
+    fun cutOffBeforeTheAdviceIsHeardShowsNoUpcomingService() = runTest {
+        val tools = FakeCarTools(snapshot = gti)
+        val turn = ModelMessage.UserSaid("Anything else?")
+        val otto = otto(tools, listOf(ModelEvent.Text("All good here. Your oil change is due in 5,000 miles.")))
+        otto.answer(turn).words()
+        otto.played(turn, 14)
+        assertEquals(null, shown)
+    }
+
+    @Test
+    fun clearedCodesLeaveTheDeckForACardThatSaysSo() {
+        val on = CarOnCall(gti, CardOwner.of(gti))
+        cards.codesToClear(listOf("P0420"), on)
+        assertIs<CallCard.TroubleCode>(shown)
+        cards.codesCleared(checkNotNull(ClearedCard.of(listOf("P0420"), ClearOutcome.Sent(ClearSent.Cleared))), on.owner)
+        assertEquals(listOf<CallCard>(CallCard.Facts(FactTopic.CodesCleared, "Cleared", listOf(CardLine.Fact("P0420", "Cleared")))), cards.deck.value.cards)
+    }
+
+    @Test
+    fun aCodeThatComesBackStaysAndSaysStillStored() {
+        val on = CarOnCall(gti, CardOwner.of(gti))
+        cards.codesToClear(listOf("P0420"), on)
+        cards.codesCleared(checkNotNull(ClearedCard.of(listOf("P0420", "P0301"), ClearOutcome.Sent(ClearSent.CameBack(listOf("P0420"))))), on.owner)
+        assertEquals(2, cards.deck.value.cards.size)
+        assertEquals(listOf<CardLine>(CardLine.Fact("P0420", "Still stored"), CardLine.Fact("P0301", "Cleared")), assertIs<CallCard.Facts>(shown).lines)
+    }
+
+    @Test
+    fun aClearThatNeverReachedTheCarShowsNoClearedCard() {
+        assertEquals(null, ClearedCard.of(listOf("P0420"), ClearOutcome.Stopped(ClearStop.entries.first())))
+    }
+}
