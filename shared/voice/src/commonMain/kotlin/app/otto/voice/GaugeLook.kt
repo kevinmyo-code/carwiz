@@ -5,6 +5,7 @@ import app.otto.model.rounded
 
 internal object GaugeLook {
     private const val NO_RANGE = 0.5
+    private const val EMPTY = 0.0
     private const val SHORTEST_WORD = 3
     private val WORD = Regex("[a-z]+")
     private const val ENOUGH_WORDS = 2
@@ -19,14 +20,18 @@ internal object GaugeLook {
         val values = series.points.filterIsInstance<LivePoint.Value>().map { it.value }
         val low = values.min()
         val high = values.max()
-        val fill = if (high > low) (newest.value - low) / (high - low) else NO_RANGE
+        val fill = when {
+            high > low -> (newest.value - low) / (high - low)
+            newest.value == EMPTY -> EMPTY
+            else -> NO_RANGE
+        }
         return GaugeReading.Read(series.figure(newest.value), series.unit, series.figure(low), series.figure(high), fill)
     }
 
     fun named(live: LiveWindow, words: String): LiveSeries? {
         val read = live.series.filter { series -> series.points.any { it is LivePoint.Value } }
         return read.filter { words.contains(it.name, ignoreCase = true) }.minByOrNull { words.indexOf(it.name, ignoreCase = true) }
-            ?: scored(read, wordsIn(words))
+            ?: scored(read, wordsIn(words).map(LocalWords::standard))
     }
 
     private fun scored(read: List<LiveSeries>, said: List<String>): LiveSeries? {

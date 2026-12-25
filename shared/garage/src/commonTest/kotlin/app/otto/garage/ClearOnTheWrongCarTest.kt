@@ -113,7 +113,7 @@ class ClearOnTheWrongCarTest {
         val watch = watch()
         watch.scanning.read(dongle, target = null)
         linkComesBackIn(parkedWithACode)
-        assertRefused(ClearRefusal.CarUnknown, watch.clearing, accord)
+        assertRefused(ClearRefusal.AnotherCar, watch.clearing, accord)
     }
 
     @Test

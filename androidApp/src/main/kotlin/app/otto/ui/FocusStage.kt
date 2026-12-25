@@ -43,7 +43,7 @@ fun FocusStage(deck: CardDeck, modifier: Modifier = Modifier) {
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { index ->
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val room = maxHeight
-                Column(Modifier.verticalScroll(rememberScrollState())) { CallCardView(deck.cards[index], Modifier.heightIn(min = room)) }
+                Column(Modifier.verticalScroll(rememberScrollState())) { CallCardView(deck.cards[index], Modifier.heightIn(min = room), deck.voice) }
             }
         }
         if (deck.cards.isNotEmpty()) CardThumbs(deck.cards, pager.targetPage, onPick = {

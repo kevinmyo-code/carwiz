@@ -1,0 +1,1 @@
+Otto now shows more cards during a call, such as your logbook when you log a service.

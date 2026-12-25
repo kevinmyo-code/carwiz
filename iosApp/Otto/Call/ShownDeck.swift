@@ -22,7 +22,9 @@ struct ShownPage: Equatable {
 enum ShownCard: Equatable {
     case code(String, meaning: String, pendingOnly: Bool = false)
     case gauge(String, ShownGauge)
-    case serviceHistory([LoggedService])
+    case logbook([LoggedService], lit: Int)
+    case upcoming([ShownUpcoming], lit: Int)
+    case facts(ShownFacts)
     case freezeFrame(String, meaning: String?, values: [ShownFrameValue])
     case guidedTest(String, name: String, steps: [ShownStep], result: [String])
     case leakHunt(String, sketch: ShownSketch, caption: String, spots: [ShownSpot], sites: [String])
@@ -34,7 +36,9 @@ enum ShownCard: Equatable {
         switch self {
         case let .code(code, _, _): "\(Words.cardCodeLabel) \(code)"
         case let .gauge(name, _): "\(Words.cardLiveLabel) \(name)"
-        case .serviceHistory: Words.cardServiceLabel
+        case .logbook: Words.logbook
+        case .upcoming: Words.maintenanceUpcoming
+        case let .facts(facts): "\(facts.topic.label) \(facts.title)"
         case let .freezeFrame(code, _, _): "\(Words.cardFrameLabel) \(code)"
         case let .guidedTest(code, _, _, _): "\(Words.cardTestLabel) \(code)"
         case let .misfire(misfire): "\(Words.cardMisfireLabel) \(misfire.code)"
@@ -48,7 +52,9 @@ enum ShownCard: Equatable {
         switch self {
         case .code: .engine
         case .gauge: .gauge
-        case .serviceHistory: .history
+        case .logbook: .history
+        case .upcoming: .check
+        case let .facts(facts): facts.topic.icon
         case .freezeFrame: .gauge
         case .guidedTest: .check
         case .leakHunt: .engine
@@ -85,7 +91,13 @@ extension ShownDeck {
             return .code(code.code, meaning: code.meaning, pendingOnly: code.pendingOnly)
         }
         if let history = card as? ServiceHistoryCardView {
-            return .serviceHistory(LoggedService.all(history.entries))
+            return .logbook(LoggedService.all(history.entries), lit: Int(history.lit))
+        }
+        if let upcoming = card as? UpcomingCardView {
+            return .upcoming(upcoming.services.map { ShownUpcoming(item: $0.item, due: $0.due.map(DueService.init(view:))) }, lit: Int(upcoming.lit))
+        }
+        if let facts = card as? FactsCardView {
+            return .facts(ShownFacts(view: facts))
         }
         if let frame = card as? FreezeFrameCardView {
             return .freezeFrame(frame.code, meaning: frame.meaning, values: frame.values.map { ShownFrameValue(name: $0.name, amount: $0.amount) })

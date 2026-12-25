@@ -179,7 +179,7 @@ Otto's Play Console account is a personal account. Google Play lets a personal a
 Otto has two testing tracks:
 
 - **Internal testing**, for Kevin's own phone. Its tester list is "Otto testers". Every merge to `dev` lands here, reaches testers within minutes, and skips review. A build that arrives while Google reviews something else does not restart that review. Google's API documentation says that it cancels the review, but on 2026-12-21 two builds each arrived in the middle of a store listing review, and both reviews still ended after 9 minutes.
-- **Closed testing - Alpha**, for Kevin's friends, in the United States. Its tester list is "Otto friends". The `release` workflow fills it on each merge to `master`, and each release on it goes through Google's review. Google's seven reviews of Otto up to 2026-12-22 took 8 to 11 minutes each. Play Console lists them in Submission activity.
+- **Closed testing - Alpha**, for Kevin's friends, in the United States and Singapore. Its tester list is "Otto friends". The `release` workflow fills it on each merge to `master`, and each release on it goes through Google's review. Google's seven reviews of Otto up to 2026-12-22 took 8 to 11 minutes each. Play Console lists them in Submission activity.
 
 A closed test needs the store listing, the app content declarations, and a privacy policy link before it can go to review. [The store listing](play/store-listing.md) and [the data safety answers](play/data-safety.md) hold what was entered in Play Console.
 
@@ -240,6 +240,7 @@ A pull request that changes something a person using the Android app can notice 
 
 - Say what the person can do now, or what works better, in words a driver uses. Write "Otto stops talking right away when you cut in.", not "Fix barge-in".
 - Leave out class names, protocols, and pull request numbers.
+- Leave out the companies behind Otto's voice and answers, as on [the website](../site/README.md#what-the-page-may-say).
 - Add no file for a refactor, a test, a tool, a backend change, or a fix that nobody would notice.
 
 The newest date comes first. Google Play allows 500 characters for each language, so older notes drop off, and the text then ends with `- Plus other fixes and improvements.`

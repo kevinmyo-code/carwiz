@@ -44,7 +44,7 @@ internal fun LinkedCar.whenReading(use: ScanUse, garage: Garage): LinkedCar = wh
 internal fun LinkedCar.scannedFor(page: CarId, garage: Garage): LinkedCar = when (this) {
     is LinkedCar.GaveVin, is LinkedCar.Guest -> this
     LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed, is LinkedCar.Named ->
-        if (garage.givesNoVin(page)) LinkedCar.Named(page) else this
+        if (garage.car(page) != null && !garage.gaveItsVin(page)) LinkedCar.Named(page) else this
 }
 
 internal fun Garage.carThatGaveVin(linked: LinkedCar): SavedCar? = linked.givenVin?.let(::carWith)
@@ -59,14 +59,21 @@ internal fun Garage.carOn(linked: LinkedCar, lastRead: CarId?): CarId? = when (l
 
 internal fun Garage.isGone(lastRead: CarId?): Boolean = lastRead != null && car(lastRead) == null
 
-internal fun Garage.givesNoVin(car: CarId): Boolean = car(car)?.let { it.vin == null || it.vinAnswer() == Reading.NotRead.NoData } == true
+internal fun Garage.givesNoVin(car: CarId): Boolean = car(car)?.let {
+    val answer = it.vinAnswer()
+    it.vin == null || answer == Reading.NotRead.NoData || answer == null && (it.details.year ?: EVERY_CAR_GIVES_ITS_VIN_FROM) < EVERY_CAR_GIVES_ITS_VIN_FROM
+} == true
+
+internal fun Garage.mustGiveItsVin(car: CarId): Boolean =
+    gaveItsVin(car) || car(car)?.let { it.vin != null && !givesNoVin(car) && (it.details.year != null || cars.any { other -> givesNoVin(other.id) }) } == true
+
+internal fun Garage.onlyCarWithNoVin(): SavedCar? = cars.singleOrNull { givesNoVin(it.id) }
 
 internal fun Garage.gaveItsVin(car: CarId): Boolean = car(car)?.vinAnswer() is Reading.Read
 
-internal fun Garage.identityOf(linked: LinkedCar, lastRead: CarId?): LinkedCar =
-    carOn(linked, lastRead)?.let(LinkedCar::Named) ?: linked.givenVin?.let(LinkedCar::GaveVin) ?: LinkedCar.NoVin
-
 private fun Garage.carThatGivesNoVin(lastRead: CarId?): CarId? =
     listOfNotNull(ownCar, lastRead).firstOrNull(::givesNoVin).takeUnless { selected is SelectedCar.AnotherCar }
+
+private const val EVERY_CAR_GIVES_ITS_VIN_FROM = 2008
 
 private fun SavedCar.vinAnswer(): Reading<Vin>? = scans.map { it.reads.vin }.lastOrNull { it is Reading.Read || it == Reading.NotRead.NoData }

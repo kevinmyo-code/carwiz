@@ -85,7 +85,7 @@ class OttoBriefTest {
     @Test
     fun anAdapterPluggedIntoAnotherCarSaysSoAndItsReadingsAreNotThisCarsLiveCodes() {
         val facts = factsWithTheAdapter(AdapterReads.UnknownCar())
-        assertTrue("But it is plugged into another car: the VIN it read matches no car in the garage" in facts, facts)
+        assertTrue("But it is plugged into another car: what it read matches no car in the garage" in facts, facts)
         assertTrue("these codes come from the last scan, not from the car now" in facts, facts)
     }
 
@@ -103,6 +103,13 @@ class OttoBriefTest {
         assertTrue("offer to add it as a new car, or to save it on this car if it is the same one." in facts, facts)
         assertFalse("another car" in facts, facts)
         assertTrue("the VIN it read is new" in factsWithTheAdapter(AdapterReads.UnknownCar(mayBeThisCar = true)))
+    }
+
+    @Test
+    fun aGarageCarThatGivesNoVinIsTheOneToSwitchToWhenTheCarGivesNone() {
+        val facts = factsWithTheAdapter(AdapterReads.UnknownCar(likely = "Moose"))
+        assertTrue("it gives no VIN, and neither does the Moose from the garage, so it is probably the Moose." in facts, facts)
+        assertTrue("If they do, call manage_car with name_found and car Moose." in facts, facts)
     }
 
     @Test

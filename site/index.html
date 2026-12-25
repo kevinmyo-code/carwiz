@@ -5,7 +5,6 @@
 <title>Otto, the mechanic you can call</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Plug an adapter into your car, tap Call Otto, and ask. Otto reads the car while you talk and tells you what's wrong in plain words.">
-<meta name="claude:search" content="Website for Otto, a phone app that reads a car through an OBD2 adapter and talks you through the problem on a voice call. The whole page is told by scrolling: one repair from the engine light to the fix, a sample call line by line beside the app's screens, features that slide past, what you need, common questions, and a form to ask for a place in the test. Jade green, amber and white blocks with heavy rounded type. Also called a landing page.">
 <link rel="canonical" href="https://otto.kevinwin.dev/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://otto.kevinwin.dev/">
@@ -53,7 +52,7 @@
             <a class="pill" href="#join">Ask to join the test</a>
             <button class="pill clear" type="button" data-play>Hear a call</button>
           </div>
-          <small>US only for now. The iPhone app is being built.</small>
+          <small>US and Singapore for now. The iPhone app is being built.</small>
         </div>
       </div>
     </header>
@@ -122,7 +121,7 @@
       </li>
       <li>
         <div class="phone"><img src="screens/recalls.webp" width="720" height="1604" alt="A past call. Any recalls on this car? Yes, the airbag inflators, and a dealer replaces them for free."></div>
-        <div><h3>Checks for recalls</h3><p>Safety recalls and owner complaints for your make, model and year.</p></div>
+        <div><h3>Checks for recalls</h3><p>US safety recalls and owner complaints for your make, model and year.</p></div>
       </li>
       <li>
         <div class="phone"><img src="screens/emissions.webp" width="720" height="1604" alt="A past call. Will it pass emissions? It should. The light is off and all 7 monitors are ready."></div>
@@ -139,7 +138,7 @@
       <li class="rest">
         <dl>
           <div><dt>Explains the engine light</dt><dd>What the code means, how serious it is, and what to check first.</dd></div>
-          <div><dt>Gives a rough cost</dt><dd>A range for the likely repairs, so you know what you're walking into.</dd></div>
+          <div><dt>Gives a rough cost</dt><dd>A range for the likely repairs at US prices, so you know what you're walking into.</dd></div>
           <div><dt>Clears the code</dt><dd>When you ask, once it's fixed. He says what clearing does first.</dd></div>
           <div><dt>Remembers</dt><dd>Your cars, past calls and open problems. You can see and delete every note.</dd></div>
         </dl>
@@ -153,7 +152,7 @@
   <ul>
     <li><div class="card">
       <svg class="turn" aria-hidden="true"><use href="#dial"/></svg>
-      <h3>A car with an OBD2 port</h3><p>Most cars sold in the US since 1996 have one, usually under the dash on the driver's side. Otto can tell you where yours is.</p>
+      <h3>A car with an OBD2 port</h3><p>Most cars sold in the US since 1996 have one, usually under the dash on the driver's side. In Singapore it depends on the maker and the year. Otto can tell you where yours is.</p>
     </div></li>
     <li><div class="card">
       <svg class="turn" aria-hidden="true"><use href="#dial"/></svg>
@@ -170,10 +169,10 @@
   <h2>Questions</h2>
   <div>
     <div><h3>Can Otto be wrong?</h3><p>Yes. He works from what the car reports and what you tell him. Ask a mechanic before any repair that affects safety, such as brakes or steering.</p></div>
-    <div><h3>Is it a person?</h3><p>No. Otto is an AI. His voice comes from Cartesia, and his answers come from Anthropic's Claude. The app asks for your permission before the first call.</p></div>
-    <div><h3>What happens to what I say?</h3><p>Your voice goes to Cartesia to become text, and the words go to Anthropic for an answer, or to Amazon Bedrock when Anthropic is down. Otto keeps no recordings. The text of each call stays on your phone for a year, and you can delete it sooner. When you say yes to a deeper look, what you both said and your car's facts go through Otto's server to a stronger Claude model, which may search the web. While Help improve Otto is on, a copy of the text, car data, how repairs turned out, and app logs also go to Otto's server. You can turn that off. <a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md">Read the privacy policy</a>.</p></div>
+    <div><h3>Is it a person?</h3><p>No. Otto is an AI. His voice and his answers come from AI services run by other companies. Before the first call, the app names them and asks for your permission.</p></div>
+    <div><h3>What happens to what I say?</h3><p>Your voice goes to one AI service to become text, and the words go to another for an answer, or to a backup when that one is down. Otto keeps no recordings. The text of each call stays on your phone for a year, and you can delete it sooner. When you say yes to a deeper look, what you both said and your car's facts go through Otto's server to a stronger AI model, which may search the web. While Help improve Otto is on, a copy of the text, car data, how repairs turned out, and app logs also go to Otto's server. You can turn that off. <a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md">Read the privacy policy</a>.</p></div>
     <div><h3>Can I use it while I drive?</h3><p>It's a voice call, so you can talk and keep your eyes on the road. Park first for anything on the screen, and for any test Otto asks you to do parked.</p></div>
-    <div><h3>Will it work with my car?</h3><p>Otto reads the standard OBD2 data that nearly every US car since 1996 reports. How much more he knows depends on the make and model.</p></div>
+    <div><h3>Will it work with my car?</h3><p>Otto reads the standard OBD2 data that nearly every US car since 1996 reports. In Singapore, support varies more, most of all on older cars. How much more he knows depends on the make and model.</p></div>
   </div>
 </section>
 
@@ -208,7 +207,7 @@
     <label class="trap" aria-hidden="true">Leave this empty<input id="company" name="company" tabindex="-1" autocomplete="off"></label>
     <button class="pill ink" type="submit">Ask to join</button>
     <p id="sent" role="status"></p>
-    <small>For adults, 18 and older, in the US. We use your answers only to pick and email testers. <a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md#if-you-ask-to-join-the-test-on-our-website">What we keep and for how long</a>.</small>
+    <small>For adults, 18 and older, in the US or Singapore. We use your answers only to pick and email testers, and keep them on our server in the US. <a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md#if-you-ask-to-join-the-test-on-our-website">What we keep and for how long</a>.</small>
   </form>
 </section>
 </main>

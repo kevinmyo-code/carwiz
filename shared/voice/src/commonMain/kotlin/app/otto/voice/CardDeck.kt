@@ -1,6 +1,6 @@
 package app.otto.voice
 
-data class CardDeck(val cards: List<CallCard>, val front: Int, val shows: Int, val owner: CardOwner = CardOwner.NoCar) {
+data class CardDeck(val cards: List<CallCard>, val front: Int, val shows: Int, val owner: CardOwner = CardOwner.NoCar, val voice: OttoVoice = OttoVoice.Standard) {
     val shown: CallCard? get() = cards.getOrNull(front)
     val webPages: List<CallCard.WebPages> get() = cards.filterIsInstance<CallCard.WebPages>()
 
@@ -20,6 +20,13 @@ data class CardDeck(val cards: List<CallCard>, val front: Int, val shows: Int, v
     fun without(code: String): CardDeck {
         val kept = cards.filterNot { it is CallCard.TroubleCode && it.subject == code }
         return if (kept.size == cards.size) this else copy(cards = kept, front = kept.lastIndex, shows = shows + 1)
+    }
+
+    fun withoutCleared(codes: Set<String>): CardDeck {
+        if (codes.isEmpty()) return this
+        val listsCodes = setOf(FactTopic.Car, FactTopic.CarFound)
+        val kept = cards.filterNot { it is CallCard.TroubleCode && it.code in codes || it is CallCard.Facts && it.topic in listsCodes }
+        return copy(cards = kept, front = kept.lastIndex)
     }
 
     fun refreshed(live: LiveWindow): CardDeck = gauges { GaugeLook.of(live, it.name) }

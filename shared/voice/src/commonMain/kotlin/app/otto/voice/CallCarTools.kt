@@ -178,7 +178,7 @@ class CallCarTools(
     private fun readsNow(guest: GuestCar): Boolean = guest.scan != null && adapterOnGuest
 
     private suspend fun forGuest(tool: CarTask, call: ModelEvent.ToolCall, guest: GuestCar, issues: KnownIssues): ToolAnswer = when (tool) {
-        CarTask.LookUpKnownIssues -> ToolAnswer.Told(issues.report(CarSnapshot.Guest(guest), zone()))
+        CarTask.LookUpKnownIssues -> issues.answer(CarSnapshot.Guest(guest), zone())
         CarTask.SaveCarDetails, CarTask.LogService, CarTask.EditService, CarTask.LinkFix -> ToolAnswer.Told(NOT_SAVED)
         CarTask.ConnectAdapter -> ToolAnswer.Told(read(guest))
         CarTask.ReadFreezeFrame -> guest.scan?.let { FreezeFrameReport.answer(it.frame) } ?: ToolAnswer.Told(NOT_READ)
@@ -186,7 +186,7 @@ class CallCarTools(
         CarTask.FindObdPort -> ToolAnswer.Told(NO_PORT_TABLE)
         CarTask.RepairGuide -> ToolAnswer.Told(NO_GUIDES_FOR_GUEST)
         CarTask.ReadDriveHistory -> ToolAnswer.Told(NO_HISTORY_FOR_GUEST)
-        CarTask.CheckFluidLeak -> ToolAnswer.Told(FluidLeakReport.of(CarSnapshot.Guest(guest), fluidLeaks, call.arguments[OttoTool.FLUID_ARGUMENT]))
+        CarTask.CheckFluidLeak -> FluidLeakReport.of(CarSnapshot.Guest(guest), fluidLeaks, call.arguments[OttoTool.FLUID_ARGUMENT])
         CarTask.TroubleshootApp -> garage.run(call, issues)
     }
 

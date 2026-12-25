@@ -27,6 +27,7 @@ from recordings import check_recordings
 from shared_words import check_shared_words
 from source_reading import read_sources
 from third_person import check_third_person
+from vendor_names import check_vendor_names
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -366,6 +367,7 @@ def main():
 	check_paid_runners(files, read, fail)
 	check_claude_costs(files, read, fail)
 	check_shared_words(files, fail)
+	check_vendor_names(files, read, fail)
 	in_scope = [path for path in files if not path.startswith(VENDORED_SOURCE)]
 	sources = list(read_sources(ROOT, in_scope, fail))
 	check_comments(sources, fail)

@@ -83,12 +83,12 @@ class AndroidFilesTest {
     private val drives = DriveBook(DriveFolder(folder))
     private val crashes = CrashKeeper(PendingLog().apply { collect(true) }, FileText(File(folder, "logs/crash.json")))
     private val halfWritten = listOf("held-adapter.json.next", "logs/crash.json.next", "$DRIVE_FOLDER/6162-100.json.next").map { File(folder, it) }
-    private var androidWatches: String? = "00:11"
+    private var androidWatches = setOf("00:11")
     private val companion = object : DongleCompanion {
         override fun ask(address: String, onAsk: (IntentSender) -> Unit, onSkip: () -> Unit) = error("a delete asks for no dongle")
 
-        override fun keepOnly(address: String?) {
-            androidWatches = address
+        override fun keepOnly(addresses: Set<String>) {
+            androidWatches = addresses
         }
     }
     private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, companion, log)
@@ -137,7 +137,7 @@ class AndroidFilesTest {
         assertEquals(emptyList(), drives.startTimes(CarId("civic")))
         assertEquals(null, crashes.saved())
         assertEquals(emptyList(), halfWritten.filter(File::exists))
-        assertEquals(null, androidWatches)
+        assertEquals(emptySet(), androidWatches)
     }
 
     @Test

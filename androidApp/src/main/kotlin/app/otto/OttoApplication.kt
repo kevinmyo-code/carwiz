@@ -20,7 +20,7 @@ import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
-import app.otto.ble.keepOnlyTheHeldDongle
+import app.otto.ble.keepOnlyTheUsedDongles
 import app.otto.car.VpicVinDecoder
 import app.otto.cartesia.SonicSpeaker
 import app.otto.cartools.GarageNameBook
@@ -66,7 +66,7 @@ import app.otto.settings.SavedRemembers
 import app.otto.settings.SavedVoice
 import app.otto.settings.VoiceSettings
 import app.otto.settings.phoneRegions
-import app.otto.settings.unitsFor
+import app.otto.settings.unitsOn
 import app.otto.setup.AndroidPhoneSetup
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.DriveFolder
@@ -116,7 +116,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private val locale: Locale get() = Locale.getDefault(Locale.Category.FORMAT)
 
-    val units: Units get() = unitsFor(locale)
+    val units: Units get() = unitsOn(this, locale)
 
     val savedAppearance: SavedAppearance by lazy { SavedAppearance(getSharedPreferences("settings", MODE_PRIVATE)) }
 
@@ -294,7 +294,7 @@ open class OttoApplication : Application(), BackgroundHost {
         createRecallChannel()
         fetchPushToken(graph.pushToken)
         scope.launch { graph.driveAlerts(DriveAlertNotifications(this@OttoApplication, units, debugLog)).run() }
-        scope.launch { dongleCompanion.keepOnlyTheHeldDongle(graph.carWatch.stateOnceRestored) }
+        scope.launch { dongleCompanion.keepOnlyTheUsedDongles(graph.carWatch.adaptersKept) }
         clips.decodeAhead()
         scope.launch { deleteWalkLeftoversAtStart() }
         scope.launch { appUpdates.run() }

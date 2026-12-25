@@ -19,6 +19,7 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
+import app.otto.voice.OttoVoice
 import kotlin.time.Instant
 
 class ServiceEntryView internal constructor(
@@ -101,21 +102,26 @@ private fun summaryView(summary: MaintenanceSummary, units: Units): MaintenanceS
     is MaintenanceSummary.Logged -> LoggedSummaryView(summary.overdue, summary.dueSoon, checkNotNull(dueView(summary.next, units)) { "the next service has a record" })
 }
 
-internal fun dueView(due: ServiceDue, units: Units): ServiceDueView? = when (due) {
-    is ServiceDue.Overdue -> dueView(due.item, OverdueStateView, due.milesOver, due.daysOver, units)
-    is ServiceDue.DueSoon -> dueView(due.item, DueSoonStateView, due.milesLeft, due.daysLeft, units)
-    is ServiceDue.NotDue -> dueView(due.item, NotDueStateView, due.milesLeft, due.daysLeft, units)
-    is ServiceDue.MilesNotKnown -> dueView(due.item, MilesNotKnownStateView, null, null, units)
+private const val TYRE_ROTATION = "TyreRotation"
+
+internal fun serviceKey(item: ServiceItem, voice: OttoVoice): String =
+    if (item == ServiceItem.TireRotation && voice == OttoVoice.Singaporean) TYRE_ROTATION else item.name
+
+internal fun dueView(due: ServiceDue, units: Units, voice: OttoVoice = OttoVoice.Standard): ServiceDueView? = when (due) {
+    is ServiceDue.Overdue -> dueView(due.item, OverdueStateView, due.milesOver, due.daysOver, units, voice)
+    is ServiceDue.DueSoon -> dueView(due.item, DueSoonStateView, due.milesLeft, due.daysLeft, units, voice)
+    is ServiceDue.NotDue -> dueView(due.item, NotDueStateView, due.milesLeft, due.daysLeft, units, voice)
+    is ServiceDue.MilesNotKnown -> dueView(due.item, MilesNotKnownStateView, null, null, units, voice)
     is ServiceDue.NoHistory -> null
 }
 
-private fun dueView(item: ServiceItem, state: DueStateView, miles: Miles?, days: Int?, units: Units): ServiceDueView {
+private fun dueView(item: ServiceItem, state: DueStateView, miles: Miles?, days: Int?, units: Units, voice: OttoVoice): ServiceDueView {
     val span = days?.let(RoughSpan::of)
-    return ServiceDueView(item.name, state, miles?.let(units.distance::fromMiles), units.distance.symbol, (span as? RoughSpan.Days)?.count, (span as? RoughSpan.Months)?.count)
+    return ServiceDueView(serviceKey(item, voice), state, miles?.let(units.distance::fromMiles), units.distance.symbol, (span as? RoughSpan.Days)?.count, (span as? RoughSpan.Months)?.count)
 }
 
-internal fun entryView(entry: ServiceEntry, units: Units, stored: StoredEntryView? = null): ServiceEntryView = ServiceEntryView(
-    workView(entry.work),
+internal fun entryView(entry: ServiceEntry, units: Units, stored: StoredEntryView? = null, voice: OttoVoice = OttoVoice.Standard): ServiceEntryView = ServiceEntryView(
+    workView(entry.work, voice),
     doneView(entry.done),
     entry.mileage?.let(units.distance::fromMiles),
     units.distance.symbol,
@@ -125,8 +131,8 @@ internal fun entryView(entry: ServiceEntry, units: Units, stored: StoredEntryVie
     entry.details.note?.text,
 )
 
-internal fun workView(work: ServiceWork): WorkView = when (work) {
-    is ServiceWork.Listed -> ListedWorkView(work.item.name)
+internal fun workView(work: ServiceWork, voice: OttoVoice = OttoVoice.Standard): WorkView = when (work) {
+    is ServiceWork.Listed -> ListedWorkView(serviceKey(work.item, voice))
     is ServiceWork.Described -> DescribedWorkView(work.text)
 }
 

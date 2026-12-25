@@ -61,6 +61,7 @@ class CarWatch(
         allowed = combine(foreground, callUp) { shown, calling -> shown || calling },
         uses = listOf(appShown, callUp).map { it.stateIn(scope, SharingStarted.Eagerly, false) },
         outlivesBluetoothOff = suspendsOffScreen,
+        standbys = ::standbysFor,
         onOpen = onAdapter::linkOpened,
         onDrop = onAdapter::linkDropped,
     )
@@ -85,7 +86,18 @@ class CarWatch(
 
     val held: Flow<NearbyAdapter?> = link.held
 
-    val adapterToReach: Flow<NearbyAdapter?> = onceTheHoldIsRead(link.held)
+    val adaptersToReach: Flow<List<NearbyAdapter>> = onceTheHoldIsRead(
+        combine(link.held, link.state, onAdapter.dongles, link.steppedInFor, drive.driving) { held, state, dongles, steppedInFor, driving ->
+            val others = held?.let(dongles::standingInFor).orEmpty()
+            listOfNotNull(held) + if (state.letsAnotherStandIn) others else others.filter { !driving && it.isSameAs(steppedInFor) }
+        }.distinctUntilChanged(),
+    )
+
+    val adaptersKept: Flow<List<NearbyAdapter>> = onceTheHoldIsRead(
+        combine(link.stateWithoutFalseIdle.filterNot { it is LinkState.Lost }, onAdapter.dongles) { state, dongles ->
+            state.heldAdapter?.let { listOf(it) + dongles.standingInFor(it) }.orEmpty()
+        }.distinctUntilChanged(),
+    )
 
     val stateOnceRestored: Flow<LinkState> = onceTheHoldIsRead(link.stateWithoutFalseIdle)
 
@@ -141,13 +153,13 @@ class CarWatch(
     }
 
     private suspend fun keepHeld(hold: SavedHold) {
-        hold.readLink()?.let { (adapter, lastRead) ->
-            onAdapter.restore(lastRead)
-            link.restore(adapter, garage.load().adapters[adapter.address])
+        hold.readLink()?.let { saved ->
+            onAdapter.restore(saved)
+            saved.adapter?.let { link.restore(it, garage.load().adapters[it.address]) }
         }
         holdRead.complete(Unit)
-        combine(link.held, onAdapter.lastRead, ::Pair).collectLatest { (adapter, lastRead) ->
-            while (!hold.tryWrite(adapter, lastRead)) delay(WatchIntervals.REFRESH_EVERY)
+        combine(link.held, onAdapter.dongles, ::Pair).collectLatest { (adapter, dongles) ->
+            while (!hold.tryWrite(adapter, dongles.carOf(adapter), dongles.filterNot { it.isOf(adapter) })) delay(WatchIntervals.REFRESH_EVERY)
         }
     }
 
@@ -186,7 +198,7 @@ class CarWatch(
 
     fun carOnAdapter(): SavedCar? = when (val place = adapterPlace()) {
         is AdapterPlace.GarageCar -> place.car
-        AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin -> garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }
+        AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin -> garage.garage.value?.takeUnless(onAdapter::mayBeInAnotherCar)?.let { saved -> saved.ownCar?.let(saved::car) }
         AdapterPlace.NotReadYet, AdapterPlace.NewCar, AdapterPlace.GuestCar, is AdapterPlace.UnknownCar -> null
     }
 
@@ -224,9 +236,20 @@ class CarWatch(
 
     private fun LinkState.connectedTo(adapter: NearbyAdapter) = this is LinkState.Connected && this.adapter.address == adapter.address
 
-    fun disconnect() = link.release()
+    fun disconnect() {
+        link.state.value.heldAdapter?.let(onAdapter::putAway)
+        link.release()
+    }
 
-    fun adapterNearby(address: String) = link.nearby(address)
+    fun adapterNearby(address: String) {
+        val state = link.state.value
+        val mayTakeOver = state.letsAnotherStandIn || !drive.driving.value && address.equals(link.steppedInFor.value?.address, ignoreCase = true)
+        val standby = if (mayTakeOver) standbysFor(state.heldAdapter).firstOrNull { it.adapter.address.equals(address, ignoreCase = true) } else null
+        if (standby == null) link.nearby(address) else link.standIn(standby)
+    }
+
+    private fun standbysFor(held: NearbyAdapter?): List<StandbyAdapter> =
+        onAdapter.donglesNow.standingInFor(held).map { StandbyAdapter(it, garage.garage.value?.adapters?.get(it.address)) }
 
     suspend fun letGo() {
         link.release()

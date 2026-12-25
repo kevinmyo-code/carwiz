@@ -50,8 +50,8 @@ object OttoBrief {
     private val NOT_SCANNED = "It has not been scanned yet, so you do not know its trouble codes. Never say it has no codes or scanned " +
         "clean. To read them, call ${OttoTool.ConnectAdapter.toolName}, even if the adapter is connected now."
 
-    private val READS_AN_UNKNOWN_CAR = "But it is plugged into another car: the VIN it read matches no car in the garage, so what it " +
-        "reads is not this car's. Tell the user, and ask whose car it is: ${OttoTool.ManageCar.toolName} saves it with ${CarAction.NameFound.wire}, or keeps it out with ${CarAction.NotMine.wire}."
+    private val READS_AN_UNKNOWN_CAR = "But it is plugged into another car: what it read matches no car in the garage, so its " +
+        "readings are not this car's. Tell the user, and ask whose car it is: ${OttoTool.ManageCar.toolName} saves it with ${CarAction.NameFound.wire}, or keeps it out with ${CarAction.NotMine.wire}."
 
     private const val READS_NO_VIN = "But it could not read the car's VIN, so you cannot confirm it is plugged into this car. If the " +
         "readings do not fit this car, say so."

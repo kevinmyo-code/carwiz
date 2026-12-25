@@ -65,6 +65,10 @@ class CarWithNoVinTest {
         radio.links.last().replies = replies
     }
 
+    private fun nextLinkFinds(replies: Map<String, String>) {
+        radio.replies = replies
+    }
+
     private suspend fun storedCodes(car: CarId): List<Reading<List<DtcCode>>> = saved.load().car(car)!!.scans.map { it.reads.stored }
 
     @Test
@@ -161,12 +165,16 @@ class CarWithNoVinTest {
     fun scanNowSaysTheVinWasNotReadWhenOttoCannotTellWhichCarItIs() = runTest {
         val watch = started()
         saved.update { it.add(wagon, "Old wagon", civicVin) }
-        watch.use(dongle)
+        nextLinkFinds(parked + vinReply(civicVin))
+        watch.scanning.read(dongle, target = wagon)
+        nextLinkFinds(parked)
+        radio.links.last().drop()
+        advanceTimeBy(1.seconds)
         val page = watch.codesPage(wagon, backgroundScope)
         page.scan()
         advanceTimeBy(5.seconds)
         assertEquals(CodesStep.ScanFailed(ScanMiss.VinNotRead), page.step.value)
-        assertEquals(emptyList(), storedCodes(wagon))
+        assertEquals(1, storedCodes(wagon).size)
     }
 
     @Test

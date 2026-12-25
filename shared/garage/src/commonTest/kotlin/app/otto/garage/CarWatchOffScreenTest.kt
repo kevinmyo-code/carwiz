@@ -95,13 +95,13 @@ class CarWatchOffScreenTest {
     @Test
     fun theAdapterToReachIsKnownOnlyOnceTheSavedHoldIsRead() = runTest {
         val watch = watch()
-        val reached = mutableListOf<NearbyAdapter?>()
-        backgroundScope.launch { watch.adapterToReach.collect { reached += it } }
+        val reached = mutableListOf<List<NearbyAdapter>>()
+        backgroundScope.launch { watch.adaptersToReach.collect { reached += it } }
         testScheduler.advanceTimeBy(1.seconds)
-        assertEquals(listOf<NearbyAdapter?>(obdLink), reached)
+        assertEquals(listOf(listOf(obdLink)), reached)
         watch.disconnect()
         runCurrent()
-        assertEquals(listOf(obdLink, null), reached)
+        assertEquals(listOf(listOf(obdLink), emptyList()), reached)
     }
 
     @Test
@@ -110,7 +110,7 @@ class CarWatchOffScreenTest {
         val watch = watch()
         testScheduler.advanceTimeBy(1.minutes)
         assertEquals(LinkState.Asleep(obdLink), watch.state.value)
-        assertEquals(obdLink, watch.adapterToReach.first())
+        assertEquals(listOf(obdLink), watch.adaptersToReach.first())
         assertEquals(obdLink, SavedHold(holdFile).read())
         radio.refuse = null
         watch.adapterNearby(obdLink.address)
@@ -165,7 +165,7 @@ class CarWatchOffScreenTest {
     private suspend fun TestScope.assertHeldUntilBluetoothReturns(watch: CarWatch) {
         assertIs<LinkState.Reconnecting>(watch.state.value)
         assertEquals(obdLink, SavedHold(holdFile).read())
-        assertEquals(obdLink, watch.adapterToReach.first())
+        assertEquals(listOf(obdLink), watch.adaptersToReach.first())
         radio.refuse = null
         watch.adapterNearby(obdLink.address)
         runCurrent()

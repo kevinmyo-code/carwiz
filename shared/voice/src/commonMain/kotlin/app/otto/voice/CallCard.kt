@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import kotlin.math.roundToInt
@@ -17,8 +18,16 @@ sealed interface CallCard {
         override val ownedByCar: Boolean get() = false
     }
 
-    data class ServiceHistory(val entries: List<ServiceEntry>, val units: Units) : CallCard {
+    data class ServiceHistory(val entries: List<ServiceEntry>, val units: Units, val lit: Int = 0) : CallCard {
         override val subject: String get() = "service history"
+    }
+
+    data class Upcoming(val due: List<ServiceDue>, val units: Units, val lit: Int = 0) : CallCard {
+        override val subject: String get() = "upcoming service"
+    }
+
+    data class Facts(val topic: FactTopic, val title: String, val lines: List<CardLine> = emptyList(), val note: String? = null) : CallCard {
+        override val subject: String get() = topic.name
     }
 
     data class FreezeFrame(val frame: StoredFrame.Frame) : CallCard {

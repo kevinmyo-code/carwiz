@@ -11,15 +11,17 @@ internal object RepairGuideReport {
             "Do the job only while the car is parked: if the user is driving, offer to start once they have stopped. If what the " +
             "user sees does not match a step, stop and say to check a shop manual for the car or ask a mechanic. Never read the source link aloud."
 
-    fun of(car: CarSnapshot, book: RepairGuideBook, asked: String?): String {
+    fun of(car: CarSnapshot, book: RepairGuideBook, asked: String?): ToolAnswer {
         val vehicle = VehicleKey.of(car.details)
-            ?: return "No guides looked up: ${VehicleKey.notKnownYet(car.details)}. Ask for it and save it with " +
-                "${OttoTool.SaveCarDetails.toolName}, then call ${OttoTool.RepairGuide.toolName} again. $GENERAL_ONLY"
+            ?: return ToolAnswer.Told(
+                "No guides looked up: ${VehicleKey.notKnownYet(car.details)}. Ask for it and save it with " +
+                    "${OttoTool.SaveCarDetails.toolName}, then call ${OttoTool.RepairGuide.toolName} again. $GENERAL_ONLY",
+            )
         val guides = book.forCar(car.details)
-        val id = asked?.trim()?.takeIf { it.isNotEmpty() } ?: return listed(vehicle, guides)
+        val id = asked?.trim()?.takeIf { it.isNotEmpty() } ?: return ToolAnswer.Told(listed(vehicle, guides), LookUpCards.guideForStoredCode(car, guides))
         val guide = guides.firstOrNull { it.id == id }
-            ?: return "No guide with the id \"$id\" fits the ${vehicle.spoken}.\n" + listed(vehicle, guides)
-        return full(vehicle, guide)
+            ?: return ToolAnswer.Told("No guide with the id \"$id\" fits the ${vehicle.spoken}.\n" + listed(vehicle, guides))
+        return ToolAnswer.Told(full(vehicle, guide), listOf(LookUpCards.guide(guide)))
     }
 
     private fun listed(vehicle: VehicleKey, guides: List<GuideFacts>): String {
