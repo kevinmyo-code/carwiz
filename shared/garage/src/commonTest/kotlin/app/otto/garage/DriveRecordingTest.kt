@@ -208,7 +208,7 @@ internal class DriveRecordingTest : WatchedDriveTest() {
         val corolla = CarId("corolla")
         garage.update { it.add(corolla, "Corolla", corollaVin).add(civic, "Civic") }
         val onAdapter = CarOnAdapter(garage)
-        onAdapter.linkOpened()
+        onAdapter.linkOpened(adapter = null)
         assertEquals(DriveCar.Likely(null), onAdapter.driveCar())
         onAdapter.answered(Reading.NotRead.NoData)
         assertEquals(DriveCar.Likely(civic), onAdapter.driveCar())

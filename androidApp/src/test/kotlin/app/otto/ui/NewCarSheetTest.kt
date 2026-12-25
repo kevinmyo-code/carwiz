@@ -39,7 +39,7 @@ class NewCarSheetTest {
     private val added = mutableListOf<String>()
     private var justChecked = 0
 
-    private fun offer(couldBe: List<SavedCar>) = ScanState.NewCar(Scan(Instant.fromEpochSeconds(0), reads()), couldBe)
+    private fun offer(couldBe: List<SavedCar>) = ScanState.NewCar(Scan(Instant.fromEpochSeconds(0), reads()), couldBe, visit = 1)
 
     private fun show(couldBe: List<SavedCar>, justCheck: (() -> Unit)? = { justChecked++ }) = show(offer(couldBe), justCheck)
 

@@ -31,7 +31,7 @@ class AdapterPlaceTest {
 
     private fun reconnects() {
         onAdapter.linkDropped()
-        onAdapter.linkOpened()
+        onAdapter.linkOpened(adapter = null)
     }
 
     @Test

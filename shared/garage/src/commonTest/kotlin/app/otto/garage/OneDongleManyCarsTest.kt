@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.obd.LivePid
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -139,6 +140,48 @@ class OneDongleManyCarsTest {
         garage.pick(moose)
         garage.move(dongle, carWithoutVin + moving + ("0107" to "410798") + ("0902" to "UNABLE TO CONNECT"), wait = 4.minutes)
         assertEquals(emptyList(), garage.alerts)
+    }
+
+    @Test
+    fun liveValuesOfACarWhoseKeyIsOffAtFirstStayOutOfTheLastCarsDrive() = runTest {
+        val garage = DongleGarage(this) { add(moose, "Moose").add(truck, "Truck", civicVin) }
+        garage.plug(dongle, truckAnswers + moving)
+        val watch = garage.watch()
+        watch.scanning.read(dongle, truck)
+        advanceTimeBy(10.minutes)
+        garage.pick(moose)
+        garage.move(dongle, keyOff, wait = 7.seconds)
+        garage.radio.at(dongle).links.last().replies = carWithoutVin + moving + ("0105" to "4105A0")
+        advanceTimeBy(8.minutes)
+        assertEquals(listOf<DriveAlert>(DriveAlert.Overheating(120.0)), garage.alerts)
+        assertEquals(setOf(95.0), garage.drives(truck).flatMap { it.readings[LivePid.CoolantTemperature].orEmpty() }.map { it.value }.toSet())
+    }
+
+    @Test
+    fun anUnansweredNewCarIsStillAskedAboutAfterACallWithTheDongleUnplugged() = runTest {
+        val garage = DongleGarage(this) { add(moose, "Moose") }
+        garage.plug(dongle, truckAnswers)
+        val watch = garage.watch()
+        watch.use(dongle)
+        advanceTimeBy(1.minutes)
+        garage.radio.unplug(dongle)
+        advanceTimeBy(20.seconds)
+        assertIs<GuidedStep.NeedsName>(watch.guided.connect(20.seconds))
+        assertEquals(civicVin, assertIs<ScanState.NewCar>(watch.scanning.state.value).vin)
+    }
+
+    @Test
+    fun aQuestionAboutACarWithoutAVinIsWithdrawnOnceItsVinIsRead() = runTest {
+        val garage = DongleGarage(this) { add(truck, "Truck", civicVin) }
+        garage.plug(dongle, truckAnswers)
+        val watch = garage.watch()
+        watch.scanning.read(dongle, truck)
+        garage.move(dongle, truckAnswers + ("0902" to "NO DATA"), wait = 6.minutes)
+        assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        garage.radio.at(dongle).links.last().let { it.replies = it.replies + vinReply(civicVin) }
+        advanceTimeBy(12.minutes)
+        assertEquals(ScanState.Idle, watch.scanning.state.value)
+        assertEquals(AdapterPlace.PickedCar, watch.adapterPlace())
     }
 
     @Test

@@ -71,9 +71,12 @@ class Scanning(
 
     private suspend fun readUnlessNamePending(adapter: NearbyAdapter, use: ScanUse, mark: EraseMark, since: CallCarMark): ReadEnd {
         val target = use.target
+        var leftBehind: ScanState.NewCar? = null
         val pending = turn.withLock {
-            (current.value as? ScanState.NewCar)?.takeIf { it.visit == onAdapter.visit }.also { if (it == null) current.value = ScanState.ReadingCar(adapter, target) }
+            leftBehind = current.value as? ScanState.NewCar
+            (current.value as? ScanState.NewCar)?.takeIf(onAdapter::isStillIn).also { if (it == null) current.value = ScanState.ReadingCar(adapter, target) }
         }
+        if (pending == null && leftBehind != null) offered = null
         if (pending != null && use is ScanUse.Guest) return notMine() ?: readUnlessNamePending(adapter, use, mark, since)
         if (pending != null) {
             log("read of ${adapter.address} skipped: a scan waits for the user to name its car")
@@ -93,7 +96,10 @@ class Scanning(
                 is ScanOutcome.Scanned -> scanned(outcome, use, mark, since) { it.rememberAdapter(adapter.address, outcome.profile) }
             }
         }
-        if (end is ReadEnd.Failed) onAdapter.reading(use, since)
+        if (end is ReadEnd.Failed) {
+            onAdapter.reading(use, since)
+            leftBehind?.let { current.value = it }
+        }
         log("scan ended: ${current.value::class.simpleName}")
         return end
     }
@@ -159,14 +165,14 @@ class Scanning(
     }
 
     private fun nameUnlessMoved(offer: ScanState.NewCar, car: CarId) {
-        if (offer.visit == onAdapter.visit) onAdapter.named(car) else log("the adapter left the car of this offer, so the open link keeps its own car")
+        if (onAdapter.isStillIn(offer)) onAdapter.named(car) else log("the adapter left the car of this offer, so the open link keeps its own car")
     }
 
-    private fun guessesOf(offer: ScanState.NewCar): List<VinGuess> = if (offer.visit == onAdapter.visit) onAdapter.guesses else emptyList()
+    private fun guessesOf(offer: ScanState.NewCar): List<VinGuess> = if (onAdapter.isStillIn(offer)) onAdapter.guesses else emptyList()
 
     suspend fun notMine(): ReadEnd.Looked? {
         val offer = turn.withLock { (current.value as? ScanState.NewCar)?.also { current.value = ScanState.Idle } } ?: return null
-        if (offer.visit == onAdapter.visit) onAdapter.readAsGuest(offer.vin)
+        if (onAdapter.isStillIn(offer)) onAdapter.readAsGuest(offer.vin)
         garage.update(Garage::selectAnotherCar)
         log("new car offer kept out of the garage for a guest call")
         return looked(offer.scan)
@@ -237,10 +243,16 @@ class Scanning(
                 onAdapter.guessed(filing.car, scan)
                 onAdapter.corrected(scan.vin)
                 offered = null
+                if (scan.vin != null) withdrawOfferWithoutVin()
                 logOdometerWithoutVin(scan, filing.car)
                 ScanNow.Filed(filing.car)
             }
         }
+    }
+
+    private suspend fun withdrawOfferWithoutVin() = turn.withLock {
+        val offer = current.value as? ScanState.NewCar ?: return@withLock
+        if (offer.vin == null && onAdapter.isStillIn(offer)) current.value = ScanState.Idle
     }
 
     private suspend fun dropped(scan: Scan, ask: RefreshAsk) {
@@ -262,7 +274,7 @@ class Scanning(
 
     private fun ScanState.givesWayTo(offer: ScanState.NewCar): Boolean = when (this) {
         ScanState.Idle, is ScanState.Found, is ScanState.Failed -> true
-        is ScanState.NewCar -> visit != offer.visit && vin != offer.vin
+        is ScanState.NewCar -> (vin == null || visit != offer.visit) && vin != offer.vin
         is ScanState.Searching, is ScanState.Seen, is ScanState.ReadingCar -> false
     }
 
@@ -321,7 +333,7 @@ class Scanning(
             is Received.UnknownCar -> onAdapter.unclaimed()
         }
         if (received is Received.Saved) {
-            if (offer == null || offer.visit == onAdapter.visit) onAdapter.guessed(received.car, scan)
+            if (offer == null || onAdapter.isStillIn(offer)) onAdapter.guessed(received.car, scan)
             onAdapter.corrected(scan.vin)
             logOdometerWithoutVin(scan, received.car)
         }

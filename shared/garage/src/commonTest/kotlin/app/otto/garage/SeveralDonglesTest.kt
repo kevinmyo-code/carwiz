@@ -4,10 +4,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -66,6 +69,92 @@ class SeveralDonglesTest {
         watch.adapterNearby(otherDongle.address)
         advanceTimeBy(10.seconds)
         assertEquals(LinkState.Connected(otherDongle), watch.state.value)
+    }
+
+    @Test
+    fun aParkedCarThatTookTheLinkGivesItBackWhenTheFirstDonglePowersUp() = runTest {
+        val garage = truckAndMoose()
+        val watch = bothDonglesKnown(garage)
+        garage.plug(otherDongle, keyOff)
+        garage.radio.unplug(dongle)
+        advanceTimeBy(8.hours)
+        assertEquals(LinkState.Connected(otherDongle), watch.state.value)
+        assertEquals(listOf(otherDongle, dongle), watch.adaptersToReach.first())
+        garage.plug(dongle, carWithoutVin + moving)
+        watch.adapterNearby(dongle.address)
+        advanceTimeBy(5.minutes)
+        assertEquals(LinkState.Connected(dongle), watch.state.value)
+        assertTrue(garage.drives(moose).isNotEmpty())
+        watch.adapterNearby(otherDongle.address)
+        advanceTimeBy(10.seconds)
+        assertEquals(LinkState.Connected(dongle), watch.state.value)
+    }
+
+    @Test
+    fun aReadOfTheHeldDongleIsNotLostWhileAnotherIsTried() = runTest {
+        val garage = truckAndMoose()
+        val watch = bothDonglesKnown(garage)
+        garage.radio.at(otherDongle).connectTakes = 12.seconds
+        garage.radio.unplug(dongle)
+        advanceTimeBy(16.seconds)
+        garage.plug(dongle, carWithoutVin)
+        assertEquals(moose, assertIs<ReadEnd.Filed>(watch.scanning.read(dongle, moose)).car)
+        assertEquals(LinkState.Connected(dongle), watch.state.value)
+    }
+
+    @Test
+    fun donglesThatConnectButStaySilentLetTheLinkSleep() = runTest {
+        val garage = truckAndMoose()
+        val watch = bothDonglesKnown(garage)
+        listOf(dongle, otherDongle).forEach { silent -> garage.radio.at(silent).carriedBy = { link -> link.also { it.silent = true } } }
+        garage.radio.at(dongle).links.last().drop()
+        advanceTimeBy(40.minutes)
+        assertIs<LinkState.Asleep>(watch.state.value)
+    }
+
+    @Test
+    fun aCallKeepsTheHeldDongleWhenItAnswersAfterOneFailedTry() = runTest {
+        val garage = truckAndMoose()
+        garage.plug(dongle, carWithoutVin)
+        val watch = garage.watch()
+        watch.scanning.read(dongle, moose)
+        garage.radio.at(dongle).refuse = ScanProblem.CouldNotConnect
+        garage.radio.at(dongle).links.last().drop()
+        garage.plug(otherDongle, carWithoutVin + ("03" to "43010500"))
+        garage.radio.seen = listOf(dongle, otherDongle)
+        advanceTimeBy(1.seconds)
+        backgroundScope.launch {
+            delay(2.seconds)
+            garage.radio.at(dongle).refuse = null
+        }
+        assertEquals(dongle, assertIs<GuidedStep.FirstRead>(watch.guided.connect(40.seconds)).adapter)
+        assertEquals(setOf("P0133"), garage.codes(moose))
+    }
+
+    @Test
+    fun aCallAwayFromTheCarLeavesRoomForTheNextNewCar() = runTest {
+        val garage = DongleGarage(this) { add(moose, "Moose") }
+        garage.plug(dongle, carWithoutVin)
+        val watch = garage.watch()
+        watch.scanning.read(dongle, moose)
+        garage.radio.unplug(dongle)
+        garage.radio.seen = listOf(NearbyAdapter("00:77", "Speaker"))
+        advanceTimeBy(1.minutes)
+        assertEquals(GuidedStep.Stopped(ScanProblem.CouldNotConnect), watch.guided.connect(60.seconds))
+        garage.plug(dongle, truckAnswers)
+        advanceTimeBy(12.minutes)
+        assertEquals(civicVin, assertIs<ScanState.NewCar>(watch.scanning.state.value).vin)
+    }
+
+    @Test
+    fun theKnownDonglesAreKeptWhenTheUserDisconnects() = runTest {
+        val garage = truckAndMoose()
+        val watch = bothDonglesKnown(garage)
+        watch.disconnect()
+        advanceTimeBy(5.seconds)
+        val saved = SavedHold(garage.holdFile).readLink()
+        assertEquals(null, saved?.adapter)
+        assertEquals(setOf(DongleRead(otherDongle, truck), DongleRead(dongle, moose, standsBy = false)), saved?.others?.toSet())
     }
 
     @Test

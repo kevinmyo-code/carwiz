@@ -77,8 +77,9 @@ class DriveWatch(
                 val readsBegan = time.markNow()
                 coroutineScope {
                     val carHeard = CompletableDeferred<Unit>()
+                    if (!goesOnInAnUnheardCar()) carHeard.complete(Unit)
                     val codeReads = launch { readCodesOfTheCar(ready, vinAsks, carHeard) }
-                    if (goesOnInAnUnheardCar()) carHeard.await()
+                    carHeard.await()
                     readLive(ready)
                     codeReads.cancel()
                 }
@@ -108,6 +109,7 @@ class DriveWatch(
             val at = time.markNow()
             val codes = CodeRule.KINDS.mapNotNull { kind -> codesOf(ready, kind)?.let { kind to it } }.toMap()
             if (vin != null) vinAnswered(vin, carAnswers = codes.isNotEmpty(), vinAsks)
+            if (!carHeard.isCompleted && vin !is Reading.Read && codes.isEmpty()) hear(DriveReading.NoAnswer)?.let { silentFor -> return@repeatAfter nextReadAfter(silentFor) }
             carHeard.complete(Unit)
             if (codes.isNotEmpty()) hear(DriveReading.Codes(codes), at)
             WatchIntervals.CODES_EVERY

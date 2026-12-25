@@ -87,8 +87,9 @@ class CarWatch(
     val held: Flow<NearbyAdapter?> = link.held
 
     val adaptersToReach: Flow<List<NearbyAdapter>> = onceTheHoldIsRead(
-        combine(link.held, link.state, onAdapter.dongles) { held, state, dongles ->
-            listOfNotNull(held) + if (held != null && state.letsAnotherStandIn) dongles.standingInFor(held) else emptyList()
+        combine(link.held, link.state, onAdapter.dongles, link.steppedInFor, drive.driving) { held, state, dongles, steppedInFor, driving ->
+            val others = held?.let(dongles::standingInFor).orEmpty()
+            listOfNotNull(held) + if (state.letsAnotherStandIn) others else others.filter { !driving && it.isSameAs(steppedInFor) }
         }.distinctUntilChanged(),
     )
 
@@ -154,7 +155,7 @@ class CarWatch(
     private suspend fun keepHeld(hold: SavedHold) {
         hold.readLink()?.let { saved ->
             onAdapter.restore(saved)
-            link.restore(saved.adapter, garage.load().adapters[saved.adapter.address])
+            saved.adapter?.let { link.restore(it, garage.load().adapters[it.address]) }
         }
         holdRead.complete(Unit)
         combine(link.held, onAdapter.dongles, ::Pair).collectLatest { (adapter, dongles) ->
@@ -242,7 +243,8 @@ class CarWatch(
 
     fun adapterNearby(address: String) {
         val state = link.state.value
-        val standby = if (state.letsAnotherStandIn) standbysFor(state.heldAdapter).firstOrNull { it.adapter.address.equals(address, ignoreCase = true) } else null
+        val mayTakeOver = state.letsAnotherStandIn || !drive.driving.value && address.equals(link.steppedInFor.value?.address, ignoreCase = true)
+        val standby = if (mayTakeOver) standbysFor(state.heldAdapter).firstOrNull { it.adapter.address.equals(address, ignoreCase = true) } else null
         if (standby == null) link.nearby(address) else link.standIn(standby)
     }
 

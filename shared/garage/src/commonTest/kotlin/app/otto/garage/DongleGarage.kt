@@ -29,6 +29,7 @@ internal val carWithoutVin = healthyCar + mapOf(
     "0106" to "410680",
     "0107" to "410780",
 )
+internal val keyOff = healthyCar + listOf("0100", "0902", "03", "07", "0A", "0101", "0105", "010D").associateWith { "UNABLE TO CONNECT" }
 internal val truckAnswers = carWithoutVin + vinReply(civicVin) + ("03" to "43010420")
 internal val vanAnswers = carWithoutVin + vinReply(corollaVin) + ("03" to "43010301")
 

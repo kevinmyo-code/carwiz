@@ -24,6 +24,8 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal val visit: Int get() = record.value.link
 
+    internal fun isStillIn(offer: ScanState.NewCar): Boolean = offer.visit == visit
+
     internal val guesses: List<VinGuess> get() = record.value.guesses
 
     internal val dongles: Flow<List<DongleRead>> = record.map { it.dongles }.distinctUntilChanged()
@@ -72,11 +74,11 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         it.copy(adapter = it.adapter ?: link.adapter, dongles = saved.filterNot { read -> it.dongles.carOf(read.adapter) != null } + it.dongles)
     }
 
-    internal fun linkOpened(adapter: NearbyAdapter? = null) = record.update {
-        it.onNewVisit().copy(adapter = adapter, car = if (it.callOnGuest && it.beforeDrop?.linked is LinkedCar.Guest) LinkedCar.Guest(vin = null) else LinkedCar.NotHeard)
+    internal fun linkOpened(adapter: NearbyAdapter?) = record.update {
+        it.onNewLink().copy(link = it.link + 1).copy(adapter = adapter, car = if (it.callOnGuest && it.beforeDrop?.linked is LinkedCar.Guest) LinkedCar.Guest(vin = null) else LinkedCar.NotHeard)
     }
 
-    internal fun linkDropped() = record.update { it.onNewVisit().copy(car = LinkedCar.NotHeard, beforeDrop = it.beforeDrop ?: it.heard(saved)) }
+    internal fun linkDropped() = record.update { it.onNewLink().copy(car = LinkedCar.NotHeard, beforeDrop = it.beforeDrop ?: it.heard(saved)) }
 
     internal fun putAway(adapter: NearbyAdapter) = record.update { it.copy(dongles = it.dongles.putAway(adapter)) }
 
@@ -131,7 +133,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
     ) {
         val lastRead: CarId? get() = dongles.carOf(adapter)
 
-        fun onNewVisit() = copy(link = link + 1, readOnLink = null, guesses = emptyList(), unansweredVins = 0)
+        fun onNewLink() = copy(readOnLink = null, guesses = emptyList(), unansweredVins = 0)
 
         fun reading(own: CarId) = copy(dongles = dongles.reading(adapter, own), readOnLink = own)
 
@@ -168,7 +170,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         }
 
         fun place(garage: Garage): AdapterPlace =
-            if (beforeDrop?.let { garage.placeOf(it, lookup) } is AdapterPlace.AnotherCar) AdapterPlace.NotReadYet else garage.placeOf(heard(garage), lookup)
+            if (lastHeard(garage)?.let { garage.placeOf(it, lookup) } is AdapterPlace.AnotherCar) AdapterPlace.NotReadYet else garage.placeOf(heard(garage), lookup)
 
         fun placeFor(page: CarId, garage: Garage): AdapterPlace {
             val asPicked = place(garage)
@@ -190,7 +192,9 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         }
 
         fun movedSinceDrop(vin: Reading<Vin>, garage: Garage): Boolean =
-            beforeDrop != null && beforeDrop.identity != hearing(vin, garage).identity(garage)
+            lastHeard(garage)?.let { it.identity != hearing(vin, garage).identity(garage) } == true
+
+        private fun lastHeard(garage: Garage): LinkRead? = beforeDrop?.let { it.copy(on = it.on ?: garage.carOn(it.linked, lastRead)) }
 
         fun withGuest(vin: Vin?) = copy(car = LinkedCar.Guest(vin), guestVins = guestVins + setOfNotNull(vin))
 
@@ -207,7 +211,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         }
 
         private companion object {
-            const val SURE_AFTER = 2
+            const val SURE_AFTER = 3
         }
     }
 }

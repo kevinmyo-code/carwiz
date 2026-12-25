@@ -18,10 +18,13 @@ internal fun List<DongleRead>.putAway(adapter: NearbyAdapter): List<DongleRead> 
 internal fun List<DongleRead>.standingInFor(held: NearbyAdapter?): List<NearbyAdapter> =
     filter { it.standsBy && !it.isOf(held) }.mapNotNull { it.adapter }.reversed()
 
-internal fun List<DongleRead>.pickFrom(seen: List<NearbyAdapter>, picked: CarId?, notThis: NearbyAdapter?): NearbyAdapter? {
-    val open = seen.filter { !it.isSameAs(notThis) && (it.looksLikeAdapter() || carOf(it) != null) }
-    val waitsForThePickedCars = any { it.car == picked && it.standsBy && !it.isOf(notThis) }
-    return open.firstOrNull { picked != null && carOf(it) == picked } ?: if (waitsForThePickedCars) null else open.firstOrNull { carOf(it) == null }
+internal fun List<DongleRead>.pickAtOnce(seen: List<NearbyAdapter>, picked: CarId?, held: NearbyAdapter?): NearbyAdapter? {
+    seen.firstOrNull { picked != null && carOf(it) == picked && (held == null || !it.isSameAs(held)) }?.let { return it }
+    val mayBeAnotherOnes = held != null || any { it.car == picked && it.standsBy }
+    return if (mayBeAnotherOnes) null else seen.firstOrNull { it.looksLikeAdapter() && carOf(it) == null }
 }
+
+internal fun List<DongleRead>.pickAfterAll(seen: List<NearbyAdapter>, held: NearbyAdapter?): NearbyAdapter? =
+    if (held != null && seen.any { it.isSameAs(held) }) null else seen.firstOrNull { it.looksLikeAdapter() || carOf(it) != null }
 
 private const val MOST_DONGLES = 5
