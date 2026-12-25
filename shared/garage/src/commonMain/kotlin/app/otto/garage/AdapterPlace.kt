@@ -32,9 +32,14 @@ internal fun AdapterPlace.otherCar(): OtherCar? = when (this) {
     AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin, AdapterPlace.NotReadYet, AdapterPlace.NewCar, AdapterPlace.GuestCar -> null
 }
 
-internal fun Garage.placeOf(linked: LinkedCar, lastRead: CarId?, lookup: VinLookup?): AdapterPlace {
+internal data class LinkRead(val linked: LinkedCar, val on: CarId?, val lastReadGone: Boolean, val surelyNoVin: Boolean) {
+    val identity: LinkedCar get() = on?.let(LinkedCar::Named) ?: linked.givenVin?.let(LinkedCar::GaveVin) ?: LinkedCar.NoVin
+}
+
+internal fun Garage.placeOf(heard: LinkRead, lookup: VinLookup?): AdapterPlace {
+    val linked = heard.linked
     val picked = ownCar?.let(::car)
-    val read = carOn(linked, lastRead)?.let(::car)
+    val read = heard.on?.let(::car)
     return when {
         read != null && read.id != picked?.id -> AdapterPlace.GarageCar(read)
         read != null || selected is SelectedCar.AnotherCar -> AdapterPlace.PickedCar
@@ -43,7 +48,7 @@ internal fun Garage.placeOf(linked: LinkedCar, lastRead: CarId?, lookup: VinLook
             val decode = lookup?.takeIf { it.vin == linked.vin }?.decode
             val details = decode?.details
             val likely = cars.onlyOneLike(details)
-            val pickedFits = !isGone(lastRead) && picked?.vin == null && picked?.clashesWith(decode) == false
+            val pickedFits = !heard.lastReadGone && picked?.vin == null && picked?.clashesWith(decode) == false
             when {
                 picked == null -> AdapterPlace.NewCar
                 pickedFits && decode == null -> AdapterPlace.NotReadYet
@@ -51,6 +56,7 @@ internal fun Garage.placeOf(linked: LinkedCar, lastRead: CarId?, lookup: VinLook
             }
         }
         linked == LinkedCar.NotHeard || picked == null -> AdapterPlace.PickedCar
+        heard.surelyNoVin && mustGiveItsVin(picked.id) -> AdapterPlace.UnknownCar(likely = onlyCarWithNoVin())
         else -> AdapterPlace.CarWithoutVin
     }
 }

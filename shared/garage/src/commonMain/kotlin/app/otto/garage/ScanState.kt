@@ -24,7 +24,7 @@ sealed interface ScanState {
     data class Seen(val adapters: List<NearbyAdapter>, val target: CarId?) : ScanState
     data class ReadingCar(val adapter: NearbyAdapter, val target: CarId?) : ScanState
     data class Found(val car: CarId) : ScanState
-    data class NewCar(val scan: Scan, val couldBe: List<SavedCar>, val read: CarDetails? = null, val likely: SavedCar? = null, val clashes: SavedCar? = null) : ScanState {
+    data class NewCar(val scan: Scan, val couldBe: List<SavedCar>, val read: CarDetails? = null, val likely: SavedCar? = null, val clashes: SavedCar? = null, val visit: Int = 0) : ScanState {
         val vin: Vin? get() = scan.vin
         val readAs: String? get() = read?.let(::nameFor)
         val mainChoice: SavedCar? get() = likely ?: vin.let { read -> if (read == null) couldBe.singleOrNull() else couldBe.firstOrNull { it.hasMistyped(read) } }

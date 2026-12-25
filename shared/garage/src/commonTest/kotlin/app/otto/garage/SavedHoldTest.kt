@@ -49,6 +49,15 @@ class SavedHoldTest {
     }
 
     @Test
+    fun theOtherKnownDonglesAreReadBackWithoutTheOnesTheUserPutAway() = runTest {
+        val spare = DongleRead(NearbyAdapter("00:22", null), CarId("truck"))
+        val putAway = DongleRead(NearbyAdapter("00:33", "Vgate"), CarId("van"), standsBy = false)
+        val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+        hold.write(obdLink, CarId("moose"), listOf(spare, putAway))
+        assertEquals(SavedLink(obdLink, CarId("moose"), listOf(spare)), SavedHold(file).readLink())
+    }
+
+    @Test
     fun onlyAChangeIsWritten() = runTest {
         val obdLink = NearbyAdapter("00:11", "OBDLink CX")
         hold.write(null)

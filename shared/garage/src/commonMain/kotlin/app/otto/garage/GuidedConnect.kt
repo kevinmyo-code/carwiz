@@ -65,20 +65,33 @@ class GuidedConnect(
     private suspend fun run(use: ScanUse): GuidedStep {
         val since = scanning.onAdapter.callMark
         val picked = garage.load().ownCar
-        if (use is ScanUse.Connect) (scanning.state.value as? ScanState.NewCar)?.let { return needsName(link.value.heldAdapter, it.scan) }
-        val adapter = link.value.heldAdapter ?: when (val end = scanning.search(use.target) { seen -> seen.firstOrNull { it.looksLikeAdapter() } }) {
-            is SearchEnd.Picked -> end.adapter
-            is SearchEnd.Seen -> return GuidedStep.NoneLikely(end.adapters.size)
-            is SearchEnd.Failed -> return GuidedStep.Stopped(end.problem)
-            is SearchEnd.CutShort -> return GuidedStep.CutShort(end.by)
+        if (use is ScanUse.Connect) (scanning.state.value as? ScanState.NewCar)?.takeIf { it.visit == scanning.onAdapter.visit || link.value.heldAdapter == null }?.let { return needsName(link.value.heldAdapter, it.scan) }
+        val held = link.value.heldAdapter ?: return when (val found = searched(use, notThis = null)) {
+            is SearchEnd.Picked -> stepOf(found.adapter, scanning.read(found.adapter, use, since), use, picked)
+            is SearchEnd.Seen -> GuidedStep.NoneLikely(found.adapters.size)
+            is SearchEnd.Failed -> GuidedStep.Stopped(found.problem)
+            is SearchEnd.CutShort -> GuidedStep.CutShort(found.by)
         }
-        return when (val end = scanning.read(adapter, use, since)) {
+        val end = scanning.read(held, use, since)
+        val another = if (end == ReadEnd.Failed(ScanProblem.CouldNotConnect)) searched(use, notThis = held) as? SearchEnd.Picked else null
+        return if (another == null) stepOf(held, end, use, picked) else stepOf(another.adapter, scanning.read(another.adapter, use, since), use, picked)
+    }
+
+    private suspend fun searched(use: ScanUse, notThis: NearbyAdapter?): SearchEnd {
+        val dongles = scanning.onAdapter.donglesNow
+        val picked = garage.load().ownCar
+        val end = scanning.search(use.target) { seen -> dongles.pickFrom(seen, picked, notThis) }
+        val leftOver = (end as? SearchEnd.Seen)?.adapters?.firstOrNull { it.looksLikeAdapter() && !it.isSameAs(notThis) }
+        return leftOver?.let(SearchEnd::Picked) ?: end
+    }
+
+    private fun stepOf(adapter: NearbyAdapter, end: ReadEnd, use: ScanUse, picked: CarId?): GuidedStep =
+        when (end) {
             is ReadEnd.Filed -> if (use is ScanUse.Guest) GuidedStep.OwnCar(adapter, end.car, end.scan.storedCodes()) else firstRead(adapter, end.scan, end.car, picked)
             is ReadEnd.Unfiled -> needsName(adapter, end.scan)
             is ReadEnd.Looked -> GuidedStep.Looked(adapter, end.scan, end.decode)
             is ReadEnd.Failed -> GuidedStep.Stopped(end.problem)
         }
-    }
 
     private fun firstRead(adapter: NearbyAdapter, scan: Scan, car: CarId, picked: CarId?): GuidedStep =
         scan.storedCodes()?.let { GuidedStep.FirstRead(adapter, it, car, switchedCar = picked != null && picked != car) } ?: GuidedStep.CodesNotRead(adapter)

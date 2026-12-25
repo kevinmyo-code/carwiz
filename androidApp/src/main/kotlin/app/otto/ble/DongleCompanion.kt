@@ -12,21 +12,19 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.MainThread
 import androidx.annotation.RequiresApi
-import app.otto.garage.LinkState
-import app.otto.garage.heldAdapter
+import app.otto.garage.NearbyAdapter
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
 import java.util.concurrent.Executor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.map
 
 @MainThread
 interface DongleCompanion {
     fun ask(address: String, onAsk: (IntentSender) -> Unit, onSkip: () -> Unit)
 
-    fun keepOnly(address: String?)
+    fun keepOnly(addresses: Set<String>)
 }
 
 fun dongleCompanion(context: Context, log: DebugLog): DongleCompanion {
@@ -35,13 +33,13 @@ fun dongleCompanion(context: Context, log: DebugLog): DongleCompanion {
     return PresenceWatch(context.getSystemService(CompanionDeviceManager::class.java), context.mainExecutor, log)
 }
 
-suspend fun DongleCompanion.keepOnlyTheHeldDongle(link: Flow<LinkState>) =
-    link.filterNot { it is LinkState.Lost }.map { it.heldAdapter?.address }.distinctUntilChanged().collect(::keepOnly)
+suspend fun DongleCompanion.keepOnlyTheUsedDongles(kept: Flow<List<NearbyAdapter>>) =
+    kept.map { adapters -> adapters.mapTo(mutableSetOf()) { it.address } }.distinctUntilChanged().collect(::keepOnly)
 
 private object NoCompanion : DongleCompanion {
     override fun ask(address: String, onAsk: (IntentSender) -> Unit, onSkip: () -> Unit) = onSkip()
 
-    override fun keepOnly(address: String?) = Unit
+    override fun keepOnly(addresses: Set<String>) = Unit
 }
 
 @get:RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -60,7 +58,10 @@ private class PresenceWatch(private val manager: CompanionDeviceManager, private
         manager.associate(request(dongle), main, Answer(dongle, onAsk, onSkip))
     }
 
-    override fun keepOnly(address: String?) = letGo { it.dongle != address?.uppercase() }
+    override fun keepOnly(addresses: Set<String>) {
+        val kept = addresses.map(String::uppercase)
+        letGo { it.dongle !in kept }
+    }
 
     private fun request(dongle: String): AssociationRequest {
         val filter = BluetoothLeDeviceFilter.Builder().setScanFilter(ScanFilter.Builder().setDeviceAddress(dongle).build()).build()
@@ -70,7 +71,6 @@ private class PresenceWatch(private val manager: CompanionDeviceManager, private
     private fun watch(association: AssociationInfo) {
         startObserving(association)
         log.write(LogTopic.Ble, "companion ${association.dongle} watched")
-        letGo { it.id != association.id }
     }
 
     private fun letGo(which: (AssociationInfo) -> Boolean) = manager.myAssociations.filter(which).forEach { association ->

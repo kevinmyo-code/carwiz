@@ -28,3 +28,8 @@ val LinkState.activeAdapter: NearbyAdapter?
         is LinkState.Paused -> adapter
         LinkState.Idle, is LinkState.Asleep, is LinkState.Lost -> null
     }
+
+internal val LinkState.letsAnotherStandIn: Boolean
+    get() = this is LinkState.Asleep || this is LinkState.Reconnecting && attempt >= STAND_IN_FROM_ATTEMPT
+
+private const val STAND_IN_FROM_ATTEMPT = 2

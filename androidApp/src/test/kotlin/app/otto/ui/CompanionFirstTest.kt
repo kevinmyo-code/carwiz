@@ -47,7 +47,7 @@ class CompanionFirstTest {
     private fun companion(asked: (onAsk: (IntentSender) -> Unit, onSkip: () -> Unit) -> Unit) = object : DongleCompanion {
         override fun ask(address: String, onAsk: (IntentSender) -> Unit, onSkip: () -> Unit) = asked(onAsk, onSkip)
 
-        override fun keepOnly(address: String?) = Unit
+        override fun keepOnly(addresses: Set<String>) = Unit
     }
 
     private fun sender(): IntentSender =

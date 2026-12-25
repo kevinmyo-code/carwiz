@@ -5,17 +5,17 @@ class StandingConnect(
     private val taken: (String) -> Boolean,
     private val arrived: (String) -> Unit,
 ) {
-    private var wanted: String? = null
+    private var wanted = emptySet<String>()
     private val placed = mutableSetOf<String>()
-    private var up: String? = null
+    private val up = mutableSetOf<String>()
     private var on = false
-    private var failuresInReach = 0
+    private val failuresInReach = mutableMapOf<String, Int>()
 
-    fun standFor(address: String?) {
-        if (address != wanted) failuresInReach = 0
-        wanted = address
-        placed.filter { it != address }.forEach(::drop)
-        place()
+    fun standFor(addresses: Set<String>) {
+        failuresInReach.keys.retainAll(addresses.intersect(wanted))
+        wanted = addresses
+        placed.filter { it !in addresses }.forEach(::drop)
+        addresses.forEach(::place)
     }
 
     fun restored(address: String) {
@@ -24,51 +24,50 @@ class StandingConnect(
 
     fun powered(isOn: Boolean) {
         on = isOn
-        if (isOn) return place()
+        if (isOn) return wanted.forEach(::place)
         placed.clear()
-        up = null
-        failuresInReach = 0
+        up.clear()
+        failuresInReach.clear()
     }
 
     fun connected(address: String) {
         if (taken(address)) return
         if (address !in placed) return radio.cancel(address)
-        up = address
-        if (address == wanted && failuresInReach < FAILURES_IN_REACH) arrived(address)
+        up += address
+        if (address in wanted && failuresOf(address) < FAILURES_IN_REACH) arrived(address)
     }
 
     fun refused(address: String) {
         if (taken(address)) return
         placed -= address
-        if (address != wanted) return
-        if (++failuresInReach < FAILURES_IN_REACH) place()
+        if (address !in wanted) return
+        failuresInReach[address] = failuresOf(address) + 1
+        if (failuresOf(address) < FAILURES_IN_REACH) place(address)
     }
 
     fun disconnected(address: String) {
-        if (up == address) {
-            up = null
-            failuresInReach = 0
-        }
-        place()
+        if (up.remove(address)) failuresInReach.remove(address)
+        place(address)
     }
 
     fun attemptEnded(address: String, inReach: Boolean) {
         placed -= address
-        if (up == address) up = null
-        failuresInReach = if (inReach) failuresInReach + 1 else 0
-        place()
+        up -= address
+        if (inReach) failuresInReach[address] = failuresOf(address) + 1 else failuresInReach.remove(address)
+        place(address)
     }
 
-    private fun place() {
-        val address = wanted ?: return
-        if (!on || up == address || taken(address)) return
+    private fun failuresOf(address: String): Int = failuresInReach[address] ?: 0
+
+    private fun place(address: String) {
+        if (address !in wanted || !on || address in up || taken(address)) return
         placed += address
         radio.connect(address)
     }
 
     private fun drop(address: String) {
         placed -= address
-        if (up == address) up = null
+        up -= address
         if (!taken(address)) radio.cancel(address)
     }
 

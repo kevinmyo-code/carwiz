@@ -108,7 +108,7 @@ class TwoSavedCarsTest {
     fun aCarThatIsNotInTheGarageIsAnotherCarWithNoName() = runTest {
         val stranger = FakeCar(Vin.parse("1HGCM82633A004352")!!, "0105" to "41059C")
         val asked = onACall(pluggedInto = stranger).ask("How hot is it?")
-        assertContains(asked.facts, "it is plugged into another car: the VIN it read matches no car in the garage")
+        assertContains(asked.facts, "it is plugged into another car: what it read matches no car in the garage")
         assertContains(asked.facts, "Trouble codes in the last scan: P0420")
         assertFalse("116" in asked.live.text, asked.live.text)
     }

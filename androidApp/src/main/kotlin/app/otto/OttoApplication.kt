@@ -20,7 +20,7 @@ import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
-import app.otto.ble.keepOnlyTheHeldDongle
+import app.otto.ble.keepOnlyTheUsedDongles
 import app.otto.car.VpicVinDecoder
 import app.otto.cartesia.SonicSpeaker
 import app.otto.cartools.GarageNameBook
@@ -294,7 +294,7 @@ open class OttoApplication : Application(), BackgroundHost {
         createRecallChannel()
         fetchPushToken(graph.pushToken)
         scope.launch { graph.driveAlerts(DriveAlertNotifications(this@OttoApplication, units, debugLog)).run() }
-        scope.launch { dongleCompanion.keepOnlyTheHeldDongle(graph.carWatch.stateOnceRestored) }
+        scope.launch { dongleCompanion.keepOnlyTheUsedDongles(graph.carWatch.adaptersKept) }
         clips.decodeAhead()
         scope.launch { deleteWalkLeftoversAtStart() }
         scope.launch { appUpdates.run() }

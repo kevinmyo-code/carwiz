@@ -31,6 +31,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+data class StandbyAdapter(val adapter: NearbyAdapter, val known: AdapterProfile?)
+
 class AdapterLink(
     private val radio: AdapterRadio,
     private val time: TimeSource,
@@ -39,7 +41,8 @@ class AdapterLink(
     private val allowed: Flow<Boolean> = flowOf(true),
     private val uses: List<StateFlow<Boolean>> = emptyList(),
     private val outlivesBluetoothOff: Boolean = false,
-    private val onOpen: () -> Unit = {},
+    private val standbys: (NearbyAdapter) -> List<StandbyAdapter> = { emptyList() },
+    private val onOpen: (NearbyAdapter) -> Unit = {},
     private val onDrop: () -> Unit = {},
 ) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
@@ -185,8 +188,17 @@ class AdapterLink(
             if (tries.failingFor >= SLEEP_AFTER_FAILING_FOR && !inUse) return sleep(hold, problem, "${tries.failingFor} of failed tries")
             log(adapter, "attempt ${tries.attempt} in ${tries.wait} after $problem")
             settle(hold, problem, LinkState.Reconnecting(adapter, tries.attempt))
+            if (current.value.letsAnotherStandIn) standbyInReach(adapter)?.let { return standIn(it) }
             tries.awaitNext()
         }
+    }
+
+    private suspend fun standbyInReach(held: NearbyAdapter): StandbyAdapter? =
+        standbys(held).firstOrNull { radio.connect(it.adapter) { } is Connection.Open }
+
+    fun standIn(standby: StandbyAdapter) {
+        log(standby.adapter, "takes over: the held adapter is out of reach")
+        replace(Hold(standby.adapter, standby.known, time, restored = true))
     }
 
     private fun afterFailure(problem: ScanProblem, hold: Hold): AfterFailure = when {
@@ -216,7 +228,7 @@ class AdapterLink(
                     is AdapterStart.Open -> {
                         opened(start.adapter)
                         log(hold.adapter, "connected")
-                        onOpen()
+                        onOpen(hold.adapter)
                         served = true
                         drops.connected(hold.adapter)
                         current.value = LinkState.Connected(hold.adapter)

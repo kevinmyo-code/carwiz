@@ -12,6 +12,7 @@ import app.otto.obd.Reading
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -75,7 +76,9 @@ class DriveWatch(
             while (true) {
                 val readsBegan = time.markNow()
                 coroutineScope {
-                    val codeReads = launch { readCodesOfTheCar(ready, vinAsks) }
+                    val carHeard = CompletableDeferred<Unit>()
+                    val codeReads = launch { readCodesOfTheCar(ready, vinAsks, carHeard) }
+                    if (goesOnInAnUnheardCar()) carHeard.await()
                     readLive(ready)
                     codeReads.cancel()
                 }
@@ -88,6 +91,9 @@ class DriveWatch(
         }
     }
 
+    private suspend fun goesOnInAnUnheardCar(): Boolean =
+        onAdapter.heardCar() == null && hearing.withLock { trip?.isOver(time.markNow()) == false }
+
     private suspend fun countSilenceWhileDown() {
         repeatAfter { hear(DriveReading.NoAnswer)?.let(::nextReadAfter) }
     }
@@ -96,12 +102,13 @@ class DriveWatch(
         while (true) delay(read() ?: return)
     }
 
-    private suspend fun readCodesOfTheCar(ready: ReadyAdapter, vinAsks: VinAsks) {
+    private suspend fun readCodesOfTheCar(ready: ReadyAdapter, vinAsks: VinAsks, carHeard: CompletableDeferred<Unit>) {
         repeatAfter {
             val vin = if (vinAsks.goOn) ready.vin() else null
             val at = time.markNow()
             val codes = CodeRule.KINDS.mapNotNull { kind -> codesOf(ready, kind)?.let { kind to it } }.toMap()
             if (vin != null) vinAnswered(vin, carAnswers = codes.isNotEmpty(), vinAsks)
+            carHeard.complete(Unit)
             if (codes.isNotEmpty()) hear(DriveReading.Codes(codes), at)
             WatchIntervals.CODES_EVERY
         }
@@ -113,7 +120,7 @@ class DriveWatch(
             vin is Reading.Read -> vinAsks.answered()
             carAnswers -> vinAsks.unanswered()
         }
-        if (vin is Reading.Read || carAnswers && vin == Reading.NotRead.NoData) onAdapter.answered(vin)
+        if (vin is Reading.Read || carAnswers) onAdapter.answered(vin)
     }
 
     private suspend fun codesOf(ready: ReadyAdapter, kind: CodeKind): List<DtcCode>? = when (val reading = ready.codes(kind)) {

@@ -40,7 +40,7 @@ class Scanning(
     private val readsInFlight = MutableStateFlow(0)
     private val refreshesInFlight = MutableStateFlow(0)
     private val oneRead = Mutex()
-    private var offeredVin: Vin? = null
+    private var offered: Offered? = null
 
     val state: StateFlow<ScanState> = current.asStateFlow()
 
@@ -72,7 +72,7 @@ class Scanning(
     private suspend fun readUnlessNamePending(adapter: NearbyAdapter, use: ScanUse, mark: EraseMark, since: CallCarMark): ReadEnd {
         val target = use.target
         val pending = turn.withLock {
-            (current.value as? ScanState.NewCar).also { if (it == null) current.value = ScanState.ReadingCar(adapter, target) }
+            (current.value as? ScanState.NewCar)?.takeIf { it.visit == onAdapter.visit }.also { if (it == null) current.value = ScanState.ReadingCar(adapter, target) }
         }
         if (pending != null && use is ScanUse.Guest) return notMine() ?: readUnlessNamePending(adapter, use, mark, since)
         if (pending != null) {
@@ -101,7 +101,7 @@ class Scanning(
     private suspend fun scanned(outcome: ScanOutcome.Scanned, use: ScanUse, mark: EraseMark, since: CallCarMark, prepare: (Garage) -> Garage): ReadEnd {
         val scan = heard(outcome.scan, looksUp = use !is ScanUse.Guest)
         val target = onAdapter.targetOf(use, outcome.scan.vin).takeIf { scan.vin == null }
-        return if (filesOnOwnCar(use, since)) file(scan, target, mark, prepare) else look(scan, mark, prepare)
+        return if (filesOnOwnCar(use, since)) file(scan, target, mark, prepare = prepare) else look(scan, mark, prepare)
     }
 
     private suspend fun heard(reads: CarScan, looksUp: Boolean = true): Scan {
@@ -125,8 +125,8 @@ class Scanning(
         val picked = garage.load().ownCar
         val (clashing, open) = couldBe.partition { it.clashesWith(decode) }
         val clashes = clashing.firstOrNull { it.vin == scan.vin } ?: clashing.firstOrNull { it.id == picked }
-        val likely = open.onlyOneLike(decode?.details)
-        return ScanState.NewCar(scan, open.sortedBy { it != likely } + listOfNotNull(clashes), decode?.details, likely, clashes)
+        val likely = if (scan.vin == null) garage.load().onlyCarWithNoVin() else open.onlyOneLike(decode?.details)
+        return ScanState.NewCar(scan, open.sortedBy { it != likely } + listOfNotNull(clashes), decode?.details, likely, clashes, onAdapter.visit)
     }
 
     private fun filesOnOwnCar(use: ScanUse, since: CallCarMark): Boolean {
@@ -142,10 +142,10 @@ class Scanning(
             when (val received = before.receive(offer.scan, target = null)) {
                 is Received.Saved -> received.garage to received.car
                 is Received.UnknownCar -> newId().let { before.addScanned(it, givenNameOrUnnamed(name), offer.vin, offer.scan) to it }
-            }
+            }.let { (after, car) -> after.correcting(guessesOf(offer), offer.vin) to car }
         }
         log("added car ${id.value}")
-        onAdapter.named(id)
+        nameUnlessMoved(offer, id)
         current.value = ScanState.Found(id)
         return id
     }
@@ -153,14 +153,20 @@ class Scanning(
     suspend fun claim(car: CarId): ReadEnd? {
         val offer = current.value as? ScanState.NewCar ?: return null
         log("claimed by car ${car.value}")
-        return file(offer.scan, car, prepare = { before ->
+        return file(offer.scan, car, offer = offer, prepare = { before ->
             before.fixMistypedVin(car, offer.vin).changeCar(car) { claimed -> offer.read?.let(claimed::trusting) ?: claimed }
         })
     }
 
+    private fun nameUnlessMoved(offer: ScanState.NewCar, car: CarId) {
+        if (offer.visit == onAdapter.visit) onAdapter.named(car) else log("the adapter left the car of this offer, so the open link keeps its own car")
+    }
+
+    private fun guessesOf(offer: ScanState.NewCar): List<VinGuess> = if (offer.visit == onAdapter.visit) onAdapter.guesses else emptyList()
+
     suspend fun notMine(): ReadEnd.Looked? {
         val offer = turn.withLock { (current.value as? ScanState.NewCar)?.also { current.value = ScanState.Idle } } ?: return null
-        onAdapter.readAsGuest(offer.vin)
+        if (offer.visit == onAdapter.visit) onAdapter.readAsGuest(offer.vin)
         garage.update(Garage::selectAnotherCar)
         log("new car offer kept out of the garage for a guest call")
         return looked(offer.scan)
@@ -169,7 +175,7 @@ class Scanning(
     private suspend fun look(scan: Scan, mark: EraseMark, prepare: (Garage) -> Garage): ReadEnd {
         if (garage.load().ownsVinOf(scan)) {
             log("guest read: vin=read, and it is a garage car's")
-            return file(scan, null, mark, prepare)
+            return file(scan, null, mark, prepare = prepare)
         }
         current.value = ScanState.Idle
         onAdapter.readAsGuest(scan.vin)
@@ -217,7 +223,7 @@ class Scanning(
         val scan = heard(outcome.scan)
         val filing = garage.editUnlessErasedSince(mark) { before ->
             val (after, filing) = before.refreshFiling(scan, onAdapter, ask)
-            (if (filing == RefreshFiling.KeptOut) before else after.rememberAdapter(adapter.address, outcome.profile)) to filing
+            (if (filing == RefreshFiling.KeptOut) before else after.correcting(onAdapter.guesses, scan.vin).rememberAdapter(adapter.address, outcome.profile)) to filing
         } ?: return ScanNow.NotFiled
         return when (filing) {
             RefreshFiling.KeptOut -> ScanNow.NotFiled.also { log("refresh dropped: the link reads a guest car, or the user picked another car") }
@@ -228,7 +234,9 @@ class Scanning(
             }
             is RefreshFiling.Filed -> {
                 onAdapter.filed(filing.car)
-                offeredVin = null
+                onAdapter.guessed(filing.car, scan)
+                onAdapter.corrected(scan.vin)
+                offered = null
                 logOdometerWithoutVin(scan, filing.car)
                 ScanNow.Filed(filing.car)
             }
@@ -238,16 +246,24 @@ class Scanning(
     private suspend fun dropped(scan: Scan, ask: RefreshAsk) {
         val vin = scan.vin
         val offersAgain = ask is RefreshAsk.User
-        if (vin == null || vin == offeredVin && !offersAgain) return log("refresh dropped: no garage car takes it")
+        val offering = Offered(vin, onAdapter.visit.takeIf { vin == null })
+        val asks = if (vin == null) !offersAgain && onAdapter.isInNoKnownCar() else true
+        if (!asks || offering == offered && !offersAgain) return log("refresh dropped: no garage car takes it")
         val couldBe = (garage.load().receive(scan, null) as? Received.UnknownCar)?.couldBe.orEmpty()
         val offer = offer(scan, couldBe)
-        val offered = turn.withLock {
-            val free = readsInFlight.value == 0 && current.value.let { it is ScanState.Idle || it is ScanState.Found || it is ScanState.Failed }
+        val shown = turn.withLock {
+            val free = readsInFlight.value == 0 && current.value.givesWayTo(offer)
             if (free) current.value = offer
             free
         }
-        if (offered) offeredVin = vin
-        log(if (offered) "refresh offered as a new car: its VIN matches no car" else "refresh dropped while a scan is under way: its VIN matches no car")
+        if (shown) offered = offering
+        log(if (shown) "refresh offered as a new car: no car takes it" else "refresh dropped while a scan is under way: no car takes it")
+    }
+
+    private fun ScanState.givesWayTo(offer: ScanState.NewCar): Boolean = when (this) {
+        ScanState.Idle, is ScanState.Found, is ScanState.Failed -> true
+        is ScanState.NewCar -> visit != offer.visit && vin != offer.vin
+        is ScanState.Searching, is ScanState.Seen, is ScanState.ReadingCar -> false
     }
 
     suspend fun readFromCar(read: OdometerFromCar) {
@@ -291,19 +307,24 @@ class Scanning(
     private suspend fun remembered(adapter: NearbyAdapter, profile: AdapterProfile, mark: EraseMark): Boolean =
         garage.editUnlessErasedSince(mark) { it.rememberAdapter(adapter.address, profile) to Unit } != null
 
-    private suspend fun file(scan: Scan, target: CarId?, mark: EraseMark = garage.eraseMark(), prepare: (Garage) -> Garage = { it }): ReadEnd {
+    private suspend fun file(scan: Scan, target: CarId?, mark: EraseMark = garage.eraseMark(), offer: ScanState.NewCar? = null, prepare: (Garage) -> Garage = { it }): ReadEnd {
+        val guesses = if (offer == null) onAdapter.guesses else guessesOf(offer)
         val received = garage.editUnlessErasedSince(mark) { before ->
             val garage = prepare(before)
             when (val result = garage.receive(scan, target?.let(FilingTarget::UserPicked))) {
-                is Received.Saved -> result.garage to result
+                is Received.Saved -> result.garage.correcting(guesses, scan.vin) to result
                 is Received.UnknownCar -> garage to result
             }
         } ?: return fail(ScanProblem.LinkLost, target)
         when (received) {
-            is Received.Saved -> onAdapter.named(received.car)
+            is Received.Saved -> if (offer == null) onAdapter.named(received.car) else nameUnlessMoved(offer, received.car)
             is Received.UnknownCar -> onAdapter.unclaimed()
         }
-        if (received is Received.Saved) logOdometerWithoutVin(scan, received.car)
+        if (received is Received.Saved) {
+            if (offer == null || offer.visit == onAdapter.visit) onAdapter.guessed(received.car, scan)
+            onAdapter.corrected(scan.vin)
+            logOdometerWithoutVin(scan, received.car)
+        }
         current.value = when (received) {
             is Received.Saved -> ScanState.Found(received.car)
             is Received.UnknownCar -> offer(received.scan, received.couldBe)
@@ -325,6 +346,8 @@ class Scanning(
         current.value = ScanState.Failed(problem, target)
         return ReadEnd.Failed(problem)
     }
+
+    private data class Offered(val vin: Vin?, val visit: Int?)
 
     private companion object {
         val LOOK_UP_WITHIN = 6.seconds

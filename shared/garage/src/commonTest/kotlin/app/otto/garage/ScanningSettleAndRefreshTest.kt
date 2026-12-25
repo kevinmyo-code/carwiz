@@ -183,7 +183,7 @@ class ScanningSettleAndRefreshTest {
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0420")))
         scanning.refresh(obdLink)
         assertEquals(before, saved.garage.value?.cars)
-        assertEquals(listOf("Otto/Scan refresh offered as a new car: its VIN matches no car"), lines.filter { it.startsWith("Otto/Scan refresh") })
+        assertEquals(listOf("Otto/Scan refresh offered as a new car: no car takes it"), lines.filter { it.startsWith("Otto/Scan refresh") })
         assertEquals(emptyList(), lines.filter { civicVin.value in it || civicVin.value.takeLast(4) in it })
     }
 
