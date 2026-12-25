@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.TimeZone
 
-class CallCards {
+class CallCards(private val voice: () -> OttoVoice = { OttoVoice.Standard }) {
     private val held = MutableStateFlow(CardDeck.Empty)
     val deck: StateFlow<CardDeck> = held.asStateFlow()
 
@@ -26,7 +26,10 @@ class CallCards {
         shownThisTurn = false
         heardChars = 0
         spoken.turnStarted()
+        useVoicesWords()
     }
+
+    private fun useVoicesWords() = held.update { it.copy(voice = voice()) }
 
     internal fun opened(opening: Opening, on: CarOnCall, recall: Recall, units: Units, zone: TimeZone) {
         val card = when (opening) {
@@ -34,6 +37,7 @@ class CallCards {
             is Opening.UserLeads -> OpenProblemCard.of(opening.followUp, on.car, recall, zone)
             is Opening.TellsBuild -> OpenProblemCard.of(opening.question, on.car, recall, zone) ?: CarCards.ofCar(on.car, units)
         }
+        useVoicesWords()
         card?.let { toolShowed(it, on.owner) }
     }
 

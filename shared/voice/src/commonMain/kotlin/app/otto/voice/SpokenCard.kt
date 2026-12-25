@@ -24,7 +24,8 @@ internal object SpokenCardFinder {
     }
 
     private fun endOf(name: String, words: String): Int? {
-        val named = Regex("\\b${Regex.escape(name)}\\b", RegexOption.IGNORE_CASE).find(words)
+        val spelled = name.split(" ").joinToString(" ") { word -> LocalWords.spellings(word).joinToString("|", "(", ")", transform = Regex::escape) }
+        val named = Regex("\\b$spelled\\b", RegexOption.IGNORE_CASE).find(words)
         val said = named ?: RPM.find(words).takeIf { name.equals(ENGINE_SPEED, ignoreCase = true) }
         return said?.let { it.range.last + 1 }
     }

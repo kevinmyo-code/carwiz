@@ -8,7 +8,7 @@ import app.otto.model.Units
 internal object ServiceTalk {
     private val ITEMS = mapOf(
         ServiceItem.OilChange to words("oil (and filter )?(change|service)|chang\\w* (my |the |your |its )?oil|oil (was |got |been )?(last )?changed|oil due"),
-        ServiceItem.TireRotation to words("tires? rotat\\w*|rotat\\w* (my |the |your |its )?tires|tires (were |got |been )?(last )?rotated"),
+        ServiceItem.TireRotation to words("t[iy]res? rotat\\w*|rotat\\w* (my |the |your |its )?t[iy]res|t[iy]res (were |got |been )?(last )?rotated"),
         ServiceItem.BrakePads to words("brake pads?|pads"),
     )
     private val HISTORY = words("(service|maintenance) (history|records?|log)|log ?book")
@@ -50,7 +50,7 @@ internal object ServiceTalk {
     }
 
     private fun tellingWords(text: String): Set<String> =
-        WORD.findAll(text.lowercase()).map { it.value }.filter { it.length >= SHORTEST_WORD && it !in TOO_COMMON }.toSet()
+        WORD.findAll(text.lowercase()).map { LocalWords.standard(it.value) }.filter { it.length >= SHORTEST_WORD && it !in TOO_COMMON }.toSet()
 
     private fun words(pattern: String) = Regex("\\b($pattern)\\b", RegexOption.IGNORE_CASE)
 

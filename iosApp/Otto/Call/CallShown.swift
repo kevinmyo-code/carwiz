@@ -70,6 +70,7 @@ extension CallShown {
         "leaks": fixed(ShownDeck(view: SampleDecks.shared.leaks)),
         "card-logbook": fixed(ShownDeck(view: SampleDecks.shared.logbook)),
         "card-upcoming": fixed(ShownDeck(view: SampleDecks.shared.upcoming)),
+        "card-upcoming-singapore": fixed(ShownDeck(view: SampleDecks.shared.upcomingInSingapore)),
         "card-facts": fixed(ShownDeck(view: SampleDecks.shared.facts)),
         "pages": fixed(ShownDeck(view: SampleDecks.shared.pages)),
         "chat": chatOnly,

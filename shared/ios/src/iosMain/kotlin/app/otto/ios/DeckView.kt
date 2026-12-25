@@ -11,13 +11,14 @@ import app.otto.voice.LeakMap
 import app.otto.voice.LeakSketch
 import app.otto.voice.MisfireLook
 import app.otto.voice.MisfireMap
+import app.otto.voice.OttoVoice
 import app.otto.voice.Sketch
 import app.otto.voice.StepLook
 import app.otto.voice.WebPage
 import app.otto.voice.readAmount
 
 class DeckView internal constructor(val cards: List<CardView>, val front: Int, val shows: Int) {
-    internal constructor(deck: CardDeck) : this(deck.cards.map(::cardView), deck.front, deck.shows)
+    internal constructor(deck: CardDeck) : this(deck.cards.map { cardView(it, deck.voice) }, deck.front, deck.shows)
 }
 
 sealed class CardView
@@ -69,11 +70,11 @@ object GaugeNotReadView : GaugeView()
 
 object GaugeEndedView : GaugeView()
 
-private fun cardView(card: CallCard): CardView = when (card) {
+private fun cardView(card: CallCard, voice: OttoVoice): CardView = when (card) {
     is CallCard.TroubleCode -> CodeCardView(card.code, card.meaning, card.pendingOnly)
     is CallCard.Gauge -> GaugeCardView(card.name, gaugeView(card.reading))
-    is CallCard.ServiceHistory -> ServiceHistoryCardView(card.entries.map { entryView(it, card.units) }, card.lit)
-    is CallCard.Upcoming -> UpcomingCardView(card.due.map { UpcomingServiceView(it.item.name, dueView(it, card.units)) }, card.lit)
+    is CallCard.ServiceHistory -> ServiceHistoryCardView(card.entries.map { entryView(it, card.units, voice = voice) }, card.lit)
+    is CallCard.Upcoming -> UpcomingCardView(card.due.map { UpcomingServiceView(serviceKey(it.item, voice), dueView(it, card.units, voice)) }, card.lit)
     is CallCard.Facts -> FactsCardView(card.topic.name, card.title, card.lines.map(::lineView), card.note)
     is CallCard.FreezeFrame -> FreezeFrameCardView(card.frame.code, card.frame.meaning, card.frame.values.map(::frameValueView))
     is CallCard.GuidedTest -> GuidedTestLook.of(card.test).let { GuidedTestCardView(card.code, it.name, it.steps, it.result) }

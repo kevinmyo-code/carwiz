@@ -22,6 +22,7 @@ import app.otto.voice.CardDeck
 import app.otto.voice.CardLine
 import app.otto.voice.FactTopic
 import app.otto.voice.GuidedTest
+import app.otto.voice.OttoVoice
 import app.otto.voice.TestRun
 import app.otto.voice.TestStep
 import app.otto.voice.WebPage
@@ -54,11 +55,14 @@ object SampleDecks {
             return DeckView(CardDeck.Empty.showing(CallCard.ServiceHistory(entries, Units.UsCustomary, lit = 1)))
         }
 
-    val upcoming: DeckView
-        get() {
-            val due = listOf(ServiceDue.DueSoon(ServiceItem.TireRotation, Miles(200), null), ServiceDue.NotDue(ServiceItem.OilChange, Miles(4_400), null), ServiceDue.NoHistory(ServiceItem.BrakePads))
-            return DeckView(CardDeck.Empty.showing(CallCard.Upcoming(due, Units.UsCustomary, lit = 1)))
-        }
+    val upcoming: DeckView get() = upcoming(OttoVoice.Standard)
+
+    val upcomingInSingapore: DeckView get() = upcoming(OttoVoice.Singaporean)
+
+    private fun upcoming(voice: OttoVoice): DeckView {
+        val due = listOf(ServiceDue.DueSoon(ServiceItem.TireRotation, Miles(200), null), ServiceDue.NotDue(ServiceItem.OilChange, Miles(4_400), null), ServiceDue.NoHistory(ServiceItem.BrakePads))
+        return DeckView(CardDeck.Empty.copy(voice = voice).showing(CallCard.Upcoming(due, Units.UsCustomary, lit = 1)))
+    }
 
     val facts: DeckView
         get() {

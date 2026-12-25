@@ -194,6 +194,7 @@ enum CarLogWords {
     private static let items = [
         "OilChange": Words.serviceOilChange,
         "TireRotation": Words.serviceTireRotation,
+        "TyreRotation": Words.serviceTyreRotation,
         "BrakePads": Words.serviceBrakePads,
     ]
 }

@@ -17,13 +17,14 @@ import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
+import app.otto.voice.OttoVoice
 
 @Composable
-fun ServiceDueRow(due: ServiceDue, units: Units, lead: @Composable () -> Unit = {}) {
+fun ServiceDueRow(due: ServiceDue, units: Units, voice: OttoVoice = OttoVoice.Standard, lead: @Composable () -> Unit = {}) {
     BlockRow(horizontalArrangement = Arrangement.SpaceBetween) {
         lead()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
-            Text(stringResource(dueName(due.item)), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            Text(stringResource(dueName(due.item, voice)), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
             Text(dueLine(due, units), style = OttoTheme.type.small, color = if (due.needsWork) OttoTheme.colors.fault else OttoTheme.colors.muted)
         }
         when (due) {
@@ -60,8 +61,8 @@ private fun span(days: Int): String = when (val span = RoughSpan.of(days)) {
 }
 
 @StringRes
-internal fun dueName(item: ServiceItem): Int = when (item) {
+internal fun dueName(item: ServiceItem, voice: OttoVoice = OttoVoice.Standard): Int = when (item) {
     ServiceItem.OilChange -> R.string.service_oil_change
-    ServiceItem.TireRotation -> R.string.service_tire_rotation
+    ServiceItem.TireRotation -> tireRotationName(voice)
     ServiceItem.BrakePads -> R.string.service_brake_check
 }

@@ -23,18 +23,19 @@ import app.otto.voice.AdapterPick
 import app.otto.voice.CallCard
 import app.otto.voice.FrameValue
 import app.otto.voice.GaugeReading
+import app.otto.voice.OttoVoice
 import app.otto.voice.StoredFrame
 import app.otto.voice.readAmount
 
 private val codeGlyph = 28.dp
 
 @Composable
-fun CallCardView(card: CallCard, modifier: Modifier = Modifier) {
+fun CallCardView(card: CallCard, modifier: Modifier = Modifier, voice: OttoVoice = OttoVoice.Standard) {
     when (card) {
         is CallCard.TroubleCode -> TroubleCodeCard(card, modifier)
         is CallCard.Gauge -> GaugeCard(card, modifier)
-        is CallCard.ServiceHistory -> LogbookCard(card, modifier)
-        is CallCard.Upcoming -> UpcomingCard(card, modifier)
+        is CallCard.ServiceHistory -> LogbookCard(card, voice, modifier)
+        is CallCard.Upcoming -> UpcomingCard(card, voice, modifier)
         is CallCard.Facts -> FactsCard(card, modifier)
         is CallCard.FreezeFrame -> FreezeFrameCard(card.frame, modifier)
         is CallCard.GuidedTest -> GuidedTestCard(card, modifier)
@@ -85,17 +86,17 @@ private fun GaugeCard(card: CallCard.Gauge, modifier: Modifier) {
 }
 
 @Composable
-private fun LogbookCard(card: CallCard.ServiceHistory, modifier: Modifier) {
+private fun LogbookCard(card: CallCard.ServiceHistory, voice: OttoVoice, modifier: Modifier) {
     CardFrame(stringResource(R.string.logbook), stringResource(R.string.card_from_your_log), modifier) {
         if (card.entries.isEmpty()) BlockLine(stringResource(R.string.card_service_empty))
-        LitFirst(card.entries, card.lit) { entry -> LogRow(doneText(entry.done), workText(entry.work), entry.mileage, card.units) }
+        LitFirst(card.entries, card.lit) { entry -> LogRow(doneText(entry.done), workText(entry.work, voice), entry.mileage, card.units) }
     }
 }
 
 @Composable
-private fun UpcomingCard(card: CallCard.Upcoming, modifier: Modifier) {
+private fun UpcomingCard(card: CallCard.Upcoming, voice: OttoVoice, modifier: Modifier) {
     CardFrame(stringResource(R.string.maintenance_upcoming), stringResource(R.string.card_from_your_log), modifier) {
-        LitFirst(card.due, card.lit) { due -> ServiceDueRow(due, card.units) }
+        LitFirst(card.due, card.lit) { due -> ServiceDueRow(due, card.units, voice) }
     }
 }
 

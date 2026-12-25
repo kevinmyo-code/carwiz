@@ -6,6 +6,14 @@ object LocalWords {
         OttoVoice.Singaporean -> SINGAPORE
     }
 
+    private val STANDARD_WORDS = mapOf(
+        "tyre" to "tire", "tyres" to "tires", "windscreen" to "windshield", "bonnet" to "hood", "boot" to "trunk", "petrol" to "fuel",
+    )
+
+    fun standard(word: String): String = STANDARD_WORDS[word] ?: word
+
+    fun spellings(standard: String): List<String> = listOf(standard) + STANDARD_WORDS.filterValues { it == standard }.keys
+
     private const val SINGAPORE =
         "Use Singapore's words for cars: petrol for gas or gasoline, bonnet for hood, boot for trunk, tyre for tire, windscreen " +
             "for windshield, and workshop for shop. Give fluid amounts in litres. Keep the words that name something else, such as " +
