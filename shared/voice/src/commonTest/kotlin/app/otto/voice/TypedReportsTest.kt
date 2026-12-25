@@ -47,6 +47,13 @@ class TypedReportsTest {
     }
 
     @Test
+    fun aVinInATypedReportIsHiddenBeforeItIsSent() {
+        val report = checkNotNull(TypedReports.of(FeedbackType.Problem, "It misread 1HGCM82633A004352."))
+
+        assertEquals(listOf("It misread [VIN].", "It misread [VIN]."), listOf(report.summary, report.userSaid))
+    }
+
+    @Test
     fun aBoxThatThrowsIsAFailedSendNotACrash() = runTest {
         val box = FeedbackBox { throw IllegalStateException("socket closed") }
         val report = checkNotNull(TypedReports.of(FeedbackType.Problem, "It froze."))

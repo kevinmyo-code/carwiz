@@ -27,7 +27,9 @@ struct ReportIssueSheet: View {
         case let .sending(draft):
             formSheet(draft: draft, failed: false, sending: true)
         case .sent:
-            sentSheet
+            endSheet(title: Words.reportSentTitle, about: Words.reportSentBody)
+        case .saved:
+            endSheet(title: Words.reportSavedTitle, about: Words.reportSavedBody)
         }
     }
 
@@ -78,16 +80,16 @@ struct ReportIssueSheet: View {
         }
     }
 
-    private var sentSheet: some View {
-        Sheet(title: Words.reportSentTitle, onDismiss: actions.onClose) {
-            OttoText(Words.reportSentBody, .lead)
+    private func endSheet(title: String, about: String) -> some View {
+        Sheet(title: title, onDismiss: actions.onClose) {
+            OttoText(about, .lead)
                 .fixedSize(horizontal: false, vertical: true)
         } buttons: {
             SolidButton(text: Words.done, action: actions.onClose)
         }
     }
 
-    private static func word(_ type: FeedbackType) -> String {
+    static func word(_ type: FeedbackType) -> String {
         type == .suggestion ? Words.reportIdea : Words.reportProblem
     }
 

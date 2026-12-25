@@ -1,9 +1,13 @@
 package app.otto.voice
 
 data class FeedbackAsked(val type: FeedbackType, val summary: String) {
-    fun feedback(userSaid: String, turnMarks: List<List<String>>): Feedback = when (type) {
-        FeedbackType.Suggestion -> Feedback.Suggestion(summary, userSaid)
-        FeedbackType.Problem -> Feedback.Problem(summary, userSaid, turnMarks)
+    fun feedback(userSaid: String, turnMarks: List<List<String>>): Feedback {
+        val named = ReportVin.masked(summary)
+        val said = ReportVin.masked(userSaid)
+        return when (type) {
+            FeedbackType.Suggestion -> Feedback.Suggestion(named, said)
+            FeedbackType.Problem -> Feedback.Problem(named, said, turnMarks)
+        }
     }
 
     companion object {

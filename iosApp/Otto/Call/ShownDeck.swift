@@ -31,6 +31,7 @@ enum ShownCard: Equatable {
     case misfire(ShownMisfire)
     case webPages([ShownPage])
     case adapter(String, dollars: Int, note: String, listing: String)
+    case report(ShownReport)
 
     var label: String {
         switch self {
@@ -45,6 +46,7 @@ enum ShownCard: Equatable {
         case let .leakHunt(engine, _, _, _, _): "\(Words.cardLeakLabel) \(engine)"
         case .webPages: Words.cardPagesLabel
         case let .adapter(name, _, _, _): "\(Words.cardAdapterLabel) \(name)"
+        case .report: Words.cardReportLabel
         }
     }
 
@@ -60,6 +62,7 @@ enum ShownCard: Equatable {
         case .leakHunt: .engine
         case .misfire: .engine
         case .webPages, .adapter: .link
+        case .report: .send
         }
     }
 }
@@ -70,6 +73,13 @@ struct ShownDeck: Equatable {
     let shows: Int
 
     static let empty = ShownDeck(cards: [], front: -1, shows: 0)
+
+    var openReport: ShownReport? {
+        cards.lazy.compactMap { card -> ShownReport? in
+            guard case let .report(report) = card, report.open else { return nil }
+            return report
+        }.first
+    }
 
     var webPages: [[ShownPage]] {
         cards.compactMap { card -> [ShownPage]? in
@@ -116,6 +126,9 @@ extension ShownDeck {
         }
         if let adapter = card as? AdapterCardView {
             return .adapter(adapter.name, dollars: Int(adapter.dollars), note: adapter.note, listing: adapter.listing)
+        }
+        if let report = card as? ReportCardView {
+            return .report(ShownReport(view: report))
         }
         let gauge = card as! GaugeCardView
         return .gauge(gauge.name, reading(gauge.reading))

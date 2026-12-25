@@ -33,7 +33,7 @@ class ResumeAfterHoldTest {
         val call = OttoCall(
             AudioMode.Speaker,
             CallAudio(Microphone { emptyFlow() }, speaker, FakeAudioRouting(), holds),
-            VoiceVendors(FakeSpeechToText(clock), model, textToSpeech, ScriptedVoice(), FakeTurnEndModel(), unusedConsultant, feedback),
+            VoiceVendors(FakeSpeechToText(clock), model, textToSpeech, ScriptedVoice(), FakeTurnEndModel(), unusedConsultant),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(snapshot = gtiWithACatalystCode),
             noGuestReads,
@@ -42,6 +42,7 @@ class ResumeAfterHoldTest {
             CallLog(VoiceLog { log += it }),
             { TimeZone.UTC },
             scope.testScheduler.timeSource,
+            reports = feedback,
         )
         val repliesSpoken get() = textToSpeech.spoken.drop(1)
 
@@ -253,6 +254,6 @@ class ResumeAfterHoldTest {
         delay(3_000)
         calling.cancel()
         assertEquals(emptyList(), box.sent)
-        assertTrue("feedback voided" in parts.log, "log ${parts.log}")
+        assertTrue("feedback talked_over" in parts.log, "log ${parts.log}")
     }
 }

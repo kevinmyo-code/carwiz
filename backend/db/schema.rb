@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_000300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -200,8 +200,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000300) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "github_issue"
+    t.uuid "report_id"
     t.index ["created_at"], name: "index_feedbacks_on_created_at"
     t.index ["install_id", "created_at"], name: "index_feedbacks_on_install_id_and_created_at"
+    t.index ["install_id", "report_id"], name: "index_feedbacks_on_install_id_and_report_id", unique: true
     t.check_constraint "(kind::text = 'problem'::text) = (turn_marks IS NOT NULL)", name: "only_a_problem_has_turn_marks"
     t.check_constraint "kind::text = ANY (ARRAY['suggestion'::character varying, 'problem'::character varying]::text[])", name: "kind_is_known"
   end

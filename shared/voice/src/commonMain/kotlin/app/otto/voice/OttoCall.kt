@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.voice.demo.NoAppControl
 import app.otto.voice.demo.NoBuildFactsBook
+import app.otto.voice.demo.NoFeedbackBox
 import app.otto.voice.demo.NoForgetDesk
 import app.otto.voice.demo.NoIntro
 import app.otto.voice.demo.NoNameBook
@@ -39,6 +40,7 @@ class OttoCall(
     guests: GuestBook = HeldGuest((start as? CallCar.Guest)?.car ?: GuestCar.NoDetails),
     app: AppControl = NoAppControl,
     forget: ForgetDesk = NoForgetDesk,
+    reports: FeedbackBox = NoFeedbackBox,
 ) {
     private val alertCap = vendors.alertCap
     private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice, guests = guests)
@@ -74,7 +76,7 @@ class OttoCall(
         vendors.speechToText,
         ModelAndTools(
             vendors.model, carTools, issues, memory, timer, vendors.consultant, log, SaveConfirmations(clips.random),
-            FeedbackTool(vendors.feedback, recentMarks, log),
+            FeedbackTool(reports, recentMarks, log),
             zone,
             watch,
             cards,

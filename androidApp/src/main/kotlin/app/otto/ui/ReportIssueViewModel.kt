@@ -26,6 +26,8 @@ sealed interface IssueReport {
     data class Sending(val draft: ReportDraft) : IssueReport
 
     data object Sent : IssueReport
+
+    data object Saved : IssueReport
 }
 
 class ReportIssueViewModel(private val deliver: suspend (Feedback) -> FeedbackSent) : ViewModel() {
@@ -52,6 +54,7 @@ class ReportIssueViewModel(private val deliver: suspend (Feedback) -> FeedbackSe
         viewModelScope.launch {
             current.value = when (deliver(report)) {
                 FeedbackSent.Sent -> IssueReport.Sent
+                FeedbackSent.Saved -> IssueReport.Saved
                 is FeedbackSent.Failed -> IssueReport.Writing(writing.draft, failed = true)
             }
         }

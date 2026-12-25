@@ -6,6 +6,7 @@ module FeedbackForm
   MARKED_TURNS = 5
   MARKS_PER_TURN = 100
   MARK_CHARS = 300
+  UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
 
   Invalid = Class.new(StandardError)
 
@@ -30,6 +31,12 @@ module FeedbackForm
     raise Invalid, "turn_marks is missing or not valid" if MARKS.fetch(kind) && !turn_marks?(body["turn_marks"])
     raise Invalid, "the feedback holds a VIN" if body.values_at("summary", "user_said").any? { VinHash.in_text?(it) }
     { "kind" => kind, "turn_marks" => body["turn_marks"], **RULES.keys.to_h { [ it, body[it] ] } }
+  end
+
+  def report_id(value)
+    return nil if value.nil?
+    raise Invalid, "Idempotency-Key must be a UUID" unless value.match?(UUID)
+    value.downcase
   end
 
   def text?(value, chars) = value.is_a?(String) && value.length <= chars && !value.include?("\0")

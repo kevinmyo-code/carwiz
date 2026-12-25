@@ -72,6 +72,7 @@ extension CallShown {
         "card-upcoming": fixed(ShownDeck(view: SampleDecks.shared.upcoming)),
         "card-upcoming-singapore": fixed(ShownDeck(view: SampleDecks.shared.upcomingInSingapore)),
         "card-facts": fixed(ShownDeck(view: SampleDecks.shared.facts)),
+        "card-report": fixed(ShownDeck(view: SampleDecks.shared.report)),
         "pages": fixed(ShownDeck(view: SampleDecks.shared.pages)),
         "chat": chatOnly,
         "voice-chat": voiceChat,

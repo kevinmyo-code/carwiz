@@ -105,6 +105,11 @@ class CallViewModel(
         if (current.onACall) appear()
     }
 
+    fun askInLiveCall(ask: CallAsk) {
+        type(ask.words)
+        showLiveCall()
+    }
+
     fun showChat(open: Boolean) {
         chatShown.value = open
     }

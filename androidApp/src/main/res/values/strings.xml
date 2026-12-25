@@ -472,6 +472,12 @@
     <string name="card_from_guides">From Otto\'s guides</string>
     <string name="card_from_nhtsa">From NHTSA</string>
     <string name="card_from_your_drives">From your drives</string>
+    <string name="card_report_label">Report</string>
+    <string name="card_report_asking">Not sent yet</string>
+    <string name="card_report_sent">Sent</string>
+    <string name="card_report_saved">Saved</string>
+    <string name="card_report_not_sent">Not sent</string>
+    <string name="card_report_goes_with">Goes to the team with your words from this call.</string>
     <string name="call_app">App</string>
     <string name="call_ended">Call ended</string>
     <string name="call_dropped">Call dropped</string>
@@ -619,6 +625,8 @@
     <string name="report_sending">Sending</string>
     <string name="report_sent_title">Sent. Thanks.</string>
     <string name="report_sent_body">The team reads every report. They do not reply.</string>
+    <string name="report_saved_title">Saved</string>
+    <string name="report_saved_body">Otto sends it when you\'re back online.</string>
     <string name="report_not_sent">Not sent. Check your connection and try again.</string>
     <string name="settings_about">About</string>
     <string name="notices">Open-source licenses</string>

@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +31,8 @@ fun ReportIssueSheet(state: IssueReport, actions: ReportIssueActions) {
         IssueReport.Choosing -> ChoiceSheet(actions)
         is IssueReport.Writing -> FormSheet(state.draft, failed = state.failed, sending = false, actions)
         is IssueReport.Sending -> FormSheet(state.draft, failed = false, sending = true, actions)
-        IssueReport.Sent -> SentSheet(actions)
+        IssueReport.Sent -> EndSheet(R.string.report_sent_title, R.string.report_sent_body, actions)
+        IssueReport.Saved -> EndSheet(R.string.report_saved_title, R.string.report_saved_body, actions)
     }
 }
 
@@ -63,7 +65,7 @@ private fun FormSheet(draft: ReportDraft, failed: Boolean, sending: Boolean, act
             MainButton(stringResource(send), actions.onSend, Modifier.weight(1f), enabled = !sending && draft.report != null)
         },
     ) {
-        SegmentedChoice(kinds, draft.type, { stringResource(kindWord(it)) }, onPick = { picked -> picked?.let { actions.onEdit(draft.copy(type = it)) } })
+        SegmentedChoice(kinds, draft.type, { stringResource(reportKindWord(it)) }, onPick = { picked -> picked?.let { actions.onEdit(draft.copy(type = it)) } })
         Field(
             draft.text,
             { actions.onEdit(draft.copy(text = it)) },
@@ -84,17 +86,18 @@ private fun FormSheet(draft: ReportDraft, failed: Boolean, sending: Boolean, act
 }
 
 @Composable
-private fun SentSheet(actions: ReportIssueActions) {
+private fun EndSheet(@StringRes title: Int, @StringRes body: Int, actions: ReportIssueActions) {
     Sheet(
-        title = stringResource(R.string.report_sent_title),
+        title = stringResource(title),
         onDismiss = actions.onClose,
         buttons = { MainButton(stringResource(R.string.done), actions.onClose, Modifier.weight(1f)) },
     ) {
-        Text(stringResource(R.string.report_sent_body), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+        Text(stringResource(body), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
     }
 }
 
-private fun kindWord(type: FeedbackType): Int = when (type) {
+@StringRes
+internal fun reportKindWord(type: FeedbackType): Int = when (type) {
     FeedbackType.Problem -> R.string.report_problem
     FeedbackType.Suggestion -> R.string.report_idea
 }

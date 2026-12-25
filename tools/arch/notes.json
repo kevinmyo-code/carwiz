@@ -351,6 +351,7 @@
   "CodePlaybooks": "Looks up the playbook for a trouble code.",
   "Consultant": "Asks the stronger model for a deeper look.",
   "FeedbackBox": "Sends the user's feedback to the team.",
+  "ReportServer": "Posts one report, with its id, to the backend, and says whether it was kept, refused, or should be tried again.",
   "GuestBook": "Holds what is known about the car that is not the user's, so Home and the call share one check of it.",
   "GuestReads": "Reads a car that is not the user's, and tells the garage when the call moves to a guest car.",
   "DiagnosisBook": "Saves the codes and ranked repair kinds that Otto gave in a call, as an open diagnosis on the car.",

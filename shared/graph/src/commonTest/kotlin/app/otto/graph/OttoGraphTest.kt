@@ -9,13 +9,14 @@ import app.otto.voice.CallRating
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.Distilled
 import app.otto.voice.Feedback
-import app.otto.voice.FeedbackBox
 import app.otto.voice.FeedbackSent
 import app.otto.voice.FeedbackType
 import app.otto.voice.KnowledgeLookup
 import app.otto.voice.PastCall
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.TrainingCopy
+import app.otto.voice.ReportPost
+import app.otto.voice.ReportServer
 import app.otto.voice.TypedReports
 import app.otto.voice.demo.NoCallMemory
 import kotlin.test.Test
@@ -99,15 +100,15 @@ class OttoGraphTest {
     }
 
     private fun TestScope.graph(memory: MemoryFiles?, reachable: Boolean = false): OttoGraph = phoneGraph(
-        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
+        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text(), Text()),
         BackendPorts(
             reachable,
             transcripts,
             OutcomeUploads { _ -> error("no outcome is due in these tests") },
             logs,
-            FeedbackBox {
-                feedback += it
-                FeedbackSent.Sent
+            ReportServer { _, report ->
+                feedback += report
+                ReportPost.Kept
             },
             NoPushServer,
             { KnowledgeLookup.NotMatched },

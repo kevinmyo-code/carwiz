@@ -4,15 +4,22 @@ class FeedbacksController < ApplicationController
   end
 
   def create
-    fields = FeedbackForm.parse(request_body)
+    fields = FeedbackForm.parse(request_body).merge("report_id" => FeedbackForm.report_id(request.headers["Idempotency-Key"]))
     count = install.keep_feedback(fields, day: Date.current)
-    return refuse(count) unless count.outcome == :stored
-    Rails.logger.info("feedback sent type=#{fields["kind"]}")
-    FeedbackFiling.file(count.feedback)
+    case count.outcome
+    when :stored then file(count.feedback)
+    when :repeated then Rails.logger.info("feedback repeated type=#{fields["kind"]}")
+    else return refuse(count)
+    end
     head :created
   end
 
   private
+
+  def file(feedback)
+    Rails.logger.info("feedback sent type=#{feedback.kind}")
+    FeedbackFiling.file(feedback)
+  end
 
   def refuse(count)
     Rails.logger.info("feedback #{count.outcome}")

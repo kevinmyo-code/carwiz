@@ -118,7 +118,7 @@ tables:
     fields:
       words: [summary, user_said]
       usage: [kind, turn_marks, app_version, platform]
-      link: [install_id, github_issue]
+      link: [install_id, github_issue, report_id]
     inside:
       turn_marks: plain
 

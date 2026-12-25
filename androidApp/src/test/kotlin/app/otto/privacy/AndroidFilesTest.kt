@@ -14,6 +14,7 @@ import app.otto.garage.PendingLog
 import app.otto.garage.RecordedDrive
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
+import app.otto.graph.ReportOutbox
 import app.otto.graph.SavedPhoneData
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
@@ -38,6 +39,7 @@ import app.otto.voice.PhotoType
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptLine
 import app.otto.voice.VoiceLog
+import app.otto.voice.demo.NoReportServer
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -91,8 +93,10 @@ class AndroidFilesTest {
             androidWatches = addresses
         }
     }
+    private val unsentReport = File(folder, "reports/unsent.json")
+    private val unsentReports = ReportOutbox(NoReportServer, FileText(unsentReport), { now }, VoiceLog {})
     private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, companion, log)
-    private val phone = SavedPhoneData({}, {}, hold, garage, memory, history, drives, crashes, {}, own, log)
+    private val phone = SavedPhoneData({}, {}, hold, garage, memory, history, drives, crashes, unsentReports, {}, own, log)
 
     @AfterTest
     fun cleanUp() {
@@ -114,6 +118,7 @@ class AndroidFilesTest {
         listOf(walkPhoto, scannedCar, savedBuilds).forEach { it.apply { parentFile?.mkdirs() }.writeText("from an older Otto") }
         drives.save(RecordedDrive(CarId("civic"), now, now + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 40.0))), emptyList()))
         crashes.keep("crash", IllegalStateException("gatt closed"))
+        unsentReport.apply { parentFile?.mkdirs() }.writeText("a report that could not go yet")
         halfWritten.forEach { it.apply { parentFile?.mkdirs() }.writeText("half of it") }
     }
 
@@ -136,6 +141,7 @@ class AndroidFilesTest {
         assertEquals(emptyList(), listOf(walkPhoto, scannedCar, savedBuilds).filter(File::exists))
         assertEquals(emptyList(), drives.startTimes(CarId("civic")))
         assertEquals(null, crashes.saved())
+        assertEquals("", unsentReport.readText())
         assertEquals(emptyList(), halfWritten.filter(File::exists))
         assertEquals(emptySet(), androidWatches)
     }

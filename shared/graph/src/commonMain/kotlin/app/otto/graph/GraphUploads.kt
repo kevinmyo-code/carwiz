@@ -12,9 +12,10 @@ internal class GraphUploads(
     private val ratings: RatingUploader,
     private val outcomes: OutcomeUploader,
     private val logs: LogUploader,
+    private val reports: ReportOutbox,
     private val sync: PhoneSync?,
 ) : UnsentUploads {
-    override suspend fun <T> held(work: suspend () -> T): T = syncHeld { transcripts.held { ratings.held { outcomes.held { logs.droppingUnsent(work) } } } }
+    override suspend fun <T> held(work: suspend () -> T): T = syncHeld { transcripts.held { ratings.held { outcomes.held { reports.held { logs.droppingUnsent(work) } } } } }
 
     override suspend fun withhold() {
         history.withholdDue()

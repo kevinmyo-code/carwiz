@@ -59,6 +59,14 @@ class MessagesRequestTest {
     private val ephemeral = json("""{"type":"ephemeral"}""")
 
     @Test
+    fun aToolTheTurnMustCallIsTheOnlyChoice() {
+        val request = asked(listOf(ModelMessage.UserSaid("The map froze.")))
+        assertEquals(null, MessagesRequest.body(request)["tool_choice"])
+        val forced = MessagesRequest.body(request.copy(mustCall = OttoTool.SendFeedback))
+        assertEquals("""{"type":"tool","name":"send_feedback"}""", forced["tool_choice"].toString())
+    }
+
+    @Test
     fun aTurnPostsToTheMessagesRouteWithTheTokenAsBearerAndTheApiVersion() = runTest {
         model.stream(asked(hi)).toList()
 

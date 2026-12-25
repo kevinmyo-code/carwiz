@@ -21,7 +21,7 @@ class FeedbackReadBackTest {
     private val reported = ModelMessage.UserSaid("I want to report a problem, the app keeps disconnecting from my adapter.")
     private val yes = ModelMessage.UserSaid("Yes.")
     private val no = ModelMessage.UserSaid("No, never mind.")
-    private val suggestionReadBack = "Got it: the app should show my fuel economy. Want me to send that to the team?"
+    private val suggestionReadBack = "Got it: the app should show my fuel economy. Is that the idea? Say yes and I'll send it to the team."
     private val okay = listOf(ModelEvent.Text("Okay."))
     private val connected = SetupResult.Connected("OBDLink CX", emptyList())
 
@@ -55,7 +55,7 @@ class FeedbackReadBackTest {
     fun aProblemIsReadBackInItsOwnLineWithTheSummaryAsGiven() = runTest {
         val model = model(listOf(send("problem", "The app keeps disconnecting from my adapter")))
         val said = answerer(model, FakeFeedbackBox()).answer(reported).words()
-        assertEquals(listOf("Got it: The app keeps disconnecting from my adapter. Want me to send that to the team?"), said)
+        assertEquals(listOf("Got it: The app keeps disconnecting from my adapter. Is that the issue? Say yes and I'll send it to the team."), said)
     }
 
     @Test
@@ -80,12 +80,14 @@ class FeedbackReadBackTest {
     }
 
     @Test
-    fun aNoDropsItAndTheModelAnswers() = runTest {
+    fun aNoDropsItAndOttoSaysSoWithNoModelRound() = runTest {
         val box = FakeFeedbackBox()
-        val model = model(listOf(send("suggestion")), listOf(ModelEvent.Text("Okay, I didn't send it.")))
+        val model = model(listOf(send("suggestion")), okay)
         val answerer = answerer(model, box)
         answerer.answer(suggested).words()
-        assertEquals(listOf("Okay, I didn't send it."), answerer.answer(no).words())
+        assertEquals(listOf(OttoBrief.REPORT_DROPPED), answerer.answer(no).words())
+        assertEquals(1, model.asked.size)
+        answerer.answer(ModelMessage.UserSaid("Send it.")).words()
         assertEquals(emptyList(), box.sent)
         assertEquals(listOf("feedback read_back type=suggestion", "feedback dropped"), log)
     }
@@ -126,14 +128,37 @@ class FeedbackReadBackTest {
     }
 
     @Test
-    fun aBargeInDuringTheReadBackVoidsIt() = runTest {
+    fun aYesOverTheReadBackIsAskedAgainAndOnlyTheNextYesSends() = runTest {
+        val box = FakeFeedbackBox()
+        val model = model(listOf(send("suggestion")))
+        val answerer = answerer(model, box)
+        answerer.answer(suggested).words()
+        answerer.interrupted()
+        assertEquals(listOf(suggestionReadBack), answerer.answer(yes).words())
+        assertEquals(emptyList(), box.sent)
+        assertEquals(listOf(OttoBrief.FEEDBACK_SENT), answerer.answer(yes).words())
+        assertEquals(1, box.sent.size)
+        assertEquals(1, model.asked.size)
+    }
+
+    @Test
+    fun aTapOnSendOverTheReadBackSends() = runTest {
+        val box = FakeFeedbackBox()
+        val answerer = answerer(model(listOf(send("suggestion"))), box)
+        answerer.answer(suggested).words()
+        answerer.interrupted()
+        assertEquals(listOf(OttoBrief.FEEDBACK_SENT), answerer.answer(ModelMessage.UserSaid(CallCard.Report.SEND_WORDS)).words())
+        assertEquals(1, box.sent.size)
+    }
+
+    @Test
+    fun aTapOnSendALaterTurnStillSends() = runTest {
         val box = FakeFeedbackBox()
         val answerer = answerer(model(listOf(send("suggestion")), okay), box)
         answerer.answer(suggested).words()
-        answerer.interrupted()
-        assertEquals(listOf("Okay."), answerer.answer(yes).words())
-        assertEquals(emptyList(), box.sent)
-        assertEquals(listOf("feedback read_back type=suggestion", "feedback voided"), log)
+        answerer.answer(ModelMessage.UserSaid("What's my oil life?")).words()
+        answerer.answer(ModelMessage.UserSaid(CallCard.Report.SEND_WORDS)).words()
+        assertEquals(listOf(suggested.text), box.sent.map { it.userSaid })
     }
 
     @Test
@@ -241,7 +266,7 @@ class FeedbackReadBackTest {
 
     @Test
     fun anAnswerThatIsNotAPlainYesLeavesTheModelToldItWasNotSent() = runTest {
-        listOf("Alright, do it.", "Okay, but not now.", "Send it later.", "Hmm.", "What would it say?").forEach { said ->
+        listOf("Okay, but not now.", "Send it later.", "Hmm.", "What would it say?").forEach { said ->
             val box = FakeFeedbackBox()
             val model = model(listOf(send("suggestion")), okay)
             val answerer = answerer(model, box)
@@ -252,15 +277,6 @@ class FeedbackReadBackTest {
         }
     }
 
-    @Test
-    fun aVoidedReadBackLeavesTheModelToldItWasNotSent() = runTest {
-        val model = model(listOf(send("suggestion")), okay)
-        val answerer = answerer(model, FakeFeedbackBox())
-        answerer.answer(suggested).words()
-        answerer.interrupted()
-        answerer.answer(yes).words()
-        assertEquals(listOf(FeedbackOutcome.NOT_SENT), model.feedbackResults())
-    }
 
     @Test
     fun aSentReadBackLeavesTheModelToldItWasSent() = runTest {

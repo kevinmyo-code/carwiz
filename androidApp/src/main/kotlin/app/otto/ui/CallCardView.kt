@@ -30,7 +30,7 @@ import app.otto.voice.readAmount
 private val codeGlyph = 28.dp
 
 @Composable
-fun CallCardView(card: CallCard, modifier: Modifier = Modifier, voice: OttoVoice = OttoVoice.Standard) {
+fun CallCardView(card: CallCard, modifier: Modifier = Modifier, voice: OttoVoice = OttoVoice.Standard, onSendReport: () -> Unit = {}) {
     when (card) {
         is CallCard.TroubleCode -> TroubleCodeCard(card, modifier)
         is CallCard.Gauge -> GaugeCard(card, modifier)
@@ -43,6 +43,7 @@ fun CallCardView(card: CallCard, modifier: Modifier = Modifier, voice: OttoVoice
         is CallCard.Misfire -> MisfireCard(card, modifier)
         is CallCard.WebPages -> WebPagesCard(card, modifier)
         is CallCard.Adapter -> AdapterCard(card.pick, modifier)
+        is CallCard.Report -> ReportCard(card, onSendReport, modifier)
     }
 }
 

@@ -16,6 +16,7 @@ enum IssueReport: Equatable {
     case writing(ReportDraft, failed: Bool)
     case sending(ReportDraft)
     case sent
+    case saved
 }
 
 final class ReportIssueModel: ObservableObject {
@@ -48,8 +49,12 @@ final class ReportIssueModel: ObservableObject {
     func send() {
         guard case let .writing(draft, _) = state, let report = draft.report else { return }
         state = .sending(draft)
-        phone.sendReport(report: report) { [weak self] sent in
-            self?.state = sent.boolValue ? .sent : .writing(draft, failed: true)
+        phone.sendReport(report: report) { [weak self] ended in
+            switch ended {
+            case ReportState.sent: self?.state = .sent
+            case ReportState.saved: self?.state = .saved
+            default: self?.state = .writing(draft, failed: true)
+            }
         }
     }
 

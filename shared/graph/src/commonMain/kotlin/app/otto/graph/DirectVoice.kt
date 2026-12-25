@@ -9,7 +9,7 @@ import app.otto.backend.AppProver
 import app.otto.backend.BackendAccountStops
 import app.otto.backend.BackendAlertLedger
 import app.otto.backend.BackendConsultant
-import app.otto.backend.BackendFeedbackBox
+import app.otto.backend.BackendReportServer
 import app.otto.backend.BackendTalkLedger
 import app.otto.backend.BackendVoiceKeys
 import app.otto.backend.Http
@@ -30,12 +30,12 @@ import app.otto.cartesia.SonicSpeaker
 import app.otto.cartesia.SonicWire
 import app.otto.voice.AlertCap
 import app.otto.voice.CallDistiller
-import app.otto.voice.FeedbackBox
 import app.otto.voice.LanguageModel
 import app.otto.voice.ModelLink
 import app.otto.voice.ModelWithStandIn
 import app.otto.voice.OttoVoice
 import app.otto.voice.Preconnect
+import app.otto.voice.ReportServer
 import app.otto.voice.SpeechPreconnect
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -70,7 +70,7 @@ class DirectVoice(
     private val accounts = BackendAccountStops(backend, backendUrl, work, appLog)
     private val alertCap = AlertCap(BackendAlertLedger(backend, backendUrl), work)
 
-    val feedback: FeedbackBox = BackendFeedbackBox(backend, backendUrl, app.version, app.platform)
+    val reports: ReportServer = BackendReportServer(backend, backendUrl, app.version, app.platform)
 
     fun vendors(turn: TurnModels, voice: () -> OttoVoice, log: VoiceLog): VoiceVendors {
         log.write("$VENDORS voice=${voice().key}")
@@ -81,7 +81,6 @@ class DirectVoice(
             voiceActivity = SileroVoiceActivity(turn.silero),
             turnEndModel = SmartTurnEnd(turn.smartTurn),
             consultant = BackendConsultant(backend, backendUrl),
-            feedback = feedback,
             talkLedger = BackendTalkLedger(backend, backendUrl, work, log),
             accounts = accounts,
             alertCap = alertCap,

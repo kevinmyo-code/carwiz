@@ -24,8 +24,8 @@ class FeedbackTest < ActionDispatch::IntegrationTest
 
   def problem(**fields) = suggestion(type: "problem", summary: "The app keeps disconnecting from the adapter.", turn_marks: MARKS, **fields)
 
-  def send_feedback(body, token: @token)
-    post "/feedback", params: body, headers: bearer(token), as: :json
+  def send_feedback(body, token: @token, report_id: nil)
+    post "/feedback", params: body, headers: bearer(token).merge({ "Idempotency-Key" => report_id }.compact), as: :json
   end
 
   def stored = Feedback.where(install_id: @install.id)
@@ -45,6 +45,33 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     assert_response :created
     row = stored.sole
     assert_equal [ "problem", MARKS ], [ row.kind, row.turn_marks ]
+  end
+
+  test "a report sent again with the same id is answered as sent, stored once, and counted once" do
+    id = SecureRandom.uuid
+    log = capture_log { 12.times { send_feedback(problem, report_id: id) } }
+
+    assert_response :created
+    assert_equal id, stored.sole.report_id
+    assert_match(/feedback repeated type=problem/, log)
+    send_feedback(problem, report_id: SecureRandom.uuid)
+    assert_equal 2, stored.count
+  end
+
+  test "two installs may send the same report id" do
+    id = SecureRandom.uuid
+    send_feedback(suggestion, report_id: id)
+    send_feedback(suggestion, report_id: id, token: register)
+
+    assert_response :created
+    assert_equal 2, Feedback.count
+  end
+
+  test "a report id that is not a UUID is refused and stores nothing" do
+    send_feedback(suggestion, report_id: "report-1")
+
+    assert_response :bad_request
+    assert_equal 0, Feedback.count
   end
 
   test "a problem with no turn marks is stored with an empty list" do

@@ -25,7 +25,7 @@ import app.otto.voice.CardDeck
 import kotlinx.coroutines.launch
 
 @Composable
-fun FocusStage(deck: CardDeck, modifier: Modifier = Modifier) {
+fun FocusStage(deck: CardDeck, modifier: Modifier = Modifier, onSendReport: () -> Unit = {}) {
     val pager = rememberPagerState(initialPage = deck.front.coerceAtLeast(0)) { deck.cards.size }
     val still = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
@@ -43,7 +43,7 @@ fun FocusStage(deck: CardDeck, modifier: Modifier = Modifier) {
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { index ->
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val room = maxHeight
-                Column(Modifier.verticalScroll(rememberScrollState())) { CallCardView(deck.cards[index], Modifier.heightIn(min = room), deck.voice) }
+                Column(Modifier.verticalScroll(rememberScrollState())) { CallCardView(deck.cards[index], Modifier.heightIn(min = room), deck.voice, onSendReport) }
             }
         }
         if (deck.cards.isNotEmpty()) CardThumbs(deck.cards, pager.targetPage, onPick = {

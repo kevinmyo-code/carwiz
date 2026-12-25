@@ -43,6 +43,14 @@ class ConverseRequestTest {
     private fun tools(body: JsonObject): List<JsonObject> = body.getValue("toolConfig").jsonObject.getValue("tools").jsonArray.map { it.jsonObject }
 
     @Test
+    fun aToolTheTurnMustCallIsTheOnlyChoice() {
+        val request = asked(listOf(ModelMessage.UserSaid("The map froze.")))
+        assertEquals(null, ConverseRequest.body(request).getValue("toolConfig").jsonObject["toolChoice"])
+        val forced = ConverseRequest.body(request.copy(mustCall = OttoTool.SendFeedback))
+        assertEquals("""{"tool":{"name":"send_feedback"}}""", forced.getValue("toolConfig").jsonObject["toolChoice"].toString())
+    }
+
+    @Test
     fun theBriefIsTheSystemBlockFollowedByACachePointAndTheReplyIsCapped() {
         val body = ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Any codes?"))))
 
