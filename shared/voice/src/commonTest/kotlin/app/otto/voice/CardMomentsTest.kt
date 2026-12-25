@@ -101,6 +101,16 @@ class CardMomentsTest {
     }
 
     @Test
+    fun aVoiceChangeDuringTheCallReachesTheCardsOnTheNextTurn() {
+        var voice = OttoVoice.Standard
+        val spoken = CallCards { voice }
+        spoken.turnStarted()
+        voice = OttoVoice.Singaporean
+        spoken.turnStarted()
+        assertEquals(OttoVoice.Singaporean, spoken.deck.value.voice)
+    }
+
+    @Test
     fun cutOffBeforeTheAdviceIsHeardShowsNoUpcomingService() = runTest {
         val tools = FakeCarTools(snapshot = gti)
         val turn = ModelMessage.UserSaid("Anything else?")

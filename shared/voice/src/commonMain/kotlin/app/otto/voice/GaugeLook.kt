@@ -31,7 +31,7 @@ internal object GaugeLook {
     fun named(live: LiveWindow, words: String): LiveSeries? {
         val read = live.series.filter { series -> series.points.any { it is LivePoint.Value } }
         return read.filter { words.contains(it.name, ignoreCase = true) }.minByOrNull { words.indexOf(it.name, ignoreCase = true) }
-            ?: scored(read, wordsIn(words))
+            ?: scored(read, wordsIn(words).map(LocalWords::standard))
     }
 
     private fun scored(read: List<LiveSeries>, said: List<String>): LiveSeries? {

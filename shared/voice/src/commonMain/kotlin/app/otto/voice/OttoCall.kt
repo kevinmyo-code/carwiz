@@ -63,7 +63,7 @@ class OttoCall(
         if (mark is TurnMark.ToolAnswered) answers.add(started.elapsedNow(), mark.tool, mark.answer)
     }
     private val watch = DriveCallWatch()
-    private val cards = CallCards()
+    private val cards = CallCards(vendors.voice)
     private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock), clock)
     private val words = WordsSoFar()
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
