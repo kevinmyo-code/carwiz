@@ -367,6 +367,12 @@ enum Words {
     static func newCarPick(_ a1: some CustomStringConvertible) -> String { "VIN \(a1) is new. If you already have this car, pick it to save the VIN and scan to it." }
     static let newCarPickNoVin = "The car didn't give its VIN. If you already have this car, pick it to save the scan to it."
     static func newCarMistyped(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "VIN \(a1) is one character off the VIN you typed for \(a2). If this is that car, pick it to fix the VIN." }
+    static let newCarTitleClash = "Different car"
+    static func newCarClash(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "The VIN says \(a1). That doesn't match \(a2). Pick the right car or add a new one." }
+    static func newCarRead(_ a1: some CustomStringConvertible) -> String { "The VIN says \(a1). Name the car to add it with this scan." }
+    static func newCarReadPick(_ a1: some CustomStringConvertible) -> String { "The VIN says \(a1). If you already have this car, pick it to save the VIN and scan to it." }
+    static func adapterInCar(_ a1: some CustomStringConvertible) -> String { "Adapter in \(a1)" }
+    static let switchCar = "Switch"
     static func newCarIsMine(_ a1: some CustomStringConvertible) -> String { "My \(a1)" }
     static let newCarAddNew = "New car"
     static let newCarJustCheck = "Other car, don't save"

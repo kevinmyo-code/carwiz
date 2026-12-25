@@ -155,6 +155,7 @@ private fun HomeOrFirstRun(view: AppView, actions: AppActions, models: AppModels
             adapter = view.link.lamp,
             scan = view.scan,
             checkActions = actions.check,
+            otherCar = view.otherCar,
             rateAsk = view.rateAsk,
             onRate = models.history::rate,
             onBuildOfferClosed = models.garage::closeBuildOffer,

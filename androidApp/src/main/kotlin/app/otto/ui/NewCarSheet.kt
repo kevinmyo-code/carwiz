@@ -10,34 +10,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
-import app.otto.garage.SavedCar
+import app.otto.garage.ScanState
 import app.otto.garage.hasMistyped
 import app.otto.model.CarId
-import app.otto.model.Vin
 import app.otto.theme.OttoTheme
 
 @Composable
-fun NewCarSheet(vin: Vin?, couldBe: List<SavedCar>, onClaim: (CarId) -> Unit, onAdd: (String) -> Unit, onJustCheck: (() -> Unit)?, onDismiss: () -> Unit) {
+fun NewCarSheet(offer: ScanState.NewCar, onClaim: (CarId) -> Unit, onAdd: (String) -> Unit, onJustCheck: (() -> Unit)?, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
-    val addIsMain = couldBe.isEmpty()
     Sheet(
-        title = stringResource(R.string.new_car_title),
+        title = stringResource(if (offer.clashes == null) R.string.new_car_title else R.string.new_car_title_clash),
         onDismiss = onDismiss,
         buttons = {
             SecondButton(stringResource(R.string.not_now), onDismiss, Modifier.weight(1f))
             val add = { onAdd(name.trim()) }
-            if (addIsMain) {
+            if (offer.addIsMain) {
                 MainButton(stringResource(R.string.add), add, Modifier.weight(1f))
             } else {
                 SecondButton(stringResource(R.string.new_car_add_new), add, Modifier.weight(1f))
             }
         },
     ) {
-        Text(body(vin, couldBe), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
-        couldBe.forEach { car ->
+        Text(body(offer), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+        offer.couldBe.forEach { car ->
             val text = stringResource(R.string.new_car_is_mine, car.name)
             val wide = Modifier.fillMaxWidth()
-            if (couldBe.size == 1) MainButton(text, { onClaim(car.id) }, wide) else SecondButton(text, { onClaim(car.id) }, wide)
+            if (car.id == offer.mainChoice?.id) MainButton(text, { onClaim(car.id) }, wide) else SecondButton(text, { onClaim(car.id) }, wide)
         }
         Field(name, { name = it }, label = stringResource(R.string.car_name_optional), help = stringResource(R.string.car_name_help))
         onJustCheck?.let {
@@ -48,10 +46,16 @@ fun NewCarSheet(vin: Vin?, couldBe: List<SavedCar>, onClaim: (CarId) -> Unit, on
 }
 
 @Composable
-private fun body(vin: Vin?, couldBe: List<SavedCar>): String = when {
-    vin != null && couldBe.any { it.hasMistyped(vin) } -> stringResource(R.string.new_car_mistyped, vin.value, couldBe.first { it.hasMistyped(vin) }.name)
-    couldBe.isEmpty() && vin != null -> stringResource(R.string.new_car_body, vin.value)
-    couldBe.isEmpty() -> stringResource(R.string.new_car_body_no_vin)
-    vin != null -> stringResource(R.string.new_car_pick, vin.value)
-    else -> stringResource(R.string.new_car_pick_no_vin)
+private fun body(offer: ScanState.NewCar): String {
+    val vin = offer.vin ?: return stringResource(if (offer.couldBe.isEmpty()) R.string.new_car_body_no_vin else R.string.new_car_pick_no_vin)
+    offer.couldBe.firstOrNull { it.hasMistyped(vin) }?.let { return stringResource(R.string.new_car_mistyped, vin.value, it.name) }
+    val readAs = offer.readAs
+    val clashes = offer.clashes
+    return when {
+        readAs != null && clashes != null -> stringResource(R.string.new_car_clash, readAs, clashes.name)
+        readAs != null && offer.addIsMain -> stringResource(R.string.new_car_read, readAs)
+        readAs != null -> stringResource(R.string.new_car_read_pick, readAs)
+        offer.addIsMain -> stringResource(R.string.new_car_body, vin.value)
+        else -> stringResource(R.string.new_car_pick, vin.value)
+    }
 }

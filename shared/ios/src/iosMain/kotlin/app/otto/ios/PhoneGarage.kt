@@ -103,7 +103,7 @@ class PhoneGarage internal constructor(
     fun watch(onChange: (GaragePageView) -> Unit): CallWatch = CallWatch(
         scope.launch {
             val inputs = combine(saved.garage.filterNotNull(), watch.state, watch.held, watch.scanning.state, saved.problems, ::GarageInputs)
-            val notices = combine(actions.notesNotCleared, saved.notSaved, watch.hotCar, ::GarageNotices)
+            val notices = combine(actions.notesNotCleared, saved.notSaved, watch.hotCar, watch.otherGarageCar, ::GarageNotices)
             combine(inputs, callUp, notices, openIssues) { now, calling, told, issues -> garagePage(now, calling, told, issues, Clock.System.now(), units) }.collect { onChange(it) }
         },
     )

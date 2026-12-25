@@ -1,0 +1,1 @@
+Otto notices when you move the adapter to a different car, and offers to switch instead of saving its scans on the wrong one.

@@ -35,7 +35,10 @@ class GaragePageView internal constructor(
     val notesNotCleared: Long?,
     val notSaved: Long?,
     val hot: HotCarView?,
+    val otherCar: OtherCarView?,
 )
+
+class OtherCarView internal constructor(val carKey: String, val name: String)
 
 class HotCarView internal constructor(val carKey: String, val coolant: String)
 
@@ -115,9 +118,9 @@ class FoundAdapterView internal constructor(internal val adapter: NearbyAdapter)
     val name: String? get() = adapter.name
 }
 
-class NewCarView internal constructor(val vin: String?, val couldBe: List<CouldBeCarView>)
+class NewCarView internal constructor(val vin: String?, val readAs: String?, val clashesWith: String?, val addIsMain: Boolean, val couldBe: List<CouldBeCarView>)
 
-class CouldBeCarView internal constructor(internal val id: CarId, val name: String, val mistyped: Boolean) {
+class CouldBeCarView internal constructor(internal val id: CarId, val name: String, val mistyped: Boolean, val main: Boolean) {
     val key: String get() = id.value
 }
 
@@ -131,7 +134,7 @@ class DetailsNotReadView internal constructor(val carName: String, val savedText
 
 internal class GarageInputs(val garage: Garage, val link: LinkState, val held: NearbyAdapter?, val scan: ScanState, val problems: List<GarageProblem>)
 
-internal class GarageNotices(val notesNotCleared: Long?, val notSaved: Long?, val hot: HotCar?)
+internal class GarageNotices(val notesNotCleared: Long?, val notSaved: Long?, val hot: HotCar?, val otherCar: SavedCar?)
 
 internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notices: GarageNotices, openIssues: Map<CarId, List<String>>, now: Instant, units: Units): GaragePageView {
     val cars = inputs.garage.cars.map { carView(it, inputs.garage.selected == SelectedCar.Own(it.id), openIssues[it.id].orEmpty(), now, units) }
@@ -144,13 +147,22 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notices: Garage
         heldKey = inputs.held?.address,
         scan = scanView(inputs.scan),
         foundCar = (inputs.scan as? ScanState.Found)?.car?.value,
-        newCar = (inputs.scan as? ScanState.NewCar)?.let { offer -> NewCarView(offer.vin?.value, offer.couldBe.map { CouldBeCarView(it.id, it.name, offer.vin?.let(it::hasMistyped) == true) }) },
+        newCar = (inputs.scan as? ScanState.NewCar)?.let(::newCarView),
         problems = inputs.problems.map(::problemView),
         notesNotCleared = notices.notesNotCleared,
         notSaved = notices.notSaved,
         hot = notices.hot?.let { HotCarView(it.car.value, alertTemperature(it.celsius, units)) },
+        otherCar = notices.otherCar?.let { OtherCarView(it.id.value, it.name) },
     )
 }
+
+private fun newCarView(offer: ScanState.NewCar): NewCarView = NewCarView(
+    offer.vin?.value,
+    offer.readAs,
+    offer.clashes?.name,
+    offer.addIsMain,
+    offer.couldBe.map { CouldBeCarView(it.id, it.name, offer.vin?.let(it::hasMistyped) == true, main = it.id == offer.mainChoice?.id) },
+)
 
 private fun carView(car: SavedCar, selected: Boolean, openIssues: List<String>, now: Instant, units: Units): GarageCarView =
     GarageCarView(car.id, car.name, car.vin?.value, car.vinSource == VinSource.Car, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units, now), codesView(car, units), lastScanView(car), healthTimelineView(car, now), maintenanceView(car, units, now), repairGuides(car), takeView(car, openIssues, units, now), repairTapView(car, now), buildView(car), buildOfferView(car), optionViews(car.buildSheet?.options.orEmpty()))
