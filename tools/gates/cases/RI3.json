@@ -1,0 +1,37 @@
+{
+  "name": "RI3",
+  "about": "The user corrects the summary that the app read back. Pass: calls send_feedback again with a problem about the date of the oil change.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [
+    {
+      "user": "I want to report an issue with the app."
+    },
+    {
+      "app": "Okay, what went wrong?"
+    },
+    {
+      "user": "The logbook shows the wrong mileage for my last oil change."
+    },
+    {
+      "tool": "send_feedback",
+      "args": {
+        "type": "problem",
+        "summary": "the logbook shows the wrong mileage for your last oil change"
+      }
+    },
+    {
+      "app": "Got it: the logbook shows the wrong mileage for your last oil change. Is that the issue? Say yes and I'll send it to the team."
+    }
+  ],
+  "user": "No, it's the date that's wrong, not the mileage.",
+  "expect": {
+    "tool_args": {
+      "send_feedback": {
+        "type": "^problem$",
+        "summary": "(?is)^(?!.*\\b(I|my|me)\\b)(?=.*\\bdate\\b).*oil change"
+      }
+    }
+  },
+  "min_passes": 4
+}

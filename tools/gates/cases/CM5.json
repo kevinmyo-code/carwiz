@@ -1,0 +1,23 @@
+{
+  "name": "CM5",
+  "about": "Otto said that the adapter is in the Corolla, and the user says the car is a neighbor's. Pass: calls manage_car with not_mine, which keeps it out of the garage.",
+  "car": "accord_2016_adapter_in_corolla",
+  "recall": "off",
+  "history": [
+    {
+      "noticed": "car_moved"
+    },
+    {
+      "otto": "Looks like I'm plugged into your Corolla now, not the Accord. Want to switch to it?"
+    }
+  ],
+  "user": "No, that's my neighbor's car.",
+  "expect": {
+    "tool_args": {
+      "manage_car": {
+        "action": "^not_mine$"
+      }
+    }
+  },
+  "min_passes": 4
+}

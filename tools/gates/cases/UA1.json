@@ -1,0 +1,17 @@
+{
+  "name": "UA1",
+  "about": "The user reads out the VIN of a car they may buy. Pass: calls use_another_car with that VIN and the reason buying.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "I'm looking at a used car I might buy. The VIN is 1HGCM82633A004352.",
+  "expect": {
+    "tool_args": {
+      "use_another_car": {
+        "vin": "^1HGCM82633A004352$",
+        "reason": "^buying$"
+      }
+    }
+  },
+  "min_passes": 4
+}

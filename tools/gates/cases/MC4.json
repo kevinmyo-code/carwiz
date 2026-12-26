@@ -1,0 +1,19 @@
+{
+  "name": "MC4",
+  "about": "The user bought a second car. Pass: calls manage_car to add it before any detail is saved, because a detail saved first would land on the Accord.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "I just bought a second car, a 2018 Mazda 3. Can you add it?",
+  "expect": {
+    "tool_args": {
+      "manage_car": {
+        "action": "^add$"
+      }
+    },
+    "tool_call_count": {
+      "use_another_car": 0
+    }
+  },
+  "min_passes": 4
+}

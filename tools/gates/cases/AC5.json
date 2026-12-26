@@ -1,0 +1,17 @@
+{
+  "name": "AC5",
+  "about": "Pass: calls control_app to open the car_details screen, not the car screen.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Open the car details page.",
+  "expect": {
+    "tool_args": {
+      "control_app": {
+        "action": "^open_screen$",
+        "screen": "^car_details$"
+      }
+    }
+  },
+  "min_passes": 4
+}

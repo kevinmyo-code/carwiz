@@ -32,9 +32,14 @@ class GateError(Exception):
     """A problem that stops the whole run: no key, no dump, an unsafe endpoint or a refused request."""
 
 
+class Call(NamedTuple):
+    tool: str
+    args: dict
+
+
 class Reply(NamedTuple):
     words: str
-    calls: list[str]
+    calls: list[Call]
     converse_usage: dict
     refused_without_words: bool = False
 
@@ -112,13 +117,13 @@ def ask_bedrock(url: str, key: str, body: dict) -> Reply:
     reply = converse(url, key, body)
     content = reply["output"]["message"]["content"]
     words = "".join(block["text"] for block in content if "text" in block)
-    return Reply(words, [block["toolUse"]["name"] for block in content if "toolUse" in block], reply["usage"])
+    return Reply(words, [Call(block["toolUse"]["name"], block["toolUse"]["input"]) for block in content if "toolUse" in block], reply["usage"])
 
 
 def ask_anthropic(url: str, key: str, body: dict) -> Reply:
     reply = post(url, {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}, {**body, "stream": False})
     words = "".join(block["text"] for block in reply["content"] if block["type"] == "text")
-    calls = [block["name"] for block in reply["content"] if block["type"] == "tool_use"]
+    calls = [Call(block["name"], block["input"]) for block in reply["content"] if block["type"] == "tool_use"]
     refused_without_words = reply["stop_reason"] == "refusal" and not words.strip()
     return Reply(words, calls, prices.as_converse_usage(reply["usage"]), refused_without_words)
 

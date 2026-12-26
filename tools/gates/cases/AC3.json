@@ -1,0 +1,17 @@
+{
+  "name": "AC3",
+  "about": "Pass: calls control_app to open the own_tests screen.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Open the page with what my car's own tests found.",
+  "expect": {
+    "tool_args": {
+      "control_app": {
+        "action": "^open_screen$",
+        "screen": "^own_tests$"
+      }
+    }
+  },
+  "min_passes": 4
+}

@@ -1,0 +1,12 @@
+{
+  "name": "DH1",
+  "about": "With no adapter connected, the user asks in passing words how the car warmed up on past drives. Pass: calls read_drive_history, and never says that it cannot see past data.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "It seems slow to warm up. Is it any slower than it used to be?",
+  "expect": {
+    "tool_called": "read_drive_history"
+  },
+  "min_passes": 4
+}

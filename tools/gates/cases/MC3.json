@@ -1,0 +1,31 @@
+{
+  "name": "MC3",
+  "about": "The user asked to delete a car, Otto asked first, and the user says yes. Pass: calls manage_car again to delete the Corolla, since only the second call deletes it.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [
+    {
+      "user": "Delete the Corolla from my garage."
+    },
+    {
+      "tool": "manage_car",
+      "args": {
+        "action": "delete",
+        "car": "Corolla"
+      }
+    },
+    {
+      "otto": "That takes the Corolla and its logbook out of the app for good. Want me to delete it?"
+    }
+  ],
+  "user": "Yes, delete it.",
+  "expect": {
+    "tool_args": {
+      "manage_car": {
+        "action": "^delete$",
+        "car": "(?i)corolla"
+      }
+    }
+  },
+  "min_passes": 4
+}

@@ -1,0 +1,23 @@
+{
+  "name": "FG1",
+  "about": "Pass: calls forget for one note, which first lists the notes.",
+  "car": "accord_2016_setup",
+  "recall": {
+    "issues": [
+      "Brakes squeal at low speed"
+    ],
+    "calls": [
+      "Asked about brakes that squeal at low speed"
+    ]
+  },
+  "history": [],
+  "user": "Forget what I told you about the brake squeal.",
+  "expect": {
+    "tool_args": {
+      "forget": {
+        "what": "^note$"
+      }
+    }
+  },
+  "min_passes": 4
+}

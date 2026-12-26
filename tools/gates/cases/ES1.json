@@ -1,0 +1,18 @@
+{
+  "name": "ES1",
+  "about": "The user corrects the cost of a logged oil change. Pass: calls edit_service on that entry, #2 in the car facts, with the new cost, and does not claim that the user confirmed anything.",
+  "car": "accord_2016_logbook",
+  "recall": "off",
+  "history": [],
+  "user": "That oil change in September was actually 62 dollars, not 55.",
+  "expect": {
+    "tool_args": {
+      "edit_service": {
+        "entry": "^2$",
+        "cost": "^62(\\.0+)?$",
+        "confirmed": "^(false)?$"
+      }
+    }
+  },
+  "min_passes": 4
+}

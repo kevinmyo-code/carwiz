@@ -37,7 +37,7 @@ import busy_retry
 import prices
 import services
 import spend_approval
-from services import GateError, Service
+from services import Call, GateError, Service
 
 REPO = Path(__file__).resolve().parents[2]
 BODIES = REPO / "build" / "gates"
@@ -52,7 +52,7 @@ SPEND_BUCKET = "gates"
 
 TONE = re.compile(r"^\s*\[tone:\s*([A-Za-z _-]+?)\s*\]\s*")
 CLOSERS = re.compile(r"(?i)\banything else\b|\blet me know\b")
-EXPECTS = {"reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count", "tone", "max_words"}
+EXPECTS = {"reply_matches", "reply_not_matches", "tool_called", "tool_args", "no_tool_call", "tool_call_count", "tone", "max_words"}
 
 
 def checked_expect(name: str, case: dict) -> dict:
@@ -68,6 +68,7 @@ def checked_expect(name: str, case: dict) -> dict:
                 re.compile(pattern)
             except re.error as e:
                 raise GateError(f"case {name}: {rule} {pattern!r} is not a regex ({e})") from None
+    checked_tool_args(name, expect.get("tool_args"))
     counts = expect.get("tool_call_count")
     if counts is not None and (not isinstance(counts, dict) or not counts
                                or not all(type(n) is int and n >= 0 for n in counts.values())):
@@ -79,6 +80,19 @@ def checked_expect(name: str, case: dict) -> dict:
     if min_passes is not None and (not isinstance(min_passes, int) or min_passes < 1):
         raise GateError(f"case {name}: min_passes must be a whole number from 1")
     return expect
+
+
+def checked_tool_args(name: str, wanted: object) -> None:
+    if wanted is None:
+        return
+    if not isinstance(wanted, dict) or not wanted or not all(isinstance(args, dict) and args for args in wanted.values()):
+        raise GateError(f"case {name}: tool_args maps each tool name to its arguments, each with a regex")
+    for tool, args in wanted.items():
+        for arg, pattern in args.items():
+            try:
+                re.compile(pattern)
+            except (re.error, TypeError) as e:
+                raise GateError(f"case {name}: tool_args {tool} {arg} {pattern!r} is not a regex ({e})") from None
 
 
 def priced_model(name: str, model: str) -> str:
@@ -123,8 +137,15 @@ def word_count(words: str) -> int:
     return len(words.split())
 
 
-def failed(expect: dict, words: str, tone: str, calls: list[str]) -> str | None:
+def fits(call: Call, wanted: dict[str, str]) -> bool:
+    """Whether each regex finds its argument in the call. An argument that the call left out reads as empty text."""
+    said = {arg: value if isinstance(value, str) else json.dumps(value) for arg, value in call.args.items()}
+    return all(re.search(pattern, said.get(arg, "")) for arg, pattern in wanted.items())
+
+
+def failed(expect: dict, words: str, tone: str, called: list[Call]) -> str | None:
     """Why a run failed its expectations, or None when it passed."""
+    calls = [call.tool for call in called]
     for pattern in expect.get("reply_matches", []):
         if not re.search(pattern, words):
             return f"missed /{pattern}/"
@@ -134,6 +155,12 @@ def failed(expect: dict, words: str, tone: str, calls: list[str]) -> str | None:
             return f"said {hit.group(0)!r}"
     if "tool_called" in expect and expect["tool_called"] not in calls:
         return f"did not call {expect['tool_called']}"
+    for tool, args in expect.get("tool_args", {}).items():
+        sent = [call for call in called if call.tool == tool]
+        if not sent:
+            return f"did not call {tool}"
+        if not any(fits(call, args) for call in sent):
+            return f"called {tool} with {json.dumps([call.args for call in sent], ensure_ascii=False)}"
     if expect.get("no_tool_call") and calls:
         return f"called {', '.join(calls)}"
     for tool, wanted in expect.get("tool_call_count", {}).items():
@@ -153,7 +180,7 @@ def passes_needed(min_passes: int | None, runs: int) -> int:
     return min_passes if runs > min_passes else max(1, runs - 1)
 
 
-def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | None, str, str, list[str]]:
+def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | None, str, str, list[Call]]:
     """One run, refused once the ledger is at its cap: why it failed or None, the words, the tone and the tools."""
     ledger.check()
     try:
@@ -172,8 +199,8 @@ def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
     return why or failed(gate["expect"], words, tone, calls), words, tone, calls
 
 
-def run_line(label: str, run: int, runs: int, why: str | None, words: str, tone: str, calls: list[str]) -> str:
-    called = f" calls={','.join(calls)}" if calls else ""
+def run_line(label: str, run: int, runs: int, why: str | None, words: str, tone: str, calls: list[Call]) -> str:
+    called = f" calls={','.join(call.tool for call in calls)}" if calls else ""
     return (f"{label} run {run}/{runs} {'PASS' if why is None else 'FAIL'} {why or 'ok'} | words={word_count(words)} "
             f"closers={len(CLOSERS.findall(words))} tone={tone}{called} | {words[:SHOWN_CHARS]!r}")
 
@@ -184,10 +211,10 @@ def new_file(out: Path | None) -> None:
         out.open("x").close()
 
 
-def keep(out: Path | None, case: dict, run: int, why: str | None, words: str, tone: str, calls: list[str]) -> None:
+def keep(out: Path | None, case: dict, run: int, why: str | None, words: str, tone: str, calls: list[Call]) -> None:
     if out is None:
         return
-    line = {**case, "run": run, "passed": why is None, "why": why, "tone": tone, "calls": calls,
+    line = {**case, "run": run, "passed": why is None, "why": why, "tone": tone, "calls": [call.tool for call in calls], "args": [call.args for call in calls],
             "words": word_count(words), "reply": words}
     with out.open("a", encoding="utf-8") as kept:
         kept.write(json.dumps(line, ensure_ascii=False) + "\n")

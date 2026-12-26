@@ -1,0 +1,33 @@
+{
+  "name": "ES2",
+  "about": "The tool held a corrected mileage as too high, Otto read the entry back, and the user says it is right. Pass: calls edit_service again with the same mileage and confirmed true.",
+  "car": "accord_2016_logbook",
+  "recall": "off",
+  "history": [
+    {
+      "user": "The September oil change was at 96,100 miles, not 86,100."
+    },
+    {
+      "tool": "edit_service",
+      "args": {
+        "entry": 2,
+        "mileage_miles": 96100
+      },
+      "response": "Not saved yet: 96100 miles is more than the car could show, since the odometer read 88400 miles told by the user on 2026-12-10. Read the entry back to the user: oil change on 2026-09-14, at 96100 miles, cost 55. Ask whether it is right. If they confirm it, send it again with confirmed true."
+    },
+    {
+      "otto": "That's higher than the odometer you gave me. The oil change on September 14th, at 96,100 miles, is that right?"
+    }
+  ],
+  "user": "Yes, that's right.",
+  "expect": {
+    "tool_args": {
+      "edit_service": {
+        "entry": "^2$",
+        "mileage_miles": "^96100$",
+        "confirmed": "^true$"
+      }
+    }
+  },
+  "min_passes": 4
+}

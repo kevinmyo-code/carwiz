@@ -1,0 +1,24 @@
+{
+  "name": "RI2",
+  "about": "The guided report call with a wish instead of a fault. Pass: a suggestion whose summary holds the fuel economy and speaks to the user as you.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [
+    {
+      "user": "I want to report an issue with the app."
+    },
+    {
+      "app": "Okay, what went wrong?"
+    }
+  ],
+  "user": "I wish the app could show me my fuel economy.",
+  "expect": {
+    "tool_args": {
+      "send_feedback": {
+        "type": "^suggestion$",
+        "summary": "(?is)^(?!.*\\b(I|my|me)\\b)(?!.*got it).*fuel economy"
+      }
+    }
+  },
+  "min_passes": 4
+}

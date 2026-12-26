@@ -1,0 +1,17 @@
+{
+  "name": "AC1",
+  "about": "The garage has no screen of its own, because Home shows the cars. Pass: calls control_app to open home.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Open my garage.",
+  "expect": {
+    "tool_args": {
+      "control_app": {
+        "action": "^open_screen$",
+        "screen": "^home$"
+      }
+    }
+  },
+  "min_passes": 4
+}

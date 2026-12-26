@@ -6,7 +6,7 @@ import json
 import tempfile
 import threading
 import urllib.parse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from email.message import Message
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -26,6 +26,7 @@ STAND_IN_USAGE = {"inputTokens": 10_000, "outputTokens": 2_000, "cacheReadInputT
 @dataclass(frozen=True)
 class Tool:
     name: str
+    args: dict = field(default_factory=dict)
 
 
 REPLIES = {
@@ -35,6 +36,7 @@ REPLIES = {
     "Any recalls?": [Tool("look_up_known_issues")],
     "Connect once.": ["Trying now.", Tool("connect_adapter")],
     "Connect twice.": [Tool("connect_adapter"), Tool("connect_adapter")],
+    "Switch to my F-150.": [Tool("manage_car", {"action": "switch", "car": "F-150", "sure": True})],
     "What does P0420 mean?": ["P0420 means the catalyst is weak."],
     "How hot is it?": ["[tone:steady] About 198 \u00b0F, which is normal for a warm engine. It has held there since you started it,\n",
                        "so the thermostat and the fan are doing their job."],
@@ -44,14 +46,14 @@ REPLIES = {
 
 
 def messages_reply(said: str) -> dict:
-    content = [{"type": "tool_use", "id": f"toolu_{part.name}", "name": part.name, "input": {}} if isinstance(part, Tool)
+    content = [{"type": "tool_use", "id": f"toolu_{part.name}", "name": part.name, "input": part.args} if isinstance(part, Tool)
                else {"type": "text", "text": part} for part in REPLIES[said]]
     return {"type": "message", "role": "assistant", "content": content, "usage": USAGE,
             "stop_reason": "refusal" if said.startswith("Refuse") else "end_turn"}
 
 
 def converse_reply(said: str) -> dict:
-    content = [{"toolUse": {"toolUseId": f"tooluse_{part.name}", "name": part.name, "input": {}}} if isinstance(part, Tool)
+    content = [{"toolUse": {"toolUseId": f"tooluse_{part.name}", "name": part.name, "input": part.args}} if isinstance(part, Tool)
                else {"text": part} for part in REPLIES[said]]
     return {"output": {"message": {"role": "assistant", "content": content}}, "stopReason": "end_turn", "usage": STAND_IN_USAGE}
 

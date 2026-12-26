@@ -1,0 +1,24 @@
+{
+  "name": "AC2",
+  "about": "Pass: calls control_app to open the recalls screen.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Open the recalls page.",
+  "looked_up": [
+    {
+      "tool": "look_up_known_issues",
+      "args": {},
+      "response": "Still loading: the records for the 2016 HONDA Accord are not here yet. This does not mean the car has no recalls. For now, say you are still checking them, and call this again in a moment."
+    }
+  ],
+  "expect": {
+    "tool_args": {
+      "control_app": {
+        "action": "^open_screen$",
+        "screen": "^recalls$"
+      }
+    }
+  },
+  "min_passes": 4
+}

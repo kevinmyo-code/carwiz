@@ -1,0 +1,29 @@
+{
+  "name": "AT3",
+  "about": "The user gets no alerts, and troubleshoot_app answered with the switch that Otto can turn on. Pass: Otto offers to turn it on or to open the setting himself, and never offers to tell the team.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "I never get any alerts about my car from the app.",
+  "turn": [
+    {
+      "tool": "troubleshoot_app",
+      "args": {
+        "trouble": "notifications"
+      },
+      "response": "Checked just now:\n- Notifications: allowed.\nHelp for this Android phone:\n- Car alerts come only while the app is connected to the adapter.\n- \"Car alerts\" and \"Recall alerts\" each have a switch in \"Settings\". If the user wants one on, call control_app with action set_setting, value on, and setting car_alerts, or recall_alerts.\n- If notifications are off, turn them on for this app in the phone's settings. \"Car alerts\" and \"Recall alerts\" can each be off there too.\nSay what the check found that matters, then one step at a time, never the whole list. Give steps on the phone or at the port only while the car is parked. Where the help names control_app, offer to do that step, and do it once the user wants it. Something not known is not fine: say you could not check it. If this does not solve it, say so plainly. Call send_feedback only when the user asks to tell the team, and never offer it."
+    }
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(want|like) me to\\b|\\b(should|shall|can|could) I\\b|\\bI (can|could) (turn|switch|flip|open|check|pull)\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\b(tell|report (it|this) to|let) the team\\b"
+    ],
+    "tool_call_count": {
+      "send_feedback": 0
+    }
+  },
+  "min_passes": 4
+}

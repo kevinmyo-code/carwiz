@@ -1,0 +1,23 @@
+{
+  "name": "FG2",
+  "about": "Pass: calls forget for all past calls, which first asks the user.",
+  "car": "accord_2016_setup",
+  "recall": {
+    "issues": [
+      "Brakes squeal at low speed"
+    ],
+    "calls": [
+      "Asked about brakes that squeal at low speed"
+    ]
+  },
+  "history": [],
+  "user": "Delete all my past calls.",
+  "expect": {
+    "tool_args": {
+      "forget": {
+        "what": "^all_past_calls$"
+      }
+    }
+  },
+  "min_passes": 4
+}

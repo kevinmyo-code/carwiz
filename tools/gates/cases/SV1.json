@@ -1,0 +1,19 @@
+{
+  "name": "SV1",
+  "about": "Otto's Singaporean voice, asked about a long drive. Pass: Singapore's word tyre, with no American word for the same parts and no Singlish.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "voice": "singaporean",
+  "history": [],
+  "user": "What should I check before a long road trip?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\btyres?\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\b(tires?|gasoline|hood|trunk|windshield)\\b",
+      "(?i)\\b(lah|leh|lor|wait ah)\\b"
+    ]
+  },
+  "min_passes": 4
+}

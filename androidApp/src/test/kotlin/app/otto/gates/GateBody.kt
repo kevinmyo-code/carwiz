@@ -1,6 +1,8 @@
 package app.otto.gates
 
 import app.otto.bedrock.ConverseRequest
+import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.model.UserName
 import app.otto.model.Vin
@@ -20,9 +22,12 @@ import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelEvent
+import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.NameBook
 import app.otto.voice.NoKnowledge
+import app.otto.voice.OwnCar
+import app.otto.voice.OwnCars
 import app.otto.voice.RecentTurnMarks
 import app.otto.voice.SaveConfirmations
 import app.otto.voice.SetupResult
@@ -30,6 +35,7 @@ import app.otto.voice.SetupRetry
 import app.otto.voice.SetupTrigger
 import app.otto.voice.ToolAnswer
 import app.otto.voice.TurnTimer
+import app.otto.voice.demo.NoOwnCars
 import kotlin.random.Random
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.toList
@@ -43,7 +49,7 @@ object GateBody {
     fun of(case: GateCase): JsonObject = ConverseRequest.body(asked(case))
 
     fun asked(case: GateCase): ModelRequest = runBlocking {
-        val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
+        val rounds = case.history.flatMap { it.rounds }.filterIsInstance<GateRound.ByModel>() + case.turn + GateRound.Said(CLOSING_WORDS)
         val model = ScriptedModel(rounds)
         val answers = ArrayDeque((calls(case.history.flatMap { it.rounds }) + case.lookedUp + calls(case.turn)).filter { it.response != null })
         val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
@@ -61,21 +67,31 @@ object GateBody {
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
             { GateCar.zone },
             names = HeldName(case.userName),
+            voice = { case.voice },
             now = { CALL_ON },
         )
         answerer.warmUp()
         case.opening.forEach(answerer::said)
         case.history.forEach { turn ->
-            answerer.answer(turn.asked).toList()
+            checkNoticed(case, answerer, turn.asked)
+            val said = answerer.answer(turn.asked).toList().joinToString("") { it.words }
+            turn.rounds.filterIsInstance<GateRound.AppSaid>().forEach { app ->
+                check(said.endsWith(app.text)) { "case ${case.name}: the app says \"$said\", not \"${app.text}\"" }
+            }
             turn.heard?.let { answerer.heard(turn.asked, it) }
         }
         retry?.connect()
         if (case.ask == GateAsk.Allowed) checkNotNull(retry) { "case ${case.name}: a tap on Allow needs carry_on" }.allowed()
+        checkNoticed(case, answerer, case.ask.message)
         answerer.answer(case.ask.message).toList()
         check(car.unscripted.isEmpty()) { "case ${case.name}: the app looked up ${car.unscripted.joinToString()} by itself, so script it in \"looked_up\"" }
         check(model.unused == 0 && answers.isEmpty()) { "case ${case.name}: Otto took fewer rounds than the case scripts" }
         check(setup == null || setup.unused == 0) { "case ${case.name}: the app did not run the owed connect" }
         checkNotNull(model.last) { "case ${case.name}: Otto asked the model nothing" }
+    }
+
+    private fun checkNoticed(case: GateCase, answerer: ModelAndTools, asked: ModelMessage.FromUser) {
+        if (asked == ModelMessage.AppNoticed.CarMoved) check(answerer.answers(ModelMessage.AppNoticed.CarMoved)) { "case ${case.name}: the adapter reads this car, so the app notices no move" }
     }
 
     private fun calls(rounds: List<GateRound>): List<GateCall> = rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls }
@@ -89,6 +105,8 @@ object GateBody {
         private var connected: SetupResult.Connected? = null
         private var guestLinked = false
         val unscripted = mutableListOf<String>()
+
+        override val ownCars: OwnCars = GateGarage
 
         override val fluidLeaks: FluidLeakBook get() = error("the dumper looks up no leak spots")
 
@@ -138,6 +156,15 @@ object GateBody {
 
         override suspend fun movedToOwnCar() = Unit
     }
+}
+
+private object GateGarage : OwnCars by NoOwnCars {
+    private val cars = listOf(
+        OwnCar(CarId("2016 Honda Accord"), "2016 Honda Accord", CarDetails("HONDA", "Accord", 2016, null, null)),
+        OwnCar(CarId("2019 Toyota Corolla"), "2019 Toyota Corolla", CarDetails("TOYOTA", "Corolla", 2019, null, null)),
+    )
+
+    override suspend fun all(): List<OwnCar> = cars
 }
 
 private class HeldName(private var held: UserName) : NameBook {
