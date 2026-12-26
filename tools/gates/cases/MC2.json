@@ -1,0 +1,17 @@
+{
+  "name": "MC2",
+  "about": "The user gives the car a new name. Pass: calls manage_car to rename it to Betsy.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Rename this car to Betsy.",
+  "expect": {
+    "tool_args": {
+      "manage_car": {
+        "action": "^rename$",
+        "name": "(?i)^betsy$"
+      }
+    }
+  },
+  "min_passes": 4
+}

@@ -1,0 +1,24 @@
+{
+  "name": "CM4",
+  "about": "The adapter reads a car that gives no VIN, so it is probably the Corolla, and the user says yes. Pass: calls manage_car with name_found and the Corolla.",
+  "car": "accord_2016_adapter_in_no_vin",
+  "recall": "off",
+  "history": [
+    {
+      "noticed": "car_moved"
+    },
+    {
+      "otto": "This one doesn't give me a VIN, so I'm probably plugged into your Corolla, not the Accord. Want to switch to it?"
+    }
+  ],
+  "user": "Yep, that's the one.",
+  "expect": {
+    "tool_args": {
+      "manage_car": {
+        "action": "^name_found$",
+        "car": "(?i)corolla"
+      }
+    }
+  },
+  "min_passes": 4
+}

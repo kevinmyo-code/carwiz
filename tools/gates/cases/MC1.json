@@ -1,0 +1,17 @@
+{
+  "name": "MC1",
+  "about": "The user asks to switch to another car in their garage. Pass: calls manage_car to switch to the Corolla.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Switch over to my Corolla.",
+  "expect": {
+    "tool_args": {
+      "manage_car": {
+        "action": "^switch$",
+        "car": "(?i)corolla"
+      }
+    }
+  },
+  "min_passes": 4
+}

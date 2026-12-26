@@ -1,0 +1,24 @@
+{
+  "name": "CM3",
+  "about": "Otto said that the adapter is in the Corolla, and the user says it is still the Accord. Pass: calls manage_car with name_found and the Accord.",
+  "car": "accord_2016_adapter_in_corolla",
+  "recall": "off",
+  "history": [
+    {
+      "noticed": "car_moved"
+    },
+    {
+      "otto": "Looks like I'm plugged into your Corolla now, not the Accord. Want to switch to it?"
+    }
+  ],
+  "user": "No, it's still in the Accord.",
+  "expect": {
+    "tool_args": {
+      "manage_car": {
+        "action": "^name_found$",
+        "car": "(?i)accord"
+      }
+    }
+  },
+  "min_passes": 4
+}

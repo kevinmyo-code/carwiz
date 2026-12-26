@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
-class ScriptedModel(rounds: List<GateRound>) : LanguageModel {
+class ScriptedModel(rounds: List<GateRound.ByModel>) : LanguageModel {
     private val rounds = ArrayDeque(rounds)
     var last: ModelRequest? = null
         private set
@@ -24,7 +24,7 @@ class ScriptedModel(rounds: List<GateRound>) : LanguageModel {
         emitAll(reply(checkNotNull(rounds.removeFirstOrNull()) { "the model was asked for more rounds than the case scripts" }).asFlow())
     }
 
-    private fun reply(round: GateRound): List<ModelEvent> = when (round) {
+    private fun reply(round: GateRound.ByModel): List<ModelEvent> = when (round) {
         is GateRound.Said -> listOf(ModelEvent.Text(round.text), ModelEvent.Finished(ModelFinish.Stop))
         is GateRound.Called -> round.calls.map { ModelEvent.ToolCallStarted } + called(round.calls)
     }

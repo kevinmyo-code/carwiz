@@ -1,0 +1,17 @@
+{
+  "name": "AC4",
+  "about": "Pass: calls control_app to open the leak_check screen.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Open the leak check page.",
+  "expect": {
+    "tool_args": {
+      "control_app": {
+        "action": "^open_screen$",
+        "screen": "^leak_check$"
+      }
+    }
+  },
+  "min_passes": 4
+}

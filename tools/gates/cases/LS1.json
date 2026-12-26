@@ -1,0 +1,18 @@
+{
+  "name": "LS1",
+  "about": "The user logs an oil change with its cost and shop. Pass: calls log_service with all of them in their own arguments.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "I had the oil changed today at Joe's Garage, for 89 dollars and 50 cents.",
+  "expect": {
+    "tool_args": {
+      "log_service": {
+        "item": "^oil_change$",
+        "cost": "^89\\.50?$",
+        "done_by": "(?i)joe"
+      }
+    }
+  },
+  "min_passes": 4
+}

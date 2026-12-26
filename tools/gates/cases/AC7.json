@@ -1,0 +1,18 @@
+{
+  "name": "AC7",
+  "about": "Pass: calls control_app to change Otto's own voice to the Singaporean one.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Can you talk in your Singaporean voice instead?",
+  "expect": {
+    "tool_args": {
+      "control_app": {
+        "action": "^set_setting$",
+        "setting": "^voice$",
+        "value": "^singaporean$"
+      }
+    }
+  },
+  "min_passes": 4
+}

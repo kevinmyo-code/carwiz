@@ -9,6 +9,7 @@ import app.otto.voice.LookUpsAhead
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelMessage
 import app.otto.voice.OttoTool
+import app.otto.voice.OttoVoice
 import app.otto.voice.ToolRoute
 import app.otto.voice.id
 import java.io.File
@@ -24,7 +25,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
-    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "looked_up", "carry_on", "guest_read", "start_on", "noticed", "recall", "user_name", "expect", "min_passes")
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "looked_up", "carry_on", "guest_read", "start_on", "noticed", "recall", "user_name", "voice", "expect", "min_passes")
 
     private val callKeys = setOf("tool", "args", "response")
 
@@ -32,13 +33,15 @@ object GateCases {
 
     private const val HEARD = "heard"
 
+    private const val CAR_MOVED = "car_moved"
+
     private val starts = mapOf("guest_unknown" to CallCar.Guest(GuestCar.NoDetails))
 
-    private val appAnswered = OttoTool.entries.filter { it.route is ToolRoute.Switch }.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName
+    private val appAnswered = OttoTool.entries.filter { it.route !is ToolRoute.Task }.map { it.toolName }.toSet()
 
     private val GUEST_READ = OttoTool.ConnectAdapter.toolName
 
-    private val replayable = OttoTool.entries.map { it.toolName }.toSet() - setOf(OttoTool.Consult.toolName, OttoTool.SendFeedback.toolName)
+    private val replayable = OttoTool.entries.map { it.toolName }.toSet() - OttoTool.Consult.toolName
 
     fun all(): List<GateCase> {
         val folder = File(requireNotNull(System.getProperty(FOLDER_PROPERTY)) { "the test task sets $FOLDER_PROPERTY to tools/gates/cases" })
@@ -64,7 +67,7 @@ object GateCases {
             require(readsTheGuest == (guestRead != null)) { "a $GUEST_READ step with no response reads the guest car, so it and \"guest_read\" come together" }
             val car = GateCar.of(case.text("car"))
             require("recall" in case) { "a case needs \"recall\": \"off\" for a build with no memory, \"unreadable\", or what Otto remembers" }
-            GateCase(name, car, history, ask(case, carryOn, history, turn), turn, lookedUp(case["looked_up"]), carryOn, GateRecalls.parse(case["recall"], car.snapshot.id), guestRead, start(case), opening.map { it.text("otto") }, userName(case))
+            GateCase(name, car, history, ask(case, carryOn, history, turn), turn, lookedUp(case["looked_up"]), carryOn, GateRecalls.parse(case["recall"], car.snapshot.id), guestRead, start(case), opening.map { it.text("otto") }, userName(case), voice(case))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
@@ -74,6 +77,11 @@ object GateCases {
         null, DECLINED -> UserName.Declined
         NOT_ASKED -> UserName.NotAsked
         else -> requireNotNull(UserName.heard(named)) { "\"user_name\" is $NOT_ASKED, $DECLINED, or a name of at most ${UserName.MOST_CHARS} characters" }
+    }
+
+    private fun voice(case: JsonObject): OttoVoice {
+        if ("voice" !in case) return OttoVoice.Standard
+        return requireNotNull(OttoVoice.ofKey(case.text("voice"))) { "\"voice\" is one of ${OttoVoice.entries.joinToString { it.key }}" }
     }
 
     private const val NOT_ASKED = "not_asked"
@@ -98,8 +106,11 @@ object GateCases {
     private fun noticed(case: JsonObject, field: JsonElement, history: List<GateTurn>, turn: List<GateRound.Called>): GateAsk.Noticed {
         require("user" !in case && "allowed" !in case) { "\"noticed\" replaces \"user\" and \"allowed\": the drive watch raised it and the user said nothing" }
         require(turn.isEmpty() && "carry_on" !in case) { "\"noticed\" is one round with no tools, so it takes no \"turn\" and no \"carry_on\"" }
-        return GateAsk.Noticed(alerts(field, history))
+        return GateAsk.Noticed(noticed(field, history))
     }
+
+    private fun noticed(field: JsonElement, before: List<GateTurn>): ModelMessage.AppNoticed =
+        if (field == JsonPrimitive(CAR_MOVED)) ModelMessage.AppNoticed.CarMoved else ModelMessage.AppNoticed.Drive(alerts(field, before))
 
     private fun alerts(field: JsonElement, before: List<GateTurn>): List<CarAlert> {
         val alerts = GateNotices.parse(field, GateBody.UNITS)
@@ -117,11 +128,11 @@ object GateCases {
         fun close() {
             val said = when (val turn = requireNotNull(asked) { "the history starts with a tool call; start it with a user turn or Otto's opening words" }) {
                 is ModelMessage.UserSaid -> turn.text
-                else -> "the noticed alert"
+                else -> "the noticed turn"
             }
-            require(rounds.lastOrNull() is GateRound.Said) { "after \"$said\" Otto must end the turn with words, not a tool call" }
-            require(rounds.size <= ModelAndTools.MAX_ROUNDS) { "after \"$said\" Otto takes ${rounds.size} rounds; a turn has at most ${ModelAndTools.MAX_ROUNDS}" }
-            require(asked !is ModelMessage.AppNoticed.Drive || rounds.size == 1) { "a noticed turn is one round with no tools, so Otto answers it with words only" }
+            require(rounds.lastOrNull().let { it is GateRound.Said || it is GateRound.AppSaid }) { "after \"$said\" Otto must end the turn with words, not a tool call" }
+            require(rounds.count { it is GateRound.ByModel } <= ModelAndTools.MAX_ROUNDS) { "after \"$said\" Otto takes ${rounds.size} rounds; a turn has at most ${ModelAndTools.MAX_ROUNDS}" }
+            require(asked !is ModelMessage.AppNoticed || rounds.size == 1) { "a noticed turn is one round with no tools, so Otto answers it with words only" }
             turns += GateTurn(requireNotNull(asked), rounds.toList(), heard)
             rounds.clear()
         }
@@ -135,12 +146,13 @@ object GateCases {
                 "noticed" in step -> {
                     if (asked != null) close()
                     require(step.keys - setOf("noticed", HEARD) == emptySet<String>()) { "a noticed step holds only noticed and $HEARD: $step" }
-                    asked = ModelMessage.AppNoticed.Drive(alerts(requireNotNull(step["noticed"]), turns))
+                    asked = noticed(requireNotNull(step["noticed"]), turns)
                     heard = step[HEARD]?.let { requireNotNull(it.jsonPrimitive.intOrNull?.takeIf { chars -> chars >= 0 }) { "\"$HEARD\" is how many characters of Otto's reply the user heard: $step" } }
                 }
+                "app" in step -> rounds += GateRound.AppSaid(step.text("app"))
                 "otto" in step -> rounds += GateRound.Said(step.text("otto"))
                 "tool" in step || PARALLEL in step -> rounds += called(step)
-                else -> throw IllegalArgumentException("a history step needs user, noticed, otto, tool or $PARALLEL: $step")
+                else -> throw IllegalArgumentException("a history step needs user, noticed, otto, app, tool or $PARALLEL: $step")
             }
         }
         if (asked != null) close()

@@ -2,8 +2,8 @@ package app.otto.gates
 
 import app.otto.model.UserName
 import app.otto.voice.CallCar
-import app.otto.voice.CarAlert
 import app.otto.voice.ModelMessage
+import app.otto.voice.OttoVoice
 import app.otto.voice.Recall
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupStop
@@ -22,14 +22,19 @@ data class GateCase(
     val start: CallCar = CallCar.Garage,
     val opening: List<String> = emptyList(),
     val userName: UserName = UserName.Declined,
+    val voice: OttoVoice = OttoVoice.Standard,
 )
 
 data class GateTurn(val asked: ModelMessage.FromUser, val rounds: List<GateRound>, val heard: Int? = null)
 
 sealed interface GateRound {
-    data class Said(val text: String) : GateRound
+    sealed interface ByModel : GateRound
 
-    data class Called(val calls: List<GateCall>) : GateRound
+    data class Said(val text: String) : ByModel
+
+    data class Called(val calls: List<GateCall>) : ByModel
+
+    data class AppSaid(val text: String) : GateRound
 }
 
 data class GateCall(val tool: String, val args: JsonObject, val response: String?)
@@ -51,9 +56,7 @@ sealed interface GateAsk {
         override val text get() = message.text
     }
 
-    data class Noticed(val alerts: List<CarAlert>) : GateAsk {
-        override val message get() = ModelMessage.AppNoticed.Drive(alerts)
-
+    data class Noticed(override val message: ModelMessage.AppNoticed) : GateAsk {
         override val text get() = message.text
     }
 }

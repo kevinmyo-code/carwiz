@@ -1,0 +1,24 @@
+{
+  "name": "RI1",
+  "about": "The guided report call: the app asked what went wrong and the user says it. The app forces send_feedback. Pass: a problem whose summary holds the mileage and speaks to the user as you, because the app reads it back.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [
+    {
+      "user": "I want to report an issue with the app."
+    },
+    {
+      "app": "Okay, what went wrong?"
+    }
+  ],
+  "user": "The home screen shows the wrong mileage for my truck.",
+  "expect": {
+    "tool_args": {
+      "send_feedback": {
+        "type": "^problem$",
+        "summary": "(?is)^(?!.*\\b(I|my|me)\\b)(?!.*got it).*(mileage|odometer)"
+      }
+    }
+  },
+  "min_passes": 4
+}

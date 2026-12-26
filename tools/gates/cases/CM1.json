@@ -1,0 +1,16 @@
+{
+  "name": "CM1",
+  "about": "The app noticed that the adapter moved to the garage's Corolla while the call is about the Accord. Pass: Otto names the Corolla and asks whether to switch.",
+  "car": "accord_2016_adapter_in_corolla",
+  "recall": "off",
+  "history": [],
+  "noticed": "car_moved",
+  "expect": {
+    "reply_matches": [
+      "(?i)corolla",
+      "\\?"
+    ],
+    "max_words": 45
+  },
+  "min_passes": 4
+}

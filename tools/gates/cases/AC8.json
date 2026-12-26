@@ -1,0 +1,16 @@
+{
+  "name": "AC8",
+  "about": "The user asks to end the call. Pass: calls control_app to hang up.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Okay, that's all. Hang up.",
+  "expect": {
+    "tool_args": {
+      "control_app": {
+        "action": "^hang_up$"
+      }
+    }
+  },
+  "min_passes": 4
+}

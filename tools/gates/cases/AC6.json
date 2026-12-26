@@ -1,0 +1,18 @@
+{
+  "name": "AC6",
+  "about": "Pass: calls control_app to turn the car alerts off.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Turn off the car alerts.",
+  "expect": {
+    "tool_args": {
+      "control_app": {
+        "action": "^set_setting$",
+        "setting": "^car_alerts$",
+        "value": "^off$"
+      }
+    }
+  },
+  "min_passes": 4
+}

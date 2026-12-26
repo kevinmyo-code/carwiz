@@ -1,6 +1,7 @@
 package app.otto.gates
 
 import app.otto.cartools.liveWindow
+import app.otto.cartools.unlessHeldBack
 import app.otto.garage.CallLive
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
@@ -9,17 +10,25 @@ import app.otto.model.CarId
 import app.otto.model.CodeHistory
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
+import app.otto.model.DoneWhen
 import app.otto.model.Engine
+import app.otto.model.EntryDetails
+import app.otto.model.EntrySource
 import app.otto.model.Fuel
 import app.otto.model.InLatestScan
 import app.otto.model.Miles
+import app.otto.model.Money
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.ScanHistory
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.Reading
+import app.otto.voice.AdapterReads
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
@@ -36,6 +45,7 @@ import app.otto.voice.name
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 enum class GateCar(
@@ -51,6 +61,17 @@ enum class GateCar(
         "accord_2016_engine_missing",
         accord(engine = null, notKnown = emptyList(), gaps = listOf(CriticalGap.Missing(CriticalDetail.Engine))),
         AdapterSeen.Before,
+    ),
+    AccordLogbook("accord_2016_logbook", accord(Engine.Combustion(2.4, 4), notKnown = emptyList(), log = serviceLog), AdapterSeen.Before),
+    AccordAdapterInCorolla(
+        "accord_2016_adapter_in_corolla",
+        accord(Engine.Combustion(2.4, 4), notKnown = emptyList()),
+        AdapterSeen.ConnectedNow(GATE_ADAPTER, AdapterReads.UnknownCar(built = "2019 Toyota Corolla", likely = "2019 Toyota Corolla")),
+    ),
+    AccordAdapterInCarWithNoVin(
+        "accord_2016_adapter_in_no_vin",
+        accord(Engine.Combustion(2.4, 4), notKnown = emptyList()),
+        AdapterSeen.ConnectedNow(GATE_ADAPTER, AdapterReads.UnknownCar(likely = "2019 Toyota Corolla")),
     ),
     AccordNeverAdapter("accord_2016_never_adapter", accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), AdapterSeen.Never),
     AccordScannedP0420("accord_2016_scanned_p0420", scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())), AdapterSeen.Before),
@@ -118,7 +139,7 @@ enum class GateCar(
     ),
     ;
 
-    fun live(at: ComparableTimeMark): LiveWindow = liveWindow(callLive(at), at, Units.UsCustomary, snapshot.details)
+    fun live(at: ComparableTimeMark): LiveWindow = liveWindow(callLive(at), at, Units.UsCustomary, snapshot.details).unlessHeldBack((adapter as? AdapterSeen.ConnectedNow)?.reads)
 
     fun scannedOnTheCall(codes: List<CarCode>): CarSnapshot {
         val setup = when (snapshot) {
@@ -144,16 +165,22 @@ private val SCANNED_ON = Instant.parse("2026-12-12T05:30:00Z")
 private val SCANNED_TODAY = Instant.parse("2026-12-13T11:40:00Z")
 private val CLEARED_ON = Instant.parse("2026-12-12T18:00:00Z")
 
-private fun accord(engine: Engine?, notKnown: List<CriticalDetail>, gaps: List<CriticalGap> = emptyList()) = CarSnapshot.NotScanned(
+private fun accord(engine: Engine?, notKnown: List<CriticalDetail>, gaps: List<CriticalGap> = emptyList(), log: List<ServiceEntry> = emptyList()) = CarSnapshot.NotScanned(
     "2016 Honda Accord",
     CarSetup(
         CarDetails("HONDA", "Accord", 2016, engine, Fuel.Gasoline),
         OdometerFacts(OdometerReadings.of(OdometerReading(Miles(88_400), TOLD_ON, OdometerSource.Told)), CALL_ON),
         gaps = gaps,
         notKnown = notKnown,
+        log = log,
         quickCheckOfferDue = false,
     ),
     id = CarId("2016 Honda Accord"),
+)
+
+private val serviceLog = listOf(
+    ServiceEntry(ServiceWork.Listed(ServiceItem.BrakePads), DoneWhen.On(LocalDate(2026, 5, 2)), Miles(83_000), EntrySource.App),
+    ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 9, 14)), Miles(86_100), EntrySource.App, EntryDetails(cost = Money.ofCents(5_500))),
 )
 
 private val catalystCode = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"))
