@@ -4,6 +4,8 @@ data class CardDeck(val cards: List<CallCard>, val front: Int, val shows: Int, v
     val shown: CallCard? get() = cards.getOrNull(front)
     val webPages: List<CallCard.WebPages> get() = cards.filterIsInstance<CallCard.WebPages>()
 
+    val openReport: CallCard.Report? get() = cards.firstNotNullOfOrNull { it as? CallCard.Report }?.takeIf { it.state == ReportState.Asking || it.state == ReportState.Sending }
+
     fun showing(card: CallCard): CardDeck {
         val at = cards.indexOfFirst { it.subject == card.subject && it::class == card::class }
         val next = if (at < 0) cards + card else cards.mapIndexed { index, held -> if (index == at) card else held }
@@ -31,7 +33,14 @@ data class CardDeck(val cards: List<CallCard>, val front: Int, val shows: Int, v
 
     fun refreshed(live: LiveWindow): CardDeck = gauges { GaugeLook.of(live, it.name) }
 
-    fun ended(): CardDeck = gauges { GaugeReading.CallEnded }
+    fun withoutReport(): CardDeck {
+        val kept = cards.filterNot { it is CallCard.Report }
+        return if (kept.size == cards.size) this else copy(cards = kept, front = kept.lastIndex, shows = shows + 1)
+    }
+
+    fun ended(): CardDeck = gauges { GaugeReading.CallEnded }.let { deck ->
+        deck.copy(cards = deck.cards.map { if (it is CallCard.Report) it.callEnded() else it })
+    }
 
     private fun gauges(reading: (CallCard.Gauge) -> GaugeReading): CardDeck =
         copy(cards = cards.map { card -> if (card is CallCard.Gauge) card.copy(reading = reading(card)) else card })

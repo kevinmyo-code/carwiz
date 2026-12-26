@@ -26,7 +26,7 @@ import app.otto.voice.PastLine
 import app.otto.voice.TrainingCopy
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.check.CarCheck
-import app.otto.voice.demo.NoFeedbackBox
+import app.otto.voice.demo.NoReportServer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -54,6 +54,7 @@ class SavedPhoneDataTest {
     private val garageFile = Text()
     private val holdFile = Text()
     private val crashFile = Text()
+    private val reportsFile = Text()
     private val callsFile = Calls()
     private val callsCopy = Unreadable("damaged calls")
     private val memoryFile = Memory("""{"notes": "a shake at idle"}""")
@@ -68,19 +69,20 @@ class SavedPhoneDataTest {
     private val own = OwnFiles(listOf(EraseStep("car photos") { eraseOwn() })) { order += "debug log" }
 
     private fun TestScope.graph(): OttoGraph = phoneGraph(
-        PhoneFiles(garageFile, {}, holdFile, drives, callsFile, callsCopy, MemoryFiles(memoryFile, memoryCopy, CallDistiller { _, _, _, _ -> Distilled.Retry("test") }), crashFile),
-        BackendPorts(reachable = false, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, { KnowledgeLookup.NotMatched }),
+        PhoneFiles(garageFile, {}, holdFile, drives, callsFile, callsCopy, MemoryFiles(memoryFile, memoryCopy, CallDistiller { _, _, _, _ -> Distilled.Retry("test") }), crashFile, reportsFile),
+        BackendPorts(reachable = false, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoReportServer, NoPushServer, { KnowledgeLookup.NotMatched }),
         DebugLog { _, message -> logged += message },
     )
 
     private fun phoneOf(graph: OttoGraph) =
-        SavedPhoneData({ letGo() }, graph.carChecker::startOver, graph.heldAdapter, graph.garage, graph.callMemory, graph.callHistory, graph.drives, CrashKeeper(PendingLog(), crashFile), { order += "account" }, own) { _, message -> logged += message }
+        SavedPhoneData({ letGo() }, graph.carChecker::startOver, graph.heldAdapter, graph.garage, graph.callMemory, graph.callHistory, graph.drives, CrashKeeper(PendingLog(), crashFile), ReportOutbox(NoReportServer, reportsFile, Clock.System::now) {}, { order += "account" }, own) { _, message -> logged += message }
 
     private suspend fun OttoGraph.filled() = apply {
         garage.update { it.add(CIVIC, "Dad's Civic") }
         heldAdapter.write(NearbyAdapter("00:11", "OBDLink CX"))
         callHistory.keep(dueCall())
         crashFile.text = "a saved crash"
+        reportsFile.text = "a report that waits for a connection"
         carChecker.pick(GuestReason.Friend)
     }
 
@@ -94,6 +96,7 @@ class SavedPhoneDataTest {
         assertEquals(listOf(null, null, null), listOf(callsCopy.text, memoryFile.text, memoryCopy.text))
         assertEquals(emptyMap(), drives.texts)
         assertEquals("", crashFile.text)
+        assertEquals("", reportsFile.text)
         assertEquals(CarCheck.Asking(turn = 1), graph.carChecker.state.value)
         assertEquals(listOf("link", "account", "own", "debug log"), order)
     }

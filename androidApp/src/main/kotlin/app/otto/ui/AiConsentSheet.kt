@@ -24,6 +24,7 @@ fun AiConsentSheet(onAgree: () -> Unit, onNotNow: () -> Unit) {
     ) {
         Text(stringResource(R.string.ai_consent_lead), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
         sentTo.forEach { Text(stringResource(it), style = OttoTheme.type.body, color = OttoTheme.colors.ink) }
+        Text(stringResource(R.string.ai_consent_help_improve), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
         QuietButton(stringResource(R.string.privacy_policy), { links.openUri(PrivacyPolicy.LINK) }, Modifier.wordsAtStart())
         Text(stringResource(R.string.ai_consent_footer), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
     }

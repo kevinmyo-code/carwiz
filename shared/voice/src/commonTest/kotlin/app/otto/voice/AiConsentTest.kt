@@ -26,6 +26,11 @@ class AiConsentTest {
     }
 
     @Test
+    fun agreeingBeforeTheSheetMentionedHelpImproveOttoAsksAgain() {
+        assertFalse(AiConsent.agreed(3))
+    }
+
+    @Test
     fun agreeingToNewerWordsStillCounts() {
         assertTrue(AiConsent.agreed(AiConsent.VERSION + 1))
     }

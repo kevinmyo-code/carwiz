@@ -55,6 +55,25 @@ sealed interface CallCard {
         override val subject: String get() = pick.name
         override val ownedByCar: Boolean get() = false
     }
+
+    data class Report(val type: FeedbackType, val summary: String, val state: ReportState) : CallCard {
+        constructor(feedback: Feedback, state: ReportState) : this(feedback.type, feedback.summary.replaceFirstChar { it.titlecase() }, state)
+
+        override val subject: String get() = "report"
+        override val ownedByCar: Boolean get() = false
+
+        fun callEnded(): Report = copy(
+            state = when (state) {
+                ReportState.Asking -> ReportState.NotSent
+                ReportState.Sending -> ReportState.Saved
+                ReportState.Sent, ReportState.Saved, ReportState.NotSent -> state
+            },
+        )
+
+        companion object {
+            const val SEND_WORDS = "Send it."
+        }
+    }
 }
 
 sealed interface GaugeReading {

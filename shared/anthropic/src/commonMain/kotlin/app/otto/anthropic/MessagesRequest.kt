@@ -18,11 +18,11 @@ import kotlinx.serialization.json.putJsonObject
 object MessagesRequest {
     const val MODEL = "claude-haiku-5-5"
 
-    fun body(request: ModelRequest): JsonObject = body(PromptStart.of(request), ModelPrompt.turns(request), ModelPrompt.MAX_OUTPUT_TOKENS)
+    fun body(request: ModelRequest): JsonObject = body(PromptStart.of(request), ModelPrompt.turns(request), ModelPrompt.MAX_OUTPUT_TOKENS, request.mustCall)
 
     fun primer(start: PromptStart): JsonObject = body(start, ModelPrompt.PRIMER, ModelPrompt.PRIMER_OUTPUT_TOKENS)
 
-    private fun body(start: PromptStart, turns: List<PromptTurn>, maxTokens: Int): JsonObject = buildJsonObject {
+    private fun body(start: PromptStart, turns: List<PromptTurn>, maxTokens: Int, mustCall: OttoTool? = null): JsonObject = buildJsonObject {
         put("model", MODEL)
         put("max_tokens", maxTokens)
         putJsonArray("system") {
@@ -30,6 +30,12 @@ object MessagesRequest {
             add(MessagesJson.cached(MessagesJson.words(HaikuLines.TEXT)))
         }
         if (start.tools.isNotEmpty()) put("tools", tools(start))
+        mustCall?.let { tool ->
+            putJsonObject("tool_choice") {
+                put("type", "tool")
+                put("name", tool.toolName)
+            }
+        }
         put("messages", JsonArray(ChatMessages.of(turns, toolBlocks = start.tools.isNotEmpty()).map(MessagesJson::message)))
         put("stream", true)
         putJsonObject("thinking") { put("type", "disabled") }

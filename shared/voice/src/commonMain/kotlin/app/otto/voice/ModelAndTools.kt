@@ -58,6 +58,7 @@ class ModelAndTools(
     private var wordlessTag: ToneRead? = null
     private var cue: CueRead? = null
     private var roundWords: RoundWords? = null
+    private var reporting = false
 
     override val lookingUp: Boolean get() = background.lookingUp
 
@@ -73,6 +74,7 @@ class ModelAndTools(
 
     override fun said(words: String) {
         voidQuestions()
+        feedback.voided()
         conversation += ModelMessage.OttoSaid(words)
     }
 
@@ -82,7 +84,7 @@ class ModelAndTools(
         val live = LiveBlock.of(tools.live(), guess.text, heard)
         val cue = UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue
         val ahead = lookAhead.ahead(cue, guess.text, heard)
-        return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ottoSpoke = false, ahead))
+        return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ottoSpoke = false, ahead, reports = feedback.summarizes(userTurns + 1, guess.text)))
     }
 
     private val connectedThisTurn: Boolean
@@ -109,6 +111,7 @@ class ModelAndTools(
         confirming = null
         replyTone = null
         wordlessTag = null
+        reporting = false
         val fromUser = turn !is ModelMessage.AppNoticed
         answering = turn
         val before = conversation.toList()
@@ -120,9 +123,15 @@ class ModelAndTools(
         userSaid?.let { cards.userSaid(it, tools.onCall(), tools.units(), tools::leakMap) }
         if (fromUser) {
             control.userTurn()
-            val yes = feedback.answered(userTurns, userSaid) ?: clearCodes.answered(userTurns, userSaid)
+            val step = feedback.next(userTurns, userSaid)
+            reporting = step == ReportStep.Summarize
+            val yes = (step as? ReportStep.Send)?.yes ?: clearCodes.answered(userTurns, userSaid)
             UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> ConversationTidy.settle(asked, result, conversation) }
             if (yes != null) return@flow afterYes(yes)
+            if (step is ReportStep.Say) {
+                if (step.dropped) cards.reportDropped()
+                return@flow speak(step.line)
+            }
         }
         val toolsBack = background.tell(turn, tools.car().name)
         if (turn is ModelMessage.AppNoticed.ToolsBack && toolsBack == null) {
@@ -133,6 +142,7 @@ class ModelAndTools(
         cue?.let(timer::userCue)
         if (turn is ModelMessage.AppNoticed && turn != ModelMessage.AppNoticed.BluetoothAllowed) {
             voidQuestions()
+            feedback.voided()
             timer.liveInTurn(heardLive)
             round(1, heardLive, ToolUse.Withheld, speculation = null)
             return@flow
@@ -183,7 +193,7 @@ class ModelAndTools(
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
         var refused: String? = null
-        val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue, ottoSpokeThisTurn)()
+        val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue, ottoSpokeThisTurn, reports = reporting && round == 1)()
         val modelWords = ModelWords()
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
@@ -274,7 +284,7 @@ class ModelAndTools(
         conversation += ModelMessage.OttoSaid(text)
     }
 
-    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?, ottoSpoke: Boolean, ahead: LookUpsAhead = LookUpsAhead.None): suspend () -> ModelRequest {
+    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?, ottoSpoke: Boolean, ahead: LookUpsAhead = LookUpsAhead.None, reports: Boolean = false): suspend () -> ModelRequest {
         val car = quickCheck.seen(tools.car())
         val state = BriefState(car, tools.adapter(), tools.units(), voice())
         val knownIssues = issues.glance(car)
@@ -285,25 +295,27 @@ class ModelAndTools(
             val facts = listOfNotNull(OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone), name.facts(), today).joinToString("\n")
             val asked = conversation + ahead.messages()
             val start = PromptStart.of(state, asked)
-            ModelRequest(car, start.brief, facts, start.units, asked, live, start.tools, toolUse, cue, hardCase)
+            ModelRequest(car, start.brief, facts, start.units, asked, live, start.tools, toolUse, cue, hardCase, mustCall = OttoTool.SendFeedback.takeIf { reports && toolUse == ToolUse.Allowed && it in start.tools })
         }
     }
 
     override fun interrupted() {
         voidQuestions()
+        feedback.interrupted()
         control.userTurn()
     }
 
     private fun voidQuestions() {
         consult.interrupted()
-        feedback.interrupted()
         asking.interrupted()
     }
 
     private suspend fun FlowCollector<ReplyText>.afterYes(yes: AnsweredYes) = coroutineScope {
+        yes.card?.let(cards::reportShown)
         val running = async { yes.run() }
         checkInIfSlow({ running.await() }) { checkIn(yes.checkIn) }
         val settled = running.await()
+        settled.report?.let(cards::reportShown)
         settled.cleared?.let { cards.codesCleared(it, tools.cardOwner()) }
         ConversationTidy.settle(yes.asked, settled.result, conversation)
         speak(settled.line)
@@ -351,9 +363,12 @@ class ModelAndTools(
         if (spoken != null) {
             lastSaveAt?.let { confirmBeside(outcomes.filterIsInstance<ToolOutcome.Saved>(), carBefore, it) }
             if (spoken is ToolOutcome.ClearAsk) cards.ottoSaid(spoken.line, emitted, tools.onCall())
+            if (spoken is ToolOutcome.ReadBack) {
+                feedback.readBack(userTurns, spoken.feedback)
+                cards.reportShown(CallCard.Report(spoken.feedback, ReportState.Asking))
+            }
             speak(spoken.line)
             if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
-            if (spoken is ToolOutcome.ReadBack) feedback.readBack(userTurns, spoken.feedback)
             if (spoken is ToolOutcome.ClearAsk) clearCodes.asked(userTurns)
             if (spoken is ToolOutcome.HangUp) control.goodbyeSaid()
             return true

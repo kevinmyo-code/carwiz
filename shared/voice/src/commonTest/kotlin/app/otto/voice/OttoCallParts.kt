@@ -49,7 +49,6 @@ class OttoCallParts(
             voiceActivity = ScriptedVoice(),
             turnEndModel = FakeTurnEndModel(),
             consultant = unusedConsultant,
-            feedback = unusedFeedbackBox,
             alertCap = alertCap,
             talkLedger = talkLedger,
             accounts = accounts,

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FocusStage: View {
     let deck: ShownDeck
+    var onSendReport: () -> Void = {}
     @Environment(\.moves) private var moves
     @State private var picked: Int?
 
@@ -12,7 +13,7 @@ struct FocusStage: View {
                 ForEach(Array(deck.cards.enumerated()), id: \.offset) { index, card in
                     GeometryReader { room in
                         ScrollView {
-                            CallCardView(card: card, minHeight: room.size.height)
+                            CallCardView(card: card, minHeight: room.size.height, onSendReport: onSendReport)
                         }
                     }
                     .tag(index)

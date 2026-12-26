@@ -107,6 +107,16 @@ class ReportIssueSheetTest {
     }
 
     @Test
+    fun aReportSavedForLaterSaysItIsSavedAndNotSent() {
+        answers += FeedbackSent.Saved
+        show()
+        typeIt("It froze")
+        compose.onNodeWithText("Send").performClick()
+        compose.onNodeWithText("Otto sends it when you're back online.").assertExists()
+        compose.onNodeWithText("Sent. Thanks.").assertDoesNotExist()
+    }
+
+    @Test
     fun whileSendingTheSheetCannotBeCancelled() {
         hold = CompletableDeferred()
         answers += FeedbackSent.Sent

@@ -49,7 +49,7 @@ class TypedOverReplyTest {
         val call = OttoCall(
             mode,
             CallAudio(Microphone { emptyFlow() }, FakeSpeaker(clock), FakeAudioRouting(), MutableStateFlow(CallHold.Released)),
-            VoiceVendors(FakeSpeechToText(clock), model, FakeTextToSpeech(clock), ScriptedVoice(), FakeTurnEndModel(), unusedConsultant, unusedFeedbackBox),
+            VoiceVendors(FakeSpeechToText(clock), model, FakeTextToSpeech(clock), ScriptedVoice(), FakeTurnEndModel(), unusedConsultant),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(snapshot = gtiWithACatalystCode),
             noGuestReads,

@@ -17,7 +17,7 @@ import app.otto.voice.ConsultReply
 import app.otto.voice.ConsultRequest
 import app.otto.voice.ConsultWhy
 import app.otto.voice.Feedback
-import app.otto.voice.FeedbackSent
+import app.otto.voice.ReportPost
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelLink
@@ -128,28 +128,16 @@ class DirectVoiceTest {
     }
 
     @Test
-    fun feedbackGoesToTheBackendAndSaysWhichPhoneSentIt() = runTest {
+    fun aReportGoesToTheFeedbackEndpointAndSaysWhichPhoneSentIt() = runTest {
         for (platform in Platform.entries) {
             answers += HttpAnswer(201, "")
 
-            val outcome = vendors(platform).feedback.send(Feedback.Suggestion("Show the oil life.", "I wish it showed oil life"))
+            val outcome = direct(platform).reports.post("report-1", Feedback.Problem("It froze.", "It froze.", turnMarks = emptyList()))
 
-            assertEquals(FeedbackSent.Sent, outcome, "$platform")
-            assertEquals(HttpMethod.Post to "https://otto.test/feedback", sent.last().let { it.method to it.url }, "$platform")
-            assertContains(checkNotNull(sent.last().json), "\"${platform.wire}\"", message = "$platform")
-        }
-    }
-
-    @Test
-    fun aTypedReportGoesToTheSameFeedbackEndpointAsTheCalls() = runTest {
-        for (platform in Platform.entries) {
-            answers += HttpAnswer(201, "")
-
-            val outcome = direct(platform).feedback.send(Feedback.Problem("It froze.", "It froze.", turnMarks = emptyList()))
-
-            assertEquals(FeedbackSent.Sent, outcome, "$platform")
+            assertEquals(ReportPost.Kept, outcome, "$platform")
             assertEquals(HttpMethod.Post to "https://otto.test/feedback", sent.last().let { it.method to it.url }, "$platform")
             assertContains(checkNotNull(sent.last().json), "\"turn_marks\":[]", message = "$platform")
+            assertContains(checkNotNull(sent.last().json), "\"${platform.wire}\"", message = "$platform")
         }
     }
 

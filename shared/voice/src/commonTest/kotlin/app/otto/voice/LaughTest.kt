@@ -24,7 +24,7 @@ class LaughTest {
         val call = OttoCall(
             AudioMode.Speaker,
             CallAudio(Microphone { emptyFlow() }, FakeSpeaker(clock), FakeAudioRouting(), MutableStateFlow(CallHold.Released)),
-            VoiceVendors(FakeSpeechToText(clock), model, textToSpeech, ScriptedVoice(), FakeTurnEndModel(), unusedConsultant, unusedFeedbackBox),
+            VoiceVendors(FakeSpeechToText(clock), model, textToSpeech, ScriptedVoice(), FakeTurnEndModel(), unusedConsultant),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(mapOf("read_freeze_frame" to "none"), takesMs = toolMs, snapshot = gtiWithACatalystCode),
             noGuestReads,

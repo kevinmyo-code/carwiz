@@ -39,6 +39,7 @@ import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.ReportOutbox
 import app.otto.graph.PhoneSync
 import app.otto.graph.SyncPorts
 import app.otto.graph.UpdatePorts
@@ -183,7 +184,7 @@ open class OttoApplication : Application(), BackgroundHost {
         val memory = if (reachesBackend) MemoryFolder(filesDir, memoryWork).let { MemoryFiles(it.memory, it.unreadable, vendorWiring.callDistiller(this, log)) } else null
         OttoGraph(
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
-            PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
+            PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json")), FileText(File(filesDir, "${ReportOutbox.FOLDER}/${ReportOutbox.FILE}"))),
             radio,
             AndroidPhoneSetup(this) { appUpdates.waiting },
             BuildConfig.VERSION_NAME,
@@ -193,7 +194,7 @@ open class OttoApplication : Application(), BackgroundHost {
                 vendorWiring.transcriptUploads(this),
                 vendorWiring.outcomeUploads(this),
                 vendorWiring.logUploads(this),
-                vendorWiring.feedback(this),
+                vendorWiring.reports(this),
                 vendorWiring.pushRegistrations(this),
                 vehicleKnowledge,
             ),

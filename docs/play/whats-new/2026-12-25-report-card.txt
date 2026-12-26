@@ -1,0 +1,1 @@
+Report an issue on a call and Otto shows what he'll send, so you can tap Send or just say yes.

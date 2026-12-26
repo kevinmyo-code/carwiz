@@ -51,7 +51,7 @@ import app.otto.sync.SyncServer
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
-import app.otto.voice.demo.NoFeedbackBox
+import app.otto.voice.demo.NoReportServer
 import app.otto.voice.demo.SilentTextToSpeech
 import app.otto.voice.turn.SileroVoiceActivity
 import app.otto.voice.turn.SmartTurnEnd
@@ -151,7 +151,7 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
             NoBackendKnowledge
         }
 
-    fun feedback(context: Context): FeedbackBox = if (backend != null) directVoice(context, backend).feedback else NoFeedbackBox
+    fun reports(context: Context): ReportServer = if (backend != null) directVoice(context, backend).reports else NoReportServer
 
     fun speechPreconnect(context: Context, agreedToAi: () -> Boolean): SpeechPreconnect =
         if (backend == null) SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) } else directVoice(context, backend).preconnect(agreedToAi)
@@ -176,7 +176,7 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
         log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN} turn_over=${TurnModels.TURN_ONE}")
         if (backend == null) {
             log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
-            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox, turnListener = TurnOneListener(turnModels.turnOne))
+            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, turnListener = TurnOneListener(turnModels.turnOne))
         }
         log.write("voice route=backend url=$backend")
         return directVoice(context, backend).vendors(turnModels, voice, log)

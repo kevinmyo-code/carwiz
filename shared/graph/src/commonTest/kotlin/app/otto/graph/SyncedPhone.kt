@@ -51,7 +51,7 @@ import app.otto.voice.ProfileAnswer
 import app.otto.voice.Remembered
 import app.otto.voice.TranscriptLine
 import app.otto.voice.VoiceLog
-import app.otto.voice.demo.NoFeedbackBox
+import app.otto.voice.demo.NoReportServer
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -88,8 +88,8 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
     }
     private val memory = MemoryFiles(Memory(), Unreadable(), distiller).takeIf { remembers }
     private val graph = test.phoneGraph(
-        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
-        BackendPorts(reachable = false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, { KnowledgeLookup.NotMatched }),
+        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text(), Text()),
+        BackendPorts(reachable = false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoReportServer, NoPushServer, { KnowledgeLookup.NotMatched }),
         appShown = appShown,
         removeCarPhoto = photosRemoved::add,
     )
