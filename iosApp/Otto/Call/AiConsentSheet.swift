@@ -21,6 +21,8 @@ struct AiConsentSheet: View {
                 OttoText(line, .body)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            OttoText(Words.aiConsentHelpImprove, .body)
+                .fixedSize(horizontal: false, vertical: true)
             TextButton(text: Words.privacyPolicy) { openPrivacyPolicy(openURL) }
                 .padding(.leading, -OttoSpace.row)
             OttoText(Words.aiConsentFooter, .small, color: OttoColors.muted)

@@ -65,9 +65,16 @@ class AiConsentShotsTest {
     }
 
     @Test
+    fun theSheetSaysHelpImproveOttoIsOnAndWhereToTurnItOff() {
+        show(dark = false)
+        compose.onNodeWithText("Unless you turn off Help improve Otto in Settings, we get call text, car data, and logs.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     @Config(qualifiers = "w360dp-h728dp-xhdpi")
     fun thePrivacyPolicyIsInSightOnACommonPhone() {
         show(dark = false)
+        compose.activity.screenWithSheet("agree-common-phone")
         val link = compose.onNodeWithText("Privacy policy").getUnclippedBoundsInRoot()
         val buttons = compose.onNodeWithText("Agree and continue").getUnclippedBoundsInRoot()
         assertTrue(link.bottom <= buttons.top, "the link ends at ${link.bottom}, the buttons start at ${buttons.top}")
