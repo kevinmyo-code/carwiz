@@ -2,7 +2,7 @@ package app.otto.voice
 
 object AiConsent {
     const val NEVER = 0
-    const val VERSION = 3
+    const val VERSION = 4
 
     fun agreed(version: Int): Boolean = version >= VERSION
 }
