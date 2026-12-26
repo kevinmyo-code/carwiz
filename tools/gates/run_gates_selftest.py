@@ -229,6 +229,26 @@ def check_tool_call_count_wants_the_exact_number_of_calls(fail):
             fail(f"tool_call_count {bad!r} gave exit {code}: {out}")
 
 
+def check_tool_args_reads_what_the_call_sent(fail):
+    def asked(args):
+        return "Switch to my F-150.", {"tool_args": args}, None
+    gates = {"OK": asked({"manage_car": {"action": "^switch$", "car": "(?i)f-?150", "sure": "^true$", "name": "^$"}}),
+             "WRONG": asked({"manage_car": {"action": "^delete$"}}), "LEFT_OUT": asked({"manage_car": {"vin": "."}}),
+             "SENT": asked({"manage_car": {"car": "^$"}}), "NOT_CALLED": asked({"forget": {"what": "note"}})}
+    bodies, cases, props = workspace(gates)
+    for service in ([], ["--stand-in"]):
+        code, out = run(["--runs", "1", "--properties", str(props), *service], bodies, cases)
+        want = ["OK run 1/1 PASS", "WRONG run 1/1 FAIL called manage_car with", "LEFT_OUT run 1/1 FAIL called manage_car with",
+                "SENT run 1/1 FAIL called manage_car with", "NOT_CALLED run 1/1 FAIL did not call forget"]
+        if code != 1 or any(line not in out for line in want):
+            fail(f"tool_args gave exit {code} with {service}: {out}")
+    for bad in ({}, {"manage_car": {}}, ["manage_car"], {"manage_car": {"car": "("}}, {"manage_car": {"car": 150}}):
+        (cases / "OK.json").write_text(json.dumps({"name": "OK", "expect": {"tool_args": bad}}))
+        code, out = run(["--case", "OK", "--properties", str(props)], bodies, cases)
+        if code != 2 or "tool_args" not in out:
+            fail(f"tool_args {bad!r} gave exit {code}: {out}")
+
+
 def check_max_words_counts_the_words_after_the_tone_tag(fail):
     gates = {"W8": ("Is a RAV4 reliable?", {"max_words": 8}, None), "W7": ("Is a RAV4 reliable?", {"max_words": 7}, None)}
     bodies, cases, props = workspace(gates)
@@ -323,9 +343,9 @@ def check_out_keeps_every_reply_in_full(fail):
         fail(f"--out changed the exit code or what is printed (exit {code}): {out!r} against {without!r}")
     said = ("About 198 \u00b0F, which is normal for a warm engine. It has held there since you started it,\n"
             "so the thermostat and the fan are doing their job.")
-    hot = {"case": "K1", "passed": True, "why": None, "tone": "steady", "calls": [], "words": 28, "reply": said}
+    hot = {"case": "K1", "passed": True, "why": None, "tone": "steady", "calls": [], "args": [], "words": 28, "reply": said}
     recall = {"case": "K2", "passed": False, "why": "called look_up_known_issues", "tone": "none",
-              "calls": ["look_up_known_issues"], "words": 0, "reply": ""}
+              "calls": ["look_up_known_issues"], "args": [{}], "words": 0, "reply": ""}
     want = [{**hot, "run": 1}, {**hot, "run": 2}, {**recall, "run": 1}, {**recall, "run": 2}]
     if kept(out_file) != want:
         fail(f"the kept lines are wrong: {kept(out_file)}")
@@ -417,7 +437,7 @@ def main() -> int:
               check_stand_in_asks_bedrock_with_its_own_request, check_a_refusal_with_no_words_fails_and_is_paid_for, check_a_dump_from_before_the_move_is_not_sent,
               check_the_key_is_never_printed, check_the_key_can_come_from_the_environment, check_only_https_carries_the_key,
               check_setup_problems_stop_in_one_line, check_no_request_without_the_spend_flag, check_min_passes_sets_the_threshold, check_tool_call_count_wants_the_exact_number_of_calls,
-              check_max_words_counts_the_words_after_the_tone_tag, check_the_seed_cases_are_valid, check_ab_interleaves_and_reports_the_difference,
+              check_tool_args_reads_what_the_call_sent, check_max_words_counts_the_words_after_the_tone_tag, check_the_seed_cases_are_valid, check_ab_interleaves_and_reports_the_difference,
               check_ab_skips_cases_with_the_same_request, check_the_cap_stops_the_run, check_out_keeps_every_reply_in_full,
               check_out_is_written_as_each_run_ends, check_out_never_overwrites_a_file, check_ab_lines_say_which_side,
               check_a_busy_answer_is_asked_again]

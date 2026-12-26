@@ -42,6 +42,7 @@ import services
 import spend_approval
 from line import Line, Refused, Timed
 from models import CONTROL, MODELS, Model
+from services import Call
 
 QUESTIONS = Path(__file__).with_name("questions.json")
 CALL = "M3"
@@ -133,9 +134,10 @@ class Bench:
                     self.failed(line, gate["name"], e)
                     continue
                 tone, words = run_gates.tone_of(timed.text)
-                why = run_gates.failed(gate["expect"], words, tone, timed.calls)
+                calls = [Call(name, {}) for name in timed.calls]
+                why = run_gates.failed(gate["expect"], words, tone, calls)
                 self.passed[line.model.name][gate["name"]] = why is None
-                print(run_gates.run_line(f"{gate['name']} {line.model.name}", 1, 1, why, words, tone, timed.calls), flush=True)
+                print(run_gates.run_line(f"{gate['name']} {line.model.name}", 1, 1, why, words, tone, calls), flush=True)
 
 
 def middle(values: list[float]) -> str:
@@ -228,6 +230,9 @@ def main(argv: list[str], models: dict[str, Model] = MODELS) -> int:
 
     kind = ANSWERS if args.answers else SPEED
     gates = run_gates.load(run_gates.BODIES, run_gates.CASES, args.case if args.answers else [CALL], services.BEDROCK, "")
+    if unread := [gate["name"] for gate in gates if "tool_args" in gate["expect"]]:
+        print(f"skipped, because this bench reads no tool arguments: {', '.join(unread)}")
+        gates = [gate for gate in gates if gate["name"] not in unread]
     if args.brief:
         lines = args.brief.read_text(encoding="utf-8-sig").strip()
         gates = [{**gate, "body": with_brief(gate["body"], lines)} for gate in gates]
