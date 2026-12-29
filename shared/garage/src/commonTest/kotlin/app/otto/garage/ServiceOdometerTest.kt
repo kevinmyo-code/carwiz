@@ -129,6 +129,32 @@ class ServiceOdometerTest {
     }
 
     @Test
+    fun aMistypedMileageIsStillCorrectedOrTakenBackAfterTheDayIsCorrected() {
+        val typo = service(52_000)
+        val onItsDay = service(52_000, daysAgo(1))
+        val edited = parked.read(48_000, now - 5.days).log(typo).edit(typo, onItsDay)
+        assertEquals(told(52_000, Instant.parse("2026-12-22T06:00:00Z")), edited.odometer)
+        assertEquals(Miles(48_200), edited.edit(onItsDay, service(48_200, daysAgo(1))).odometer?.miles)
+        assertEquals(told(48_000, now - 5.days), edited.delete(onItsDay).odometer)
+    }
+
+    @Test
+    fun aServiceMovedToADayBeforeTheLastReadingGivesTheOdometerBack() {
+        val oil = service(48_310)
+        val read = parked.read(48_000, now - 2.days)
+        assertEquals(read.odometer, read.log(oil).edit(oil, service(48_310, daysAgo(10))).odometer)
+    }
+
+    @Test
+    fun correctingTheDayAndTheMileageAtOnceKeepsTheReadingFromBefore() {
+        val typo = service(52_000)
+        val right = service(48_200, daysAgo(1))
+        val edited = parked.read(48_000, now - 5.days).log(typo).edit(typo, right)
+        assertEquals(Miles(48_200), edited.odometer?.miles)
+        assertEquals(told(48_000, now - 5.days), edited.delete(right).odometer)
+    }
+
+    @Test
     fun deletingAServiceLeavesAReadingThatCameFromElsewhere() {
         val oil = service(48_310)
         val read = parked.log(oil).read(48_400, now + 1.hours)

@@ -25,6 +25,7 @@ internal fun SavedCar.odometerCorrectedBy(was: ServiceEntry, entry: ServiceEntry
     if (entry.mileage == was.mileage && entry.done == was.done) return this
     val miles = entry.mileage
     val cameFromEntry = readingFrom(was, zone)
+    if (cameFromEntry != null && miles != null && entry.done != was.done && odometers.beforeService != null) return odometerUndoneBy(was, now, zone)
     if (cameFromEntry == null || miles == null || miles == was.mileage) return odometerMovedBy(entry, now, zone)
     return if (checkOdometer(miles, last = null, now) == OdometerCheck.Plausible) withOdometers(odometers.correctedByService(cameFromEntry.copy(miles = miles))) else this
 }
