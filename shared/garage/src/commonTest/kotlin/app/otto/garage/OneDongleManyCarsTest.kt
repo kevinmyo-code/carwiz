@@ -76,7 +76,7 @@ class OneDongleManyCarsTest {
         advanceTimeBy(12.minutes)
         assertEquals(setOf("P0420"), garage.codes(added))
         assertEquals(setOf("P0133"), garage.codes(moose))
-        assertEquals(emptyList(), garage.drives(added))
+        assertTrue(garage.drives(added).single().ended < garage.drives(moose).single().started)
     }
 
     @Test

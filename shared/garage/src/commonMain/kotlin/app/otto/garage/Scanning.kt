@@ -148,7 +148,7 @@ class Scanning(
             when (val received = before.receive(offer.scan, target = null)) {
                 is Received.Saved -> received.garage to received.car
                 is Received.UnknownCar -> newId().let { before.addScanned(it, givenNameOrUnnamed(name), offer.vin, offer.scan) to it }
-            }.let { (after, car) -> after.correcting(guessesOf(offer), offer.vin) to car }
+            }
         }
         log("added car ${id.value}")
         nameUnlessMoved(offer, id)
@@ -168,11 +168,9 @@ class Scanning(
         if (onAdapter.isStillIn(offer)) onAdapter.named(car) else log("the adapter left the car of this offer, so the open link keeps its own car")
     }
 
-    private fun guessesOf(offer: ScanState.NewCar): List<VinGuess> = if (onAdapter.isStillIn(offer)) onAdapter.guesses else emptyList()
-
     suspend fun notMine(): ReadEnd.Looked? {
         val offer = turn.withLock { (current.value as? ScanState.NewCar)?.also { current.value = ScanState.Idle } } ?: return null
-        if (onAdapter.isStillIn(offer)) onAdapter.readAsGuest(offer.vin)
+        if (onAdapter.isStillIn(offer)) onAdapter.readAsGuest(offer.vin) else onAdapter.forgetWaiting(offer.vin)
         garage.update(Garage::selectAnotherCar)
         log("new car offer kept out of the garage for a guest call")
         return looked(offer.scan)
@@ -320,11 +318,10 @@ class Scanning(
         garage.editUnlessErasedSince(mark) { it.rememberAdapter(adapter.address, profile) to Unit } != null
 
     private suspend fun file(scan: Scan, target: CarId?, mark: EraseMark = garage.eraseMark(), offer: ScanState.NewCar? = null, prepare: (Garage) -> Garage = { it }): ReadEnd {
-        val guesses = if (offer == null) onAdapter.guesses else guessesOf(offer)
         val received = garage.editUnlessErasedSince(mark) { before ->
             val garage = prepare(before)
             when (val result = garage.receive(scan, target?.let(FilingTarget::UserPicked))) {
-                is Received.Saved -> result.garage.correcting(guesses, scan.vin) to result
+                is Received.Saved -> (if (offer == null) result.garage.correcting(onAdapter.guesses, scan.vin) else result.garage) to result
                 is Received.UnknownCar -> garage to result
             }
         } ?: return fail(ScanProblem.LinkLost, target)

@@ -215,7 +215,7 @@ internal class DriveRecordingTest : WatchedDriveTest() {
         onAdapter.answered(Reading.Read(corollaVin))
         assertEquals(DriveCar.Sure(corolla), onAdapter.driveCar())
         onAdapter.answered(Reading.Read(civicVin))
-        assertEquals(DriveCar.NotInGarage, onAdapter.driveCar())
+        assertEquals(DriveCar.New(civicVin), onAdapter.driveCar())
     }
 
     @Test
