@@ -11,6 +11,9 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
     private val shown = mutableListOf<String?>()
     private val finals = mutableListOf<Deferred<Result<String>>>()
 
+    var due = false
+        private set
+
     fun saying(text: String) {
         if (shown.isEmpty()) shown += text else shown[shown.lastIndex] = text
         lines.userSaying(joined(shown))
@@ -23,6 +26,7 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
     fun guess(): ModelMessage.UserSaid? = joined(shown).takeIf { it.isNotBlank() }?.let(ModelMessage::UserSaid)
 
     fun paused(scope: CoroutineScope, guessed: (ModelMessage.UserSaid) -> Unit, finalText: suspend (interimSeen: () -> Boolean, soFar: (String) -> Unit) -> String) {
+        due = true
         if (shown.isEmpty()) shown += null
         val part = shown.lastIndex
         finals += scope.async {
@@ -48,6 +52,7 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
     }
 
     fun resumed(stillUnasked: Boolean) {
+        due = false
         if (!stillUnasked) forget()
         if (shown.isNotEmpty()) shown += null
     }
@@ -70,6 +75,10 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
 
     fun asked() = clear()
 
+    fun waitsForOttoToFinish() {
+        due = false
+    }
+
     fun wentBy(): ModelMessage.UserSaid {
         wordsSoFar.userSpoke()
         return ModelMessage.UserSaid(joined(shown)).also { clear() }
@@ -81,6 +90,7 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
     }
 
     private fun clear() {
+        due = false
         lines.userDone()
         shown.clear()
         finals.clear()
