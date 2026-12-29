@@ -45,12 +45,18 @@ internal object ServiceTalk {
     private fun lookedBack(words: String, items: Set<ServiceItem>, log: List<ServiceEntry>): List<ServiceEntry> {
         val newest = log.sortedByDescending { it.done.roughly }
         if (items.isNotEmpty()) return items.mapNotNull { item -> newest.firstOrNull { it.listedItem == item } }
-        val said = tellingWords(words)
-        return listOfNotNull(newest.firstOrNull { entry -> (entry.work as? ServiceWork.Described)?.let { tellingWords(it.text).any(said::contains) } == true })
+        val said = wordsOf(words)
+        val likest = newest.map { it to shared(said, it) }.filter { (_, shared) -> shared.any(::tells) }
+            .maxWithOrNull(compareBy({ (_, shared) -> shared.count(::tells) }, { (_, shared) -> shared.size }))
+        return listOfNotNull(likest?.first)
     }
 
-    private fun tellingWords(text: String): Set<String> =
-        WORD.findAll(text.lowercase()).map { LocalWords.standard(it.value) }.filter { it.length >= SHORTEST_WORD && it !in TOO_COMMON }.toSet()
+    private fun shared(said: Set<String>, entry: ServiceEntry): Set<String> =
+        (entry.work as? ServiceWork.Described)?.let { wordsOf(it.text).intersect(said) }.orEmpty()
+
+    private fun wordsOf(text: String): Set<String> = WORD.findAll(text.lowercase()).map { LocalWords.standard(it.value) }.toSet()
+
+    private fun tells(word: String): Boolean = word.length >= SHORTEST_WORD && word !in TOO_COMMON
 
     private fun words(pattern: String) = Regex("\\b($pattern)\\b", RegexOption.IGNORE_CASE)
 

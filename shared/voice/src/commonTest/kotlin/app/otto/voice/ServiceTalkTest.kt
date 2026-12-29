@@ -37,6 +37,21 @@ class ServiceTalkTest {
     }
 
     @Test
+    fun theLogbookLightsTheServiceThatSharesTheMostWordsNotTheNewestThatSharesOne() {
+        fun work(text: String, day: String) = ServiceEntry(checkNotNull(ServiceWork.Described.of(text)), DoneWhen.On(LocalDate.parse(day)), null, EntrySource.Call)
+        val transmission = work("Changed the transmission fluid", "2024-05-01")
+        val airFilter = work("Replaced the engine air filter", "2025-05-01")
+        val cabinFilter = work("Replaced the cabin filter", "2026-09-01")
+        val brakeFluid = work("Flushed the brake fluid", "2026-10-01")
+        val olderBrakeFluid = work("Flushed the brake fluid", "2023-10-01")
+        val logged = car.copy(setup = car.setup.copy(log = listOf(transmission, airFilter, cabinFilter, brakeFluid, olderBrakeFluid)))
+        val lit = listOf("transmission fluid", "engine air filter", "brake fluid").map { asked ->
+            (ServiceTalk.asked("When did I last change the $asked?", logged, Units.UsCustomary) as CallCard.ServiceHistory).let { it.entries.take(it.lit) }
+        }
+        assertEquals(listOf(listOf(transmission), listOf(airFilter), listOf(brakeFluid)), lit)
+    }
+
+    @Test
     fun askingWhatIsComingUpShowsUpcomingService() {
         assertEquals(upcoming(oilDue, tiresDue, padsDue, lit = 0), asked("What's due next?"))
         assertEquals(upcoming(oilDue, tiresDue, padsDue, lit = 0), asked("Is any maintenance coming up?"))
