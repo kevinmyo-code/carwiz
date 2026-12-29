@@ -173,7 +173,7 @@ sealed interface Route {
         private const val TAKE_CAR = "take-car:"
         private val savedNames: Map<String, Route> = mapOf("home" to Home, "add-car" to AddCar, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls, "notices" to Notices)
 
-        val Saver: Saver<Route, String> = Saver(save = { saved(it) }, restore = { restored(it) })
+        val Saver: Saver<Route, String> = Saver(save = { saved(it) }, restore = { reopened(it) })
 
         fun saved(route: Route): String = when (route) {
             is Car -> CAR + route.id.value
@@ -201,6 +201,8 @@ sealed interface Route {
             is TakeCar -> TAKE_CAR + saved(route.back)
             else -> savedNames.entries.first { it.value == route }.key
         }
+
+        private fun reopened(saved: String): Route = runCatching { restored(saved) }.getOrNull() ?: Home
 
         private fun restored(saved: String): Route? = when {
             saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
