@@ -274,7 +274,7 @@ class Scanning(
 
     private fun ScanState.givesWayTo(offer: ScanState.NewCar): Boolean = when (this) {
         ScanState.Idle, is ScanState.Found, is ScanState.Failed -> true
-        is ScanState.NewCar -> (vin == null || visit != offer.visit) && vin != offer.vin
+        is ScanState.NewCar -> if (visit == offer.visit) vin == null && offer.vin != null else vin == null || vin != offer.vin
         is ScanState.Searching, is ScanState.Seen, is ScanState.ReadingCar -> false
     }
 

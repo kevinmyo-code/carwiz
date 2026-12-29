@@ -50,6 +50,20 @@ class OneDongleManyCarsTest {
     }
 
     @Test
+    fun aSecondCarWithoutAVinTakesThePlaceOfTheFirstOnesQuestion() = runTest {
+        val garage = DongleGarage(this) { add(moose, "Moose").add(s13, "S13").add(truck, "Truck", civicVin) }
+        garage.plug(dongle, truckAnswers)
+        val watch = garage.watch()
+        watch.scanning.read(dongle, truck)
+        garage.move(dongle, carWithoutVin, wait = 12.minutes)
+        assertNull(assertIs<ScanState.NewCar>(watch.scanning.state.value).vin)
+        garage.move(dongle, carWithoutVin + ("03" to "43010500"), wait = 12.minutes)
+        watch.scanning.claim(s13)
+        assertEquals(setOf("P0500"), garage.codes(s13))
+        assertEquals(emptySet(), garage.codes(moose))
+    }
+
+    @Test
     fun aNewCarNamedAfterTheDongleLeftItKeepsTheNextCarsReads() = runTest {
         val garage = DongleGarage(this) { add(moose, "Moose") }
         garage.plug(dongle, truckAnswers)
