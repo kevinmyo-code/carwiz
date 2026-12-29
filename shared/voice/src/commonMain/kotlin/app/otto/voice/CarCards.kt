@@ -57,17 +57,24 @@ internal object CarCards {
             car.details.engine?.let { CardLine.Fact("Engine", titled(SavedDetailWords.engineWords(it))) },
             car.details.fuel?.let { CardLine.Fact("Fuel", titled(CarSetupFacts.fuelWords.getValue(it))) },
             car.miles?.let { CardLine.Fact("Odometer", SaidDistance(units.distance.fromMiles(it), units.distance).spoken) },
-            codesRead(car)?.let(::codesLine),
+            codesRead(car)?.let { codesLine(it, notRead(car)) },
         )
         return CallCard.Facts(FactTopic.Car, title, lines)
     }
 
-    private fun codesLine(codes: List<CarCode>) = CardLine.Fact("Trouble codes", codes.joinToString { it.code }.ifEmpty { "None" })
+    private fun codesLine(codes: List<CarCode>, notRead: List<String> = emptyList()) =
+        CardLine.Fact("Trouble codes", codes.joinToString { it.code }.ifEmpty { if (ScanPart.missesCodes(notRead)) "Not fully read" else "None" })
 
     private fun codesRead(car: CarSnapshot): List<CarCode>? = when (car) {
         is CarSnapshot.Scanned -> car.codes
         is CarSnapshot.Guest -> car.guest.scan?.codes
         CarSnapshot.NoCar, is CarSnapshot.NotScanned -> null
+    }
+
+    private fun notRead(car: CarSnapshot): List<String> = when (car) {
+        is CarSnapshot.Scanned -> car.notRead
+        is CarSnapshot.Guest -> car.guest.scan?.notRead.orEmpty()
+        CarSnapshot.NoCar, is CarSnapshot.NotScanned -> emptyList()
     }
 
     private fun scan(car: CarSnapshot) = when (car) {

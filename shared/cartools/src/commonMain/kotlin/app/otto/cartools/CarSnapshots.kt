@@ -31,6 +31,7 @@ import app.otto.voice.RepairDone
 import app.otto.voice.MeaningSource
 import app.otto.voice.OdometerFacts
 import app.otto.voice.SavedFrame
+import app.otto.voice.ScanPart
 import kotlin.time.Instant
 
 fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
@@ -93,8 +94,8 @@ private fun CarScan.cleared(code: DtcCode): Boolean = stored is Reading.Read && 
 
 internal fun CarScan.notRead(): List<String> = listOf(
     "VIN" to vin,
-    "stored codes" to stored,
-    "pending codes" to pending,
+    ScanPart.STORED_CODES to stored,
+    ScanPart.PENDING_CODES to pending,
     "permanent codes" to permanent,
     "readiness monitors" to readiness,
 ).mapNotNull { (name, reading) -> (reading as? Reading.NotRead)?.let { name to reason(it) } }

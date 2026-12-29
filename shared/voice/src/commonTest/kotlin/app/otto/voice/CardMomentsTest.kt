@@ -75,6 +75,16 @@ class CardMomentsTest {
     }
 
     @Test
+    fun theCarCardSaysNoneOnlyWhenTheStoredAndThePendingCodesWereRead() {
+        fun codes(car: CarSnapshot) = (CarCards.ofCar(car, Units.UsCustomary) as CallCard.Facts).lines.last()
+        val clean = gtiWithACatalystCode.copy(codes = emptyList())
+        assertEquals(CardLine.Fact("Trouble codes", "None"), codes(clean))
+        assertEquals(CardLine.Fact("Trouble codes", "None"), codes(clean.copy(notRead = listOf("permanent codes (no data)"))))
+        assertEquals(CardLine.Fact("Trouble codes", "Not fully read"), codes(clean.copy(notRead = listOf("VIN, pending codes (no data)"))))
+        assertEquals(CardLine.Fact("Trouble codes", "P0420"), codes(gtiWithACatalystCode.copy(notRead = listOf("pending codes (no data)"))))
+    }
+
+    @Test
     fun ottoNamingZeroRpmBringsUpTheEngineSpeedOnceItIsHeard() = runTest {
         val tools = FakeCarTools(snapshot = gti, window = still)
         val why = ModelMessage.UserSaid("It cranks but won't start.")
