@@ -61,11 +61,11 @@ internal fun Garage.isGone(lastRead: CarId?): Boolean = lastRead != null && car(
 
 internal fun Garage.givesNoVin(car: CarId): Boolean = car(car)?.let {
     val answer = it.vinAnswer()
-    it.vin == null || answer == Reading.NotRead.NoData || answer == null && (it.details.year ?: EVERY_CAR_GIVES_ITS_VIN_FROM) < EVERY_CAR_GIVES_ITS_VIN_FROM
+    it.ownVin == null || answer == Reading.NotRead.NoData || answer == null && (it.details.year ?: EVERY_CAR_GIVES_ITS_VIN_FROM) < EVERY_CAR_GIVES_ITS_VIN_FROM
 } == true
 
 internal fun Garage.mustGiveItsVin(car: CarId): Boolean =
-    gaveItsVin(car) || car(car)?.let { it.vin != null && !givesNoVin(car) && (it.details.year != null || cars.any { other -> givesNoVin(other.id) }) } == true
+    gaveItsVin(car) || car(car)?.let { it.ownVin != null && !givesNoVin(car) && (it.details.year != null || cars.any { other -> givesNoVin(other.id) }) } == true
 
 internal fun Garage.onlyCarWithNoVin(): SavedCar? = cars.singleOrNull { givesNoVin(it.id) }
 
@@ -76,4 +76,5 @@ private fun Garage.carThatGivesNoVin(lastRead: CarId?): CarId? =
 
 private const val EVERY_CAR_GIVES_ITS_VIN_FROM = 2008
 
-private fun SavedCar.vinAnswer(): Reading<Vin>? = scans.map { it.reads.vin }.lastOrNull { it is Reading.Read || it == Reading.NotRead.NoData }
+private fun SavedCar.vinAnswer(): Reading<Vin>? =
+    scans.filterNot { holdsAnotherCarsVin && it.vin == vin }.map { it.reads.vin }.lastOrNull { it is Reading.Read || it == Reading.NotRead.NoData }
