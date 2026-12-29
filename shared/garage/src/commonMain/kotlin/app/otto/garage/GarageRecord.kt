@@ -43,6 +43,7 @@ internal data class GarageRecord(
     val introduced: Boolean,
     val user: UserNameRecord? = null,
     val sync: SyncMarks? = null,
+    val handovers: List<HandoverRecord>? = null,
 ) {
     fun garage() = Garage(
         cars.map(CarRecord::car),
@@ -50,6 +51,7 @@ internal data class GarageRecord(
         adapters.mapValues { it.value.profile() },
         introduced,
         user?.name() ?: UserName.NotAsked,
+        handovers.orEmpty().map(HandoverRecord::handover),
     )
 
     companion object {
@@ -60,6 +62,7 @@ internal data class GarageRecord(
             garage.introduced,
             UserNameRecord.of(garage.userName),
             marks,
+            garage.handovers.map(HandoverRecord::of).ifEmpty { null },
         )
     }
 }
@@ -97,6 +100,7 @@ private class LooseGarageRecord(
     val introduced: JsonElement = JsonNull,
     val user: JsonElement = JsonNull,
     val sync: JsonElement = JsonNull,
+    val handovers: JsonElement = JsonNull,
 )
 
 internal fun Json.decodeGarage(text: String): DecodedGarage {
@@ -116,8 +120,9 @@ internal fun Json.decodeGarage(text: String): DecodedGarage {
     val introduced = optional("introduction", loose.introduced, Boolean.serializer().nullable, synced = true) ?: loose.cars.isNotEmpty()
     val user = optional("user name", loose.user, UserNameRecord.serializer().nullable)
     val marks = optional("sync marks", loose.sync, SyncMarks.serializer().nullable) ?: loose.sync.ownerOfUnreadableMarks()
+    val handovers = optional("drives to move", loose.handovers, ListSerializer(HandoverRecord.serializer()).nullable)
     dropped += loose.cars.flatMap(CarRecord::dropped)
-    return DecodedGarage(GarageRecord(loose.cars, selected, adapters, introduced, user, marks), dropped)
+    return DecodedGarage(GarageRecord(loose.cars, selected, adapters, introduced, user, marks, handovers), dropped)
 }
 
 private fun JsonElement.ownerOfUnreadableMarks(): SyncMarks? {

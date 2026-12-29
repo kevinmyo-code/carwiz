@@ -85,6 +85,7 @@ data class Garage(
     val adapters: Map<String, AdapterProfile> = emptyMap(),
     val introduced: Boolean = false,
     val userName: UserName = UserName.NotAsked,
+    val handovers: List<Handover> = emptyList(),
 ) {
     val ownCar: CarId? get() = (selected as? SelectedCar.Own)?.car
 

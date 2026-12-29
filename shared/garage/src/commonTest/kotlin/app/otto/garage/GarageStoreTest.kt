@@ -193,4 +193,13 @@ class GarageStoreTest {
         store.save(store.load().garage)
         assertEquals(text, file.text)
     }
+
+    @Test
+    fun drivesToMoveThatDoNotLoadAreDroppedAndTheCarsStay() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"A"}],"introduced":true,"handovers":[{"from":"a"}]}"""
+        val loaded = store.load()
+        assertEquals(listOf("A"), loaded.garage.cars.map { it.name })
+        assertEquals(emptyList(), loaded.garage.handovers)
+        assertEquals(emptyList(), loaded.problems)
+    }
 }

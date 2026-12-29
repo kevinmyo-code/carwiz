@@ -4,17 +4,21 @@ import app.otto.model.CarId
 import app.otto.model.Vin
 import kotlin.time.Instant
 
-internal data class Handover(val from: CarId, val to: CarId, private val visits: List<Visit>) {
-    data class Visit(val firstScan: Instant, val nextOwnScan: Instant?)
+@ConsistentCopyVisibility
+data class Handover internal constructor(val from: CarId, val to: CarId, internal val at: Instant, internal val visits: List<Visit>) {
+    internal data class Visit(val firstScan: Instant, val nextOwnScan: Instant?)
 
-    fun covers(drive: RecordedDrive): Boolean =
-        visits.any { drive.ended >= it.firstScan && (it.nextOwnScan == null || drive.started < it.nextOwnScan) }
+    internal fun covers(drive: RecordedDrive): Boolean =
+        drive.started < at && visits.any { drive.ended >= it.firstScan && (it.nextOwnScan == null || drive.started < it.nextOwnScan) }
 }
 
-internal fun handoversBetween(before: Garage, after: Garage): List<Handover> = before.cars.mapNotNull { car ->
+internal fun Garage.owingHandoversSince(before: Garage, now: Instant): Garage =
+    handoversBetween(before, this, now).let { if (it.isEmpty()) this else copy(handovers = handovers + it) }
+
+private fun handoversBetween(before: Garage, after: Garage, now: Instant): List<Handover> = before.cars.mapNotNull { car ->
     val vin = car.vin?.takeIf { car.holdsAnotherCarsVin } ?: return@mapNotNull null
     val gaveItUp = after.car(car.id)?.let { it.vin != vin } == true
-    after.carWith(vin)?.takeIf { gaveItUp }?.let { Handover(car.id, it.id, car.visitsOf(vin)) }
+    after.carWith(vin)?.takeIf { gaveItUp }?.let { Handover(car.id, it.id, now, car.visitsOf(vin)) }
 }
 
 private fun SavedCar.visitsOf(vin: Vin): List<Handover.Visit> {
