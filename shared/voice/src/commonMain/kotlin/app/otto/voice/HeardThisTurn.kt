@@ -8,6 +8,8 @@ internal class HeardThisTurn {
         heardChars = spokenChars
     }
 
+    fun stoppedBefore(from: Int): Boolean = heardChars?.let { it <= from } ?: false
+
     fun said(index: Int, from: Int) {
         said += SaidAt(index, from)
     }

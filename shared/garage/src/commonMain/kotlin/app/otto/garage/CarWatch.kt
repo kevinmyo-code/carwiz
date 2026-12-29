@@ -75,7 +75,7 @@ class CarWatch(
 
     private val drive = DriveWatch(
         time,
-        DriveRecorder(drives, onAdapter::driveCar, { garage.load().car(it) != null }, now, { drive -> garage.update { it.drove(drive) } }, log),
+        DriveRecorder(drives, onAdapter, { garage.load().car(it) != null }, now, { drive -> garage.update { it.drove(drive) } }, log),
         onAdapter,
         log,
     )
@@ -147,6 +147,7 @@ class CarWatch(
         scope.launch { reads.run(combine(callUp, holds.isHeld(ScreenRead.MonitorTests), ::testsWantedBy), link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
         scope.launch { DriveHandovers(garage, drives, log).run() }
+        scope.launch { WaitingReadsFiling(garage, drives, onAdapter, log).run() }
         scope.launch { drive.run(link.state, link.ready) }
         scope.launch { callUp.collect { up -> if (!up) onAdapter.callOnOwnCar() } }
         scope.launch { onAdapter.places.collect { if (it == AdapterPlace.NotReadYet) forgetCallReads() } }

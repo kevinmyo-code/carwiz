@@ -77,17 +77,12 @@ struct CallScreen: View {
         if shown.controls.focus {
             FocusStage(deck: shown.deck, onSendReport: sendReport)
         } else {
-            CallTranscript(lines: shown.lines, pages: shown.deck.webPages)
+            CallTranscript(lines: shown.lines, pages: shown.deck.webPages, report: shown.deck.openReport, onSendReport: sendReport)
         }
     }
 
     @ViewBuilder
     private var keys: some View {
-        if !shown.controls.focus, let report = shown.deck.openReport {
-            CallCardView(card: .report(report), onSendReport: sendReport)
-                .padding(.horizontal, OttoSpace.edge)
-                .padding(.top, OttoSpace.near)
-        }
         if shown.controls.typing {
             MessageField(onSend: onType)
                 .padding(.horizontal, OttoSpace.edge)

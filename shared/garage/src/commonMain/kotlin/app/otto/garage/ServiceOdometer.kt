@@ -25,6 +25,7 @@ internal fun SavedCar.odometerCorrectedBy(was: ServiceEntry, entry: ServiceEntry
     if (entry.mileage == was.mileage && entry.done == was.done) return this
     val miles = entry.mileage
     val cameFromEntry = readingFrom(was, zone)
+    if (cameFromEntry != null && miles != null && entry.done != was.done && odometers.beforeService != null) return odometerUndoneBy(was, now, zone)
     if (cameFromEntry == null || miles == null || miles == was.mileage) return odometerMovedBy(entry, now, zone)
     return if (checkOdometer(miles, last = null, now) == OdometerCheck.Plausible) withOdometers(odometers.correctedByService(cameFromEntry.copy(miles = miles))) else this
 }
@@ -32,7 +33,7 @@ internal fun SavedCar.odometerCorrectedBy(was: ServiceEntry, entry: ServiceEntry
 internal fun SavedCar.odometerUndoneBy(deleted: ServiceEntry, now: Instant, zone: TimeZone): SavedCar {
     val before = odometers.beforeService?.takeIf { readingFrom(deleted, zone) != null } ?: return this
     return maintenance.entries.sortedBy { it.done.span(zone).endInclusive }.fold(copy(odometers = odometers.replacing(told = before.told))) { car, entry ->
-        val reading = entry.mileage?.let { entry.reading(it, now, zone) }
+        val reading = entry.mileage?.let { entry.reading(it, now, zone) }?.takeUnless { it.isOld(now) }
         if (reading?.movesOn(car.odometers.lastRead) == true) car.withOdometers(car.odometers.movedByService(reading)) else car
     }
 }

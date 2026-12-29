@@ -10,7 +10,7 @@ internal fun Garage.joining(arriving: Arriving): Garage = arriving.parts.entries
 
 private fun Garage.joining(car: AccountCarId, vin: Vin, arriving: Arriving): Garage {
     if (carSyncedAs(car) != null) return this
-    val here = cars.firstOrNull { it.vin == vin && it.isNewTo(arriving) } ?: return this
+    val here = cars.firstOrNull { it.ownVin == vin && it.isNewTo(arriving) } ?: return this
     return changeCar(here.id) { it.copy(syncedAs = car) }
 }
 

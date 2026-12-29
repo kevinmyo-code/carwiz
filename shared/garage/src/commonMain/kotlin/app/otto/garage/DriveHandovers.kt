@@ -6,16 +6,13 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.filterNotNull
 
 internal class DriveHandovers(private val garage: SavedGarage, private val drives: DriveBook, private val log: DebugLog) {
-    suspend fun run() {
-        var before: Garage? = null
-        garage.garage.filterNotNull().collect { after ->
-            before?.let { handoversBetween(it, after) }?.forEach { move(it) }
-            before = after
-        }
+    suspend fun run() = garage.garage.filterNotNull().collect { saved ->
+        saved.handovers.forEach { move(it, stillWanted = saved.car(it.to) != null) }
     }
 
-    private suspend fun move(handover: Handover) = try {
-        drives.move(handover)
+    private suspend fun move(handover: Handover, stillWanted: Boolean) = try {
+        if (stillWanted) drives.move(handover)
+        garage.update { it.copy(handovers = it.handovers - handover) }
         log.write(LogTopic.Garage, "the drives of another car moved from car ${handover.from.value} to car ${handover.to.value}")
     } catch (e: CancellationException) {
         throw e

@@ -5,7 +5,9 @@ import app.otto.obd.LogTopic
 import app.otto.sync.SyncMarks
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.jvm.JvmInline
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +28,7 @@ class SavedGarage(
     private val store: GarageStore,
     private val log: DebugLog = DebugLog.Off,
     internal val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    private val now: () -> Instant = Clock.System::now,
 ) {
     private val lock = Mutex()
     private val current = MutableStateFlow<Garage?>(null)
@@ -109,7 +112,8 @@ class SavedGarage(
         return result
     }
 
-    private suspend fun keep(next: KeptGarage, changed: Boolean, tellUser: Boolean): Boolean {
+    private suspend fun keep(asked: KeptGarage, changed: Boolean, tellUser: Boolean): Boolean {
+        val next = asked.copy(garage = asked.garage.owingHandoversSince(loaded(), now()))
         if (changed || unwritten) unwritten = !written(next, tellUser)
         if (eraseOwed()) {
             eraseAgain("save")

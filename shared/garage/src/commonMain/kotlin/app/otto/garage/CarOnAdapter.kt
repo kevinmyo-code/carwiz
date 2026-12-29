@@ -28,6 +28,8 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal val guesses: List<VinGuess> get() = record.value.guesses
 
+    internal val waiting: Flow<Map<Vin, WaitingReads>> = record.map { it.waiting }.distinctUntilChanged()
+
     internal val dongles: Flow<List<DongleRead>> = record.map { it.dongles }.distinctUntilChanged()
 
     internal val donglesNow: List<DongleRead> get() = record.value.dongles
@@ -48,8 +50,9 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun garageCar(): CarId? = record.value.garageCar(saved)
 
-    internal fun driveCar(): DriveCar = when (linked) {
-        is LinkedCar.GaveVin, is LinkedCar.Named, is LinkedCar.Guest -> garageCar()?.let(DriveCar::Sure) ?: DriveCar.NotInGarage
+    internal fun driveCar(): DriveCar = when (val car = linked) {
+        is LinkedCar.GaveVin -> garageCar()?.let(DriveCar::Sure) ?: DriveCar.New(car.vin)
+        is LinkedCar.Named, is LinkedCar.Guest -> garageCar()?.let(DriveCar::Sure) ?: DriveCar.NotInGarage
         LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed -> DriveCar.Likely(garageCar())
     }
 
@@ -103,7 +106,18 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun filed(on: CarId) = record.update { it.reading(on) }
 
-    internal fun guessed(car: CarId, scan: Scan) = record.update { if (scan.vin == null) it.copy(guesses = it.guesses + VinGuess(car, scan.at)) else it }
+    internal fun guessed(car: CarId, scan: Scan) = record.update {
+        if (scan.vin == null) it.copy(guesses = it.guesses + VinGuess(car, scan.at)).settingGuessesAside(saved) else it
+    }
+
+    internal fun waits(vin: Vin, drive: UnfiledDrive) = record.update {
+        val reads = it.waiting[vin] ?: WaitingReads().takeIf { saved.carWith(vin) != null } ?: return@update it
+        it.copy(waiting = it.waiting + (vin to reads.with(drive)))
+    }
+
+    internal fun filedWaiting(vin: Vin, reads: WaitingReads) = record.update { if (it.waiting[vin] == reads) it.copy(waiting = it.waiting - vin) else it }
+
+    internal fun forgetWaiting(vin: Vin?) = record.update { if (vin == null) it else it.copy(waiting = it.waiting - vin) }
 
     internal fun corrected(vin: Vin?) = record.update { if (vin != null && saved.carWith(vin) != null) it.copy(guesses = emptyList()) else it }
 
@@ -125,6 +139,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         val adapter: NearbyAdapter? = null,
         val dongles: List<DongleRead> = emptyList(),
         val guesses: List<VinGuess> = emptyList(),
+        val waiting: Map<Vin, WaitingReads> = emptyMap(),
         val unansweredVins: Int = 0,
         val readOnLink: CarId? = null,
         val guestVins: Set<Vin> = emptySet(),
@@ -196,12 +211,17 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
         private fun lastHeard(garage: Garage): LinkRead? = beforeDrop?.let { it.copy(on = it.on ?: garage.carOn(it.linked, lastRead)) }
 
-        fun withGuest(vin: Vin?) = copy(car = LinkedCar.Guest(vin), guestVins = guestVins + setOfNotNull(vin))
+        fun withGuest(vin: Vin?) = copy(car = LinkedCar.Guest(vin), guestVins = guestVins + setOfNotNull(vin), waiting = waiting - setOfNotNull(vin))
 
         fun hearing(vin: Reading<Vin>, garage: Garage): Record = when (vin) {
             is Reading.NotRead -> copy(car = car.hearing(vin), unansweredVins = if (vin == Reading.NotRead.NoData) unansweredVins + 1 else unansweredVins)
             is Reading.Read if garage.carWith(vin.value) == null && isGuests(vin.value) -> withGuest(vin.value)
-            is Reading.Read -> copy(car = LinkedCar.GaveVin(vin.value))
+            is Reading.Read -> copy(car = LinkedCar.GaveVin(vin.value)).settingGuessesAside(garage)
+        }
+
+        fun settingGuessesAside(garage: Garage): Record {
+            val new = (car as? LinkedCar.GaveVin)?.vin?.takeIf { garage.carWith(it) == null } ?: return this
+            return copy(guesses = emptyList(), waiting = waiting + (new to (waiting[new] ?: WaitingReads()).with(guesses, garage)))
         }
 
         private fun isGuests(vin: Vin): Boolean = vin in guestVins || when (car) {

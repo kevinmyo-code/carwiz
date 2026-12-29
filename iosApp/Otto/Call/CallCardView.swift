@@ -22,7 +22,7 @@ struct CallCardView: View {
             case let .guidedTest(code, name, steps, result): GuidedTestFace(code: code, name: name, steps: steps, result: result)
             case let .leakHunt(engine, sketch, caption, spots, sites): LeakHuntFace(engine: engine, sketch: sketch, caption: caption, spots: spots, sites: sites)
             case let .misfire(misfire): MisfireFace(misfire: misfire)
-            case let .webPages(pages): WebPagesFace(pages: pages)
+            case let .webPages(shown): WebPagesFace(pages: shown.pages)
             case let .adapter(name, dollars, note, listing): AdapterFace(name: name, dollars: dollars, note: note, listing: listing)
             case let .report(report): ReportFace(report: report, onSend: onSendReport)
             }

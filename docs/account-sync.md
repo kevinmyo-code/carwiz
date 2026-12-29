@@ -52,7 +52,7 @@ A time in a part is a whole number of milliseconds, because the files keep no mo
 
 The user's name is not a part. `users.name` on the backend owns it, and `AccountLink` reads and writes it through `/profile`. At a sign-in, the account's name wins over the phone's. An account with no name takes the phone's. After that, a name that changes on one phone reaches the others. `PhoneSync` compares the two names only once the phone's data is in step with the account, or the account is full, so a phone that holds another user's data never sends that user's name. It does so when the app comes to the screen and when the name on the phone changes, never during a call.
 
-These stay on each phone: past calls, drive recordings, car photos, paired adapters, the selected car, and the settings. The VIN decode also stays, because each phone decodes a VIN by itself. So does the time when Otto told the owner how the car was built, so each phone tells it once. The upload state of a diagnosis stays too, and so does the version of Otto that made it. Only the phone whose call made a diagnosis tells the backend about it, also when another phone changes it later, so the backend never holds one case twice. That phone's **Help improve Otto** switch decides whether it goes up.
+These stay on each phone: past calls, drive recordings, the moves of drives that are still to do, car photos, paired adapters, the selected car, and the settings. The VIN decode also stays, because each phone decodes a VIN by itself. So does the time when Otto told the owner how the car was built, so each phone tells it once. The upload state of a diagnosis stays too, and so does the version of Otto that made it. Only the phone whose call made a diagnosis tells the backend about it, also when another phone changes it later, so the backend never holds one case twice. That phone's **Help improve Otto** switch decides whether it goes up.
 
 ## The key
 
@@ -192,6 +192,7 @@ Each phone's own rules hold for what arrives too. The phone runs them after ever
 - A car keeps its newest 20 diagnoses.
 - A logged repair from an app version that did not save the moment it counts from gets that moment, and a scan's verdict that it failed is judged again from it.
 - A build sheet goes when the car now has another VIN than the one that the sheet is for.
+- A car that holds another car's VIN gives it back when that car is in the garage, with the scans that have it.
 
 ### When an edit outlives a delete
 
@@ -202,6 +203,8 @@ What the user tells Otto to forget still goes, because it is a part of its own. 
 ### The same car on two phones
 
 A user may add the same car on both phones before either one syncs. The two copies then have different ids. When a car arrives with the VIN of a car on this phone that the account does not hold, the two become one car. This phone keeps its own id for the car, so photos, drives, and memories stay attached, and `SavedCar.syncedAs` remembers the account's id for it.
+
+A car that [holds another car's VIN](architecture.md#which-car-the-adapter-is-in) does not become the arriving car. It stays a car of its own, and the arriving car takes the VIN and the scans that have it.
 
 An arriving car can have the id of a different car on this phone, such as after a phone was restored from a backup. It then gets a free id here, the account's id with `-2` after it, and `syncedAs` holds the account's id.
 

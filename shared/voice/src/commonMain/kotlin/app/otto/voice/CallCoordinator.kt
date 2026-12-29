@@ -4,6 +4,7 @@ import app.otto.voice.demo.NoBuildFactsBook
 import app.otto.voice.demo.NoIntro
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -54,7 +55,7 @@ class CallCoordinator(
     private var greeting: OttoTalk? = null
     private var guesses = SpeculationSlot(answerer)
     private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.send(TurnEvent.NoticeDue) }
-    private val replies = OttoReplies(answerer, speechOut, lines, timer, recovery, notices, textOnly, { hold == LineHold.Live }, shown::show)
+    private val replies = OttoReplies(answerer, speechOut, lines, timer, recovery, notices, textOnly, { hold == LineHold.Live || question.due }, shown::show)
     private val stops = ReplyStops(speechOut, answerer, timer, replies::seen, shown::show)
     private val drives = DriveTurnCheck(textOnly) { holds.send(it) }
     private val said = CallLines(speechOut, answerer, lines, timer, recovery, IntroCall(intro, answerer, timer), BuildFactsCall(builds, timer), textOnly, shown::show)
@@ -147,7 +148,7 @@ class CallCoordinator(
         answerer.runToolsIn(background) { holds.send(TurnEvent.ToolsBack) }
         if (ask == null) background.launch { primer.primeOnceWarm(warmed) }
         var last: TurnEvent? = null
-        holds.merged(heard, sent.receiveAsFlow()).collect { event ->
+        holds.merged(heard, sent.receiveAsFlow().onEach { while (answerDue()) delay(DUE_CHECK) }).collect { event ->
             holds.handled(event)
             when (event) {
                 TurnEvent.BargeIn -> stops.stop(reply)
@@ -181,8 +182,10 @@ class CallCoordinator(
                 TurnEvent.Held -> {
                     stopGuessing()
                     hold = LineHold.OnHold(openingOwed = openingOwed() || greetingUnsaid())
-                    endTurn()
-                    question.forget()
+                    if (!answerDue()) {
+                        endTurn()
+                        question.forget()
+                    }
                     drives.cutOff(reply) { speechOut.playing }
                     stops.pauseOrCut(reply)
                     speechOut.stop()
@@ -247,6 +250,8 @@ class CallCoordinator(
 
     private fun userBusy(): Boolean = turn != UserTurn.Quiet || question.unasked || hold is LineHold.OnHold
 
+    private fun answerDue(): Boolean = question.due && (reply?.active == true || turn is UserTurn.Settling)
+
     private fun openingOwed(): Boolean = (hold as? LineHold.OnHold)?.openingOwed == true
 
     private fun greetingUnsaid(): Boolean = reply?.let { it === greeting && !it.cut && it.spokenChars == 0 } ?: false
@@ -286,6 +291,7 @@ class CallCoordinator(
         guesses = SpeculationSlot(answerer)
         question.paused(this, { words -> guessLate(turnGuesses, words) }) { interimSeen, soFar -> finalText(false, soFar, interimSeen) }
         reply = replies.answer(this, TurnAsker.User, question::whole, question::asked, turnGuesses, acknowledged = true)
+        holdAnswer()
     }
 
     private fun CoroutineScope.guessLate(turnGuesses: SpeculationSlot, words: ModelMessage.UserSaid) {
@@ -381,6 +387,7 @@ class CallCoordinator(
             else -> {
                 over?.let { cutHeld(it.reason) }
                 reply = replies.answer(scope, TurnAsker.User, question::whole, question::asked, acknowledged = true)
+                holdAnswer()
             }
         }
         letOttoGo()
@@ -388,7 +395,14 @@ class CallCoordinator(
         setVolume()
     }.also { it.invokeOnCompletion { notices.quiet() } }
 
+    private fun holdAnswer() {
+        if (hold == LineHold.Live) return
+        hold = LineHold.OnHold(openingOwed = false)
+        reply?.pause(timer.stopwatch())
+    }
+
     private suspend fun answerNod(scope: CoroutineScope, afterHeStops: Duration, words: suspend () -> ModelMessage.UserSaid, asking: () -> Unit = {}) {
+        question.waitsForOttoToFinish()
         setVolume()
         val known = timer.stopwatch()
         speechOut.finishSaying(reply)
@@ -399,7 +413,9 @@ class CallCoordinator(
     }
 
     private fun talkOn(scope: CoroutineScope) {
-        if (hold == LineHold.Live) reply?.takeIf { it.paused }?.let { reply = resays.start(scope, it) }
+        if (hold == LineHold.Live) reply?.takeIf { it.paused }?.let { held ->
+            reply = resays.start(scope, held)?.also { drives.saidAgain(held, it) }
+        }
     }
 
     private fun cutHeld(reason: CutReason) {
@@ -416,5 +432,6 @@ class CallCoordinator(
 
     companion object {
         val RESAY_WITHIN = 2.minutes
+        private val DUE_CHECK = 20.milliseconds
     }
 }

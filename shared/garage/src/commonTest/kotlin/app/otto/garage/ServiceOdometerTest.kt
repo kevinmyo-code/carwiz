@@ -129,6 +129,48 @@ class ServiceOdometerTest {
     }
 
     @Test
+    fun aMistypedMileageIsStillCorrectedOrTakenBackAfterTheDayIsCorrected() {
+        val typo = service(52_000)
+        val onItsDay = service(52_000, daysAgo(1))
+        val edited = parked.read(48_000, now - 5.days).log(typo).edit(typo, onItsDay)
+        assertEquals(told(52_000, Instant.parse("2026-12-22T06:00:00Z")), edited.odometer)
+        assertEquals(Miles(48_200), edited.edit(onItsDay, service(48_200, daysAgo(1))).odometer?.miles)
+        assertEquals(told(48_000, now - 5.days), edited.delete(onItsDay).odometer)
+    }
+
+    @Test
+    fun aServiceMovedToADayBeforeTheLastReadingGivesTheOdometerBack() {
+        val oil = service(48_310)
+        val read = parked.read(48_000, now - 2.days)
+        assertEquals(read.odometer, read.log(oil).edit(oil, service(48_310, daysAgo(10))).odometer)
+    }
+
+    @Test
+    fun correctingTheDayAndTheMileageAtOnceKeepsTheReadingFromBefore() {
+        val typo = service(52_000)
+        val right = service(48_200, daysAgo(1))
+        val edited = parked.read(48_000, now - 5.days).log(typo).edit(typo, right)
+        assertEquals(Miles(48_200), edited.odometer?.miles)
+        assertEquals(told(48_000, now - 5.days), edited.delete(right).odometer)
+    }
+
+    @Test
+    fun deletingAServiceDoesNotBringUpTheMileageOfAServiceThatWasOldWhenLogged() {
+        val typo = service(52_000)
+        assertEquals(null, parked.log(service(30_000, DoneWhen.On(LocalDate(2024, 5, 1)))).log(typo).delete(typo).odometer)
+    }
+
+    @Test
+    fun deletingAServiceBringsBackTheMileageOfAServiceThatHasGrownOldSince() {
+        val twoMonthsAgo = now - 60.days
+        val first = service(48_000, DoneWhen.On(LocalDate(2026, 10, 23)))
+        val logged = parked.logService(civic, first, twoMonthsAgo, chicago)
+        val typo = service(52_000)
+        assertEquals(Miles(48_000), logged.odometer?.miles)
+        assertEquals(logged.odometer, logged.log(typo).delete(typo).odometer)
+    }
+
+    @Test
     fun deletingAServiceLeavesAReadingThatCameFromElsewhere() {
         val oil = service(48_310)
         val read = parked.log(oil).read(48_400, now + 1.hours)

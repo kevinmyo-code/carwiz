@@ -51,7 +51,7 @@ class LeakHuntCardView internal constructor(val engine: String, val sketch: Sket
 
 class MisfireCardView internal constructor(val look: MisfireLook) : CardView()
 
-class WebPagesCardView internal constructor(val pages: List<WebPage>) : CardView()
+class WebPagesCardView internal constructor(val pages: List<WebPage>, val linesAbove: Int) : CardView()
 
 class AdapterCardView internal constructor(val name: String, val dollars: Int, val note: String, val listing: String) : CardView()
 
@@ -88,7 +88,7 @@ private fun cardView(card: CallCard, voice: OttoVoice): CardView = when (card) {
     is CallCard.GuidedTest -> GuidedTestLook.of(card.test).let { GuidedTestCardView(card.code, it.name, it.steps, it.result) }
     is CallCard.LeakHunt -> leakHuntView(card.map)
     is CallCard.Misfire -> misfireView(card.map)
-    is CallCard.WebPages -> WebPagesCardView(card.pages)
+    is CallCard.WebPages -> WebPagesCardView(card.pages, card.linesAbove)
     is CallCard.Adapter -> AdapterCardView(card.pick.name, card.pick.dollars, card.pick.note.replaceFirstChar { it.titlecase() }, card.pick.listing)
     is CallCard.Report -> ReportCardView(card.type, card.summary, card.state)
 }

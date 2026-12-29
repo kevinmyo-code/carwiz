@@ -11,7 +11,7 @@ import kotlin.time.Instant
 
 class DriveRecorder(
     private val book: DriveBook,
-    private val driveCar: () -> DriveCar,
+    private val onAdapter: CarOnAdapter,
     private val kept: suspend (CarId) -> Boolean,
     private val now: () -> Instant,
     private val drove: suspend (RecordedDrive) -> Unit,
@@ -20,12 +20,12 @@ class DriveRecorder(
     private var tape: DriveTape? = null
 
     suspend fun started(at: ComparableTimeMark) {
-        tape = DriveTape(now(), at).also { it.follow(driveCar()) }
+        tape = DriveTape(now(), at).also { it.follow(onAdapter.driveCar(), onAdapter.visit, at) }
     }
 
     suspend fun heard(reading: DriveReading, at: ComparableTimeMark) {
         val current = tape ?: return
-        val wrongCar = current.follow(driveCar())
+        val wrongCar = current.follow(onAdapter.driveCar(), onAdapter.visit, at)
         current.hear(reading, at)
         if (wrongCar != null) return moveFrom(wrongCar, current, at)
         if (current.savedBefore(at)) return
@@ -35,12 +35,14 @@ class DriveRecorder(
 
     private suspend fun moveFrom(wrongCar: CarId, current: DriveTape, at: ComparableTimeMark) {
         log("the drive moves to the car the adapter turned out to be in")
-        current.saved(at)
-        if (!save(current)) return
-        val drive = current.drive(wrongCar) ?: return
+        val whole = current.drive()?.of(wrongCar) ?: return
+        val rest = current.ofThisVisit().also { it.saved(at) }
+        if (rest.drive() != null && !save(rest)) return
+        tape = rest
+        val own = current.beforeThisVisit()?.of(wrongCar)
         saving {
-            book.forget(drive)
-            drove(drive.withoutReadings())
+            if (own == null) book.forget(whole) else book.save(own, kept)
+            drove(own ?: whole.withoutReadings())
         }
     }
 
@@ -51,8 +53,12 @@ class DriveRecorder(
     }
 
     private suspend fun save(current: DriveTape): Boolean {
-        val car = current.car ?: return false.also { log("drive not saved: the link reads no car of the garage") }
-        val drive = current.drive(car) ?: return false
+        val heard = current.drive() ?: return false
+        current.newCar?.let { vin ->
+            onAdapter.waits(vin, heard)
+            return true
+        }
+        val drive = heard.of(current.car ?: return false.also { log("drive not saved: the link reads no car of the garage") })
         return saving {
             book.save(drive, kept)
             drove(if (current.isInAnotherCar) drive.withoutReadings() else drive)

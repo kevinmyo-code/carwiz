@@ -3,6 +3,8 @@ package app.otto.voice
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -31,6 +33,12 @@ internal class BackgroundTools(private val log: VoiceLog) {
         running.entries.removeAll { it.value.answering.outcome.isCompleted }
         val job = running.getOrPut(call) { Running(call.name, start(scope), asked, car) }
         return ToolAnswers.Answering(turn.async { waitOrHandOff(scope, job) }, job.answering.consult)
+    }
+
+    fun scopeOr(turn: CoroutineScope): CoroutineScope = call ?: turn
+
+    fun leave(tool: String, asked: String?, car: String?, outcome: Deferred<ToolOutcome>) {
+        call?.let { handOff(it, Running(tool, ToolAnswers.Answering(outcome), asked, car)) }
     }
 
     fun keeps(consult: ToolAnswers.RunningConsult): Boolean = running.values.any { it.handedOff && it.answering.consult === consult }
@@ -62,7 +70,7 @@ internal class BackgroundTools(private val log: VoiceLog) {
         if (job.handedOff) return
         job.handedOff = true
         owed.update { it.copy(handedOff = it.handedOff + job) }
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             val came = ToolBack(job.tool, job.asked, job.car, came(job))
             val before = owed.getAndUpdate { if (job in it.handedOff) it.copy(handedOff = it.handedOff - job, back = it.back + (job to came)) else it }
             if (job in before.handedOff) back()
@@ -72,6 +80,7 @@ internal class BackgroundTools(private val log: VoiceLog) {
     private suspend fun came(job: Running): ToolCame = try {
         when (val outcome = job.answering.outcome.await()) {
             is ToolOutcome.Apology -> ToolCame.Failed
+            is Settled -> ToolCame.Answer("Tell the user: ${outcome.line}")
             else -> ToolCame.Answer(outcome.result)
         }
     } catch (cancelled: CancellationException) {

@@ -11,6 +11,10 @@ internal class DriveTurnCheck(private val textOnly: () -> Boolean, private val g
         }
     }
 
+    fun saidAgain(before: OttoTalk, again: OttoTalk) {
+        last?.takeIf { it.talk === before }?.let { last = Watched(it.taken, again) }
+    }
+
     fun cutOff(current: OttoTalk?, playing: () -> Boolean) {
         val watched = last?.takeIf { it.talk === current } ?: return
         last = null

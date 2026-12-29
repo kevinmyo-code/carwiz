@@ -2,6 +2,9 @@ package app.otto.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasSetTextAction
@@ -45,6 +48,16 @@ class NewCarSheetTest {
 
     private fun show(offer: ScanState.NewCar, justCheck: (() -> Unit)? = { justChecked++ }) = compose.setContent {
         OttoTheme(dark = false) { NewCarSheet(offer, onClaim = { claimed += it }, onAdd = { added += it }, onJustCheck = justCheck, onDismiss = {}) }
+    }
+
+    @Test
+    fun aNameTypedForOneNewCarIsNotGivenToTheNext() {
+        var offer by mutableStateOf(offer(emptyList()))
+        compose.setContent { OttoTheme(dark = false) { NewCarSheet(offer, onClaim = {}, onAdd = { added += it }, onJustCheck = null, onDismiss = {}) } }
+        compose.onNode(hasSetTextAction() and hasText("Name (optional)")).performTextInput("Mum's Corolla")
+        offer = offer.copy(visit = 2)
+        compose.onNodeWithText("Add").performClick()
+        assertEquals(listOf(""), added)
     }
 
     @Test

@@ -118,7 +118,7 @@ class FoundAdapterView internal constructor(internal val adapter: NearbyAdapter)
     val name: String? get() = adapter.name
 }
 
-class NewCarView internal constructor(val vin: String?, val readAs: String?, val clashesWith: String?, val addIsMain: Boolean, val mayBeSaved: Boolean, val couldBe: List<CouldBeCarView>)
+class NewCarView internal constructor(val visit: Int, val vin: String?, val readAs: String?, val clashesWith: String?, val addIsMain: Boolean, val mayBeSaved: Boolean, val couldBe: List<CouldBeCarView>)
 
 class CouldBeCarView internal constructor(internal val id: CarId, val name: String, val mistyped: Boolean, val main: Boolean) {
     val key: String get() = id.value
@@ -157,6 +157,7 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notices: Garage
 }
 
 private fun newCarView(offer: ScanState.NewCar): NewCarView = NewCarView(
+    offer.visit,
     offer.vin?.value,
     offer.readAs,
     offer.clashes?.name,

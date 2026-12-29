@@ -6,11 +6,22 @@ internal object ConversationTidy {
         forgetPhotoBytes(next, conversation, ottoSpoke)
     }
 
-    fun settle(asked: String, result: String, conversation: MutableList<ModelMessage>) {
-        conversation.indices.filter { (conversation[it] as? ModelMessage.ToolAnswered)?.result == asked }.forEach {
-            conversation[it] = (conversation[it] as ModelMessage.ToolAnswered).copy(result = result)
-        }
+    fun unanswered(question: YesQuestion, conversation: MutableList<ModelMessage>) {
+        settle(answersSaying(question.asked, conversation), question.unanswered, conversation)
     }
+
+    fun underWay(question: YesQuestion, conversation: MutableList<ModelMessage>): List<ModelMessage.ToolAnswered> {
+        val waiting = answersSaying(question.asked, conversation).ifEmpty { answersSaying(question.unanswered, conversation).takeLast(1) }
+        return settle(waiting, question.underWay, conversation)
+    }
+
+    fun settle(waiting: List<ModelMessage.ToolAnswered>, result: String, conversation: MutableList<ModelMessage>): List<ModelMessage.ToolAnswered> =
+        conversation.indices.filter { at -> waiting.any { it === conversation[at] } }.map { at ->
+            (conversation[at] as ModelMessage.ToolAnswered).copy(result = result).also { conversation[at] = it }
+        }
+
+    private fun answersSaying(result: String, conversation: List<ModelMessage>): List<ModelMessage.ToolAnswered> =
+        conversation.filterIsInstance<ModelMessage.ToolAnswered>().filter { it.result == result }
 
     private fun forgetPhotoBytes(next: ModelMessage.FromUser, conversation: MutableList<ModelMessage>, ottoSpoke: Boolean) {
         val unanswered = conversation.lastIndex.takeIf { conversation.lastOrNull() is ModelMessage.UserShowed && !ottoSpoke && next !is ModelMessage.UserShowed }

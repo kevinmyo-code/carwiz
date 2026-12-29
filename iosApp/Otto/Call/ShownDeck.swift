@@ -19,6 +19,11 @@ struct ShownPage: Equatable {
     let url: String
 }
 
+struct ShownPages: Equatable {
+    let pages: [ShownPage]
+    let linesAbove: Int
+}
+
 enum ShownCard: Equatable {
     case code(String, meaning: String, pendingOnly: Bool = false)
     case gauge(String, ShownGauge)
@@ -29,7 +34,7 @@ enum ShownCard: Equatable {
     case guidedTest(String, name: String, steps: [ShownStep], result: [String])
     case leakHunt(String, sketch: ShownSketch, caption: String, spots: [ShownSpot], sites: [String])
     case misfire(ShownMisfire)
-    case webPages([ShownPage])
+    case webPages(ShownPages)
     case adapter(String, dollars: Int, note: String, listing: String)
     case report(ShownReport)
 
@@ -81,10 +86,10 @@ struct ShownDeck: Equatable {
         }.first
     }
 
-    var webPages: [[ShownPage]] {
-        cards.compactMap { card -> [ShownPage]? in
-            guard case let .webPages(pages) = card else { return nil }
-            return pages
+    var webPages: [ShownPages] {
+        cards.compactMap { card -> ShownPages? in
+            guard case let .webPages(shown) = card else { return nil }
+            return shown
         }
     }
 }
@@ -122,7 +127,7 @@ extension ShownDeck {
             return .misfire(ShownMisfire(misfire.look))
         }
         if let web = card as? WebPagesCardView {
-            return .webPages(web.pages.map { ShownPage(title: $0.title, site: $0.site, url: $0.url) })
+            return .webPages(ShownPages(pages: web.pages.map { ShownPage(title: $0.title, site: $0.site, url: $0.url) }, linesAbove: Int(web.linesAbove)))
         }
         if let adapter = card as? AdapterCardView {
             return .adapter(adapter.name, dollars: Int(adapter.dollars), note: adapter.note, listing: adapter.listing)

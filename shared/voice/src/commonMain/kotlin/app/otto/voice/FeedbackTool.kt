@@ -34,6 +34,11 @@ class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMa
         log.write("feedback question_over")
     }
 
+    fun appSpoke() {
+        awaitsProblem = false
+        voided()
+    }
+
     internal fun summarizes(turn: Int, userSaid: String): Boolean = judge(turn, userSaid) == Verdict.Summarize
 
     internal fun next(turn: Int, userSaid: String?): ReportStep {
@@ -89,7 +94,7 @@ class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMa
         waiting = null
         talk.close()
         return ReportStep.Send(
-            AnsweredYes(FeedbackOutcome.READ_BACK, OttoBrief.ON_IT, card = CallCard.Report(feedback, ReportState.Sending)) { sent(feedback) },
+            AnsweredYes(OttoTool.SendFeedback, FeedbackOutcome.QUESTION, card = CallCard.Report(feedback, ReportState.Sending)) { sent(feedback) },
         )
     }
 

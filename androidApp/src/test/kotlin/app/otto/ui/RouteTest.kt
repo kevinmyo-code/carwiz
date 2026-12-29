@@ -46,14 +46,14 @@ class RouteTest {
     }
 
     @Test
-    fun aPlaceThatAnOlderVersionSavedByAnIndexIsNotRestored() {
-        assertEquals(null, Route.Saver.restore("logbook-entry:12:car:1"))
+    fun aPlaceThatAnOlderVersionSavedByAnIndexOpensHome() {
+        assertEquals(Route.Home, Route.Saver.restore("logbook-entry:12:car:1"))
     }
 
     @Test
-    fun aGuideOrAFreezeFrameThatAnOlderVersionSavedIsNotRestored() {
-        assertEquals(null, Route.Saver.restore("repair-guide:n52-drive-belt:car:1"))
-        assertEquals(null, Route.Saver.restore("frame:P0171:car:1"))
+    fun aPageThatAnOlderVersionSavedInAnotherShapeOpensHome() {
+        val older = listOf("repair-guide:n52-drive-belt:car:1", "frame:P0171:car:1", "adapter", "trouble-code:P0420:car:1", "trouble-code:[\"car:1\"]", "transcript:today", "share-history:settings")
+        older.forEach { assertEquals(Route.Home, Route.Saver.restore(it), it) }
     }
 
     @Test

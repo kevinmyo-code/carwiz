@@ -26,7 +26,9 @@ internal fun SavedCar.clashesWith(read: VinDecode?): Boolean =
     holdsAnotherCarsVin || read?.details?.let { told.clashesWith(it) } == true
 
 internal val SavedCar.holdsAnotherCarsVin: Boolean
-    get() = vinSource == VinSource.Car && decode?.details?.let { makesClash(told.make, it.make) } == true
+    get() = vinSource == VinSource.Car && decode?.details?.let(told::isOfAnotherMakeThan) == true
+
+internal val SavedCar.ownVin: Vin? get() = vin?.takeUnless { holdsAnotherCarsVin }
 
 val SavedCar.ownDecode: VinDecode.Decoded? get() = (decode as? VinDecode.Decoded)?.takeUnless { holdsAnotherCarsVin }
 
@@ -35,8 +37,8 @@ internal fun List<SavedCar>.onlyOneLike(read: CarDetails?): SavedCar? =
 
 internal fun SavedCar.trusting(read: CarDetails): SavedCar = copy(
     told = told.copy(
-        make = told.make.takeUnless { makesClash(it, read.make) },
-        model = told.model.takeUnless { makesClash(told.make, read.make) || modelsClash(it, read.model) },
+        make = told.make.takeUnless { told.isOfAnotherMakeThan(read) },
+        model = told.model.takeUnless { told.isOfAnotherMakeThan(read) || modelsClash(it, read.model) },
         year = told.year.takeUnless { yearsClash(it, read.year) },
     ),
 )
@@ -44,8 +46,13 @@ internal fun SavedCar.trusting(read: CarDetails): SavedCar = copy(
 internal fun SavedCar.withoutReadsOf(vin: Vin): SavedCar =
     withVin(null).copy(scans = scans.filterNot { it.vin == vin }, odometers = odometers.replacing(car = null).withoutDistances())
 
+private fun CarDetails.isOfAnotherMakeThan(read: CarDetails): Boolean = makesClash(make, read.make) && !isSameModelAndYearAs(read)
+
+private fun CarDetails.isSameModelAndYearAs(read: CarDetails): Boolean =
+    year != null && year == read.year && !model.isNullOrBlank() && model?.squeezed() == read.model?.squeezed()
+
 private fun CarDetails.clashesWith(read: CarDetails): Boolean =
-    makesClash(make, read.make) || modelsClash(model, read.model) || yearsClash(year, read.year)
+    isOfAnotherMakeThan(read) || modelsClash(model, read.model) || yearsClash(year, read.year)
 
 private fun CarDetails.isLike(read: CarDetails): Boolean =
     make != null && read.make != null && model != null && read.model != null && !clashesWith(read)
@@ -53,7 +60,9 @@ private fun CarDetails.isLike(read: CarDetails): Boolean =
 private fun yearsClash(told: Int?, read: Int?): Boolean = told != null && read != null && abs(told - read) > YEARS_MISTOLD
 
 private fun makesClash(told: String?, read: String?): Boolean =
-    told != null && read != null && !namesOverlap(told, read, makesUsedForEachOther)
+    told != null && read != null && !namesOverlap(told, read, makesUsedForEachOther) && (told.isAKnownMakeName() || !told.isSpelledLike(read))
+
+private fun String.isAKnownMakeName(): Boolean = makesUsedForEachOther.any { squeezed() in it }
 
 private fun modelsClash(told: String?, read: String?): Boolean =
     told != null && read != null && !namesOverlap(told, read, modelsUsedForEachOther) && !isFamilyOf(told, read)

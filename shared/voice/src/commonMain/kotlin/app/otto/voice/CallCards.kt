@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.TimeZone
 
-class CallCards(private val voice: () -> OttoVoice = { OttoVoice.Standard }) {
+class CallCards(private val linesNow: () -> Int = { 0 }, private val voice: () -> OttoVoice = { OttoVoice.Standard }) {
     private val held = MutableStateFlow(CardDeck.Empty)
     val deck: StateFlow<CardDeck> = held.asStateFlow()
 
@@ -88,13 +88,17 @@ class CallCards(private val voice: () -> OttoVoice = { OttoVoice.Standard }) {
 
     fun toolShowed(card: CallCard, owner: CardOwner) {
         shownThisTurn = true
-        held.update { it.ownedBy(owner).showing(card) }
+        val placed = if (card is CallCard.WebPages) card.copy(linesAbove = linesNow()) else card
+        held.update { it.ownedBy(owner).showing(placed) }
     }
 
     fun reportShown(card: CallCard.Report) {
         shownThisTurn = true
         held.update { it.showing(card) }
     }
+
+    internal fun reportSettled(card: CallCard.Report) =
+        held.update { deck -> if (card.copy(state = ReportState.Sending) in deck.cards) deck.showing(card) else deck }
 
     fun reportDropped() = held.update { it.withoutReport() }
 

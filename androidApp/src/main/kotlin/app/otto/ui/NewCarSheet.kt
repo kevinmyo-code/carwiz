@@ -17,7 +17,7 @@ import app.otto.theme.OttoTheme
 
 @Composable
 fun NewCarSheet(offer: ScanState.NewCar, onClaim: (CarId) -> Unit, onAdd: (String) -> Unit, onJustCheck: (() -> Unit)?, onDismiss: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable(offer.visit) { mutableStateOf("") }
     Sheet(
         title = stringResource(if (offer.clashes == null) R.string.new_car_title else R.string.new_car_title_clash),
         onDismiss = onDismiss,
