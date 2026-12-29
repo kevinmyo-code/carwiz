@@ -28,6 +28,8 @@ internal fun SavedCar.clashesWith(read: VinDecode?): Boolean =
 internal val SavedCar.holdsAnotherCarsVin: Boolean
     get() = vinSource == VinSource.Car && decode?.details?.let(told::isOfAnotherMakeThan) == true
 
+internal val SavedCar.ownVin: Vin? get() = vin?.takeUnless { holdsAnotherCarsVin }
+
 val SavedCar.ownDecode: VinDecode.Decoded? get() = (decode as? VinDecode.Decoded)?.takeUnless { holdsAnotherCarsVin }
 
 internal fun List<SavedCar>.onlyOneLike(read: CarDetails?): SavedCar? =

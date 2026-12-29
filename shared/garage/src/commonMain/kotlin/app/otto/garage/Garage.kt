@@ -124,7 +124,7 @@ data class Garage(
 
     internal fun drove(drive: RecordedDrive): Garage = change(drive.car) { it.drove(drive) }
 
-    fun carWith(vin: Vin): SavedCar? = cars.firstOrNull { it.vin == vin && !it.holdsAnotherCarsVin }
+    fun carWith(vin: Vin): SavedCar? = cars.firstOrNull { it.ownVin == vin }
 
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 
@@ -179,6 +179,10 @@ data class Garage(
                 }
             },
         )
+    }
+
+    internal fun handingOverMixedUpVins(): Garage = cars.filter { it.holdsAnotherCarsVin }.fold(this) { garage, mixedUp ->
+        mixedUp.vin?.let(garage::carWith)?.let { garage.handingOver(mixedUp.vin, it.id) } ?: garage
     }
 
     private fun scannedSelection(car: CarId): SelectedCar =

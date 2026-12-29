@@ -192,6 +192,7 @@ Each phone's own rules hold for what arrives too. The phone runs them after ever
 - A car keeps its newest 20 diagnoses.
 - A logged repair from an app version that did not save the moment it counts from gets that moment, and a scan's verdict that it failed is judged again from it.
 - A build sheet goes when the car now has another VIN than the one that the sheet is for.
+- A car that holds another car's VIN gives it back when that car is in the garage, with the scans that have it.
 
 ### When an edit outlives a delete
 
@@ -202,6 +203,8 @@ What the user tells Otto to forget still goes, because it is a part of its own. 
 ### The same car on two phones
 
 A user may add the same car on both phones before either one syncs. The two copies then have different ids. When a car arrives with the VIN of a car on this phone that the account does not hold, the two become one car. This phone keeps its own id for the car, so photos, drives, and memories stay attached, and `SavedCar.syncedAs` remembers the account's id for it.
+
+A car that [holds another car's VIN](architecture.md#which-car-the-adapter-is-in) does not become the arriving car. It stays a car of its own, and the arriving car takes the VIN and the scans that have it.
 
 An arriving car can have the id of a different car on this phone, such as after a phone was restored from a backup. It then gets a free id here, the account's id with `-2` after it, and `syncedAs` holds the account's id.
 

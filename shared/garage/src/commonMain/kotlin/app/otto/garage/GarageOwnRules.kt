@@ -3,7 +3,7 @@ package app.otto.garage
 import app.otto.model.CriticalDetail
 import app.otto.model.known
 
-internal fun Garage.underOwnRules(): Garage = copy(cars = cars.map(SavedCar::underOwnRules))
+internal fun Garage.underOwnRules(): Garage = handingOverMixedUpVins().run { copy(cars = cars.map(SavedCar::underOwnRules)) }
 
 private fun SavedCar.underOwnRules(): SavedCar = copy(
     notKnown = notKnown - answeredSince(),
