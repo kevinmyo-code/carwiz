@@ -46,7 +46,7 @@ sealed interface CallCard {
         override val subject: String get() = "misfire"
     }
 
-    data class WebPages(val pages: List<WebPage>) : CallCard {
+    data class WebPages(val pages: List<WebPage>, val linesAbove: Int = 0) : CallCard {
         override val subject: String get() = pages.joinToString(" ") { it.url }
         override val ownedByCar: Boolean get() = false
     }

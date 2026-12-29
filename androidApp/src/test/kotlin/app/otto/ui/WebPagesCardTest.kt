@@ -43,13 +43,17 @@ class WebPagesCardTest : CallScreenRig() {
     }
 
     @Test
-    fun aLineSaidAfterThePagesCameSitsUnderThem() {
-        var state by mutableStateOf(pickedUp.copy(mode = AudioMode.ChatOnly))
-        compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) } }
-        state = state.copy(deck = deck)
-        compose.waitForIdle()
-        state = state.copy(transcript = state.transcript + TranscriptLine(Who.Otto, "I would test the purge valve."))
+    fun aLineSaidAfterThePagesCameSitsUnderThemHoweverOftenTheChatOpens() {
+        val placed = CardDeck.Empty.showing(pages.copy(linesAbove = 1))
+        var chatOpen by mutableStateOf(false)
+        val state = pickedUp.copy(transcript = pickedUp.transcript + TranscriptLine(Who.Otto, "I would test the purge valve."), deck = placed)
+        compose.setContent { OttoTheme { CallScreen(state.copy(chatOpen = chatOpen), onType = {}, onSwitch = {}, onHangUp = {}) } }
+        listOf(true, false, true).forEach {
+            chatOpen = it
+            compose.waitForIdle()
+        }
         val card = compose.onNodeWithText("Cold start shake").getUnclippedBoundsInRoot()
         assertTrue(card.bottom <= compose.onNodeWithText("I would test the purge valve.").getUnclippedBoundsInRoot().top)
+        assertEquals(listOf(ChatItem.Said(0), ChatItem.Pages(placed.webPages.single()), ChatItem.Said(1)), chatItems(lines = 2, placed.webPages))
     }
 }
