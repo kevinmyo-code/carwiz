@@ -58,7 +58,8 @@ internal class OttoReplies(
                 count.shown(reply)
                 if (count.isFrozen) tellHeard(count.spokenChars, count.heardChars)
             }
-            replyUntilPaused(shown, count, asker, heard, silentHold) { voice ->
+            val brokeOff = { tellHeard(if (count.isFrozen) count.spokenChars else count.handedChars, count.heardChars) }
+            replyUntilPaused(shown, count, asker, heard, silentHold, brokeOff) { voice ->
                 speaking = voice
                 if (count.isFrozen) voice.cancel()
             }
@@ -74,9 +75,9 @@ internal class OttoReplies(
         OttoTalk(replying, count, asker, onCut, canResume = canResume(), silence = { speaking?.cancel() }, tellHeard = tellHeard, answering = { answered }, silentHold = silentHold)
     }
 
-    suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, heard: Deferred<FinalWords>?, silentHold: SilentHold = SilentHold(count), speaking: (Job) -> Unit) {
+    suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, heard: Deferred<FinalWords>?, silentHold: SilentHold = SilentHold(count), brokeOff: () -> Unit = {}, speaking: (Job) -> Unit) {
         showState(CallState.Thinking)
-        recovery.apologiseWhenVendorFails(asker, answerer::interrupted) {
+        recovery.apologiseWhenVendorFails(asker, afterTrouble = { answerer.interrupted(); brokeOff() }) {
             coroutineScope {
                 val words = Channel<ReplyText>(Channel.UNLIMITED)
                 val said = silentHold.held(words.receiveAsFlow())
