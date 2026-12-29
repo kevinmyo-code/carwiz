@@ -399,7 +399,9 @@ class CallCoordinator(
     }
 
     private fun talkOn(scope: CoroutineScope) {
-        if (hold == LineHold.Live) reply?.takeIf { it.paused }?.let { reply = resays.start(scope, it) }
+        if (hold == LineHold.Live) reply?.takeIf { it.paused }?.let { held ->
+            reply = resays.start(scope, held)?.also { drives.saidAgain(held, it) }
+        }
     }
 
     private fun cutHeld(reason: CutReason) {
