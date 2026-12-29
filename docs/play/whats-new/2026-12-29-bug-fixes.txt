@@ -1,1 +1,1 @@
-Otto keeps every scan of a new car, sends a report once even if you talk over him, and Hang up stays in view while a report waits for your OK.
+Otto keeps every scan of a new car, and Hang up stays in view while a report waits for your OK.
