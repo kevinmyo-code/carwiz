@@ -68,7 +68,10 @@ data class OdometerReadings private constructor(
 
     fun goesByTheCarOver(told: OdometerReading): Boolean = (this + told).conflict != null
 
-    fun movedByService(reading: OdometerReading): OdometerReadings = (this + reading).copy(beforeService = beforeService ?: BeforeService(told))
+    fun movedByService(reading: OdometerReading): OdometerReadings {
+        val stillReplayed = beforeService?.takeUnless { told?.isOld(reading.at) == true }
+        return (this + reading).copy(beforeService = stillReplayed ?: BeforeService(told))
+    }
 
     fun correctedByService(reading: OdometerReading): OdometerReadings = (this + reading).copy(beforeService = beforeService)
 

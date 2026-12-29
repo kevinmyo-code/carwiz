@@ -155,6 +155,22 @@ class ServiceOdometerTest {
     }
 
     @Test
+    fun deletingAServiceDoesNotBringUpTheMileageOfAServiceThatWasOldWhenLogged() {
+        val typo = service(52_000)
+        assertEquals(null, parked.log(service(30_000, DoneWhen.On(LocalDate(2024, 5, 1)))).log(typo).delete(typo).odometer)
+    }
+
+    @Test
+    fun deletingAServiceBringsBackTheMileageOfAServiceThatHasGrownOldSince() {
+        val twoMonthsAgo = now - 60.days
+        val first = service(48_000, DoneWhen.On(LocalDate(2026, 10, 23)))
+        val logged = parked.logService(civic, first, twoMonthsAgo, chicago)
+        val typo = service(52_000)
+        assertEquals(Miles(48_000), logged.odometer?.miles)
+        assertEquals(logged.odometer, logged.log(typo).delete(typo).odometer)
+    }
+
+    @Test
     fun deletingAServiceLeavesAReadingThatCameFromElsewhere() {
         val oil = service(48_310)
         val read = parked.log(oil).read(48_400, now + 1.hours)
