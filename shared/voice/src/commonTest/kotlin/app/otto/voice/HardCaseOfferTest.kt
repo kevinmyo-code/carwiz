@@ -5,6 +5,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -68,6 +70,32 @@ class HardCaseOfferTest {
         val model = model(listOf(consult), words("I would test the purge valve."), words("Sorry to hear that."))
         val answerer = answerer(model, consultant)
         answerer.answer(ModelMessage.UserSaid("Can you take a deeper look?")).words()
+        answerer.answer(stillWontStart).words()
+        assertNull(model.asked.last().hardCase)
+    }
+
+    @Test
+    fun aDeeperLookThatWasCutOffOrFailedLeavesTheOfferOpen() = runTest {
+        val open = listOf(FakeConsultant(), FakeConsultant(ConsultReply.Failed("down")), FakeConsultant(ConsultReply.StillRunning)).mapIndexed { at, consultant ->
+            val model = model(listOf(consult), words("Tell me more."), words("Tell me more."))
+            val answerer = answerer(model, consultant)
+            val asking = launch { answerer.answer(ModelMessage.UserSaid("Can you take a deeper look?")).collect {} }
+            if (at == 0) {
+                delay(800)
+                asking.cancel()
+            }
+            asking.join()
+            answerer.answer(stillWontStart).words()
+            model.asked.last().hardCase
+        }
+        assertEquals(List(3) { HardCase.PartDidNotFixIt }, open)
+    }
+
+    @Test
+    fun aHardCaseIsNotOfferedOnceTheCallHasNoDeeperLookLeft() = runTest {
+        val model = model(listOf(consult), listOf(consult), words("Tell me more."))
+        val answerer = answerer(model, FakeConsultant(ConsultReply.Failed("down")))
+        repeat(ConsultGate.MOST_IN_A_CALL) { answerer.answer(ModelMessage.UserSaid("Can you take a deeper look?")).words() }
         answerer.answer(stillWontStart).words()
         assertNull(model.asked.last().hardCase)
     }

@@ -713,7 +713,7 @@ A car with no codes almost never got an offer, and users do not know when to ask
 
 - "That fixed it" ends a case, until the trouble comes back. A shop that found it in the end ends that one.
 - The note is computed each turn and goes after the user's latest words, so the cached part of the prompt stays the same. It is left out when Otto already spoke on the turn, when tools are withheld, and when a `UserCue` gives the model another line.
-- A hard case is offered only until one offer, on any ground, has been heard and answered in the call, and never after a deeper look ran. An offer that the user talked over counts as answered, unless they said a plain yes to it. Then Otto offers once more, because a yes over the offer never runs a consult.
+- A hard case is offered only until one offer, on any ground, has been heard and answered in the call, and never after a deeper look gave its answer, while one runs, or once the call has none left. A look that failed or was cut off leaves the offer open. An offer that the user talked over counts as answered, unless they said a plain yes to it. Then Otto offers once more, because a yes over the offer never runs a consult.
 - There is no offer while the user's latest words name a danger from `SafetyCondition`, such as a smell of gas.
 - `HardCasesTest` runs a table of calls, each with the case it holds or none.
 
