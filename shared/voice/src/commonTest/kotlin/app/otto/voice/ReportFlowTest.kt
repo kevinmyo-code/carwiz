@@ -69,6 +69,19 @@ class ReportFlowTest {
     }
 
     @Test
+    fun aCarQuestionAfterTheReadBackIsAnsweredAndTheCardStays() = runTest {
+        val box = FakeFeedbackBox()
+        val model = model(send(), okay)
+        val answerer = answerer(model, box)
+        listOf(ask, problem).forEach { answerer.answer(it).words() }
+        assertEquals(listOf("Okay."), answerer.answer(ModelMessage.UserSaid("Wait, what's that noise?")).words())
+        assertEquals(null, model.asked.last().mustCall)
+        assertEquals(card(ReportState.Asking), cards.deck.value.shown)
+        assertEquals(listOf(OttoBrief.FEEDBACK_SENT), answerer.answer(ModelMessage.UserSaid(CallCard.Report.SEND_WORDS)).words())
+        assertEquals(1, box.sent.size)
+    }
+
+    @Test
     fun aQuestionAboutAnAlertThatSpokeBeforeTheProblemWasToldIsAnswered() = runTest {
         val model = model(okay, okay)
         val answerer = answerer(model, FakeFeedbackBox())
