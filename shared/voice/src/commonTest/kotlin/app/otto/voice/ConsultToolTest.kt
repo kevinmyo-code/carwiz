@@ -49,6 +49,13 @@ class ConsultToolTest {
     }
 
     @Test
+    fun aVinInTheQuestionStaysOnThePhone() = runTest {
+        val consultant = FakeConsultant()
+        tool(consultant).run(ModelEvent.ToolCall("consult", mapOf("question" to "What is wrong with my car, VIN 1HGCM82633A004352?")), ConsultWhy.UserAsked)
+        assertEquals("What is wrong with my car, VIN [VIN]?", consultant.asked.single().question)
+    }
+
+    @Test
     fun anAnswerGoesBackToTheModelToSayInTheFirstPerson() = runTest {
         val outcome = tool(FakeConsultant(ConsultReply.Answered("Test the rear oxygen sensor first.", reused = false))).run(call, ConsultWhy.UserAsked)
         val told = (outcome as ToolOutcome.Told).result

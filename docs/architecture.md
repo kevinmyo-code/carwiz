@@ -691,7 +691,7 @@ Kevin asked on 2026-12-24 that a deeper look see the whole talk. `ConsultTalk` b
 
 - Each `TalkLine` is the owner's or Otto's. Tool answers, app notices, and photos stay out. A line that Otto spoke beside a tool answer, such as "Saved that.", is Otto's.
 - The server takes 80 lines of 2,000 characters and 16,000 characters in all. The phone sends at most 70 lines of 1,800 characters and 14,500 in all. A longer talk keeps its first 12 lines, up to 6,000 characters, and its newest 58, up to 8,500, and loses the middle.
-- `VinShapes` takes every word that looks like a VIN out of the talk, as `MemoryGate` does for notes.
+- `VinShapes` takes every word that looks like a VIN out of the talk, as `MemoryGate` does for notes. In the question, `ReportVin` puts "[VIN]" in its place, because the server refuses a question that holds a VIN.
 
 ### The pages behind an answer
 

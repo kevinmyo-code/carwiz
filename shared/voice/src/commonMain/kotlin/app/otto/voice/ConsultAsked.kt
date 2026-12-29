@@ -8,6 +8,6 @@ data class ConsultAsked(val question: String) {
             ToolParameter(QUESTION, ParameterType.Text, "The user's question in one sentence, in their words where you can."),
         )
 
-        fun of(arguments: Map<String, String>) = ConsultAsked(question = arguments[QUESTION].orEmpty().trim())
+        fun of(arguments: Map<String, String>) = ConsultAsked(question = ReportVin.masked(arguments[QUESTION].orEmpty().trim()))
     }
 }
