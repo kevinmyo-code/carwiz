@@ -96,6 +96,9 @@ class CallCards(private val voice: () -> OttoVoice = { OttoVoice.Standard }) {
         held.update { it.showing(card) }
     }
 
+    internal fun reportSettled(card: CallCard.Report) =
+        held.update { deck -> if (card.copy(state = ReportState.Sending) in deck.cards) deck.showing(card) else deck }
+
     fun reportDropped() = held.update { it.withoutReport() }
 
     fun answeredFromLive(live: LiveWindow, words: String) {

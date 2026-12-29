@@ -12,6 +12,13 @@ internal object FeedbackOutcome {
     val FAILED =
         "Not sent: it did not reach the team, and the user was told so. If they still want it sent, call ${OttoTool.SendFeedback.toolName} again."
 
+    val QUESTION = YesQuestion(
+        asked = READ_BACK,
+        unanswered = NOT_SENT,
+        underWay = "Being sent now: the user said yes. The app gives you the result once it is known. Until then, never say that it was sent or that " +
+            "it was not, and never call ${OttoTool.SendFeedback.toolName} again for it.",
+    )
+
     fun result(sent: FeedbackSent): String = when (sent) {
         FeedbackSent.Sent -> SENT
         FeedbackSent.Saved -> SAVED

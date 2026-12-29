@@ -2,8 +2,11 @@ package app.otto.voice
 
 class ClearCodesTool(private val tools: CarTools, private val log: VoiceLog) {
     private var askedOnTurn: Int? = null
+    private var clearing = false
 
-    suspend fun admit(): ToolOutcome = when (val check = tools.clearCheck()) {
+    suspend fun admit(): ToolOutcome = if (clearing) ToolOutcome.Told(ClearWords.QUESTION.underWay) else checked()
+
+    private suspend fun checked(): ToolOutcome = when (val check = tools.clearCheck()) {
         is ClearStart.Ready -> ToolOutcome.ClearAsk(check.codes)
         is ClearStart.Stopped -> ToolOutcome.Told(ClearWords.told(check.why)).also { log.write("clear_codes stopped reason=${check.why}") }
     }
@@ -22,14 +25,19 @@ class ClearCodesTool(private val tools: CarTools, private val log: VoiceLog) {
     internal fun answered(turn: Int, userSaid: String?): AnsweredYes? {
         val asked = askedOnTurn ?: return null
         askedOnTurn = null
-        if (asked == turn - 1 && PlainYes.ClearCodes.heard(userSaid)) return AnsweredYes(ClearWords.ASKED, OttoBrief.ON_IT, run = ::clear)
+        if (asked == turn - 1 && PlainYes.ClearCodes.heard(userSaid)) return AnsweredYes(OttoTool.ClearCodes, ClearWords.QUESTION, run = ::clear)
         log.write("clear_codes dropped")
         return null
     }
 
     private suspend fun clear(): Settled {
         val stored = tools.car().codesRead.map { it.code }
-        val outcome = tools.clearCodes()
+        clearing = true
+        val outcome = try {
+            tools.clearCodes()
+        } finally {
+            clearing = false
+        }
         log.write("clear_codes outcome=${outcomeName(outcome)}")
         return Settled(ClearWords.result(outcome), ClearWords.line(outcome), ClearedCard.of(stored, outcome))
     }

@@ -32,13 +32,18 @@ class ReportOutbox(private val server: ReportServer, private val file: TextFile,
     @OptIn(ExperimentalUuidApi::class)
     override suspend fun send(feedback: Feedback): FeedbackSent {
         val report = UnsentReport.of(Uuid.random().toString(), now(), feedback)
-        val saved = filed("save") { it + report }
-        val answer = answerWithin { posting.withLock { server.post(report.id, feedback) } }
-        if (answer !is ReportPost.NotNow) filed("drop") { it.filterNot(report::isSame) }
-        return when (answer) {
-            ReportPost.Kept -> FeedbackSent.Sent
-            is ReportPost.Refused -> FeedbackSent.Failed(answer.cause)
-            is ReportPost.NotNow -> if (saved) FeedbackSent.Saved.also { waits.value = true } else FeedbackSent.Failed(answer.cause)
+        var open = true
+        try {
+            val saved = filed("save") { it + report }
+            val answer = answerWithin { posting.withLock { server.post(report.id, feedback) } }
+            if (answer !is ReportPost.NotNow) open = !filed("drop") { it.filterNot(report::isSame) }
+            return when (answer) {
+                ReportPost.Kept -> FeedbackSent.Sent
+                is ReportPost.Refused -> FeedbackSent.Failed(answer.cause)
+                is ReportPost.NotNow -> if (saved) FeedbackSent.Saved else FeedbackSent.Failed(answer.cause)
+            }
+        } finally {
+            if (open) waits.value = true
         }
     }
 

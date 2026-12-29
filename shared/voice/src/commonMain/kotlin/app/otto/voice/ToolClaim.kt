@@ -25,7 +25,7 @@ internal enum class ToolClaim(private val patterns: List<Regex>, val note: Model
             "The app saved nothing, so it did not speak your reply, which said you saved or noted something, but you called no tool. " +
                 "If the user gave a car detail or a service, call the tool that saves it now and say nothing more. If nothing needs saving, say nothing.",
         ),
-        { _, conversation -> conversation.drop(conversation.indexOfLast { it is ModelMessage.FromUser } + 1).any { it is ModelMessage.ToolCalled && it.call.name !in LookUpsAhead.TOOL_NAMES } },
+        { _, conversation -> conversation.drop(conversation.indexOfLast { it is ModelMessage.FromUser } + 1).any { it.saves } },
     ),
     ;
 
@@ -34,6 +34,9 @@ internal enum class ToolClaim(private val patterns: List<Regex>, val note: Model
     companion object {
         private val ASKED = Regex("^\\W*(?:is|are|was|were|do|does|did|has|have|had|can|could|will|would|should)\\b")
         private val HEDGED = Regex("\\b(?:if|once|when|whenever|until|till|unless|whether|after|before|as soon as|make sure|ensure|check that|wait for)\\b")
+
+        private val ModelMessage.saves: Boolean
+            get() = this is ModelMessage.ToolCalled && call.name !in LookUpsAhead.TOOL_NAMES || this is ModelMessage.AppRan && OttoBrief.FEEDBACK_SAVED in text
 
         fun isCorrection(message: ModelMessage): Boolean = entries.any { it.note == message }
 

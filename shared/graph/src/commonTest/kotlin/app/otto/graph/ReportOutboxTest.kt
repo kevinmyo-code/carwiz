@@ -76,6 +76,21 @@ class ReportOutboxTest {
     }
 
     @Test
+    fun aSendThatIsCutOffIsTriedAgainWhileTheAppIsOpenWithTheSameId() = runTest {
+        val outbox = outbox()
+        running(outbox)
+        answer = { awaitCancellation() }
+        val sending = launch { outbox.send(froze) }
+        advanceTimeBy(1.seconds)
+        sending.cancel()
+        answer = { ReportPost.Kept }
+        advanceTimeBy(1.days)
+        assertEquals(2, posts.size)
+        assertEquals(1, posts.map { it.first }.distinct().size)
+        assertEquals("", file.text)
+    }
+
+    @Test
     fun aReportTheServerRefusesIsNotSentAndNotKept() = runTest {
         answer = { ReportPost.Refused("http_400") }
         assertEquals(FeedbackSent.Failed("http_400"), outbox().send(froze))

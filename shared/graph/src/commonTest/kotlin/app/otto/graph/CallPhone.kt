@@ -127,6 +127,11 @@ internal class CallPhone(
         return ask(saying).conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result
     }
 
+    fun askForTool(tool: OttoTool, saying: String) {
+        model.nextTool = ModelEvent.ToolCall(tool.toolName, emptyMap())
+        ask(saying)
+    }
+
     fun wait(time: Duration) {
         test.advanceTimeBy(time)
         test.runCurrent()

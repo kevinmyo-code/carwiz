@@ -4,10 +4,10 @@ import app.otto.voice.demo.NoAppControl
 import app.otto.voice.demo.NoForgetDesk
 import app.otto.voice.demo.NoLineControl
 import app.otto.voice.demo.NoNameBook
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +43,7 @@ class ModelAndTools(
     private val lookAhead = LookAhead(tools, issues, timer, cards)
     private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, asking)
     private val conversation = mutableListOf<ModelMessage>()
+    private val confirmed = ConfirmedActions(tools, cards, background, conversation)
     private val heardTurn = HeardThisTurn()
     private var answering: ModelMessage.FromUser? = null
     private var emitted = 0
@@ -102,6 +103,7 @@ class ModelAndTools(
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         roundWords?.let(::keep)
         ConversationTidy.before(turn, conversation, ottoSpokeThisTurn)
+        confirmed.turnStarted(heardTurn)
         heardTurn.keepOnlyHeard(conversation)
         cards.turnStarted()
         emitted = 0
@@ -126,7 +128,7 @@ class ModelAndTools(
             val step = feedback.next(userTurns, userSaid)
             reporting = step == ReportStep.Summarize
             val yes = (step as? ReportStep.Send)?.yes ?: clearCodes.answered(userTurns, userSaid)
-            UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> ConversationTidy.settle(asked, result, conversation) }
+            YES_QUESTIONS.filter { it !== yes?.question }.forEach { ConversationTidy.unanswered(it, conversation) }
             if (yes != null) return@flow afterYes(yes)
             if (step is ReportStep.Say) {
                 if (step.dropped) cards.reportDropped()
@@ -311,13 +313,15 @@ class ModelAndTools(
     }
 
     private suspend fun FlowCollector<ReplyText>.afterYes(yes: AnsweredYes) = coroutineScope {
-        yes.card?.let(cards::reportShown)
-        val running = async { yes.run() }
-        checkInIfSlow({ running.await() }) { checkIn(yes.checkIn) }
-        val settled = running.await()
-        settled.report?.let(cards::reportShown)
-        settled.cleared?.let { cards.codesCleared(it, tools.cardOwner()) }
-        ConversationTidy.settle(yes.asked, settled.result, conversation)
+        val action = confirmed.start(this, yes, userSaid)
+        val settled = try {
+            checkInIfSlow({ action.outcome.await() }) { checkIn(OttoBrief.ON_IT) }
+            action.outcome.await()
+        } catch (cut: CancellationException) {
+            confirmed.outlivesTurn(action)
+            throw cut
+        }
+        confirmed.tells(action, from = emitted)
         speak(settled.line)
     }
 
@@ -441,7 +445,7 @@ class ModelAndTools(
 
     companion object {
         const val MAX_ROUNDS = 3
-        private val UNANSWERED = mapOf(FeedbackOutcome.READ_BACK to FeedbackOutcome.NOT_SENT, ClearWords.ASKED to ClearWords.NOT_CLEARED)
+        private val YES_QUESTIONS = listOf(FeedbackOutcome.QUESTION, ClearWords.QUESTION)
         internal const val LINE_BREAK = "\n"
     }
 }
