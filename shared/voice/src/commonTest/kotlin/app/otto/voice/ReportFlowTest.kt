@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.TemperatureUnit
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,6 +66,26 @@ class ReportFlowTest {
         answerer.answer(yes).words()
         assertEquals("the leak map freezes when you rotate your phone", box.sent.single().summary)
         assertEquals("${problem.text}\n${correction.text}", box.sent.single().userSaid)
+    }
+
+    @Test
+    fun aQuestionAboutAnAlertThatSpokeBeforeTheProblemWasToldIsAnswered() = runTest {
+        val model = model(okay, okay)
+        val answerer = answerer(model, FakeFeedbackBox())
+        answerer.answer(ask).words()
+        answerer.answer(ModelMessage.AppNoticed.Drive(listOf(CarAlert.HotEngine(coolant = 117, limit = 115, unit = TemperatureUnit.Celsius)))).words()
+        answerer.answer(ModelMessage.UserSaid("How far can I still drive like this?")).words()
+        assertEquals(null, model.asked.last().mustCall)
+    }
+
+    @Test
+    fun theProblemIsStillExpectedAfterOttoAsksWhetherTheUserIsThere() = runTest {
+        val model = model(send())
+        val answerer = answerer(model, FakeFeedbackBox())
+        answerer.answer(ask).words()
+        answerer.said("Still there?")
+        assertEquals(listOf(readBack), answerer.answer(problem).words())
+        assertEquals(OttoTool.SendFeedback, model.asked.single().mustCall)
     }
 
     @Test

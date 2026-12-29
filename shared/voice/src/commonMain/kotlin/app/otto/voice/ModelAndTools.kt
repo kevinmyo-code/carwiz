@@ -142,7 +142,7 @@ class ModelAndTools(
         cue?.let(timer::userCue)
         if (turn is ModelMessage.AppNoticed && turn != ModelMessage.AppNoticed.BluetoothAllowed) {
             voidQuestions()
-            feedback.voided()
+            feedback.appSpoke()
             timer.liveInTurn(heardLive)
             round(1, heardLive, ToolUse.Withheld, speculation = null)
             return@flow
