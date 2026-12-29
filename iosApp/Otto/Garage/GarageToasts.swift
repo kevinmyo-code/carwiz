@@ -1,18 +1,16 @@
 import SwiftUI
 
-struct GarageOverlays: View {
+struct GarageToasts: View {
     @ObservedObject var garage: GarageModel
-    let callLive: Bool
-    let onJustCheck: () -> Void
 
     var body: some View {
         if let notice = garage.shown.notesNotCleared {
-            Toast(text: Words.carNotesNotCleared, key: notice, shownFor: GarageOverlays.failureShownFor) {
+            Toast(text: Words.carNotesNotCleared, key: notice, shownFor: GarageToasts.failureShownFor) {
                 garage.notesNoticeGone(notice)
             }
         }
         if let notice = garage.shown.notSaved {
-            Toast(text: Words.garageNotSaved, key: notice, shownFor: GarageOverlays.failureShownFor) {
+            Toast(text: Words.garageNotSaved, key: notice, shownFor: GarageToasts.failureShownFor) {
                 garage.notSavedGone(notice)
             }
         }
@@ -30,12 +28,6 @@ struct GarageOverlays: View {
             Toast(text: failed.text, key: failed.key, shownFor: garage.toastShownFor) {
                 garage.photoFailureShown(failed.key)
             }
-        }
-        if !garage.shown.problems.isEmpty {
-            GarageProblemsSheet(problems: garage.shown.problems, onDismiss: garage.dismissProblems)
-        }
-        if let offer = garage.shown.newCar {
-            NewCarSheet(offer: offer, onClaim: garage.claim, onAdd: garage.addScanned, onJustCheck: callLive ? nil : onJustCheck, onDismiss: garage.dismissScan)
         }
     }
 

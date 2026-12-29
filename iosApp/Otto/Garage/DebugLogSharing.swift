@@ -7,7 +7,7 @@ struct DebugLogSharing: ViewModifier {
         ZStack(alignment: .bottom) {
             content
             if let notShared = debugLog.notShared {
-                Toast(text: GarageWords.debugLogNotShared, key: notShared, shownFor: GarageOverlays.failureShownFor) {
+                Toast(text: GarageWords.debugLogNotShared, key: notShared, shownFor: GarageToasts.failureShownFor) {
                     debugLog.notSharedGone(notShared)
                 }
             }

@@ -24,6 +24,11 @@ struct RunningApp: View {
         .overlayPreferenceValue(CallSpots.self) { spots in
             CallLayer(spots: spots, cover: cover, openedByBar: openedByBar, onOpened: opened)
         }
+        .overlay(alignment: .bottom) {
+            if update.ask?.mustUpdate != true {
+                sheets
+            }
+        }
         .onChange(of: garage.shown.foundCar, initial: true) { _, found in
             guard let found else { return }
             if page.screen.showsScan {
@@ -112,14 +117,14 @@ struct RunningApp: View {
                 .modifier(PageModels(onShow: cover == .full ? nil : page))
                 .modifier(AnswersVoice(screens: { voiceScreens }))
             if cover != .full {
-                sheets
+                GarageToasts(garage: garage)
             }
         }
     }
 
     @ViewBuilder
     private var sheets: some View {
-        GarageOverlays(garage: garage, callLive: call.live, onJustCheck: call.justCheck)
+        GarageSheets(garage: garage, callLive: call.live, onJustCheck: call.justCheck)
         ReportIssueSheet(state: reportIssue.state, actions: reportActions)
         if call.heldStart != nil {
             AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)

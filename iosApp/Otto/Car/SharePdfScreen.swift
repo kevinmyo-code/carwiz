@@ -68,7 +68,7 @@ struct SharePdfScreen<Switches: View, Page: View>: View {
                     .padding(.bottom, OttoSize.callPillFoot)
             }
             if let failure {
-                Toast(text: failure.words, key: failure.key, shownFor: GarageOverlays.failureShownFor) {
+                Toast(text: failure.words, key: failure.key, shownFor: GarageToasts.failureShownFor) {
                     if self.failure?.key == failure.key {
                         self.failure = nil
                     }

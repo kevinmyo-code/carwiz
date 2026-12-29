@@ -106,6 +106,7 @@ struct GarageShown {
     }
 
     struct NewCar {
+        var visit = 0
         let vin: String?
         var readAs: String? = nil
         var clashesWith: String? = nil
@@ -168,6 +169,7 @@ extension GarageShown {
         foundCar = page.foundCar
         newCar = page.newCar.map { offer in
             NewCar(
+                visit: Int(offer.visit),
                 vin: offer.vin,
                 readAs: offer.readAs,
                 clashesWith: offer.clashesWith,
